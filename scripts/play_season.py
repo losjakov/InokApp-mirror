@@ -18,7 +18,7 @@ PKG = 'info.inok.app'
 LANGS = {'uk': 'uk', 'ru': 'ru-RU', 'en': 'en-US'}
 API = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/' + PKG
 UPL = 'https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/' + PKG
-SHORT = {'uk': '{}: трансляції богослужінь з монастирів України', 'ru': '{}: трансляции богослужений из монастырей Украины', 'en': "{}: live church services from Ukraine's monasteries"}
+SHORT = {'uk': '{}: трансляції богослужінь з монастирів УПЦ', 'ru': '{}: трансляции богослужений из монастырей УПЦ', 'en': '{}: live church services from UOC monasteries'}  # owner 02.12.2026 (InokSite 585, R-22): «УПЦ» in the feast lines too; longest 71 / 80
 
 def b64(b): return base64.urlsafe_b64encode(b).rstrip(b'=').decode()
 def token(sa):
