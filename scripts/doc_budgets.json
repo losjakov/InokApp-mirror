@@ -14,8 +14,8 @@
     "max_bytes": 12000
   },
   "ref/REF_app_api_contract.md": {
-    "max_bytes": 52000,
-    "note": "CD 01.11.2026: raised to 24000; CD S263 02.11.2026: 28000 (R-27 next); D71 cloud_19: 32000 - one contract byte-equal in two repos (InokSite budget row mirrors this); InokSite C29 13.11.2026: 36000 (R-44 / R-45); InokSite C34 14.11.2026: 40000 (R-49); InokSite C37 16.11.2026: 44000 (R-53 / R-52); InokSite C39 17.11.2026: 48000 (R-57 / R-58); cloud_46 24.11.2026: 52000 (R-64 / R-65 written by CD S336 at 48580 b - content unchanged; the InokSite budget row mirrors it)"
+    "max_bytes": 60000,
+    "note": "CD S354 03.12.2026: 60000 (R-68..R-73 for 1.0.20, 56992 b; the InokSite row mirrors it); CD 01.11.2026: raised to 24000; CD S263 02.11.2026: 28000 (R-27 next); D71 cloud_19: 32000 - one contract byte-equal in two repos (InokSite budget row mirrors this); InokSite C29 13.11.2026: 36000 (R-44 / R-45); InokSite C34 14.11.2026: 40000 (R-49); InokSite C37 16.11.2026: 44000 (R-53 / R-52); InokSite C39 17.11.2026: 48000 (R-57 / R-58); cloud_46 24.11.2026: 52000 (R-64 / R-65 written by CD S336 at 48580 b - content unchanged; the InokSite budget row mirrors it)"
   },
   "ref/REF_app_architecture.md": {
     "max_bytes": 14000
