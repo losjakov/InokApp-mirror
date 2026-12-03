@@ -80,5 +80,9 @@
   "ref/DECISIONS_31.md": {
     "max_bytes": 14000,
     "note": "CD S341 24.11.2026: a CLOSED part (A-187 written at 13254 b; DECISIONS_32 opened for A-188)"
+  },
+  "ref/DECISIONS_32.md": {
+    "max_bytes": 14000,
+    "note": "CD S354 03.12.2026: row added (the part had none; 5528 b before A-190)"
   }
 }
