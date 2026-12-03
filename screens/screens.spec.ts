@@ -3576,6 +3576,9 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
     } },
   { name: 'net-outer-link-offline', path: '/more/commission', only: ['phone-light', 'phone-dark'], before: recordOpens, ready: async (p) => {
       await expect(onShown(p, 'social')).toBeAttached();
+      // cloud_47 (T13): «Про Комісію» holds the contacts' mini-map - its lazy MapLibre chunk comes from the test server (on a phone: inside
+      // the app), so it is loaded BEFORE the network goes away
+      await miniReady(p, 'contacts-minimap', '0');
       await p.context().setOffline(true);
       await onShown(p, 'social-telegram').click();
       const t = p.locator('ion-toast[data-testid="net-toast"]');
@@ -3584,6 +3587,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await toastContrast(p, 'net-toast'); // NOTE 2 + 3: shot fully shown; «Повторити» readable in both themes
     } },
   { name: 'net-outer-link-retry', path: '/more/commission', only: ['phone-light'], before: recordOpens, ready: async (p) => {
+      await miniReady(p, 'contacts-minimap', '0'); // cloud_47: the mini-map's chunk loaded while online (see net-outer-link-offline)
       await expect(onShown(p, 'social')).toBeAttached();
       await p.context().setOffline(true);
       await onShown(p, 'social-telegram').click();
@@ -4122,7 +4126,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       const sec = onShown(p, 'contacts-section');
       await expect(sec.getByRole('heading', { level: 2 })).toBeVisible();
       await expect(p.locator(`${SHOWN} [data-testid="social"]`), '«У соціальних мережах» ONCE').toHaveCount(1);
-      const order = await p.locator(SHOWN).evaluate((pg) => ['.commission__text', '[data-testid="contacts-section"]', '[data-testid="social"]', '[data-testid="commission-site"]', '[data-testid="share-footer"]']
+      const order = await p.locator(SHOWN).last().evaluate((pg) => ['.commission__text', '[data-testid="contacts-section"]', '[data-testid="social"]', '[data-testid="commission-site"]', '[data-testid="share-footer"]']
         .map((q) => pg.querySelector(q)).every((e, i, a) => !!e && (i === 0 || !!(a[i - 1]!.compareDocumentPosition(e!) & Node.DOCUMENT_POSITION_FOLLOWING))));
       expect(order, 'text -> Контакти -> social -> the site button -> share').toBe(true);
       await expect(p.getByTestId('contacts-address')).toContainText(/Лаврськ|Лаврск|Lavrska/);
@@ -4172,7 +4176,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
   { name: 'eparchies-search', path: '/more', ready: async (p) => {
       await expect(p.getByTestId('more-eparchies')).toBeVisible();
       const keys = await p.locator('[data-testid^="more-"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')));
-      expect(keys.filter((k) => k !== 'more-list').slice(0, 2)).toEqual(['more-eparchies', 'more-home']); // A-22
+      expect(keys.filter((k) => k !== 'more-list').slice(0, 2)).toEqual(['more-eparchies', 'more-chronicle']); // A-22; 599 (cloud_47): «Літопис» second, «Головна» last
       await p.getByTestId('more-eparchies').click();
       await p.getByTestId('eparchy-search').locator('input').fill('kyiv'); // any language
       await expect(p.locator('[data-testid^="erow-"]')).toHaveCount(1);
@@ -4241,7 +4245,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await miniReady(p, 'contacts-minimap', '0');
       expect(await p.evaluate(() => (window as any).__inokMiniMap.queryRenderedFeatures({ layers: ['place'] }).length), 'the office drawn').toBe(1);
       // T13: `?at=contacts` = the commission screen scrolled to «Контакти»: its heading near the top
-      await expect.poll(() => onShown(p, 'contacts-heading').evaluate((b) => b.getBoundingClientRect().top), { message: 'scrolled to «Контакти»' }).toBeLessThan(160);
+      await expect.poll(() => onShown(p, 'contacts-heading').evaluate((b) => b.getBoundingClientRect().top), { message: 'scrolled to «Контакти»' }).toBeLessThan(200); // under the toolbar (56-64) + the page's own top padding
     } },
   { name: 'contacts-map-place', path: '/more/commission?at=contacts', ready: async (p) => {
       await miniReady(p, 'contacts-minimap', '0');
