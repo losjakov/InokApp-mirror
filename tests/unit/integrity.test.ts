@@ -8,6 +8,7 @@ import { playIntegrityToken, CLOUD_PROJECT_NUMBER } from '@/native/integrity';
 import { rateArticle, parseArticles } from '@/data/repo/articles';
 import { reportComment, voteComment, NO_VOTES } from '@/data/repo/comments';
 import { sendView } from '@/data/repo/views';
+import { APP_VERSION } from '@/app/version';
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const TOKEN = 'fake.Token_from-Play=0123456789';
@@ -41,7 +42,7 @@ describe('A-66 Play Integrity on EVERY write (contract §3 requestHash)', () => 
       sha(`view|article|2869|${id}`), sha(`view|monastery|242|${id}`),
     ]);
     const body = { install_id: id, integrity_token: TOKEN };
-    expect(rate.mock.calls[0][1]).toEqual({ value: 4, ...body });
+    expect(rate.mock.calls[0][1]).toEqual({ value: 4, app_version: APP_VERSION, ...body }); // R-70: app_version in every rating body
     expect(vote.mock.calls[0][2]).toEqual({ value: 'like', ...body });
     expect(report.mock.calls[0][2]).toEqual(body);
     expect(view.mock.calls[0]).toEqual(['articles/2869/views', { token: 'dwell.tok', ...body }]);

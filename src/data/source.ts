@@ -7,6 +7,10 @@ import { sortArticles, type ArticleSort } from '@/data/repo/articleOrder';
 
 /** Contract §3: what every cast carries beside its own fields - Android's Play Integrity token, or iOS's App Attest fields (R-53). */
 export type CastBody = { install_id: string; integrity_token?: string; platform?: 'ios'; key_id?: string; assertion?: string };
+/** R-71: the comment write's own fields (the text and the name trimmed; `parent` = an approved top-level comment) */
+export type CommentBody = { text: string; name: string; parent?: number; lang: Lang; app_version: string; platform?: 'android' | 'ios' };
+/** R-70: the rating write's own fields */
+export type RateBody = { op?: 'change' | 'remove'; value?: number; reason?: string; lang?: Lang; app_version: string };
 
 /**
  * Where the data comes from. Native builds talk to the live API (contract §2–§3). The browser build (Playwright
@@ -32,7 +36,13 @@ export type DataSource = {
   /** R-27: with the install id the answer carries this install's vote on every comment and reply; R-55 `ranked`: by likes minus
    *  dislikes (a tie: the newer first), 5 top-level comments a page from `since` (null = the first page) */
   comments(id: number, installId: string, ranked?: { since: string | null }): Promise<Comments>;
-  rate(id: number, body: { value: number } & CastBody): Promise<RatingAnswer>;
+  /** R-70 (cloud_47): `op` absent = a cast (old builds' body); `change` + value / `remove` act on the install's OWN rating; `app_version` in
+   *  every body from 1.0.20; `reason` (+ `lang`) with a cast or a change to 1 or 2. 409 (`already` / `none`) answers with its body. */
+  rate(id: number, body: RateBody & CastBody): Promise<RatingAnswer>;
+  /** R-71 (cloud_47): ONE comment to the site's moderation - 202 `{ok, status:'pending'}`; nothing is shown before an administrator approves it */
+  comment(id: number, body: CommentBody & CastBody): Promise<{ ok: boolean; status?: string }>;
+  /** R-70: the install's own value as the server knows it (0 = none), no-store */
+  myRating(id: number, installId: string): Promise<RatingAnswer>;
   /** R-27: a comment's like / dislike — the DESIRED state (`none` withdraws) */
   vote(id: number, cid: number, body: { value: VoteValue } & CastBody): Promise<VoteAnswer>;
   /** R-32 (A-49): ONE comment to the site's moderation */
@@ -133,11 +143,13 @@ const live: DataSource = {
   attestKey: (body) => apiJson<ReportAnswer>('app-attest/key', post(body)),
   monasteryPhotos: (code) => apiJson<MonasteryPhotos>(`monasteries/${code}/photos`),
   related: (id, lang) => apiJson<{ items: Article[] }>(`articles/${id}/related?lang=${lang}`),
+  myRating: (id, install) => apiJson<RatingAnswer>(`articles/${id}/rating?install_id=${encodeURIComponent(install)}`),
+  comment: (id, body) => apiJson<{ ok: boolean; status?: string }>(`articles/${id}/comments`, post(body)),
   async rate(id, body) {
     try {
       return await apiJson<RatingAnswer>(`articles/${id}/rating`, post(body));
     } catch (e) {
-      // 409 «already»: one rating per install, never changed (contract §3) — the answer still carries the rating and `mine`
+      // 409 «already» (a cast when the install rated) / «none» (R-70: change / remove with no own rating) - the answer carries the rating and `mine`
       if (e instanceof ApiError && e.status === 409 && e.body) return e.body as unknown as RatingAnswer;
       throw e;
     }
@@ -160,6 +172,8 @@ const fx = async <T>(name: string): Promise<T> => {
   return readJson<T>(r); // D72: the same reading as the live client's
 };
 
+/** R-70 in fixtures mode: the install's own rating per item, as the server keeps it (a screen may seed it: `__inokMine`) */
+const fixtureMine = new Map<number, number>(Object.entries((globalThis as { __inokMine?: Record<string, number> }).__inokMine ?? {}).map(([k, v]) => [Number(k), v]));
 const fixtures: DataSource = {
   manifest: () => fx<Manifest>('manifest.json'),
   async directory(m) {
@@ -225,8 +239,34 @@ const fixtures: DataSource = {
     const items = [...c.items].sort(scoreOrder);
     return { ...c, items: items.slice(from, from + COMMENTS_PAGE), next: from + COMMENTS_PAGE < items.length ? String(from + COMMENTS_PAGE) : null };
   },
-  // the cast goes over the network as the live one does (`?rate=` lets a screen refuse it - D73's message on an article); the answer is local
-  rate: async (id, body) => { await fx<unknown>(`articles.json?rate=${id}`); return { rating: { value: body.value, count: 1 }, mine: body.value }; },
+  // the cast goes over the network as the live one does (`?rate=` lets a screen refuse it - D73's message on an article); the answer is local.
+  // R-70: the install's own value per item lives here (a page session), as the server keeps it; `?rate=<id>&op=` lets a screen refuse a change /
+  // a removal; a 1 or 2 without a reason = 400 `reason` as the server answers it (from 1.0.20)
+  async rate(id, body) {
+    await fx<unknown>(`articles.json?rate=${id}${body.op ? `&op=${body.op}` : ''}`);
+    const had = fixtureMine.get(id) ?? 0;
+    if (body.op && !had) throw new ApiError(409, 'none', undefined, { error: 'none', message: '', rating: null, mine: 0 });
+    if (body.op !== 'remove' && (body.value ?? 0) <= 2 && body.app_version && Array.from((body.reason ?? '').trim()).length < 10)
+      throw new ApiError(400, 'reason', undefined, { error: 'reason', message: 'reason' });
+    const mine = body.op === 'remove' ? 0 : body.value ?? 0;
+    fixtureMine.set(id, mine);
+    return { rating: mine ? { value: mine, count: 1 } : { value: 0, count: 0 }, mine };
+  },
+  myRating: async (id) => { await fx<unknown>(`articles.json?mine=${id}`); return { rating: null, mine: fixtureMine.get(id) ?? 0 }; },
+  // R-71: the request goes over the network (`comments.json?add=<id>` lets a screen refuse / count it); the site's own checks played here
+  // (name 2-50, text 10-1000, a link refused - with the site's words in `message`); 202 pending
+  async comment(id, body) {
+    await fx<unknown>(`comments.json?add=${id}${body.parent ? `&parent=${body.parent}` : ''}`);
+    const forced = (globalThis as { __inokCommentAnswer?: { status: number; error: string; message: string } }).__inokCommentAnswer; // a screen's stand-in for a refusal
+    if (forced) throw new ApiError(forced.status, forced.error, undefined, { error: forced.error, message: forced.message });
+    const n = (s: string) => Array.from(s).length;
+    const bad = (error: string, message: string) => new ApiError(400, error, undefined, { error, message });
+    if (n(body.name) < 2 || n(body.name) > 50) throw bad('name', 'Вкажіть ім’я від 2 до 50 символів.');
+    if (n(body.text) < 10) throw bad('short', 'Коментар закороткий.');
+    if (n(body.text) > 1000) throw bad('long', 'Коментар задовгий.');
+    if (/https?:|www\./i.test(body.text)) throw bad('links', 'Посилання в коментарях не допускаються.');
+    return { ok: true, status: 'pending' };
+  },
   // the live state until the Play release (contract §3): every vote is refused with 503 `vote_closed`
   vote: async () => { throw new ApiError(503, 'vote_closed'); },
   // R-32: the live server takes a report (202) while its switch is on; the fixtures answer the same

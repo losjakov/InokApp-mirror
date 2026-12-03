@@ -479,6 +479,18 @@ a3_cloud46() {
   shot "$OUT/a3-apple-map-card__$TAG.png"
   case "$v|$at|$gone" in '{"found":true}|/monasteries/242|'*'"hidden":true'*|'{"found":true}|/monasteries/242|{"exists":false}') a3 "Apple map pin -> the card (A-183 (2))" PASS "$v -> $at; the map then $gone";;
     *) a3 "Apple map pin -> the card (A-183 (2))" FAIL "$v -> $at; the map then $gone";; esac
+  # A-186 (4), cloud_47: the card's «Показати на карті» (the person's own path: the button on the card the pin opened) -> Apple's map centred
+  # on that pin with its callout open; asked again after the map moved away -> again
+  local f1 f2
+  v=$(ev "(() => { const b = Array.from(document.querySelectorAll('[data-testid=show-on-map]')).find((e) => e.offsetParent); if (!b) return 'no button'; b.click(); return 'clicked'; })()"); sleep 5
+  f1=$(ev "Capacitor.Plugins.InokAppleMap.state().then((x) => JSON.stringify(x))")
+  shot "$OUT/a3-apple-map-focus__$TAG.png"
+  f2=$(ev "(async () => { await Capacitor.Plugins.InokAppleMap.selectForRing({ code: 111 }); await new Promise((r) => setTimeout(r, 3000));
+    const b = Array.from(document.querySelectorAll('[data-testid=show-on-map]')).find((e) => e.offsetParent); if (!b) return 'no button'; b.click();
+    await new Promise((r) => setTimeout(r, 4000)); return JSON.stringify(await Capacitor.Plugins.InokAppleMap.state()); })()")
+  apple_near() { printf '%s' "$1" | python3 -c "import json,sys; d=json.loads(sys.stdin.read() or '{}'); print('yes' if d.get('selected')==$2 and abs(d.get('lat',0)-$3)<0.01 and abs(d.get('lon',0)-$4)<0.01 and d.get('hidden') is False else 'no')" 2>/dev/null || echo no; }
+  if [ "$v" = clicked ] && [ "$(apple_near "$f1" 242 50.433 30.556)" = yes ] && [ "$(apple_near "$f2" 111 50.005 25.509)" = yes ]; then a3 "Apple map «Показати на карті» -> the pin, callout open (A-186 (4))" PASS "242: $f1; then 111: $f2"
+  else a3 "Apple map «Показати на карті» -> the pin, callout open (A-186 (4))" FAIL "$v; 242: $f1; then 111: $f2"; fi
   ev "Capacitor.Plugins.Preferences.remove({ key: 'map_gl_failed' }).then(() => 'cleared')" >> "$OUT/nav.txt"
   launch; answer_offers   # the app as a person opens it (the map flag gone)
   # A-173 (C): the reminder's Live Activity - started by the app in the foreground (a reminder 2 h ahead), then ended (Activity.activities 1 -> 0)

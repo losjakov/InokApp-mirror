@@ -22,6 +22,9 @@
   --ion-color-live-tint: #cc3e3e;
 
   --inok-tile-bg: #e8f1f5;
+  /* A-187 (cloud_47): the «back to the same place» light (A-178) - the primary ~18 % over the row + a 4 px primary bar at its start edge */
+  --inok-back-lit: #d2e3ea; /* 1.32:1 on #fff */
+  --inok-back-bar: #0c6486;
   --inok-cover-bg: #dfe8ec;
   /* D30: THE divider of every hand-made rule = Ionic's own list-item border chain (light: rgba .13; dark: its step-150 grey) */
   --inok-divider: var(--ion-item-border-color, var(--ion-border-color, var(--ion-color-step-150, var(--ion-background-color-step-150, rgba(0, 0, 0, 0.13)))));
@@ -54,6 +57,8 @@
     --ion-color-primary-shade: #468fac;
     --ion-color-primary-tint: #61acca;
     --inok-tile-bg: #1c2a31;
+    --inok-back-lit: #2d4650; /* A-187: the dark primary ~29 % - 1.67:1 on #1e1e1e, 1.88:1 on #121212 (1.0.19's light-shade: 1.02:1) */
+    --inok-back-bar: #4fa3c4;
     --inok-cover-bg: #22333b;
     --inok-eye: #c4a24e;   /* A-78: 7.69:1 on #121212 */
     --inok-star: #f2a900;  /* A-78: 9.3:1 on #121212 (unchanged) */

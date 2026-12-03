@@ -30,6 +30,7 @@ public class InokAppleMapPlugin: CAPPlugin, CAPBridgedPlugin, MKMapViewDelegate 
         CAPPluginMethod(name: "destroy", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "state", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "selectForRing", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "focus", returnType: CAPPluginReturnPromise),
     ]
     static let brand = UIColor(red: 0x0c / 255.0, green: 0x64 / 255.0, blue: 0x86 / 255.0, alpha: 1)
     static let gold = UIColor(red: 0xf5 / 255.0, green: 0xc8 / 255.0, blue: 0x42 / 255.0, alpha: 1)
@@ -109,7 +110,10 @@ public class InokAppleMapPlugin: CAPPlugin, CAPBridgedPlugin, MKMapViewDelegate 
         DispatchQueue.main.async {
             guard let m = self.map else { call.resolve(["exists": false]); return }
             call.resolve(["exists": true, "hidden": m.isHidden, "houses": m.annotations.filter { $0 is InokHouseAnnotation }.count,
-                          "width": Double(m.frame.width), "height": Double(m.frame.height)])
+                          "width": Double(m.frame.width), "height": Double(m.frame.height),
+                          // A-186 (4): the ring reads where a «Показати на карті» left the map - the selected pin, the centre, the span
+                          "selected": (m.selectedAnnotations.first as? InokHouseAnnotation)?.code ?? -1,
+                          "lat": m.region.center.latitude, "lon": m.region.center.longitude, "span": m.region.span.latitudeDelta])
         }
     }
 
@@ -120,6 +124,18 @@ public class InokAppleMapPlugin: CAPPlugin, CAPBridgedPlugin, MKMapViewDelegate 
             guard let m = self.map, let h = m.annotations.first(where: { ($0 as? InokHouseAnnotation)?.code == code }) as? InokHouseAnnotation else { call.resolve(["found": false]); return }
             m.selectAnnotation(h, animated: false)
             self.opened(h)
+            call.resolve(["found": true])
+        }
+    }
+    /// A-186 (4), cloud_47: «Показати на карті» = the region centred on the house's pin (`meters` across, our map's zoom 13) and its callout
+    /// opened - on EVERY request, whatever the region before (the JS side keeps the last view otherwise)
+    @objc func focus(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let code = call.getInt("code") ?? -1
+            let meters = call.getDouble("meters") ?? 3000
+            guard let m = self.map, let h = m.annotations.first(where: { ($0 as? InokHouseAnnotation)?.code == code }) as? InokHouseAnnotation else { call.resolve(["found": false]); return }
+            m.setRegion(MKCoordinateRegion(center: h.coordinate, latitudinalMeters: meters, longitudinalMeters: meters), animated: true)
+            m.selectAnnotation(h, animated: true)
             call.resolve(["found": true])
         }
     }

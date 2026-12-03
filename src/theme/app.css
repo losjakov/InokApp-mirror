@@ -645,9 +645,17 @@ ion-searchbar .searchbar-clear-button { min-width: 24px; }
 .map-split--apple { flex-direction: column; } /* A-183: the offline note above Apple's map, on a tablet too */
 /* A-183 (cloud_46 E6, ring 45340172761): the area Apple's map takes = the pane (the absolute fill above is MapLibre's class only: 0 px tall here) */
 .apple-map { position: absolute; inset: 0; }
-/* A-178: the row a publication was opened from, lit for a moment after Back (the selected colour, fading) */
-ion-item.row--back::part(native), .row--back:not(ion-item) { animation: row-back 1.2s ease-out; }
-@keyframes row-back { from, 40% { background-color: var(--ion-color-light-shade); } }
+/* A-178 + A-187 (cloud_47): the row a publication was opened from, lit after Back in BOTH themes - the brand tint + a 4 px bar at its start
+   edge (a shape, not colour alone; a shadow - the content never moves), full ~1 s then an ease-out fade, 2 s in all (LIT_MS, returnPlace.ts);
+   reduced motion: the same light shown still for the 2 s, no fade */
+ion-item.row--back::part(native), .row--back:not(ion-item) { animation: row-back 2s ease-out; }
+[dir=rtl] ion-item.row--back::part(native), [dir=rtl] .row--back:not(ion-item) { animation-name: row-back-rtl; }
+@keyframes row-back { from, 50% { background-color: var(--inok-back-lit); box-shadow: inset 4px 0 0 var(--inok-back-bar); } }
+@keyframes row-back-rtl { from, 50% { background-color: var(--inok-back-lit); box-shadow: inset -4px 0 0 var(--inok-back-bar); } }
+@media (prefers-reduced-motion: reduce) {
+  ion-item.row--back::part(native), .row--back:not(ion-item) { animation: none; background-color: var(--inok-back-lit); box-shadow: inset 4px 0 0 var(--inok-back-bar); }
+  [dir=rtl] ion-item.row--back::part(native), [dir=rtl] .row--back:not(ion-item) { box-shadow: inset -4px 0 0 var(--inok-back-bar); }
+}
 /* A-172: the chosen non-default order, shown above the list (a tap opens the sheet; ✕ = the default, 44 x 44); A-179: the news note */
 .sort-strip { display: flex; align-items: center; gap: 4px; margin: 6px 16px 2px; padding: 0 0 0 12px; min-height: 44px; border-radius: 22px;
   background: var(--inok-tile-bg); color: var(--ion-text-color); font-size: var(--inok-type-secondary); }
@@ -655,3 +663,28 @@ ion-item.row--back::part(native), .row--back:not(ion-item) { animation: row-back
 .sort-strip__x { flex: 0 0 44px; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0;
   border-radius: 50%; background: none; color: var(--ion-color-medium); font-size: 20px; }
 .sort-note { margin: 6px 16px 2px; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
+/* R-70 (cloud_47, board 02): «Змінити» · «Прибрати» / «Скасувати» / «Так» · «Ні» - text buttons in the link colour, 44 px targets */
+.rate-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; flex-basis: 100%; color: var(--ion-color-medium); }
+.rate-link { min-height: 44px; padding: 0 6px; border: 0; background: none; font: inherit; color: var(--ion-color-primary); text-decoration: underline; cursor: pointer; }
+.rate-link:first-of-type { margin-inline-start: -6px; }
+.rate-ask { color: var(--ion-text-color); font-weight: 600; margin-inline-end: 6px; }
+.aview__stars .aview__star--was { outline: 2px solid var(--ion-color-primary); outline-offset: -2px; border-radius: 8px; }
+/* cloud_47 (boards 03, 12): THE bottom sheet of a short form (FormSheet.tsx) - docked at the bottom, its own height, at most 85 % */
+ion-modal.form-sheet { --height: auto; --width: 100%; --max-width: 640px; --border-radius: 16px 16px 0 0; align-items: flex-end; }
+.form-sheet__body { max-height: 85vh; overflow-y: auto; padding: 8px 20px calc(16px + var(--ion-safe-area-bottom, 0px)); background: var(--ion-background-color, #fff); color: var(--ion-text-color); }
+.form-sheet__grip { width: 36px; height: 5px; margin: 0 auto 12px; border-radius: 3px; background: var(--ion-color-medium); opacity: 0.4; }
+.form-sheet__title { margin: 0 0 10px; font-size: var(--inok-type-heading); font-weight: 600; }
+.form-sheet__text { margin: 0 0 12px; line-height: 1.45; }
+.form-sheet__label { display: block; margin: 10px 0 6px; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
+.form-sheet__field { box-sizing: border-box; width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--ion-color-medium); border-radius: 10px;
+  background: var(--ion-background-color, #fff); color: var(--ion-text-color); font: inherit; resize: vertical; }
+.form-sheet__field:focus { outline: 2px solid var(--ion-color-primary); outline-offset: 0; border-color: var(--ion-color-primary); }
+.form-sheet__count { margin: 6px 0 0; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
+.form-sheet__count--ok { color: var(--inok-eye); }
+.form-sheet__error { margin: 6px 0 0; color: var(--ion-color-danger); font-size: var(--inok-type-secondary); }
+.form-sheet__note { margin: 10px 0 0; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); line-height: 1.4; }
+.form-sheet__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; } /* side by side; one under the other at a large text */
+.form-sheet__actions ion-button { flex: 1 1 40%; margin: 0; min-height: 48px; --padding-start: 12px; --padding-end: 12px; white-space: normal; }
+.form-sheet__check { display: flex; align-items: flex-start; gap: 12px; margin: 14px 0 0; line-height: 1.4; }
+.form-sheet__check ion-checkbox { flex: 0 0 auto; min-width: 44px; min-height: 44px; --size: 24px; }
+.form-sheet__check a { color: var(--ion-color-primary); }

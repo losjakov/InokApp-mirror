@@ -1,5 +1,5 @@
 import { IonIcon, useIonAlert } from '@ionic/react';
-import { chatbubbleOutline, eyeOffOutline, flagOutline, thumbsUp, thumbsUpOutline } from 'ionicons/icons';
+import { arrowUndoOutline, chatbubbleOutline, eyeOffOutline, flagOutline, thumbsUp, thumbsUpOutline } from 'ionicons/icons';
 import { useEffect, useState } from 'react';
 import type { Article, Comment, Comments, Votes } from '@/data/api/types';
 import { hiddenComments, hideComment, loadComments, moreComments, type CommentsRead, NO_VOTES, reportComment, voteBar, votesClosed } from '@/data/repo/comments';
@@ -11,6 +11,8 @@ import { SiteFormButton, useOnline } from './SiteFormButton';
 import { openLink, openOnSite } from '@/native/intents';
 import { longDate } from '@/i18n/date';
 import { useApp } from '@/state/AppContext';
+import { CommentSheet } from './CommentSheet';
+import { useToast } from './toast';
 
 /** The site's anchor that opens its own comment form at once (A-33, InokSite T-1319). */
 export const COMMENT_FORM = 'skm-comment-add';
@@ -23,7 +25,12 @@ export const COMMENT_FORM = 'skm-comment-add';
  * News has none (the caller draws no block).
  */
 export function CommentsBlock({ a, initial, failure, onRead }: { a: Article; initial: Comments | null; failure?: unknown; onRead: (r: CommentsRead) => void }) {
-  const { db, t, lang } = useApp();
+  const { db, t, lang, config } = useApp();
+  // R-71 (cloud_47): the site writes comments from the app (`comments_write`) - the app's own sheet; absent / false = the site's form in the
+  // in-app tab (A-33) stays the way (kept until the native path has proved itself live - REPORT cloud_47)
+  const native = config?.features.comments_write === true;
+  const [sheet, setSheet] = useState<{ parent: { id: number; author: string } | null } | null>(null);
+  const toast = useToast();
   const [comments, setComments] = useState<Comments | null>(initial);
   const net = useOnline();
   // cloud_40 (A-130 3 + A-125): the read that brought nothing (no answer, nothing kept) and «Показати більше» that failed - said in place
@@ -67,6 +74,7 @@ export function CommentsBlock({ a, initial, failure, onRead }: { a: Article; ini
   const rules = comments?.rules?.[lang] ?? null;
   const rulesUrl = comments?.rules_url?.[lang] ?? null;
   const own = { articleId: a.id, closed, onFailure: say, net, hidden, hide };
+  const reply = native ? (c: { id: number; author: string }) => setSheet({ parent: { id: c.id, author: c.author } }) : undefined;
   return (
     <section className="aview__comments" data-testid="comments">
       <h2 className="inok-heading">{t('articles.comments')}{items.length > 0 && ` · ${comments!.total}`}</h2>
@@ -74,7 +82,7 @@ export function CommentsBlock({ a, initial, failure, onRead }: { a: Article; ini
       {!comments && <NetNotice failure={readFail} onRetry={() => void reread()} testId="comments-net" />}
       {items.map((c) => (
         <div key={c.id} className="comment" data-testid={`comment-${c.id}`}>
-          <CommentBody c={c} {...own} />
+          <CommentBody c={c} {...own} onReply={reply} />
           {c.replies?.map((r) => (
             <div key={r.id} className="comment comment--reply" data-testid={`comment-${r.id}`}>
               <CommentBody c={r} {...own} />
@@ -96,8 +104,10 @@ export function CommentsBlock({ a, initial, failure, onRead }: { a: Article; ini
         </div>
       )}
       {/* D54: the button keeps its own label (quiet offline); why it is quiet = the block's one grey line, as the vote and pending lines */}
-      <SiteFormButton icon={chatbubbleOutline} label={t('comments.add')} offline={t('comments.add_offline')} onOpen={add} className="comment__add"
+      <SiteFormButton icon={chatbubbleOutline} label={t('comments.add')} offline={t('comments.add_offline')} onOpen={native ? () => setSheet({ parent: null }) : add} className="comment__add"
         testId="comment-add" offlineTestId="comment-offline" />
+      {native && <CommentSheet open={!!sheet} articleId={a.id} parent={sheet?.parent ?? null} rulesUrl={rulesUrl} onClose={() => setSheet(null)}
+        onSent={() => { setSheet(null); toast(t('comments.thanks'), { testId: 'comment-thanks', duration: 5000 }); }} />}
       {pending && <p className="comment__note" role="status" data-testid="comment-pending">{t('comments.pending')}</p>}
     </section>
   );
@@ -105,7 +115,7 @@ export function CommentsBlock({ a, initial, failure, onRead }: { a: Article; ini
 
 type Toggles = { articleId: number; closed: boolean; onFailure: (f: CastFailure) => void };
 type Own = Toggles & { net: boolean; hidden: Set<number>; hide: (cid: number, h: boolean) => Promise<void> };
-function CommentBody({ c, net, hidden, hide, ...rest }: { c: Omit<Comment, 'replies'> } & Own) {
+function CommentBody({ c, net, hidden, hide, onReply, ...rest }: { c: Omit<Comment, 'replies'>; onReply?: (c: { id: number; author: string }) => void } & Own) {
   const { lang, t } = useApp();
   const [note, setNote] = useState<string | null>(null);
   if (hidden.has(c.id)) return (
@@ -122,6 +132,9 @@ function CommentBody({ c, net, hidden, hide, ...rest }: { c: Omit<Comment, 'repl
         {/* a re-read answer (after the form's tab) starts the toggles afresh from the server's state */}
         <VoteToggles key={voteKey(c.votes)} cid={c.id} initial={c.votes ?? NO_VOTES} {...rest} />
         <span className="comment__acts">
+          {/* R-71: «Відповісти» under an approved TOP-level comment (the reply's `parent`); quiet offline as «Додати коментар» */}
+          {onReply && <button type="button" className="comment__act" disabled={!net} onClick={() => onReply({ id: c.id, author: c.author })}
+            aria-label={t('comments.reply_a11y', { name: c.author })} data-testid={`comment-reply-${c.id}`}><IonIcon icon={arrowUndoOutline} aria-hidden="true" />{t('comments.reply')}</button>}
           <ReportButton cid={c.id} articleId={rest.articleId} net={net} onNote={setNote} />
           <button type="button" className="comment__act" onClick={() => void hide(c.id, true)} data-testid={`comment-hide-${c.id}`}>
             <IonIcon icon={eyeOffOutline} aria-hidden="true" />{t('comments.hide')}

@@ -4,7 +4,8 @@ import { getMeta, setMeta } from '@/data/db/schema';
 /**
  * THE line of every cast (contract §3) and its SHA-256 - ONE source for both platforms (A-15, A-127): Android's Play Integrity
  * `requestHash` = the hex of these 32 bytes; iOS's App Attest `clientDataHash` = the SAME 32 bytes (base64 over the bridge).
- * Lines: `rating|<id>|<value>|<install>`, `vote|<id>|<cid>|<value>|<install>`, `report|<id>|<cid>|<install>`, `view|article|<id>|<install>`,
+ * Lines: `rating|<id>|<value>|<install>`, R-70 `rating_change|<id>|<value>|<install>` / `rating_remove|<id>|<install>`, R-71
+ * `comment|<id>|<sha256 hex of the trimmed text>|<install>`, `vote|<id>|<cid>|<value>|<install>`, `report|<id>|<cid>|<install>`, `view|article|<id>|<install>`,
  * `view|monastery|<code>|<install>`.
  */
 export type CastParts = (string | number)[];

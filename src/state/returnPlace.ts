@@ -5,12 +5,13 @@ import { useCallback, useEffect } from 'react';
  * A-178 (cloud_46): Back from a publication returns to the SAME place of the list it was opened from - ONE helper for every list that opens
  * a publication («Публікації» on every tab / sort / search / home entry, «Головна»'s blocks, «Недочитані»). The tap keeps the ROW (its
  * data-testid) and where it stood on the screen; when that list shows the row again, its scroller moves so the row stands at the same
- * offset (± a frame), the row is lit ~1 s (the selected colour, fading) and the screen reader's focus is on it. Anchored on the row, not
+ * offset (± a frame), the row is lit ~2 s (A-187: the brand tint + a bar, fading) and the screen reader's focus is on it. Anchored on the row, not
  * on scrollTop: blocks above it may have changed height meanwhile (Home: +76 px measured by CD). One place per list; used once.
  */
 interface Place { testId: string; top: number }
 const places = new Map<string, Place>();
-export const LIT_MS = 1200;
+/** A-187: ~1 s full, then the fade - 2 s in all (the CSS `row-back` lasts the same) */
+export const LIT_MS = 2000;
 
 const shownEl = (testId: string): HTMLElement | undefined => Array.from(document.querySelectorAll<HTMLElement>(`[data-testid="${testId}"]`))
   .find((e) => !e.closest('.ion-page-hidden') && e.getClientRects().length > 0);

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BLOCK_FETCH, blockRows, cachedBlock, fetchBlock, getArticle, parseArticles, shownIds, storeArticles } from '@/data/repo/articles';
+import { BLOCK_FETCH, BLOCK_NEWS, blockRows, cachedBlock, fetchBlock, getArticle, parseArticles, shownIds, storeArticles } from '@/data/repo/articles';
 import { dataSource } from '@/data/source';
 import { articleOrder } from '@/data/repo/articleOrder';
 import { freshDb, serveFixtures } from './helpers';
@@ -22,22 +22,28 @@ describe('home blocks (A-128, A-176)', () => {
     expect(BLOCK_FETCH).toBe(7);
     expect(asked.mock.calls.map((c) => c[2])).toEqual(['publication', 'video', 'news'].map((kind) => ({ kind, sort: 'created', limit: 7 })));
     const rows = blockRows(pool, 'created');
-    expect(rows).toHaveLength(4);
+    expect(BLOCK_NEWS).toBe(2);
+    expect(rows).toHaveLength(5); // A-189: 3 + TWO news, by date
     expect(kinds(rows).slice(0, 3).every((k) => k === 'publication' || k === 'video')).toBe(true);
-    expect(kinds(rows)[3]).toBe('news');
+    expect(kinds(rows).slice(3)).toEqual(['news', 'news']);
+    expect(rows[3].created_at! >= rows[4].created_at!, 'the news in date order').toBe(true);
   });
   it('ONE queue, no quota per kind: the 3 newest are 2 video + 1 publication -> that order', () => {
     const pool = [art(1, 'publication', '2026-11-20T10:00:00Z'), art(2, 'publication', '2026-11-23T10:00:00Z'), art(3, 'video', '2026-11-24T05:00:00Z'),
-      art(4, 'video', '2026-11-22T10:00:00Z'), art(5, 'video', '2026-11-24T06:00:00Z'), art(9, 'news', '2026-11-24T07:00:00Z')];
-    expect(ids(blockRows(pool, 'created'))).toEqual([5, 3, 2, 9]);
+      art(4, 'video', '2026-11-22T10:00:00Z'), art(5, 'video', '2026-11-24T06:00:00Z'), art(9, 'news', '2026-11-24T07:00:00Z'), art(8, 'news', '2026-11-24T08:00:00Z'), art(7, 'news', '2026-11-01T08:00:00Z')];
+    expect(ids(blockRows(pool, 'created'))).toEqual([5, 3, 2, 8, 9]);
   });
   it('«Популярне» skips what «Нове» shows: its top 2 shown in «Нове» -> ranks 3-5; its news row skips «Нове»\'s news', () => {
     const pool = [art(10, 'publication', '2026-11-01T00:00:00Z', 50), art(11, 'publication', '2026-11-01T00:00:00Z', 40), art(12, 'video', '2026-11-01T00:00:00Z', 30),
       art(13, 'publication', '2026-11-01T00:00:00Z', 20), art(14, 'video', '2026-11-01T00:00:00Z', 10), art(20, 'news', '2026-11-01T00:00:00Z', 9), art(21, 'news', '2026-11-01T00:00:00Z', 5)];
-    expect(ids(blockRows(pool, 'views_week'))).toEqual([10, 11, 12, 20]);
-    expect(ids(blockRows(pool, 'views_week', new Set([10, 11, 99, 20])))).toEqual([12, 13, 14, 21]);
+    expect(ids(blockRows(pool, 'views_week'))).toEqual([10, 11, 12, 20, 21]);
+    // A-189: «Популярне»'s top news IS in «Нове» -> the next two news; the 5 ids of «Нове» all skipped
+    const more = [...pool, art(22, 'news', '2026-11-01T00:00:00Z', 4), art(23, 'news', '2026-11-01T00:00:00Z', 3)];
+    expect(ids(blockRows(more, 'views_week', new Set([10, 11, 99, 20, 98])))).toEqual([12, 13, 14, 21, 22]);
+    expect(ids(blockRows(more, 'views_week', new Set([10, 11, 99, 20, 21])))).toEqual([12, 13, 14, 22, 23]);
     // fewer left = fewer rows, never a repeat
     expect(ids(blockRows(pool, 'views_week', new Set([10, 11, 12, 13, 20, 21])))).toEqual([14]);
+    expect(ids(blockRows(pool, 'views_week', new Set([20])))).toEqual([10, 11, 12, 21]);
   });
   it('the order code is the screen\'s own comparator (one source, no second comparator in the repo)', () => {
     const src = readFileSync('src/data/repo/articles.ts', 'utf8');

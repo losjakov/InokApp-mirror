@@ -6,6 +6,7 @@ import { listMonasteries } from '@/data/repo/monasteries';
 import type { MonasteryListRow } from '@/data/repo/types';
 import { currentPosition, locationGranted, type Position } from '@/native/geolocation';
 import { useApp } from '@/state/AppContext';
+import { focusFirst } from '@/data/map/showRequest';
 
 const PAGE = 30;
 
@@ -15,7 +16,9 @@ const PAGE = 30;
  * eparchy's scope kept), a row opens the card (its «Маршрут» = the maps apps). `onRetry` (only after a GL failure, not without WebGL):
  * «Спробувати показати карту» - the flag cleared, the map tried once more.
  */
-export function MapFallback({ pos, eparchyId, onRetry }: { pos: Position | null; eparchyId: number | null; onRetry?: () => void }) {
+export function MapFallback({ pos, eparchyId, onRetry, focus = null }: { pos: Position | null; eparchyId: number | null; onRetry?: () => void;
+  /** A-186 (4): «Показати на карті» here = the house first and highlighted */
+  focus?: number | null }) {
   const { db, fts, t, lang } = useApp();
   const navigate = useNavigate();
   const [own, setOwn] = useState<Position | null>(null);
@@ -41,7 +44,7 @@ export function MapFallback({ pos, eparchyId, onRetry }: { pos: Position | null;
       {onRetry && <IonButton fill="outline" size="small" className="map-fallback__retry" onClick={onRetry} data-testid="map-gl-retry">{t('map.gl_retry')}</IonButton>}
       {rows && (
         <IonList data-testid="map-fallback-list">
-          {rows.slice(0, shown).map((r) => <MonasteryRow key={r.code} row={r} onSelect={open} onPage={open} />)}
+          {focusFirst(rows, focus).slice(0, shown).map((r) => <MonasteryRow key={r.code} row={r} onSelect={open} onPage={open} selected={r.code === focus} />)}
         </IonList>
       )}
       {rows && rows.length > shown && (

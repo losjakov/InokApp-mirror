@@ -41,7 +41,7 @@ describe('R-54: readAlso', () => {
 
   it('the component: asked after the item is shown, absent offline / on error / empty / without the flag; the stars before it, comments after', () => {
     const view = readFileSync('src/components/ArticleView.tsx', 'utf8');
-    const iRate = view.indexOf('data-testid="rating"'); const iAlso = view.indexOf('<ReadAlso a={a} />'); const iComm = view.indexOf('<CommentsBlock');
+    const iRate = view.indexOf('<RatingLine'); const iAlso = view.indexOf('<ReadAlso a={a} />'); const iComm = view.indexOf('<CommentsBlock'); // cloud_47: the rating = RatingLine (R-70)
     expect(iRate).toBeGreaterThan(0); expect(iAlso).toBeGreaterThan(iRate); expect(iComm).toBeGreaterThan(iAlso);
     expect(view.indexOf("{a.kind === 'news' && <ReadAlso a={a} />}")).toBeGreaterThan(view.indexOf('<ShareFooter'));
     const c = readFileSync('src/components/ReadAlso.tsx', 'utf8');

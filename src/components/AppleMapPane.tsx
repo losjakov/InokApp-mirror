@@ -11,7 +11,9 @@ import { useApp } from '@/state/AppContext';
  * to the native view) and tells the view when to hide (an overlay, the page left). A pin's «›» opens the house card - the card route of a
  * tap on our map. Any failure of the native map: `onFail` (the list).
  */
-export function AppleMapPane({ rows, center, onFail }: { rows: MapPoint[] | null; center?: { lat: number; lon: number }; onFail: () => void }) {
+export function AppleMapPane({ rows, center, focus, onFail }: { rows: MapPoint[] | null; center?: { lat: number; lon: number };
+  /** A-186: «Показати на карті» - `n` grows with every request (the same house twice = twice) */
+  focus?: { code: number; n: number } | null; onFail: () => void }) {
   const { t, lang } = useApp();
   const navigate = useNavigate();
   const box = useRef<HTMLDivElement>(null);
@@ -40,6 +42,7 @@ export function AppleMapPane({ rows, center, onFail }: { rows: MapPoint[] | null
     else void v.setHouses(hs);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, lang]);
+  useEffect(() => { if (focus) void view.current?.focus(focus.code); }, [focus?.code, focus?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   useIonViewDidEnter(() => { void view.current?.page(true); });
   useIonViewWillLeave(() => { void view.current?.page(false); });
   return <div ref={box} className="map-canvas apple-map" data-testid="apple-map" aria-hidden="true" />;

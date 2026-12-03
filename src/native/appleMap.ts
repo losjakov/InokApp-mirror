@@ -4,6 +4,7 @@ import { field, type MapPoint } from '@/data/repo/types';
 import type { Lang } from '@/i18n';
 import { OVERLAYS, overlayOpen } from '@/components/overlays';
 import { isNative, platform } from './platform';
+import { FOCUS_METERS } from '@/data/map/showRequest';
 
 /**
  * A-183 (cloud_46): on an iPhone whose WebGL cannot draw our map (A-182's trigger), the «Карта» tab shows Apple's OWN map (MapKit, the
@@ -18,6 +19,8 @@ export interface AppleMapPlugin {
   setRect(o: { rect: Rect }): Promise<void>;
   setVisible(o: { visible: boolean }): Promise<void>;
   setHouses(o: { houses: AppleHouse[] }): Promise<{ count: number }>;
+  /** A-186 (4): «Показати на карті» - the region centred on the house's pin (`meters` across) and its callout opened */
+  focus(o: { code: number; meters: number }): Promise<{ found: boolean }>;
   destroy(): Promise<void>;
   addListener(e: 'open', f: (d: { code: number }) => void): Promise<PluginListenerHandle>;
 }
@@ -46,6 +49,8 @@ export class AppleMapView {
   private sub: PluginListenerHandle | null = null;
   /** the first houses wait here until the area has a size (a page still entering: 0 x 0 - cloud_46 E2, ring 45328638031 iPad) */
   private pending: { houses: AppleHouse[]; open: string; center?: { lat: number; lon: number } } | null = null;
+  /** A-186: a «show on the map» asked before the native view exists - done right after its first `show` */
+  private focusCode: number | null = null;
   private starting = false;
   constructor(private plugin: AppleMapPlugin, private rect: () => Rect | null, private onOpen: (code: number) => void,
     private onFail: (e: unknown) => void, private overlay: () => boolean = () => webOverlayOpen()) {}
@@ -65,6 +70,7 @@ export class AppleMapView {
       await this.plugin.show({ rect: r, houses, open, ...(center ? { center } : {}) });
       this.live = true;
       await this.sync();
+      if (this.focusCode != null) await this.focus(this.focusCode);
     } catch (e) { this.fail(e); } finally { this.starting = false; }
   }
   /** the rect and the visibility as they are now (an overlay opened / closed, the page shown / left, a resize) */
@@ -81,6 +87,13 @@ export class AppleMapView {
   async setHouses(houses: AppleHouse[]): Promise<void> {
     if (!this.live) { if (this.pending) this.pending = { ...this.pending, houses }; return; }
     try { await this.plugin.setHouses({ houses }); } catch (e) { this.fail(e); }
+  }
+  /** A-186 (4): the house centred and its callout open (THE request of every «Показати на карті»); kept until the view is live */
+  async focus(code: number): Promise<void> {
+    this.focusCode = code;
+    if (!this.live) return;
+    this.focusCode = null;
+    try { await this.plugin.focus({ code, meters: FOCUS_METERS }); } catch (e) { this.fail(e); }
   }
   async stop(): Promise<void> {
     this.live = false;

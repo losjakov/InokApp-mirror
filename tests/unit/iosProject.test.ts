@@ -61,6 +61,9 @@ describe('iOS project', () => {
     expect(pi).not.toMatch(/NSPrivacyCollectedDataTypePreciseLocation|NSPrivacyCollectedDataTypeCoarseLocation/); // read on the phone only
     // A-181 (cloud_46): the automatic error report = Crash Data, not linked, not tracking, app functionality
     expect(pi).toMatch(/<string>NSPrivacyCollectedDataTypeCrashData<\/string>\s*<key>NSPrivacyCollectedDataTypeLinked<\/key>\s*<false\/>\s*<key>NSPrivacyCollectedDataTypeTracking<\/key>\s*<false\/>\s*<key>NSPrivacyCollectedDataTypePurposes<\/key>\s*<array>\s*<string>NSPrivacyCollectedDataTypePurposeAppFunctionality<\/string>/);
+    // T15 (cloud_47, InokSite 601): R-71 the comment's name + the person's own words (comment, «Що не так?») - not linked, no tracking
+    for (const k of ['Name', 'OtherUserContent']) expect(pi, k).toMatch(new RegExp(`<string>NSPrivacyCollectedDataType${k}</string>\\s*<key>NSPrivacyCollectedDataTypeLinked</key>\\s*<false/>\\s*<key>NSPrivacyCollectedDataTypeTracking</key>\\s*<false/>\\s*<key>NSPrivacyCollectedDataTypePurposes</key>\\s*<array>\\s*<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>`));
+    expect(pi.match(/<string>NSPrivacyCollectedDataType(?!Purpose)[A-Za-z]+<\/string>/g), 'the five types: DeviceID, OtherUsageData, CrashData, Name, OtherUserContent').toHaveLength(5);
   });
 });
 

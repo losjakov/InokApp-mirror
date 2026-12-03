@@ -181,7 +181,7 @@ const placeKept = async (p: Page, row: Locator, n: number | null) => {
   await expect.poll(async () => Math.abs((await again.boundingBox())!.y - top), { timeout: 3000, message: `${id}: the offset after Back (was ${Math.round(top)})` }).toBeLessThanOrEqual(8);
   if (n != null) await expect(onShown(p, 'articles').locator('[data-testid^="arow-"]')).toHaveCount(n);
   expect(await again.evaluate((e) => e === document.activeElement || e.contains(document.activeElement) || e.shadowRoot?.activeElement != null), 'the focus on the row').toBe(true);
-  await p.waitForTimeout(1300); // the light fades before the next tap / the frame
+  await p.waitForTimeout(2100); // the light fades (A-187: 2 s) before the next tap / the frame
 };
 /** A-40 (owner 03.11): the article's lead (анонс) after the date and before the text - one block, italic, a thin brand line at the left, the body's size */
 const leadShown = async (p: Page) => {
@@ -902,6 +902,9 @@ const breakGlLink = async (p: Page) => { await p.addInitScript(() => {
     C.prototype.getProgramInfoLog = () => 'Internal error compiling shader with Metal backend.';
   }
 }); };
+/** R-71 (cloud_47): the site's config with `comments_write` on (the fixtures' config is the 1.0.19 day's: off) */
+const commentsOn = async (p: Page): Promise<void> => { await p.addInitScript(() => { (window as any).__inokConfig = { features: { comments_write: true, embedded_player: false, articles_query: true, articles_sort_v2: true,
+  monastery_photos: true, articles_related: true, comments_ranked: true, photo_links: true } }; }); };
 const screens: { name: string; path: string; tall?: number; width?: number; font?: number; only?: string[]; before?: (p: Page) => Promise<void>; ready: (p: Page) => Promise<void>;
   /** A-182: an uncaught error the screen EXPECTS (the browser reports it as a page error; the app contained it) */
   expectError?: RegExp }[] = [
@@ -916,10 +919,10 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       expect(await p.getByTestId('mrow-37').evaluate((row) => { const x = getComputedStyle(row.querySelector('.mrow__dist')!);
         return { same: x.color === getComputedStyle(row.querySelector('.mrow__title')!).color, w: x.fontWeight }; }), 'the distance = the title colour').toEqual({ same: true, w: '500' });
       await expect(p.getByTestId('home-checked')).toHaveText(/^(Перевірено сьогодні о|Проверено сегодня в|Checked today at) \d\d:\d\d$/, { timeout: 15_000 }); // A-52
-      // A-128: «Нове на сайті» + «Популярне за тиждень», A-176: 3 rows of ONE queue + «Новина»; «Популярне» never repeats «Нове» (the blocks' own screen: home-blocks)
-      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(7);
-      expect(await p.locator('[data-testid^="arow-"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-kind')))).toEqual(['publication', 'publication', 'publication', 'news', 'video', 'video', 'news']);
-      expect(await noLeads(p, 'ion-content'), 'A-55: the two news rows without a lead').toBe(2);
+      // A-128: «Нове на сайті» + «Популярне за тиждень», A-176: 3 rows of ONE queue + «Новина»; A-189: + TWO news; «Популярне» never repeats «Нове» (the blocks' own screen: home-blocks)
+      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(9);
+      expect(await p.locator('[data-testid^="arow-"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-kind')))).toEqual(['publication', 'publication', 'publication', 'news', 'news', 'video', 'video', 'news', 'news']);
+      expect(await noLeads(p, 'ion-content'), 'A-55: the four news rows without a lead').toBe(4);
       await expect(p.getByTestId('home-live')).toContainText('(3)');
       await expect(p.getByTestId('home-live-more')).toHaveCount(0);
       // D65: the live ring follows the round avatar on every engine - box-shadow, never `outline` (square on Chrome 89-93)
@@ -944,10 +947,11 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
   // 2871; views_week 2869, 2738 | 1892 | 2871 (fixtures/views.json `__week`). Red on 1.0.12 (three rows, one block, no social block).
   // NOTE 1 of REVIEW cloud_39: the phone frames (2400) ended on the social block - the «Перевірено…» line IS drawn on a phone (it is the
   // home's last row, under the social block); the frame is now tall enough to hold it and the check below says it is IN the frame
+  // A-189 (cloud_47, T3): 3 + TWO news in each block, the news in date / week order; «Популярне» skips all 5 of «Нове» (RED on 1.0.19: 7 rows)
   { name: 'home-blocks', path: '/home', tall: 2650, ready: async (p) => {
       await expect(onShown(p, 'home-popular')).toBeVisible({ timeout: 15_000 });
-      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(7, { timeout: 15_000 });
-      expect(await homeBlocks(p)).toEqual({ 'home-new': [2869, 2868, 2738, 2871], 'home-popular': [1892, 1894, 2870] });
+      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(9, { timeout: 15_000 });
+      expect(await homeBlocks(p)).toEqual({ 'home-new': [2869, 2868, 2738, 2871, 2870], 'home-popular': [1892, 1894, 2866, 2865] });
       const [nw, pop] = await words(p, ['home.new', 'home.popular']);
       await expect(onShown(p, 'home-new').getByRole('heading', { level: 2 })).toHaveText(nw);
       await expect(onShown(p, 'home-popular').getByRole('heading', { level: 2 })).toHaveText(pop);
@@ -965,8 +969,8 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await onShown(p, 'social').scrollIntoViewIfNeeded();
     } },
   { name: 'home-blocks-font200', path: '/home', font: 200, tall: 3600, only: ['phone-light', 'phone-dark'], ready: async (p) => {
-      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(7, { timeout: 15_000 });
-      expect(await homeBlocks(p)).toEqual({ 'home-new': [2869, 2868, 2738, 2871], 'home-popular': [1892, 1894, 2870] });
+      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(9, { timeout: 15_000 });
+      expect(await homeBlocks(p)).toEqual({ 'home-new': [2869, 2868, 2738, 2871, 2870], 'home-popular': [1892, 1894, 2866, 2865] });
       const cut = await p.locator('.ion-page:not(.ion-page-hidden) [data-testid="home-popular"], .ion-page:not(.ion-page-hidden) [data-testid="home-popular-all"]')
         .evaluateAll((es) => es.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
       expect(cut, 'the block head and its «Усі» whole at 200 %').toEqual([]);
@@ -975,7 +979,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
   // A-128: «Усі» of a block = «Публікації» on «Усі» in THAT block's order, set and shown (the sort button's mark + its spoken name)
   ...([['home-new-all', 'home-new', 'created'], ['home-popular-all', 'home-popular', 'views_week']] as const).map(([name, block, sort]) => ({ name, path: '/home',
     only: ['phone-light', 'phone-dark', 'tablet'], ready: async (p: Page) => {
-      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(7, { timeout: 15_000 });
+      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(9, { timeout: 15_000 });
       await onShown(p, `${block}-all`).click();
       await expect.poll(() => new URL(p.url()).pathname + new URL(p.url()).search).toBe(`/articles?sort=${sort}`);
       await entryKind(p, 'all');
@@ -1004,7 +1008,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
   // A-128 + A-125: offline - the kept lists stay (no line under them, never a spinner); nothing kept and no answer = THE «no connection»
   // line with «Повторити» (a polite live region, in the page before), which brings the block
   { name: 'home-offline-kept', path: '/home', only: ['phone-light'], tall: 2400, ready: async (p) => {
-      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(7, { timeout: 15_000 });
+      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(9, { timeout: 15_000 });
       const before = await homeBlocks(p);
       await p.context().setOffline(true);
       await onShown(p, 'refresh').click();
@@ -1022,7 +1026,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(live).toHaveAttribute('role', 'status');
       const [off, retry] = await words(p, ['net.offline', 'net.retry']);
       await expect(live).toContainText(off, { timeout: 15_000 });
-      await expect.poll(() => homeBlocks(p), { timeout: 15_000, message: 'cloud_41 NOTE 4: the kept rows, polled' }).toEqual({ 'home-new': [2869, 2868, 2738, 2871], 'home-popular': [] });
+      await expect.poll(() => homeBlocks(p), { timeout: 15_000, message: 'cloud_41 NOTE 4: the kept rows, polled' }).toEqual({ 'home-new': [2869, 2868, 2738, 2871, 2870], 'home-popular': [] });
       await expect(p.locator('.ion-page:not(.ion-page-hidden) .home__list ion-spinner')).toHaveCount(0);
       await live.scrollIntoViewIfNeeded();
       const r = await live.getByRole('button', { name: retry }).boundingBox();
@@ -1036,7 +1040,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(live, 'the device online, the site silent: never «no internet»').toContainText(silent, { timeout: 15_000 });
       await p.unroute(/fixtures\/articles\.json\?.*sort=views_week/);
       await live.getByRole('button', { name: retry }).click();
-      await expect.poll(async () => (await homeBlocks(p))['home-popular'], { message: '«Повторити» brings the block' }).toEqual([1892, 1894, 2870]);
+      await expect.poll(async () => (await homeBlocks(p))['home-popular'], { message: '«Повторити» brings the block' }).toEqual([1892, 1894, 2866, 2865]);
       await expect(live).toHaveText('');
     } },
   // A-25 #5 (R-24): the calendar in paragraphs as /live/ on a phone — folded 2, unfolded all 5 with their emphasis; at 17:30 Kyiv the
@@ -1999,6 +2003,42 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(p.getByTestId('mrow-37')).toContainText('км');
       await p.waitForTimeout(800);
     } },
+  // A-186 (cloud_47, T1): «Показати на карті» goes TO the house on EVERY request - centred at zoom 13, its card open, «поруч» OFF - whatever the
+  // view was (zoomed into another region with «поруч» on); the tab button = the LAST view; a second house -> moves again. RED on 1.0.19
+  // (`code` read only at mount, a move only below zoom 9)
+  { name: 'map-show-request', only: ['phone-light', 'phone-dark', 'tablet'], path: '/map', ready: async (p) => {
+      await mapReady(p);
+      const jump = (c: { center: [number, number]; zoom: number }) => p.evaluate((x) => (window as any).__inokMap.jumpTo(x), c); // a view only, not a shot
+      await jump({ center: [24.03, 49.84], zoom: 10 }); // Lviv, far from both houses
+      await onShown(p, 'near-me').click();
+      await expect(onShown(p, 'near-list')).toBeVisible({ timeout: 15_000 });
+      const view = () => p.evaluate(() => { const m = (window as any).__inokMap; const c = m.getCenter(); return { lon: c.lng, lat: c.lat, zoom: m.getZoom(), moving: m.isMoving() }; });
+      const at = async (lat: number, lon: number) => expect.poll(async () => { const v = await view(); return !v.moving && Math.abs(v.zoom - 13) < 0.05 && Math.abs(v.lat - lat) < 0.002 && Math.abs(v.lon - lon) < 0.002; },
+        { timeout: 15_000, message: `centred on ${lat}, ${lon} at zoom 13` }).toBe(true);
+      const show = async (code: number) => {
+        await p.evaluate((c) => window.dispatchEvent(new CustomEvent('inok-url-open', { detail: `https://inok.info/monasteries/${c}/` })), code);
+        await expect(p).toHaveURL(new RegExp(`/monasteries/${code}$`));
+        await onShown(p, 'show-on-map').click();
+        await expect(p).toHaveURL(/\/map$/); // the request consumed: the address carries no `code` (Back / the tab = the last view)
+      };
+      await show(37);
+      await at(50.320787, 30.535177);
+      await expect(onShown(p, 'map-card')).toContainText('Церковщина');
+      await expect(onShown(p, 'near-me')).not.toHaveAttribute('fill', 'solid');
+      await expect(p.locator('[data-testid="near-list"]:visible')).toHaveCount(0);
+      const kept = await view();
+      await p.locator('ion-tab-button[tab=monasteries]').click();
+      await p.locator('ion-tab-button[tab=map]').click();
+      await expect(onShown(p, 'map-card'), 'the tab = the last view: the card still open').toContainText('Церковщина');
+      const back = await view();
+      expect(Math.abs(back.zoom - kept.zoom) < 0.01 && Math.abs(back.lat - kept.lat) < 1e-4 && Math.abs(back.lon - kept.lon) < 1e-4, 'the same centre and zoom').toBe(true);
+      await show(111); // a second house - the map moves again (Почаївська Лавра, far west)
+      await at(50.004874, 25.508864);
+      await expect(onShown(p, 'map-card')).toContainText('Почаївська');
+      await jump({ center: [30.5, 50.4], zoom: 8 }); // the person moved away - the SAME house asked again
+      await show(111);
+      await at(50.004874, 25.508864);
+    } },
   // owner 02.11.2026: «Головна → Поруч → Всі» = the map with «near me» ON, exactly as its locate button starts it (one start, MAP_NEAR)
   { name: 'home-near-all', path: '/home', ready: async (p) => {
       await expect(p.getByTestId('home-near').locator('visible=true')).toBeVisible();
@@ -2148,7 +2188,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
   { name: 'articles-news', path: '/articles', ready: async (p) => {
       await expect(p.getByTestId('articles')).toBeVisible();
       await p.getByTestId('kind-tab-news').click();
-      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(7);
+      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(9);
       expect(await noLeads(p, '[data-testid="articles"]'), 'A-55: every news row without a lead').toBe(7);
       await hyphenated(p, '[data-testid="articles"] [data-testid^="arow-"] ion-label', false); // A-56: none at the normal scale (A-55)
     } },
@@ -2320,7 +2360,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
   // the largest system font (Android 14: 200 %): no lead line (A-55), the row grows, a long word wraps inside it, nothing runs sideways
   { name: 'font200-articles-news', path: '/articles', font: 200, only: UK, ready: async (p) => {
       await p.getByTestId('kind-tab-news').click();
-      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(7);
+      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(9);
       expect(await noLeads(p, '[data-testid="articles"]')).toBe(7);
       // NOTE 5 (A-154 (6)): at 200 % (the large scale measured) the list rows still never hyphenate; the article text does (below)
       await expect.poll(() => p.evaluate(() => document.documentElement.dataset.textLarge), 'A-56: the measured text scale').toBe('1');
@@ -2442,8 +2482,41 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(rows.first()).toBeVisible();
       await placeKept(p, rows.last(), await rows.count());
     } },
+  // A-187 (cloud_47, T2): the light SEEN in both themes - the lit background against the row's own >= 1.5:1 dark / >= 1.2:1 light, a 4 px bar
+  // in the theme's primary at the start edge, ~2 s; the frame is taken while lit. RED on 1.0.19 (dark 1.02:1, no bar)
+  { name: 'back-lit', only: ['phone-light', 'phone-dark', 'tablet'], path: '/articles', ready: async (p) => {
+      await toAll(p);
+      const row = onShown(p, 'articles').locator('[data-testid^="arow-"]').nth(1);
+      const id = await row.getAttribute('data-testid');
+      const twoPane = p.viewportSize()!.width >= 600; // a tablet opens the publication BESIDE the list (no Back): the same class, set here
+      if (!twoPane) {
+        await row.click();
+        await expect(onShown(p, 'article')).toBeVisible({ timeout: 15_000 });
+        await settled(p);
+        await systemBack(p);
+      } else await row.evaluate((e) => { e.classList.add('row--back'); window.setTimeout(() => e.classList.remove('row--back'), 2000); });
+      const again = p.locator(`${SHOWN} [data-testid="${id}"]`).first();
+      await expect(again).toHaveClass(/row--back/, { timeout: 15_000 });
+      const look = () => again.evaluate((e) => { const n = (e.shadowRoot?.querySelector('.item-native') as HTMLElement) ?? e; const s = getComputedStyle(n); return { bg: s.backgroundColor, shadow: s.boxShadow }; });
+      const lit = await look();
+      await expect(again).not.toHaveClass(/row--back/, { timeout: 3000 });
+      await expect.poll(async () => (await look()).shadow, { timeout: 3000 }).toBe('none');
+      const own = await look();
+      const rgb = (c: string) => c.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+      const lum = (c: string) => { const [r, g, b] = rgb(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+      const dark = await p.evaluate(() => document.documentElement.classList.contains('ion-palette-dark'));
+      const bar = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--inok-back-bar').trim());
+      expect(ratio(lit.bg, own.bg), `lit ${lit.bg} vs the row ${own.bg}`).toBeGreaterThanOrEqual(dark ? 1.5 : 1.2);
+      expect(lit.shadow, 'the 4 px bar at the start edge').toMatch(/inset/);
+      expect(lit.shadow).toMatch(/\b4px 0px 0px\b/);
+      expect(rgb(lit.shadow.match(/rgba?\([^)]*\)/)![0]), 'the bar = the theme primary').toEqual(rgb(bar.replace(/^#(..)(..)(..)$/, (_, r, g, b) => `rgb(${parseInt(r, 16)}, ${parseInt(g, 16)}, ${parseInt(b, 16)})`)));
+      // the frame while lit: the class back on and the animation held at 0.4 s (the full part)
+      await again.evaluate((e) => { e.classList.add('row--back'); });
+      await p.evaluate(() => document.getAnimations().forEach((a) => { if ((a as CSSAnimation).animationName?.startsWith('row-back')) { a.pause(); a.currentTime = 400; } }));
+    } },
   { name: 'back-place-home', only: ['phone-light'], path: '/home', tall: 780, ready: async (p) => {
-      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(7, { timeout: 15_000 });
+      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(9, { timeout: 15_000 });
       await placeKept(p, onShown(p, 'home-popular').locator('xpath=following::*[starts-with(@data-testid, "arow-")]').last(), null);
     } },
   // A-172 (T4): a non-default order is SHOWN above the list on every kind tab (its name; a tap = the sheet); ✕ (44 x 44, «Скинути
@@ -2574,6 +2647,106 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(up).toContainText('1');
       await expect(p.locator('.comment__votes[data-closed="y"]').locator('visible=true')).toHaveCount(4); // every toggle knows
       await up.scrollIntoViewIfNeeded();
+    } },
+  // R-71 (cloud_47, T9, board 12): `comments_write` on -> «Додати коментар» opens the app's own sheet «Новий коментар» (no tab). The frame:
+  // the sheet as a person fills it - the name, the text, the rules (asked once) ticked
+  { name: 'comment-sheet', only: ['phone-light', 'phone-dark', 'phone-ru', 'tablet'], path: '/articles?id=2869', before: async (p) => { await commentsOn(p); await recordOpens(p); }, ready: async (p) => {
+      const add = p.getByTestId('comment-add').locator('visible=true');
+      await expect(onShown(p, 'comment-109')).toBeVisible({ timeout: 15_000 }); // the comments read (the block re-mounts with them)
+      await expect(p.locator('ion-modal[data-testid="comment-sheet"]')).toBeAttached({ timeout: 15_000 }); // the site's config read: the native way on
+      await add.scrollIntoViewIfNeeded();
+      await add.click();
+      const sheet = p.locator('ion-modal[data-testid="comment-sheet"]');
+      await expect(sheet).toBeVisible();
+      const [title, nameL, textL] = await words(p, ['comments.new', 'comments.name', 'comments.text']);
+      await expect(p.getByRole('dialog', { name: title })).toBeVisible();
+      await expect(sheet.getByLabel(nameL, { exact: true })).toHaveValue('');
+      await expect(sheet.getByTestId('comment-send')).toHaveAttribute('disabled', ''); // the rules not ticked yet
+      await sheet.getByLabel(nameL, { exact: true }).fill('Олександр');
+      await sheet.getByLabel(textL, { exact: true }).fill('Чи буде продовження про київський період святителя?');
+      await sheet.getByTestId('comment-rules-ok').click();
+      await expect(sheet.getByTestId('comment-send')).not.toHaveAttribute('disabled', '');
+      expect(await p.evaluate(() => (window as any).__opened), 'no in-app tab').toEqual([]);
+      for (const id of ['comment-cancel', 'comment-send', 'comment-rules-ok']) expect(Math.round((await sheet.getByTestId(id).boundingBox())!.height), id).toBeGreaterThanOrEqual(44);
+    } },
+  // R-71: the flow - the client's own checks under their field (name 1 char, text 9, a link) and nothing sent; a good one = ONE request,
+  // the sheet closes, «Дякуємо! …» (no fake row); opened again: the name prefilled, the rules NOT asked again, the text empty; «Відповісти»
+  // under a top-level comment = the same sheet with `parent`; the site's 400 shown under its field
+  { name: 'comment-write', only: ['phone-light', 'phone-dark'], path: '/articles?id=2869', before: commentsOn, ready: async (p) => {
+      const sent: string[] = [];
+      p.on('request', (q) => { const m = q.url().match(/comments\.json\?add=(\d+(&parent=\d+)?)/); if (m) sent.push(m[1]); });
+      const add = p.getByTestId('comment-add').locator('visible=true');
+      await expect(onShown(p, 'comment-109')).toBeVisible({ timeout: 15_000 }); // the comments read (the block re-mounts with them)
+      await expect(p.locator('ion-modal[data-testid="comment-sheet"]')).toBeAttached({ timeout: 15_000 }); // the site's config read: the native way on
+      await add.scrollIntoViewIfNeeded();
+      await add.click();
+      const sheet = p.locator('ion-modal[data-testid="comment-sheet"]');
+      const [errName, errShort, errLinks, thanks, nameL, textL] = await words(p, ['comments.err_name', 'comments.err_short', 'comments.err_links', 'comments.thanks', 'comments.name', 'comments.text']);
+      await sheet.getByTestId('comment-rules-ok').click();
+      await sheet.getByLabel(nameL, { exact: true }).fill('О');
+      await sheet.getByLabel(textL, { exact: true }).fill('Дякую за статтю');
+      await sheet.getByTestId('comment-send').click();
+      await expect(sheet.getByTestId('comment-err-name')).toHaveText(errName);
+      await expect(sheet.getByLabel(nameL, { exact: true })).toBeFocused();
+      await sheet.getByLabel(nameL, { exact: true }).fill('Олександр');
+      await sheet.getByLabel(textL, { exact: true }).fill('  Дякую!  ');
+      await sheet.getByTestId('comment-send').click();
+      await expect(sheet.getByTestId('comment-err-text')).toHaveText(errShort);
+      await sheet.getByLabel(textL, { exact: true }).fill('Більше тут: www.example.org дякую');
+      await sheet.getByTestId('comment-send').click();
+      await expect(sheet.getByTestId('comment-err-text')).toHaveText(errLinks);
+      expect(sent, 'nothing sent while the client refuses').toEqual([]);
+      await sheet.getByLabel(textL, { exact: true }).fill('Дякую за статтю, дуже цікаво про лаврський період.');
+      await sheet.getByTestId('comment-send').click();
+      await expect(sheet).toBeHidden();
+      await expect(p.locator('ion-toast[data-testid="comment-thanks"]')).toContainText(thanks);
+      expect(sent).toEqual(['2869']);
+      await expect(onShown(p, 'comments').locator('.comment:not(.comment--reply)'), 'no fake row: the list as the site gave it').toHaveCount(4);
+      // again: the name kept, the rules asked once, the text gone
+      await add.click();
+      await expect(sheet.getByLabel(nameL, { exact: true })).toHaveValue('Олександр');
+      await expect(sheet.getByTestId('comment-rules-ok')).toHaveCount(0);
+      await expect(sheet.getByLabel(textL, { exact: true })).toHaveValue('');
+      await sheet.getByTestId('comment-cancel').click();
+      await expect(sheet).toBeHidden();
+      // «Відповісти» under a top-level comment -> parent
+      await onShown(p, 'comment-reply-109').click();
+      await expect(sheet.getByTestId('comment-reply-to')).toContainText('Hanomov');
+      await sheet.getByLabel(textL, { exact: true }).fill('Згоден з вами, дякую за думку.');
+      await sheet.getByTestId('comment-send').click();
+      await expect(sheet).toBeHidden();
+      expect(sent).toEqual(['2869', '2869&parent=109']);
+      // the site's own 400 under its field
+      await p.evaluate(() => { (window as any).__inokCommentAnswer = { status: 400, error: 'name', message: 'Ім’я не прийнято сайтом.' }; });
+      await add.click();
+      await sheet.getByLabel(textL, { exact: true }).fill('Ще один коментар без посилань.');
+      await sheet.getByTestId('comment-send').click();
+      await expect(sheet.getByTestId('comment-err-name')).toHaveText('Ім’я не прийнято сайтом.');
+      await expect(sheet).toBeVisible();
+    } },
+  // A-130 (T9): offline «Додати коментар» is quiet with THE line; the sheet does not open; «Відповісти» quiet too
+  { name: 'comment-write-offline', only: ['phone-light'], path: '/articles?id=2869', before: commentsOn, ready: async (p) => {
+      const add = p.getByTestId('comment-add').locator('visible=true');
+      await expect(onShown(p, 'comment-109')).toBeVisible({ timeout: 15_000 }); // the comments read (the block re-mounts with them)
+      await expect(p.locator('ion-modal[data-testid="comment-sheet"]')).toBeAttached({ timeout: 15_000 }); // the site's config read: the native way on
+      await add.scrollIntoViewIfNeeded();
+      await p.context().setOffline(true);
+      await expect(add).toHaveAttribute('data-net', 'off');
+      await expect(onShown(p, 'comment-offline')).toHaveText((await words(p, ['comments.add_offline']))[0]);
+      await expect(onShown(p, 'comment-reply-109')).toBeDisabled();
+      await add.click({ force: true });
+      await expect(p.locator('ion-modal[data-testid="comment-sheet"]')).toBeHidden();
+    } },
+  { name: 'comment-sheet-font200', only: ['phone-light'], font: 200, path: '/articles?id=2869', before: commentsOn, ready: async (p) => {
+      const add = p.getByTestId('comment-add').locator('visible=true');
+      await expect(onShown(p, 'comment-109')).toBeVisible({ timeout: 15_000 }); // the comments read (the block re-mounts with them)
+      await expect(p.locator('ion-modal[data-testid="comment-sheet"]')).toBeAttached({ timeout: 15_000 }); // the site's config read: the native way on
+      await add.scrollIntoViewIfNeeded();
+      await add.click();
+      const sheet = p.locator('ion-modal[data-testid="comment-sheet"]');
+      await expect(sheet.getByTestId('comment-send')).toBeVisible();
+      const cut = await sheet.locator('.form-sheet__body *').evaluateAll((es) => es.filter((e) => (e as HTMLElement).scrollWidth > (e as HTMLElement).clientWidth + 1 && getComputedStyle(e).overflowX !== 'auto').map((e) => e.className));
+      expect(cut, 'nothing cut at 200 %').toEqual([]);
     } },
   // A-33: «Додати коментар» = the site's page + #skm-comment-add in the in-app tab; after it, the line and the comments re-read
   { name: 'article-comment-add', only: UK, path: '/articles?id=2869', ready: async (p) => {
@@ -2714,6 +2887,98 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(p.getByTestId('star-1')).toBeDisabled();
       await starColours(p, '[data-testid="rating"] [data-testid^="star-"] ion-icon', 5); // A-78 3: lit and outlined, disabled after the vote - THE token
       await p.getByTestId('rating').scrollIntoViewIfNeeded();
+    } },
+  // R-70 (cloud_47, T8, board 02): the own rating 4 (the server's record, read on opening) -> «Змінити» -> 5: ONE change request, the toast,
+  // the line «Ваша оцінка: 5»; «Прибрати» -> the inline question -> «Так»: removed, the stars free. RED on 1.0.19 (stars disabled, no links)
+  { name: 'rate-change', only: ['phone-light', 'phone-dark', 'phone-ru', 'tablet'], path: '/articles?id=2869',
+    before: async (p) => { await p.addInitScript(() => { (window as any).__inokMine = { 2869: 4 }; }); }, ready: async (p) => {
+      const r = onShown(p, 'rating');
+      const [mine4, change, remove, choose, changed, removed, rateWord] = await words(p, ['articles.your_rating', 'articles.change', 'articles.remove', 'articles.choose_new', 'articles.changed', 'articles.removed', 'articles.rate']);
+      await expect(r.getByTestId('rating-label')).toHaveText(mine4.replace('{n}', '4'), { timeout: 15_000 });
+      await expect(r.locator('[data-lit="1"]')).toHaveCount(4);
+      await expect(r.getByTestId('rate-change')).toHaveText(change);
+      await expect(r.getByTestId('rate-remove')).toHaveText(remove);
+      for (const id of ['rate-change', 'rate-remove']) expect(Math.round((await r.getByTestId(id).boundingBox())!.height), `${id} target`).toBeGreaterThanOrEqual(44);
+      const sent: string[] = [];
+      p.on('request', (q) => { const m = q.url().match(/articles\.json\?rate=2869(&op=\w+)?/); if (m) sent.push(m[1] ?? 'cast'); });
+      await r.getByTestId('rate-change').click();
+      await expect(r.getByTestId('rating-label')).toHaveText(choose);
+      await expect(r.getByTestId('star-4')).toBeFocused();
+      await r.getByTestId('star-4').click(); // the same value = nothing sent
+      await expect(r.getByTestId('rating-label')).toHaveText(mine4.replace('{n}', '4'));
+      await r.getByTestId('rate-change').click();
+      await r.getByTestId('star-5').click();
+      await expect(p.locator('ion-toast[data-testid="rating-done"]')).toContainText(changed.replace('{n}', '5'));
+      await expect(r.getByTestId('rating-label')).toHaveText(mine4.replace('{n}', '5'));
+      expect(sent, 'one change, no second cast').toEqual(['&op=change']);
+      await r.getByTestId('rate-remove').click();
+      await expect(r.getByTestId('rate-yes')).toBeFocused();
+      await r.getByTestId('rate-no').click();
+      await expect(r.getByTestId('rate-remove')).toBeVisible();
+      await r.getByTestId('rate-remove').click();
+      await r.getByTestId('rate-yes').click();
+      await expect(p.locator('ion-toast[data-testid="rating-done"]')).toContainText(removed);
+      await expect(r.getByTestId('rating-label')).toHaveText(rateWord);
+      await expect(r.getByTestId('star-3')).toBeEnabled();
+      expect(sent).toEqual(['&op=change', '&op=remove']);
+      // the frame: his rating 4 again, the two links under the stars (board 02, «after»)
+      await r.getByTestId('star-4').click();
+      await expect(r.getByTestId('rate-change')).toBeVisible();
+      await r.scrollIntoViewIfNeeded();
+    } },
+  // R-70 / 530 (4) (board 03): a 1 or 2 opens «Що не так?» FIRST - 9 characters: «Надіслати оцінку» off, «ще 1»; 10: on; «Ні, дякую» = nothing
+  // sent; a change to 2 opens it too; ONE request with the reason. The frame = the sheet with «Дата в тексті» (13)
+  { name: 'rate-why', only: ['phone-light', 'phone-dark', 'phone-ru', 'tablet'], path: '/articles?id=2868', ready: async (p) => {
+      const r = onShown(p, 'rating');
+      await expect(r.getByTestId('star-2')).toBeEnabled({ timeout: 15_000 });
+      const sent: string[] = [];
+      p.on('request', (q) => { const m = q.url().match(/articles\.json\?rate=2868(&op=\w+)?/); if (m) sent.push(m[1] ?? 'cast'); });
+      const sheet = p.locator('ion-modal[data-testid="why-sheet"]');
+      await r.getByTestId('star-2').click();
+      await expect(sheet).toBeVisible();
+      const [title, less, ok, no] = await words(p, ['why.title', 'why.count_less', 'why.count_ok', 'why.no']);
+      await expect(sheet.getByRole('heading', { level: 2 })).toHaveText(title);
+      await expect(p.getByRole('dialog', { name: title }), 'the dialog is named by its title').toBeVisible();
+      await sheet.getByTestId('why-text').fill('  абвгдежзі  '); // 9 after trim
+      await expect(sheet.getByTestId('why-send')).toHaveAttribute('disabled', ''); // ion-button: the attribute (and its inner button)
+      await expect(sheet.getByTestId('why-count')).toHaveText(less.replace('{n}', '9').replace('{min}', '10').replace('{left}', '1'));
+      await sheet.getByTestId('why-text').fill('абвгдежзій'); // 10
+      await expect(sheet.getByTestId('why-send')).not.toHaveAttribute('disabled', '');
+      await sheet.getByTestId('why-no').click();
+      await expect(sheet).toBeHidden();
+      expect(sent, '«Ні, дякую» = nothing sent').toEqual([]);
+      await expect(r.locator('[data-lit="1"]')).toHaveCount(0);
+      await r.getByTestId('star-2').click();
+      await expect(sheet).toBeVisible();
+      await expect(sheet.getByTestId('why-text'), 'the text is never kept').toHaveValue('');
+      await sheet.getByTestId('why-text').fill('Дата в тексті');
+      await expect(sheet.getByTestId('why-count')).toHaveText(ok.replace('{n}', '13').replace('{min}', '10'));
+      expect(Math.round((await sheet.getByTestId('why-no').boundingBox())!.height)).toBeGreaterThanOrEqual(44);
+      expect(no).toBeTruthy();
+      await sheet.getByTestId('why-send').click();
+      await expect(sheet).toBeHidden();
+      await expect(r.locator('[data-lit="1"]')).toHaveCount(2);
+      expect(sent).toEqual(['cast']);
+      // a CHANGE to 1 opens the sheet too
+      await r.getByTestId('rate-change').click();
+      await r.getByTestId('star-1').click();
+      await expect(sheet).toBeVisible();
+      expect(sent, 'nothing sent before the reason').toEqual(['cast']);
+      await sheet.getByTestId('why-text').fill('Дата в тексті');
+    } },
+  // A-130 (offline table T8): «Змінити» / «Прибрати» without a network = THE offline line + «Повторити» at once; the own value from memory
+  { name: 'rate-change-offline', only: ['phone-light'], path: '/articles?id=2869',
+    before: async (p) => { await p.addInitScript(() => { (window as any).__inokMine = { 2869: 4 }; }); }, ready: async (p) => {
+      const r = onShown(p, 'rating');
+      await expect(r.getByTestId('rate-change')).toBeVisible({ timeout: 15_000 });
+      await p.context().setOffline(true);
+      for (const id of ['rate-change', 'rate-remove']) {
+        await r.getByTestId(id).click();
+        const t = p.locator('ion-toast[data-testid="rating-toast"]');
+        await expect(t).toContainText((await words(p, ['net.offline']))[0]);
+        await expect(t.locator('[data-testid="rating-toast-retry"]')).toBeAttached();
+        await expect(r).toHaveAttribute('data-mode', 'idle');
+      }
     } },
   // A-64 / A-67: THE soft notification question (one component, two uses); the browser plays the phone's permission (`inok.push`)
   { name: 'ask-articles', path: '/articles?id=2869', before: pushPerm('prompt'), ready: async (p) => {
@@ -3384,14 +3649,14 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await p.route(/\/fixtures\/manifest\.json/, async (r) => (n++ === 0 ? r.fallback() : r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!DOCTYPE html><html><head><title>Захищена сторінка</title></head><body></body></html>' })));
     }, ready: async (p) => {
       // the first manifest = the first-run import; the START refresh already meets the page: silent (no message), no «checked» time
-      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(7, { timeout: 15_000 }); // A-128: A-176: 4 + 3 (the fixture: «Популярне» skips «Нове» - 2 left of publication + video)
+      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(9, { timeout: 15_000 }); // A-128: A-176: 4 + 3 (the fixture: «Популярне» skips «Нове» - 2 left of publication + video)
       await expect(onShown(p, 'refresh')).toHaveAttribute('data-busy', '0', { timeout: 15_000 });
       await expect(p.locator('ion-toast.refresh-toast')).toHaveCount(0);
       await expect(p.getByTestId('home-checked')).toHaveText('Оновити дані');
       await onShown(p, 'refresh').click();
       await expect(p.locator('ion-toast.refresh-toast')).toHaveText('Сервер зайнятий, спробуйте пізніше.');
       await toastAboveTabs(p, 'ion-toast.refresh-toast'); // D73
-      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(7);
+      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(9);
       await expect(p.getByTestId('tiles')).toBeVisible();
     } },
   // A-51 (R-35): an opened article takes its item from the server - an admin's edit shows without a restart (the feed still has the old copy)

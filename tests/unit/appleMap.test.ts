@@ -15,6 +15,7 @@ const fakePlugin = () => {
     setVisible: async (o) => { calls.push(['setVisible', o]); },
     setHouses: async (o) => { calls.push(['setHouses', o]); return { count: o.houses.length }; },
     destroy: async () => { calls.push(['destroy', null]); },
+    focus: async (o) => { calls.push(['focus', o]); return { found: true }; },
     addListener: async (_e, f) => { opener = f; return { remove: async () => { opener = null; } }; },
   };
   return p;

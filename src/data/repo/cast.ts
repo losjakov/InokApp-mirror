@@ -65,7 +65,7 @@ export function sendCast<B extends object, T>(db: Db, line: (install: string) =>
 /** What a refusal means to the person (every cast: stars, votes, reports): closed before the Play release, too many, refused, no network
  *  (the device has none), no answer (the device online, the site silent - A-125: never called «no network»), anything else. */
 export type CastFailure = 'closed' | 'rate_limited' | 'refused' | 'offline' | 'unreachable' | 'ios' | 'error';
-const CLOSED = new Set(['vote_closed', 'rating_closed', 'report_closed']);
+const CLOSED = new Set(['vote_closed', 'rating_closed', 'report_closed', 'comments_closed']); // R-71: 503 comments_closed (the site's switch)
 export function castFailure(e: unknown, deviceOnline = false): CastFailure {
   // cloud_38 (A1): the server's own answer of the last refused cast, readable by the simulator ring (scripts/ios_sim_tour.sh) - never shown
   (globalThis as { __inokLastCast?: string }).__inokLastCast = e instanceof ApiError ? `${e.status} ${e.code}` : `no answer: ${String(e).slice(0, 80)}`;
@@ -81,7 +81,7 @@ export function castFailure(e: unknown, deviceOnline = false): CastFailure {
 }
 
 /** The i18n key of a failure's short line; `closed` names what is closed (the stars or the comment votes). */
-export const castMessage = (f: CastFailure, what: 'rating' | 'vote' | 'report'): string =>
+export const castMessage = (f: CastFailure, what: 'rating' | 'vote' | 'report' | 'comment'): string =>
   f === 'closed' ? `cast.closed_${what}` : f === 'offline' || f === 'unreachable' ? netMessageKey(f) : `cast.${f}`; // A-125: the shared net words
 
 /** The same, the device's network read now (the casts' callers are async). */

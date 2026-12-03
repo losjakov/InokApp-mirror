@@ -126,7 +126,10 @@ export interface AppConfig {
     /** R-54 (A-130): `GET articles/<id>/related` is answered («Читайте також» / «Дивіться також»); absent = no block */ articles_related?: boolean;
     /** R-55 (A-130): `GET articles/<id>/comments` takes `sort=score&limit&since`; absent = the 1.0.13 list */ comments_ranked?: boolean;
     /** R-56 (A-130): the photo viewer's two links are live (`rights_url`, `photo_add_hash`); absent = no buttons */ photo_links?: boolean;
-    /** R-57 (A-131): the iOS twin of `store_links` - «Оцінити застосунок» (App Store) in «Про застосунок»; absent = false */ app_store_links?: boolean };
+    /** R-57 (A-131): the iOS twin of `store_links` - «Оцінити застосунок» (App Store) in «Про застосунок»; absent = false */ app_store_links?: boolean;
+    /** R-69 (cloud_47): `articles?tag=` + `tags/<id>` answered (the in-app tag screen); absent = the tag chips open the site's tag page */ tags_api?: boolean;
+    /** R-72 (cloud_47): `chronicle` answered (the «Літопис випробувань» screen); absent = the site's page */ chronicle?: boolean;
+    /** R-73 (cloud_47): `articles?kind=news&epa=&mon=` + `news/facets` answered (the news place filters); absent = none */ news_filters?: boolean };
   donate_url: string;
   privacy_url: string;
   /** R-41: the Play listing's address; absent = the one built from the package id (src/native/play.ts) */
@@ -184,7 +187,14 @@ export interface Article {
   views?: number | null;
   /** R-48: with `q` / any `sort` - the page's views of the last 7 site days (0 = none) */
   views_week?: number;
+  /** R-67 (cloud_47): with `q` / `sort` - the votes the server's «rating» order counts (the two lowest below 4 cut): the kept average and
+   *  count, null = unrated for the order (news, nothing rated, nothing kept); ABSENT = a copy saved by 1.0.19 (R-64 for that item). Never shown. */
+  rating_sort?: { avg: number; count: number } | null;
+  /** R-66 (cloud_47): the item's active tags of its own kind, in the site's order, names in the request language; [] = none */
+  tags?: TagRef[];
 }
+/** R-66: a tag as an item carries it (`id` = what the app asks with; a slug is unique within a kind only) */
+export interface TagRef { id: number; slug: string; name: string }
 /** R-64 (A-179): the server's prior of the rating order - C = the site mean of all ratings (4 decimals), m = its weight (5) */
 export interface RatingPrior { mean: number; weight: number }
 export interface ArticlesPage { items: Article[]; next: string | null; rating_prior?: RatingPrior }

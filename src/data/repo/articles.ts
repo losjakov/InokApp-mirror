@@ -1,9 +1,10 @@
 import type { Db } from '@/data/db/types';
 import type { Article, ArticlesPage, Cover, RatingAnswer, RatingPrior, VideoLink } from '@/data/api/types';
 import { videoUrl } from '@/data/live/streams';
-import { sendCast } from './cast';
+import { installId, sendCast } from './cast';
 import { ApiError } from '@/data/api/client';
-import { ARTICLE_KINDS, dataSource, type ArticleFilter, type ArticleKind } from '@/data/source';
+import { ARTICLE_KINDS, dataSource, type ArticleFilter, type ArticleKind, type RateBody } from '@/data/source';
+import { APP_VERSION } from '@/app/version';
 import { sortArticles, type ArticleSort } from './articleOrder';
 import { cacheGet, cacheSet } from './cache';
 import { getMeta, setMeta } from '@/data/db/schema';
@@ -99,25 +100,28 @@ export async function fetchArticle(db: Db, id: number, lang: Lang): Promise<Arti
 
 /**
  * A-128 / A-176 (owner 24.11.2026) - the home's two blocks of the site's materials. Each block = 3 rows from ONE queue of «Статті» + «Відео»
- * (merged by the block's order - `sortArticles`, the «Публікації» screen's own comparator; no quota per kind) + the first «Новина». The
+ * (merged by the block's order - `sortArticles`, the «Публікації» screen's own comparator; no quota per kind) + the first TWO «Новини» (A-189). The
  * candidates: each kind asked as ITS section list (R-19 + R-44 / R-48: `kind` + `sort` + `limit` BLOCK_FETCH), «Нове на сайті» = `created`,
- * «Популярне за тиждень» = `views_week`. «Популярне» never repeats what «Нове» shows (its 4 ids skipped - the 3 rows AND the news row; the next
+ * «Популярне за тиждень» = `views_week`. «Популярне» never repeats what «Нове» shows (its 5 ids skipped - the 3 rows AND the 2 news; the next
  * in the order instead; fewer left = fewer rows). Each block's candidates are kept per language (offline the same rule on the kept ones);
  * a kind that failed keeps its kept candidates.
  */
 export type HomeBlockSort = Extract<ArticleSort, 'created' | 'views_week'>;
-/** candidates asked per kind: 4 skipped by «Популярне» still leave 3 + 1 */
+/** candidates asked per kind - MEASURED for A-189 (cloud_47): «Популярне» skips at most 2 news (all «Нове» news) of its 7 -> 5 >= BLOCK_NEWS,
+ *  and at most 3 of its 14 publications + video -> 11 >= BLOCK_ROWS: 7 still suffices, kept */
 export const BLOCK_FETCH = 7;
 export const BLOCK_ROWS = 3;
+/** A-189 (owner 29.11.2026 «не одна новость а две»): the news rows of each home block */
+export const BLOCK_NEWS = 2;
 const BLOCK_KINDS: ArticleKind[] = ['publication', 'video', 'news'];
 const blockKey = (sort: ArticleSort, lang: Lang) => `home_block:${sort}:${lang}`;
 const BLOCK_SORTS: ArticleSort[] = ['created', 'views_week', 'published'];
 
-/** THE rows of a block from its candidates: publications + video in the block's order, `skip` out, the first 3; then the first news not skipped */
+/** THE rows of a block from its candidates: publications + video in the block's order, `skip` out, the first 3; then the first 2 news not skipped */
 export function blockRows(pool: Article[], sort: ArticleSort, skip: ReadonlySet<number> = new Set()): Article[] {
   const fresh = (a: Article) => !skip.has(a.id);
   const main = sortArticles(pool.filter((a) => a.kind === 'publication' || a.kind === 'video'), sort).filter(fresh).slice(0, BLOCK_ROWS);
-  const news = sortArticles(pool.filter((a) => a.kind === 'news'), sort).filter(fresh).slice(0, 1);
+  const news = sortArticles(pool.filter((a) => a.kind === 'news'), sort).filter(fresh).slice(0, BLOCK_NEWS);
   return [...main, ...news];
 }
 /** the ids a block SHOWS (what «Популярне» skips) */
@@ -246,13 +250,54 @@ export async function keepCounts(db: Db, id: number, n: Counts): Promise<void> {
 export const myRating = async (db: Db, id: number): Promise<number | null> =>
   (await db.query<{ value: number }>('SELECT value FROM article_rating WHERE id = ?', [id]))[0]?.value ?? null;
 
-/** Casts a rating (200), or learns the one already cast (409) — either way the install's value is stored and the item's
- *  cached rating updated. Play Integrity (A-66): the shared cast body. */
-export async function rateArticle(db: Db, a: Article, value: number, lang: Lang): Promise<RatingAnswer> {
-  const ans = await sendCast(db, (i) => ['rating', a.id, value, i], { value }, (b) => dataSource().rate(a.id, b));
-  await db.run('INSERT OR REPLACE INTO article_rating(id, value) VALUES (?, ?)', [a.id, ans.mine]);
+/** R-70 (cloud_47): a cast or a change to 1 or 2 carries the reader's reason - trimmed, REASON_MIN .. REASON_MAX characters (the site's
+ *  FEEDBACK_MAX_CHARS); counted in characters (code points: an emoji or a Cyrillic letter = 1), as the server counts them */
+export const REASON_MIN = 10;
+export const REASON_MAX = 1000;
+export const LOW_RATING = 2;
+export const reasonLength = (text: string): number => Array.from(text.trim()).length;
+export const reasonOk = (text: string): boolean => { const n = reasonLength(text); return n >= REASON_MIN && n <= REASON_MAX; };
+/** the rating's own body: `app_version` ALWAYS (R-70: the server asks a reason only of 1.0.20+), the reason (+ the letter's language) only for 1-2 */
+export const rateBody = (o: { op?: 'change' | 'remove'; value?: number; reason?: string | null; lang: Lang }): RateBody => ({
+  ...(o.op ? { op: o.op } : {}), ...(o.value != null ? { value: o.value } : {}), app_version: APP_VERSION,
+  ...(o.value != null && o.value <= LOW_RATING && o.reason != null ? { reason: o.reason.trim(), lang: o.lang } : {}),
+});
+
+/** the install's own value kept on the device (0 = none: the row goes) */
+async function keepMine(db: Db, id: number, mine: number): Promise<void> {
+  if (mine > 0) await db.run('INSERT OR REPLACE INTO article_rating(id, value) VALUES (?, ?)', [id, mine]);
+  else await db.run('DELETE FROM article_rating WHERE id = ?', [id]);
+}
+async function keepAnswer(db: Db, a: Article, lang: Lang, ans: RatingAnswer): Promise<RatingAnswer> {
+  await keepMine(db, a.id, ans.mine);
   if (ans.rating) await storeArticles(db, lang, [{ ...a, rating: ans.rating }]);
   return ans;
+}
+
+/** Casts a rating (200), or learns the one already cast (409) — either way the install's value is stored and the item's
+ *  cached rating updated. Play Integrity (A-66) / App Attest: the shared cast body. A 1 or 2 carries `reason` (R-70). */
+export async function rateArticle(db: Db, a: Article, value: number, lang: Lang, reason?: string | null): Promise<RatingAnswer> {
+  const ans = await sendCast(db, (i) => ['rating', a.id, value, i], rateBody({ value, reason, lang }), (b) => dataSource().rate(a.id, b));
+  return keepAnswer(db, a, lang, ans);
+}
+/** R-70: the install's OWN rating changed (line `rating_change|<id>|<value>|<install>`); 409 `none` = no rating there: `mine` 0 */
+export async function changeRating(db: Db, a: Article, value: number, lang: Lang, reason?: string | null): Promise<RatingAnswer> {
+  const ans = await sendCast(db, (i) => ['rating_change', a.id, value, i], rateBody({ op: 'change', value, reason, lang }), (b) => dataSource().rate(a.id, b));
+  return keepAnswer(db, a, lang, ans);
+}
+/** R-70: the install's OWN rating removed (line `rating_remove|<id>|<install>`); 200 `mine` 0, 409 `none` the same for the device */
+export async function removeRating(db: Db, a: Article, lang: Lang): Promise<RatingAnswer> {
+  const ans = await sendCast(db, (i) => ['rating_remove', a.id, i], rateBody({ op: 'remove', lang }), (b) => dataSource().rate(a.id, b));
+  return keepAnswer(db, a, lang, { ...ans, mine: 0 });
+}
+/** R-70: online, the server's own record of this install's value (no-store) is trusted over the device's memory; offline = the memory */
+export async function readMyRating(db: Db, a: Article): Promise<number | null> {
+  try {
+    const ans = await dataSource().myRating(a.id, await installId(db));
+    const mine = typeof ans.mine === 'number' && ans.mine >= 0 && ans.mine <= 5 ? ans.mine : 0;
+    await keepMine(db, a.id, mine);
+    return mine || null;
+  } catch { return myRating(db, a.id); }
 }
 
 /** R-44 / A-97: the search text as sent - trimmed, a run of spaces = one, 2..64 characters; shorter = no search ('') */

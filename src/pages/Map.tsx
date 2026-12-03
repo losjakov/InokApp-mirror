@@ -4,7 +4,7 @@ import { Busy } from '@/components/Busy';
 import { closeCircle, closeOutline, locateOutline, navigateOutline } from 'ionicons/icons';
 import type { Map as MLMap, GeoJSONSource, MapGeoJSONFeature, MapLayerMouseEvent } from 'maplibre-gl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { OPENED_FROM } from '@/app/nav';
 import { MonasteryRow } from '@/components/MonasteryRow';
@@ -26,6 +26,7 @@ import { clearMapGlFailed, mapGlFailed } from '@/app/mapGlFailure';
 import { AppleMapPane } from '@/components/AppleMapPane';
 import { appleMapPossible, mapMode } from '@/native/appleMap';
 import { online, onNetChange } from '@/native/network';
+import { FOCUS_ZOOM, applyShow, showRequest } from '@/data/map/showRequest';
 
 /** D35: what the main map draws over its edges in a scope — the chip on top (8 + 40 + 8), the zoom buttons at the right; the pins' clearance is THE rule (fitHouses) */
 const SCOPE_CHROME = { top: 56, right: 6, bottom: 4, left: 2 };
@@ -60,7 +61,8 @@ export function MapPage() {
   const mode = mapMode({ glOk: !noWebgl && gl !== 'failed', ios: appleMapPossible(), appleFailed });
   const [netOff, setNetOff] = useState(false); // A-183 (4): Apple's tiles need the network - the note says so, the pins stay
   useEffect(() => { if (mode !== 'apple') return; const read = () => void online().then((o) => setNetOff(!o)); read(); return onNetChange(read); }, [mode]);
-  const [selected, setSelected] = useState<number | null>(params.get('code') ? Number(params.get('code')) : null);
+  const loc = useLocation();
+  const [selected, setSelected] = useState<number | null>(() => showRequest(loc.search));
   const [pos, setPos] = useState<Position | null>(null);
   const [locating, setLocating] = useState(false);
   const [posError, setPosError] = useState(false);
@@ -70,6 +72,22 @@ export function MapPage() {
   const [placeOpen, setPlaceOpen] = useState(false); // D51: the office's name on a tap of its pin
   // D58(в): opened with nothing to show = the whole map framed by its houses, until a house is picked or «near me» asked
   const [whole, setWhole] = useState(() => !params.get('at') && !params.get('code') && params.get('near') !== '1');
+  // A-186: «Показати на карті» = a request on EVERY navigation carrying `code` (the tab stays mounted - reading it at mount only was the
+  // 1.0.19 defect): the house selected + its card, «поруч» off, the camera flown to it (`focus`); the address then drops `code`, so the tab
+  // button / Back show the last view the person left
+  const focus = useRef<number | null>(showRequest(loc.search));
+  const [focusN, setFocusN] = useState(0);
+  useEffect(() => {
+    const code = showRequest(loc.search);
+    if (code == null) return;
+    focus.current = code;
+    setParams((p) => { p.delete('code'); return p; }, { replace: true, state: OPENED_FROM });
+    void Promise.resolve().then(() => { // after this render (React Compiler: no setState in the effect's body)
+      const v = applyShow({ selected, nearOn, whole, placeOpen }, code);
+      setSelected(v.selected); setNearOn(v.nearOn); setWhole(v.whole); setPlaceOpen(v.placeOpen); setFocusN((n) => n + 1);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loc.key]);
 
   // PLAN 7: `/map?eparchy=<id>` = the houses of one eparchy (its page's «Обителі на карті»), the view fitted to them; a chip clears it
   const eparchyId = params.get('eparchy') ? Number(params.get('eparchy')) : null;
@@ -165,15 +183,19 @@ export function MapPage() {
     if (selRow && selRow.lat != null && selRow.lon != null) {
       const source = SOURCES[selRow.object_type === LAVRA_TYPE ? 1 : 0];
       map.setFeatureState({ source, id: selRow.code }, { selected: true });
-      if (map.getZoom() < 9) map.easeTo({ center: [selRow.lon, selRow.lat], zoom: 12, duration: 600 });
+      // A-186: a request flies to the house whatever the zoom - one frame later, once the «поруч» list it closed has left the layout (the map
+      // grown in between would land the house off centre: the canvas resized during the flight)
+      let raf = 0;
+      if (focus.current === selRow.code) {
+        focus.current = null;
+        const [lon, lat] = [selRow.lon, selRow.lat];
+        raf = requestAnimationFrame(() => { if (mapRef.current !== map) return; map.resize(); map.easeTo({ center: [lon, lat], zoom: FOCUS_ZOOM, duration: 700 }); });
+      } else if (map.getZoom() < 9) map.easeTo({ center: [selRow.lon, selRow.lat], zoom: 12, duration: 600 });
       // the page may be unmounting: `map.remove()` (the first effect's cleanup, run before this one) nulls the style → TypeError, and an
       // error in an unmount cleanup takes React's whole tree down (emulator run 41342920913: every tab dead after eparchy → map → Back)
-      return () => { if (mapRef.current === map && map.style) map.setFeatureState({ source, id: selRow.code }, { selected: false }); };
+      return () => { cancelAnimationFrame(raf); if (mapRef.current === map && map.style) map.setFeatureState({ source, id: selRow.code }, { selected: false }); };
     }
-  }, [selRow, ready]);
-  useEffect(() => {
-    if (selected == null && params.get('code')) setParams((p) => { p.delete('code'); return p; }, { replace: true, state: OPENED_FROM });
-  }, [selected, params, setParams]);
+  }, [selRow, ready, focusN]);
   // D35: the eparchy's houses fill the view — clear of the scope chip and the pins' height (top), the zoom buttons (right); one house:
   // zoom 11 around it. D58(в): the map opened with nothing to show (no place, house, «near me») frames ALL the houses by the same fit -
   // Ukraine in the frame of its houses, every mark whole, not a fixed box that a tall screen pads with Europe.
@@ -252,12 +274,12 @@ export function MapPage() {
           <IonIcon slot="icon-only" icon={locateOutline} aria-hidden="true" />
         </IonButton>} />
       {mode === 'list' ? (
-        <IonContent><MapFallback pos={nearOn ? pos : null} eparchyId={eparchyId} onRetry={noWebgl ? undefined : retryMap} /></IonContent>
+        <IonContent><MapFallback pos={nearOn ? pos : null} eparchyId={eparchyId} onRetry={noWebgl ? undefined : retryMap} focus={focusN > 0 ? selected : null} /></IonContent>
       ) : mode === 'apple' ? (
         <IonContent scrollY={false}>
           <div className="map-split map-split--apple">
             {netOff && <p className="map-fallback__note" role="status" data-testid="map-offline">{t('map.offline')}</p>}
-            <div className="map-pane"><AppleMapPane rows={rows} center={at ? { lat: at[1], lon: at[0] } : undefined} onFail={() => setAppleFailed(true)} /></div>
+            <div className="map-pane"><AppleMapPane rows={rows} center={at ? { lat: at[1], lon: at[0] } : undefined} focus={focusN > 0 && selected != null ? { code: selected, n: focusN } : null} onFail={() => setAppleFailed(true)} /></div>
           </div>
         </IonContent>
       ) : (

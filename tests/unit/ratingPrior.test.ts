@@ -1,8 +1,9 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
-import { articleOrder, ratingScore, sortArticles } from '@/data/repo/articleOrder';
+import { articleOrder, keptScore, ratingScore, sortArticles } from '@/data/repo/articleOrder';
 import { fetchQuery, keptPrior, localQuery, parseArticles } from '@/data/repo/articles';
 import { dataSource } from '@/data/source';
 import { freshDb, serveFixtures } from './helpers';
+import type { Article } from '@/data/api/types';
 
 // A-179 / R-64 (cloud_46): the rating order with confidence - the SAME five examples as the site's unit (InokSite ruling 424)
 const C = { mean: 4.84, weight: 5 };
@@ -42,5 +43,41 @@ describe('rating with confidence (A-179)', () => {
     expect(ratedIds(all).length).toBeGreaterThan(3);
     vi.spyOn(dataSource(), 'articles').mockRejectedValue(new TypeError('offline'));
     expect(await keptPrior(db, 'uk'), 'offline: the last C received').toEqual(online.rating_prior);
+  });
+});
+
+// R-67 (cloud_47, T4): the OFFLINE «за рейтингом» by the kept votes `rating_sort`; the shown stars stay `rating`
+describe('rating order by the kept votes (R-67)', () => {
+  const P = { mean: 4.868, weight: 20 }; // the live prior of 26.11 15:41 (any value works: always as sent)
+  const k = (id: number, value: number, count: number, rs: { avg: number; count: number } | null | undefined, views = 0) =>
+    ({ id, kind: 'publication', title: `t${id}`, published_at: '2026-11-01T00:00:00Z', rating: { value, count }, views, ...(rs !== undefined ? { rating_sort: rs } : {}) }) as Article;
+  const ids = (xs: { id: number }[]) => xs.map((a) => a.id);
+  it('the contract\'s case: 2869 (4.8 shown, 20 votes incl. a «1» -> 19 kept, 5.0) BEFORE 1821 (4.8 shown, 4 votes, 4.75 kept); R-64 on the shown value put 1821 first', () => {
+    const a2869 = k(2869, 4.8, 20, { avg: 5, count: 19 }), a1821 = k(1821, 4.8, 4, { avg: 4.75, count: 4 });
+    expect(ids(sortArticles([a1821, a2869], 'rating', P))).toEqual([2869, 1821]);
+    expect(ids(sortArticles([k(2869, 4.8, 20, undefined), k(1821, 4.8, 4, undefined)], 'rating', P)), 'the old copies (no rating_sort) = R-64').toEqual([1821, 2869]);
+  });
+  it('`rating_sort` null = unrated for the order (after every rated item, by views) - even with shown stars', () => {
+    expect(ids(sortArticles([k(1, 5, 3, null, 900), k(2, 3, 1, { avg: 3, count: 1 }, 0)], 'rating', P))).toEqual([2, 1]);
+  });
+  it('the kept sum rebuilt as round(avg x count); no prior = the kept average itself', () => {
+    expect(keptScore({ avg: 4.888899999999, count: 9 }, null)).toBeCloseTo(44 / 9, 10);
+    expect(keptScore({ avg: 4.75, count: 4 }, P)).toBeCloseTo((19 + 20 * 4.868) / 24, 10);
+    expect(ids(sortArticles([k(1, 4.9, 9, { avg: 4.888899999, count: 9 }), k(2, 4.9, 9, { avg: 4.8889, count: 9 }, 5)], 'rating', null)), 'equal sums: the views').toEqual([2, 1]);
+  });
+  it('ties between two R-67 items: kept count, views, then the list\'s order (no date key)', () => {
+    const a = { ...k(1, 5, 2, { avg: 5, count: 2 }, 3), published_at: '2026-01-01T00:00:00Z' }, b = { ...k(2, 5, 2, { avg: 5, count: 2 }, 3), published_at: '2026-12-01T00:00:00Z' };
+    expect(ids(sortArticles([a, b], 'rating', P))).toEqual([1, 2]);
+    expect(ids(sortArticles([b, a], 'rating', P))).toEqual([2, 1]);
+  });
+  it('the site\'s five (A-179 set) still in order when they carry rating_sort equal to their shown votes', () => {
+    const five = (FIVE as Article[]).map((a) => ({ ...a, rating_sort: { avg: a.rating!.value, count: a.rating!.count } }));
+    expect(ids(sortArticles(five, 'rating', C))).toEqual([1, 2, 3, 4, 5]);
+  });
+  it('the cache keeps `rating_sort` (the item\'s own json)', async () => {
+    const { db } = await freshDb();
+    const { storeArticles, listArticles } = await import('@/data/repo/articles');
+    await storeArticles(db, 'uk', [{ ...k(7, 4.8, 20, { avg: 5, count: 19 }), published_at: '2026-11-02T00:00:00Z', site_url: 'x' }]);
+    expect((await listArticles(db, 'uk')).find((a) => a.id === 7)?.rating_sort).toEqual({ avg: 5, count: 19 });
   });
 });

@@ -22,19 +22,33 @@ const newer = (a: Article, b: Article) => at(b).localeCompare(at(a));
 export const ratingScore = (r: { value: number; count: number }, prior?: RatingPrior | null): number =>
   prior ? (r.count * shown(r.value) + prior.weight * prior.mean) / (r.count + prior.weight) : shown(r.value);
 
+/** R-67 (cloud_47): the server's order counts the KEPT votes (`rating_sort`): v = the kept average, n = the kept count, the kept sum rebuilt as
+ *  round(avg × count) (votes are whole; the server may print 4.8888999...), m / C = `rating_prior` AS SENT (none: the kept average itself) */
+export const keptScore = (k: { avg: number; count: number }, prior?: RatingPrior | null): number => {
+  const sum = Math.round(k.avg * k.count);
+  return prior ? (sum + prior.weight * prior.mean) / (k.count + prior.weight) : (k.count ? sum / k.count : 0);
+};
+/** an item's place among the rated: R-67 when the item carries `rating_sort` (null = unrated for the order), else R-64 on the SHOWN rating
+ *  (a copy saved by 1.0.19 without the field); null = after every rated item */
+const rankKey = (a: Article, prior?: RatingPrior | null): { score: number; count: number; kept: boolean } | null => {
+  if (a.rating_sort !== undefined) return a.rating_sort && a.rating_sort.count > 0 ? { score: keptScore(a.rating_sort, prior), count: a.rating_sort.count, kept: true } : null;
+  return rated(a) ? { score: ratingScore(a.rating!, prior), count: a.rating!.count, kept: false } : null;
+};
+
 /**
  * THE comparator of an order (A-15: ONE function for the offline list and the fixtures' server), null = the list's own order.
- * `rating` (contract §3 R-48 table, A-131 cloud_41): the rated first - the value as shown higher, then more ratings, then more views (the
- * eye), then the NEWER first; after them the unrated (`{value:0,count:0}`) and news (`rating` null) together by views, then the newer.
- * A full tie returns 0: the caller keeps the list's order.
+ * `rating` (contract §3 R-48 table, A-131 cloud_41; R-64; R-67): the rated first - the score higher (R-67's kept votes, or R-64's shown value
+ * for an old copy), then more (kept) ratings, then more views (the eye), then - unless both carry R-67's keys («ties: kept count, views, the
+ * list's order») - the NEWER first; after them the unrated / news / `rating_sort` null together by views, then the newer.
+ * A full tie returns 0: the caller keeps the list's order. The SHOWN stars are always `rating` (all votes) - never this key.
  */
 export function articleOrder(sort: ArticleSort, prior?: RatingPrior | null): ((a: Article, b: Article) => number) | null {
   if (sort === 'created') return newer;
   if (sort === 'views_week') return (a, b) => week(b) - week(a);
   if (sort === 'rating') return (a, b) => {
-    const ra = rated(a), rb = rated(b);
-    if (ra !== rb) return ra ? -1 : 1;
-    if (ra) return ratingScore(b.rating!, prior) - ratingScore(a.rating!, prior) || b.rating!.count - a.rating!.count || eye(b) - eye(a) || newer(a, b);
+    const ka = rankKey(a, prior), kb = rankKey(b, prior);
+    if (!!ka !== !!kb) return ka ? -1 : 1;
+    if (ka && kb) return kb.score - ka.score || kb.count - ka.count || eye(b) - eye(a) || (ka.kept && kb.kept ? 0 : newer(a, b));
     return eye(b) - eye(a) || newer(a, b);
   };
   return null;

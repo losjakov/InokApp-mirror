@@ -24,7 +24,7 @@ describe('server busy (HTML instead of JSON)', () => {
     ['articles', () => s().articles('uk')],
     ['article (R-35)', () => s().article(2868, 'ru')],
     ['comments', () => s().comments(2869, '00000000-0000-4000-8000-000000000000')],
-    ['rating', () => s().rate(2869, { value: 5, install_id: 'x' })],
+    ['rating', () => s().rate(2869, { value: 5, install_id: 'x', app_version: '1.0.20' })],
     ['vote', () => s().vote(2869, 1, { value: 'like', install_id: 'x' })],
     ['report', () => s().report(2869, 1, { install_id: 'x' })],
   ];
