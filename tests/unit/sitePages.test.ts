@@ -7,7 +7,7 @@ describe('A-43: THE map «screen -> page on inok.info» for «Поділитис
   it('every list screen -> its site page; uk bare, ru / en with ?lang=', () => {
     const want: Record<string, string> = {
       '/monasteries': 'https://inok.info/monasteries/', '/more/eparchies': 'https://inok.info/dioceses/', '/streams': 'https://inok.info/live/',
-      '/articles': 'https://inok.info/articles/', '/more/commission': 'https://inok.info/about/', '/more/contacts': 'https://inok.info/about/contacts/',
+      '/articles': 'https://inok.info/articles/', '/more/commission': 'https://inok.info/about/',
     };
     expect(Object.keys(SITE_PAGES).sort()).toEqual(Object.keys(want).sort());
     for (const [route, url] of Object.entries(want)) {

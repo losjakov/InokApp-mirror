@@ -98,7 +98,7 @@ export function backAction(pathname: string, search: string, inApp: boolean, ope
 function parentOf(path: string, q: URLSearchParams): string {
   if (path === '/map' && q.get('eparchy')) return eparchyPath(Number(q.get('eparchy')));
   if (path === '/map' && q.get('code')) return `/monasteries/${q.get('code')}`;
-  if (path === '/map' && q.get('at')) return '/more/contacts'; // PLAN 5: the «Контакти» mini-map's place
+  if (path === '/map' && q.get('at')) return '/more/commission'; // PLAN 5: the «Контакти» mini-map's place (cloud_47: a section of «Про Комісію»)
   if (path.startsWith(`${EPARCHIES_PATH}/`) || (path === EPARCHIES_PATH && q.get('id'))) return EPARCHIES_PATH; // PLAN 7 (+ F2: the tablet's `?id=`)
   if (path === '/more' || path.startsWith('/more/')) return '/more';
   if (path.startsWith('/monasteries/') || (path === '/monasteries' && q.get('code'))) return '/monasteries'; // F2: the tablet's `?code=`

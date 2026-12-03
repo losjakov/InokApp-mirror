@@ -1,0 +1,360 @@
+{
+ "_note": "R-69 live answers 03.12.2026 (cloud_47): tags/<id>?lang= and articles?tag=2922&lang=uk&limit=4 (bodies dropped); 2947 has no list here - the fixtures server lists the pool items that carry the tag",
+ "tags": {
+  "2922|uk": {
+   "id": 2922,
+   "slug": "interviews",
+   "kind": "publication",
+   "name": "Інтерв’ю",
+   "intro": "<p>Бесіди з насельниками й насельницями православних монастирів, архієреями, духівниками та мирянами про чернечий шлях, віру, молитву, послух і служіння Церкві в нинішній непростий для неї час.</p>",
+   "count": 21,
+   "related": [
+    {
+     "type": "tag",
+     "id": 2924,
+     "slug": "life-path",
+     "kind": "publication",
+     "name": "Життєвий шлях"
+    },
+    {
+     "type": "tag",
+     "id": 2923,
+     "slug": "addresses",
+     "kind": "publication",
+     "name": "Слова і звернення"
+    },
+    {
+     "type": "tag",
+     "id": 2935,
+     "slug": "his-beatitude-metropolitan-onuphry",
+     "kind": "publication",
+     "name": "Блаженніший Митрополит Онуфрій"
+    },
+    {
+     "type": "tag",
+     "id": 2936,
+     "slug": "metropolitan-pavel",
+     "kind": "publication",
+     "name": "Митрополит Павел"
+    },
+    {
+     "type": "tag",
+     "id": 2969,
+     "slug": "memories",
+     "kind": "publication",
+     "name": "Спогади"
+    },
+    {
+     "type": "tag",
+     "id": 2927,
+     "slug": "monastic-life",
+     "kind": "publication",
+     "name": "Чернече життя"
+    },
+    {
+     "type": "tag",
+     "id": 2932,
+     "slug": "liturgical-chant",
+     "kind": "publication",
+     "name": "Церковний спів"
+    },
+    {
+     "type": "tag",
+     "id": 2966,
+     "slug": "precepts",
+     "kind": "publication",
+     "name": "Повчання"
+    }
+   ],
+   "site_url": "https://inok.info/articles/publications/tag/interviews/"
+  },
+  "2922|en": {
+   "id": 2922,
+   "slug": "interviews",
+   "kind": "publication",
+   "name": "Interviews",
+   "intro": "<p>Conversations with Orthodox monks and nuns, bishops, spiritual fathers and lay people about the monastic path, faith, prayer, obedience and serving the Church in the present difficult time.</p>",
+   "count": 21,
+   "related": [
+    {
+     "type": "tag",
+     "id": 2924,
+     "slug": "life-path",
+     "kind": "publication",
+     "name": "Life path"
+    },
+    {
+     "type": "tag",
+     "id": 2923,
+     "slug": "addresses",
+     "kind": "publication",
+     "name": "Addresses and sermons"
+    },
+    {
+     "type": "tag",
+     "id": 2935,
+     "slug": "his-beatitude-metropolitan-onuphry",
+     "kind": "publication",
+     "name": "His Beatitude Metropolitan Onuphry"
+    },
+    {
+     "type": "tag",
+     "id": 2936,
+     "slug": "metropolitan-pavel",
+     "kind": "publication",
+     "name": "Metropolitan Pavel"
+    },
+    {
+     "type": "tag",
+     "id": 2969,
+     "slug": "memories",
+     "kind": "publication",
+     "name": "Memories"
+    },
+    {
+     "type": "tag",
+     "id": 2927,
+     "slug": "monastic-life",
+     "kind": "publication",
+     "name": "Monastic life"
+    },
+    {
+     "type": "tag",
+     "id": 2932,
+     "slug": "liturgical-chant",
+     "kind": "publication",
+     "name": "Liturgical chant"
+    },
+    {
+     "type": "tag",
+     "id": 2966,
+     "slug": "precepts",
+     "kind": "publication",
+     "name": "Precepts"
+    }
+   ],
+   "site_url": "https://inok.info/articles/publications/tag/interviews/?lang=en"
+  },
+  "2947|uk": {
+   "id": 2947,
+   "slug": "court-cases",
+   "kind": "news",
+   "name": "Судові справи",
+   "intro": "<p>Новини про судові справи, у яких беруть участь монастирі Української Православної Церкви, їхні насельники, єпархії та архієреї: спори про оренду й власність, позови про розірвання договорів, адміністративні та кримінальні провадження. Джерела кожного повідомлення вказано в його кінці.</p>",
+   "count": 304,
+   "related": [
+    {
+     "type": "tag",
+     "id": 2950,
+     "slug": "property",
+     "kind": "news",
+     "name": "Майно обителей"
+    },
+    {
+     "type": "tag",
+     "id": 2949,
+     "slug": "criminal-cases",
+     "kind": "news",
+     "name": "Кримінальні справи"
+    },
+    {
+     "type": "special",
+     "key": "chronicle",
+     "name": "Літопис випробувань"
+    },
+    {
+     "type": "tag",
+     "id": 2963,
+     "slug": "persecution",
+     "kind": "news",
+     "name": "Переслідування УПЦ"
+    },
+    {
+     "type": "tag",
+     "id": 2956,
+     "slug": "kyiv-metropolis",
+     "kind": "news",
+     "name": "Київська Митрополія"
+    },
+    {
+     "type": "tag",
+     "id": 2948,
+     "slug": "dess",
+     "kind": "news",
+     "name": "ДЕСС"
+    },
+    {
+     "type": "tag",
+     "id": 2954,
+     "slug": "metropolitan-arseniy",
+     "kind": "news",
+     "name": "Митрополит Арсеній"
+    }
+   ],
+   "site_url": "https://inok.info/articles/news/tag/court-cases/"
+  }
+ },
+ "lists": {
+  "2922|uk": {
+   "items": [
+    {
+     "id": 2869,
+     "kind": "publication",
+     "title": "Обитель дитячої радості",
+     "subtitle": "інтерв'ю з митрополитом Лонгином",
+     "lead": "<p>Незвичайне місце з ще більш незвичайними людьми... Ну а де ще, скажіть на милість, зустрінеш Людину, яка усиновила понад п'ятсот (!) дітей? Такі скарби Банченської обителі — монастиря, у якому не стихає дитячий сміх. І так — практично від самого його заснування. Тут, здається, усе зіткано з ниток дитячої радості. Навіть старенькі з місцевої богадільні, і ті сяють усмішкою, ніби самі повернулися в дитинство. </p>",
+     "cover": {
+      "url": "https://inok.info/images/articles/2869/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "published_at": "2026-10-28T22:00:00Z",
+     "site_url": "https://inok.info/articles/publications/2869/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.8,
+      "count": 20
+     },
+     "comments_count": 4,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Спогади"
+      }
+     ],
+     "body": null
+    },
+    {
+     "id": 1806,
+     "kind": "publication",
+     "title": "Нав'язаний послух духовного плоду не принесе",
+     "subtitle": "інтерв'ю з ієромонахом Миколаєм Сахаровим",
+     "lead": "<p>Інтерв'ю з ієромонахом Миколаєм Сахаровим — небожем архімандрита Софронія Сахарова, відомого афонського духівника, старця, богослова, який заснував Свято-Іоанно-Предтеченський монастир у Великій Британії в графстві Ессекс, а також автора багатьох книг, зокрема «Про молитву», «Бачити Бога як Він є», «Старець Силуан» та інших. Отець Миколай розповідає про життя, про духовне й молитовне делання, про богослов'я архімандрита Софронія.</p>",
+     "cover": {
+      "url": "https://inok.info/images/articles/1806/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "published_at": "2026-09-05T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1806/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.9,
+      "count": 8
+     },
+     "comments_count": 1,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовне керівництво"
+      }
+     ],
+     "body": null
+    },
+    {
+     "id": 1834,
+     "kind": "publication",
+     "title": "Співаю Богові моєму...",
+     "subtitle": "інтерв'ю з ієромонахом Симоном (Солом'яним)",
+     "lead": "<p>Винятковий наспів, який кілька разів опинявся на межі зникнення, який, можна сказати, чудом зберігся і який продовжує жити і своєю високою, ледь не небесною, таємничістю зігрівати серця та наповнювати душі не тільки насельників чи парафіян Києво-Печерської Лаври, але й усіх небайдужих до нього. Свого часу ним захоплювався великий Чайковський: «Там співають на свій давній лад, із дотриманням тисячолітніх традицій, без нот і, отже, без претензії на концертність, але зате, що за самобутній, оригінальний та іноді велично-прекрасний богослужбовий спів!». Тільки наблизься до нього, і він сам захопить тебе, завжди знайде струну, налаштовану співзвучно якійсь твоїй струні, і неодмінно нагородить одним із тих почуттів, які рідко дістаються в уділ жителям землі.</p>",
+     "cover": {
+      "url": "https://inok.info/images/articles/1834/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "published_at": "2026-07-02T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1834/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 9
+     },
+     "comments_count": 3,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2924,
+       "slug": "life-path",
+       "name": "Життєвий шлях"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Спогади"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2932,
+       "slug": "liturgical-chant",
+       "name": "Церковний спів"
+      }
+     ],
+     "body": null
+    },
+    {
+     "id": 1835,
+     "kind": "publication",
+     "title": "Труднощі роблять нас лише сильнішими",
+     "subtitle": "інтерв'ю з митрополитом Феодосієм",
+     "lead": "<p>Якщо перестати приділяти належну увагу системному вихованню нових поколінь у православній вірі та моральності, у вдячній пам'яті про свою історію та своїх благочестивих предків, у повазі до своєї історичної Церкви й узагалі до своєї історії, то цю нішу дуже скоро займуть інші. Вони спочатку ментально скалічать народ, а потім почнуть фізично знищувати Церкву як небезпечний атавізм. Або замінять її слухняним симулякром. І ви вже нічого з цим не зможете вдіяти. Цим шляхом нині йдуть багато країн. Ні на хвилину не можна розслаблятися, адже ми з вами відповідальні перед нашими святими предками за майбутнє наших народів і наших Церков. І з нас Господь за це запитає</p>",
+     "cover": {
+      "url": "https://inok.info/images/articles/1835/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "published_at": "2026-04-04T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1835/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.8,
+      "count": 8
+     },
+     "comments_count": 1,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2989,
+       "slug": "trials-of-faith",
+       "name": "Випробування віри"
+      }
+     ],
+     "body": null
+    }
+   ],
+   "next": null
+  }
+ }
+}

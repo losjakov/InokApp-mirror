@@ -14,6 +14,10 @@ import { listMonasteries } from '@/data/repo/monasteries';
 import { field, type MonasteryListRow as Row } from '@/data/repo/types';
 import { MiniMap } from '@/components/MiniMap';
 import { useApp } from '@/state/AppContext';
+import { SocialLinks, type SocialItem } from '@/components/SocialLinks';
+import { networkIcon } from '@/data/links/social';
+import type { SocialPage } from '@/data/api/types';
+import { churchOutline } from '@/components/icons';
 import { useWide } from '@/state/useWide';
 import { tCount } from '@/i18n';
 import { ShareFooter } from '@/components/ShareFooter';
@@ -23,6 +27,8 @@ import { siteUrl } from '@/native/intents';
 import { EPARCHIES_PATH, eparchyPath, useListEntry } from '@/app/nav';
 
 const hostOf = (url: string): string => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
+/** board 06: the monasteries page's address under its title - host + path, no scheme, no trailing slash */
+const pageOf = (url: string): string => { try { const u = new URL(url); return `${u.hostname.replace(/^www\./, '')}${u.pathname.replace(/\/+$/, '')}`; } catch { return url; } };
 
 
 
@@ -111,6 +117,7 @@ function EparchyDetail({ id }: { id: number }) {
   const creditUrl = credit ? credit[lang] ?? credit.uk ?? null : null;
   const about = field(e, 'about', lang);
   const title = eparchyTitle(e, lang, dict);
+  const social: SocialItem[] = (JSON.parse(e.social_json || '[]') as SocialPage[]).map((x) => ({ id: x.network, url: x.url, label: x.label || x.network, icon: networkIcon(x.network) }));
   return (
     <PhotoScope>
       <article data-testid="eparchy">
@@ -123,10 +130,18 @@ function EparchyDetail({ id }: { id: number }) {
         <section className="infos">
           <InfoRow label={t('eparchies.monasteries')} icon={homeOutline} testId="eparchy-monasteries">{houses.length}</InfoRow>
           {e.residents != null && <InfoRow label={t('eparchies.residents')} icon={peopleOutline} testId="eparchy-residents">{e.residents}</InfoRow>}
-          {/* A-25 #4 (R-23): the eparchy's own site before Wikipedia, as /dioceses/<id>/ prints it; its host under the title */}
-          {e.own_site_url && <ExternalLinkRow lead={globeOutline} url={e.own_site_url} title={t('eparchies.own_site')} caption={hostOf(e.own_site_url)} testId="eparchy-site" />}
-          {e.wiki_url && <ExternalLinkRow lead={bookOutline} url={e.wiki_url} title={t('eparchies.wiki')} testId="eparchy-wiki" />}
         </section>
+        {/* R-68 (cloud_47, T7, board 06): «Офіційні ресурси єпархії» = the own site (A-25 #4, R-23), its monasteries page, its social pages -
+            the site's order; an empty field = no row, all empty = no heading; Wikipedia after the block */}
+        {(e.own_site_url || e.monasteries_page || social.length > 0) && (
+          <section className="infos eparchy__res" aria-labelledby={`res-${e.id}`} data-testid="eparchy-resources">
+            <h2 id={`res-${e.id}`} className="eparchy__res-h">{t('eparchies.resources')}</h2>
+            {e.own_site_url && <ExternalLinkRow lead={globeOutline} url={e.own_site_url} title={t('eparchies.own_site')} caption={hostOf(e.own_site_url)} testId="eparchy-site" />}
+            {e.monasteries_page && <ExternalLinkRow lead={churchOutline} url={e.monasteries_page} title={t('eparchies.monasteries_page')} caption={pageOf(e.monasteries_page)} testId="eparchy-mpage" />}
+            <SocialLinks items={social} round testId="eparchy-social" />
+          </section>
+        )}
+        {e.wiki_url && <section className="infos"><ExternalLinkRow lead={bookOutline} url={e.wiki_url} title={t('eparchies.wiki')} testId="eparchy-wiki" /></section>}
         {/* PLAN 5: the eparchy's houses on THE map set-up, framed as `/map?eparchy=` frames them; a tap opens that map */}
         {houses.some((h) => h.lat != null) && (
           <MiniMap key={`${e.id}-${lang}`} houses={houses} label={t('eparchies.on_map')} onOpen={() => navigate(`/map?eparchy=${e.id}`)} testId="eparchy-map" />

@@ -9,13 +9,20 @@ import { CoverImage, LoadAllPhotos, PhotoScope } from './CoverImage';
 import { HtmlLite } from './HtmlLite';
 import { articleScaleStyle } from './TextSize';
 import { longDate } from '@/i18n/date';
-import type { Article, Comments } from '@/data/api/types';
+import type { Article, Comments, TagRef } from '@/data/api/types';
 import { articleHeader, articleLead, fetchArticle, getArticle, myRating, readMyRating, readOnSite, videoLink } from '@/data/repo/articles';
 import { loadComments, withCounts, type CommentsRead } from '@/data/repo/comments';
 import { NetNotice } from './NetNotice';
 import { netFailure, type NetFailure } from '@/data/netFailure';
 import { CommentsBlock } from './CommentsBlock';
-import { openOnSite, siteUrl } from '@/native/intents';
+import { openLink, openOnSite, siteUrl } from '@/native/intents';
+import { TagFold } from './TagFold';
+import { tagRefs } from '@/data/repo/tags';
+import { tagPath } from '@/app/linkRoute';
+import { SITE_URL } from '@/data/api/client';
+import { ARTICLE_SECTIONS } from '@/data/links/sitePages';
+import type { ArticleKind } from '@/data/source';
+import { useNavigate } from 'react-router-dom';
 import { VideoButton } from './VideoButton';
 import { ShareFooter } from './ShareFooter';
 import { ReadAlso } from './ReadAlso';
@@ -34,7 +41,8 @@ const fresh = (r: CommentsRead) => (cur: Article | null | undefined) => (cur ? w
  *  the video button (R-47, any host), the lead (A-40), the full body (pictures, R-45 gallery); the rating (cast once) and comments read-only
  *  (A-4) - not for news. «Read in full on inok.info» only for an item with neither body nor video (`readOnSite`). */
 export function ArticleView({ id }: { id: number }) {
-  const { db, t, lang, articlesVersion, settings } = useApp();
+  const { db, t, lang, articlesVersion, settings, config } = useApp();
+  const navigate = useNavigate();
   const [a, setA] = useState<Article | null | undefined>(undefined);
   const [mine, setMine] = useState<number | null>(null);
   const [comments, setComments] = useState<Comments | null>(null);
@@ -79,6 +87,9 @@ export function ArticleView({ id }: { id: number }) {
   if (!a && fail) return <div className="empty"><NetNotice failure={fail} onRetry={() => { setFail(null); setA(undefined); setAttempt((n) => n + 1); }} testId="article-net" /></div>;
   if (!a) return <div className="empty" data-testid="article-missing">{t('articles.not_found')}</div>;
   const site = () => void openOnSite(a.site_url, lang);
+  // R-69: the app's tag screen when the site answers tags (`tags_api`; the config not read yet = the app's screen, as live); an old config = the site's tag page
+  const openTag = (g: TagRef) => (!config || config.features.tags_api ? navigate(`${tagPath(g.id)}?n=${encodeURIComponent(g.name)}`)
+    : void openLink(`${SITE_URL}${ARTICLE_SECTIONS[a.kind as ArticleKind] ?? ARTICLE_SECTIONS.publication}tag/${g.slug}/`, lang));
   const lead = articleLead(a);
   const video = videoLink(a); // R-47: ONE button, any kind (P5)
   const header = articleHeader(a); // A-30: the page's large picture (R-26), cached by the A-19 / A-20 rule
@@ -96,6 +107,8 @@ export function ArticleView({ id }: { id: number }) {
       {lead && <HtmlLite html={lead} className="aview__lead selectable" photoKey={`a${a.id}`} />}
       {a.body && <HtmlLite html={a.body} className="history aview__body selectable" photoKey={`a${a.id}`} />}
       {readOnSite(a) && <IonButton fill="outline" expand="block" onClick={site} data-testid="read-site">{t('articles.read_site')}</IonButton>}
+      {/* cloud_47 (T5, boards 01 / 04): the item's tags - THE collapsed block, after the text and before the rating; a chip = the tag screen */}
+      <TagFold label={t('tags.title')} items={tagRefs(a).map((g) => ({ key: String(g.id), label: g.name, onOpen: () => openTag(g) }))} testId="article-tags" />
       {a.kind !== 'news' && <RatingLine a={a} mine={mine} setMine={setMine} onRating={(rating) => setA((cur) => (cur ? { ...cur, rating } : cur))} />}
       {a.kind !== 'news' && <ReadAlso a={a} />}{/* A-130 (1): after the stars, before the comments */}
       {a.kind !== 'news' && <CommentsBlock key={comments ? 'read' : commentsFail ? 'failed' : 'none'} a={a} initial={comments} failure={commentsFail} onRead={(r) => setA(fresh(r))} />}

@@ -24,7 +24,19 @@
     "value": 5,
     "count": 7
    },
-   "comments_count": 4
+   "comments_count": 4,
+   "tags": [
+    {
+     "id": 2922,
+     "slug": "interviews",
+     "name": "Інтерв’ю"
+    },
+    {
+     "id": 2969,
+     "slug": "memories",
+     "name": "Спогади"
+    }
+   ]
   },
   {
    "id": 2871,
@@ -47,7 +59,24 @@
     "url": "https://inok.info/images/articles/2871/00.jpg",
     "w": 1280,
     "h": 960
-   }
+   },
+   "tags": [
+    {
+     "id": 2943,
+     "slug": "consecration",
+     "name": "Освячення храму"
+    },
+    {
+     "id": 2962,
+     "slug": "divine-services",
+     "name": "Богослужіння"
+    },
+    {
+     "id": 3579,
+     "slug": "bishops",
+     "name": "Архієреї"
+    }
+   ]
   },
   {
    "id": 2870,
@@ -70,7 +99,14 @@
     "url": "https://inok.info/images/monasteries/og_img/195.jpg",
     "w": 1200,
     "h": 630
-   }
+   },
+   "tags": [
+    {
+     "id": 2947,
+     "slug": "court-cases",
+     "name": "Судові справи"
+    }
+   ]
   },
   {
    "id": 2868,
@@ -96,7 +132,29 @@
     "url": "https://inok.info/images/articles/2868/00.jpg",
     "w": 1672,
     "h": 941
-   }
+   },
+   "tags": [
+    {
+     "id": 2926,
+     "slug": "from-books",
+     "name": "З книг"
+    },
+    {
+     "id": 2927,
+     "slug": "monastic-life",
+     "name": "Чернече життя"
+    },
+    {
+     "id": 2929,
+     "slug": "church-fathers",
+     "name": "Святі отці"
+    },
+    {
+     "id": 2930,
+     "slug": "spiritual-guidance",
+     "name": "Духовне керівництво"
+    }
+   ]
   },
   {
    "id": 2866,

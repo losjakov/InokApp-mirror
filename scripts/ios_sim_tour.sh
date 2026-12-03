@@ -438,6 +438,43 @@ a3_walk() {
   a3 "VoiceOver" NOT-PROVABLE "the simulator has no VoiceOver - names / roles / order are the a11y tree of the same DOM (axe 0); the owner's iPhone"
   a3 "share sheet / call / directions (Apple Maps)" NOT-PROVABLE "system sheets and other apps - the owner's iPhone"
   a3_cloud46   # 1.0.19's own spots - after every older one (E8: a new spot goes last)
+  a3_cloud47   # 1.0.20's own spots - last again
+}
+
+# ---- cloud_47 (1.0.20, A-138: every item re-checked on the iPhone's engine): the computed «back» light (A-187), the collapsed tag block
+# (T5), the native comment sheet (R-71; its send needs App Attest = the owner's iPhone), «Літопис випробувань» newest first (R-72), «Ще» (599)
+a3_cloud47() {
+  local v
+  guard_crash spot47
+  launch; answer_offers
+  nav go /articles; node "$NAVJS" wait '[data-testid^="arow-"]' >> "$OUT/nav.txt" 2>&1; sleep 2
+  v=$(ask "(() => { const e = Array.from(document.querySelectorAll('[data-testid^=arow-]')).find((x) => x.getClientRects().length > 0); if (!e) return 'no row';
+    const n = e.shadowRoot && e.shadowRoot.querySelector('.item-native') || e; const bg0 = getComputedStyle(n).backgroundColor; e.classList.add('row--back');
+    const s = getComputedStyle(n); const r = s.backgroundColor + ' | ' + s.boxShadow; e.classList.remove('row--back'); return bg0 + ' -> ' + r; })()")
+  case "$v" in *' -> '*'inset'*) a3 "back light: tint + 4 px bar (A-187)" PASS "$v";; *) a3 "back light: tint + 4 px bar (A-187)" FAIL "${v:-no answer}";; esac
+  nav go "/articles?id=2869"; node "$NAVJS" wait '[data-testid="article-tags-head"]' >> "$OUT/nav.txt" 2>&1; sleep 2
+  local t0 t1
+  t0=$(ask "(() => { const h = Array.from(document.querySelectorAll('[data-testid=article-tags-head]')).find((x) => x.getClientRects().length > 0); return h ? h.getAttribute('aria-expanded') + ' ' + h.closest('section').querySelectorAll('.tagfold__chip').length : 'no block'; })()")
+  t1=$(ask "(() => { const h = Array.from(document.querySelectorAll('[data-testid=article-tags-head]')).find((x) => x.getClientRects().length > 0); if (!h) return 'no block'; h.click();
+    return new Promise((ok) => setTimeout(() => ok(h.getAttribute('aria-expanded') + ' ' + h.closest('section').querySelectorAll('.tagfold__chip').length), 600)); })()")
+  shot "$OUT/a3-tags-open__$TAG.png"
+  case "$t0|$t1" in 'false 0|true '[1-9]*) a3 "tag block collapsed, opens in place (T5)" PASS "$t0 -> $t1";; *) a3 "tag block collapsed, opens in place (T5)" FAIL "${t0:-no answer} -> ${t1:-no answer}";; esac
+  local c1
+  c1=$(ask "(() => { const b = Array.from(document.querySelectorAll('[data-testid=comment-add]')).find((x) => x.getClientRects().length > 0); if (!b) return 'no button'; b.click();
+    return new Promise((ok) => setTimeout(() => { const m = document.querySelector('ion-modal[data-testid=comment-sheet]'); const open = !!m && !m.classList.contains('overlay-hidden') && !!m.querySelector('[data-testid=comment-name]');
+      ok(open ? 'sheet ' + (m.querySelector('[data-testid=comment-rules-ok]') ? 'rules asked' : 'rules known') : 'no sheet'); }, 1500)); })()")
+  shot "$OUT/a3-comment-sheet__$TAG.png"
+  ev "(() => { const c = document.querySelector('ion-modal[data-testid=comment-sheet] [data-testid=comment-cancel]'); if (c) c.click(); return 'ok'; })()" > /dev/null; sleep 2
+  case "$c1" in 'sheet '*) a3 "native comment sheet (R-71)" PASS "$c1 - sending needs App Attest (the owner's iPhone)";; *) a3 "native comment sheet (R-71)" FAIL "${c1:-no answer}";; esac
+  nav go /articles/chronicle; node "$NAVJS" wait '[data-testid="chron-stats"]' >> "$OUT/nav.txt" 2>&1; sleep 2
+  v=$(ask "(() => { const ds = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) .chron__date')).slice(0, 4).map((e) => e.textContent.split('.').reverse().join('-'));
+    const s = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=chron-stats]'); return (s ? s.textContent : 'no stats') + ' | ' + ds.join(' ') + ' | ' + (ds.join() === ds.slice().sort().reverse().join() && ds.length ? 'desc' : 'NOT desc'); })()")
+  shot "$OUT/a3-chronicle__$TAG.png"
+  case "$v" in *'| desc') a3 "«Літопис випробувань» newest first (R-72)" PASS "$v";; *) a3 "«Літопис випробувань» newest first (R-72)" FAIL "${v:-no answer}";; esac
+  nav go /more; node "$NAVJS" wait '[data-testid="more-list"]' >> "$OUT/nav.txt" 2>&1; sleep 2
+  v=$(ask "Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=more-list] > ion-item[data-testid^=more-]')).map((e) => e.dataset.testid.replace('more-', '')).join(' ')")
+  case "$v" in 'eparchies chronicle about notifications favourites visited language commission '*home' theme'*) case "$v" in *contacts*) a3 "«Ще» order (599)" FAIL "$v";; *) a3 "«Ще» order (599)" PASS "$v";; esac;;
+    *) a3 "«Ще» order (599)" FAIL "${v:-no answer}";; esac
 }
 
 # ---- cloud_46 (1.0.19): A-170 selection styles in WKWebView; A-183 Apple's map where our WebGL map cannot draw (the flag set by the ring)

@@ -23,7 +23,7 @@ describe('Android Back (owner 01.11: «Ще» back did nothing; the last Back fo
     expect(backAction('/articles', '?id=2869', false)).toEqual({ kind: 'go', to: '/articles' });
     expect(backAction('/articles', '?id=2869', true)).toEqual({ kind: 'history' });
     expect(backAction('/map', '?eparchy=5', false)).toEqual({ kind: 'go', to: '/more/eparchies/5' });
-    expect(backAction('/map', '?at=50.43,30.56', false)).toEqual({ kind: 'go', to: '/more/contacts' }); // PLAN 5: the «Контакти» mini-map
+    expect(backAction('/map', '?at=50.43,30.56', false)).toEqual({ kind: 'go', to: '/more/commission' }); // PLAN 5: the «Контакти» mini-map (cloud_47: a section of «Про Комісію»)
     expect(backAction('/map', '?at=50.43,30.56', true)).toEqual({ kind: 'history' });
     expect(backAction('/map', '?code=37', false)).toEqual({ kind: 'go', to: '/monasteries/37' });
   });

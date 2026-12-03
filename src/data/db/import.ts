@@ -60,9 +60,11 @@ export async function importDirectory(db: Db, dir: Directory, fts: FtsMode): Pro
     if (fts !== 'none') await db.exec(ftsDdl(fts, NEW));
     for (const o of d.oblasts) await db.run(`INSERT INTO oblast${NEW} VALUES (?,?,?,?)`, [o.id, ...l3(o.name)]);
     for (const e of d.eparchies)
-      await db.run(`INSERT INTO eparchy${NEW} VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, [e.id, ...l3(e.name), e.site_url ?? null, // R-15: the eparchy page
+      await db.run(`INSERT INTO eparchy${NEW} VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, [e.id, ...l3(e.name), e.site_url ?? null, // R-15: the eparchy page
         e.residents ?? null, e.wiki_url ?? null, e.image?.url ?? null, e.image?.w ?? null, e.image?.h ?? null,
-        e.image?.credit_url ? JSON.stringify(e.image.credit_url) : null, ...l3(e.about), e.own_site?.url ?? null]); // R-23
+        e.image?.credit_url ? JSON.stringify(e.image.credit_url) : null, ...l3(e.about), e.own_site?.url ?? null, // R-23
+        typeof e.monasteries_page === 'string' && e.monasteries_page ? e.monasteries_page : null, // R-68 (cloud_47)
+        Array.isArray(e.social) && e.social.length ? JSON.stringify(e.social.filter((x) => x && typeof x.url === 'string')) : null]);
     // the /live/ order per language (R-13; null = the page does not show the channel) and the channel's own place line
     for (const c of d.channels)
       await db.run(`INSERT INTO channel${NEW} VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, [

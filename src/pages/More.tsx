@@ -5,7 +5,7 @@ import { useRef } from 'react';
 import { takePhotoChooser } from '@/state/photoChooser';
 import { PHOTO_MODES, type PhotoMode } from '@/data/photos/policy';
 import { THEMES, type Theme } from '@/state/settings';
-import { checkmarkCircleOutline, callOutline, contrastOutline, mapOutline, imagesOutline, heartOutline, homeOutline, informationCircleOutline, languageOutline, notificationsOutline, peopleOutline, refreshOutline, starOutline, eyeOffOutline } from 'ionicons/icons';
+import { checkmarkCircleOutline, contrastOutline, documentTextOutline, mapOutline, imagesOutline, heartOutline, homeOutline, informationCircleOutline, languageOutline, notificationsOutline, peopleOutline, refreshOutline, starOutline, eyeOffOutline } from 'ionicons/icons';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { useDataRefresh } from '@/components/Refresh';
@@ -13,8 +13,9 @@ import { checkedLabel } from '@/data/refresh';
 import { openLink } from '@/native/intents';
 import { useApp } from '@/state/AppContext';
 import { EPARCHIES_PATH } from '@/app/nav';
+import { CHRONICLE_PATH } from '@/app/linkRoute';
 
-/** Spec §2 (owner 31.10: Статті is a tab of its own): Обрані, Мова, Про Комісію, Підтримати (external /donate/), Сповіщення, Про застосунок. */
+/** Spec §2 + InokSite 599 / 602 (2) (cloud_47): the rows of «Ще» in the owner's order of 03.12.2026. */
 export function MorePage() {
   const { t, lang, config, refreshing, lastCheck, exportVersion, settings, setSettings } = useApp();
   // A-52: the last check under «Оновити дані», the directory's own date (D9: «Дані від 31.10.2026 19:36») under it in small text
@@ -24,17 +25,19 @@ export function MorePage() {
   // never in the URL), so Back from an inner item of «Ще» never opens it again
   const photosSel = useRef<HTMLIonSelectElement>(null);
   useIonViewDidEnter(() => { if (takePhotoChooser()) window.setTimeout(() => void photosSel.current?.open(), 300); });
+  // InokSite 599 (owner 03.12.2026, A-190) + 602 (2): «Єпархії», «Літопис», «Про застосунок», «Сповіщення», …, «Головна» LAST (the arrow
+  // already goes home); «Контакти» is a section of «Про Комісію» now - no row of its own
   const rows = [
-    { k: 'eparchies', icon: mapOutline, to: EPARCHIES_PATH }, // A-22: «Єпархії УПЦ» first, «Головна» second
-    { k: 'home', icon: homeOutline, to: '/home' }, // the owner's word 01.11: an explicit way home besides the toolbar icon
+    { k: 'eparchies', icon: mapOutline, to: EPARCHIES_PATH },
+    { k: 'chronicle', icon: documentTextOutline, to: CHRONICLE_PATH }, // T10: the «Новини» card's icon
+    { k: 'about', icon: informationCircleOutline, to: '/more/about' },
+    { k: 'notifications', icon: notificationsOutline, to: '/more/notifications' },
     { k: 'favourites', icon: starOutline, to: '/more/favourites' },
     { k: 'visited', icon: checkmarkCircleOutline, to: '/more/visited' }, // A-133 (07:08): right under «Обрані», the same kind of item
     { k: 'language', icon: languageOutline, to: '/more/language' },
     { k: 'commission', icon: peopleOutline, to: '/more/commission' },
-    { k: 'contacts', icon: callOutline, to: '/more/contacts' }, // A-23 #2: right after «Про Комісію»
     ...(config?.donate_url ? [{ k: 'donate', icon: heartOutline, ext: config.donate_url }] : []), // A-8: URL from config only
-    { k: 'notifications', icon: notificationsOutline, to: '/more/notifications' },
-    { k: 'about', icon: informationCircleOutline, to: '/more/about' },
+    { k: 'home', icon: homeOutline, to: '/home' }, // the owner's word 01.11: an explicit way home besides the toolbar icon - last (599)
   ];
   const doRefresh = useDataRefresh(); // A-52: the same full refresh as the Home screen's
   return (

@@ -8,6 +8,8 @@ export interface EparchyRow {
   id: number; name_uk: string; name_ru: string | null; name_en: string | null; site_url: string | null;
   residents: number | null; wiki_url: string | null; own_site_url: string | null; image_url: string | null; image_w: number | null; image_h: number | null;
   credit_json: string | null; about_uk: string | null; about_ru: string | null; about_en: string | null;
+  /** R-68 (cloud_47): null = none */
+  monasteries_page: string | null; social_json: string | null;
   monasteries: number;
 }
 

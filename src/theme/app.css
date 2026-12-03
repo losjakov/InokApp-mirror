@@ -688,3 +688,61 @@ ion-modal.form-sheet { --height: auto; --width: 100%; --max-width: 640px; --bord
 .form-sheet__check { display: flex; align-items: flex-start; gap: 12px; margin: 14px 0 0; line-height: 1.4; }
 .form-sheet__check ion-checkbox { flex: 0 0 auto; min-width: 44px; min-height: 44px; --size: 24px; }
 .form-sheet__check a { color: var(--ion-color-primary); }
+/* cloud_47 (T5, boards 01 / 04 / 05 / 11): THE collapsed tag block - the tile's tint, the label in the primary, chips in place */
+.tagfold { margin: 12px 16px; border-radius: 16px; background: var(--inok-tile-bg); }
+.tagfold__head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 16px; border: 0; border-radius: 16px; background: none;
+  color: var(--ion-color-primary); font: inherit; font-weight: 600; text-align: start; cursor: pointer; }
+.tagfold__icon { flex: 0 0 auto; font-size: 22px; }
+.tagfold__label { flex: 1 1 auto; }
+.tagfold__count { color: var(--ion-color-medium); font-weight: 400; }
+.tagfold__chev { flex: 0 0 auto; font-size: 18px; }
+.tagfold__chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 12px 12px; }
+.tagfold__chip { margin: 0; min-height: 44px; --color: var(--ion-color-primary); border-color: var(--ion-color-primary); font-size: var(--inok-type-secondary); white-space: normal; height: auto; }
+/* cloud_47 (T5, board 05): the tag screen's head */
+.tagpage__head { padding: 12px 16px 8px; }
+.tagpage__kicker { margin: 0 0 4px; color: var(--ion-color-medium); font-size: var(--inok-type-caption); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.tagpage__name { margin: 0 0 8px; font-size: var(--inok-type-title); font-weight: 700; line-height: 1.2; }
+.tagpage__intro { color: var(--ion-color-medium); line-height: 1.5; }
+.tagpage__intro p { margin: 0 0 8px; }
+.tagpage__count { margin: 6px 0 0; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
+/* cloud_47 (T10 / T11): the place list of THE place sheet */
+.place-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.place-list__row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--inok-divider);
+  background: none; color: var(--ion-text-color); font: inherit; text-align: start; cursor: pointer; }
+.place-list__row span:first-child { flex: 1 1 auto; }
+.place-list__row--on { color: var(--ion-color-primary); font-weight: 600; }
+.place-list__n { color: var(--ion-color-medium); }
+/* cloud_47 (T10, boards 08 / 09): «Літопис випробувань» */
+.chron__chips, .chron__months { display: flex; gap: 8px; overflow-x: auto; padding: 8px 12px; scrollbar-width: none; }
+.chron__chipwrap { display: inline-flex; align-items: center; flex: 0 0 auto; }
+.chron__chip, .chron__month { margin: 0; min-height: 44px; flex: 0 0 auto; }
+.chron__x { margin: 0 0 0 -4px; min-width: 44px; min-height: 44px; --background: transparent; }
+.chron__intro { margin: 4px 16px; color: var(--ion-color-medium); line-height: 1.45; }
+.chron__stats, .chron__bad { margin: 2px 16px 6px; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
+.chron__bad { color: var(--ion-color-danger); }
+.chron__mhead { display: flex; justify-content: space-between; align-items: baseline; margin: 8px 0 0; padding: 10px 16px; background: var(--inok-tile-bg); font-size: var(--inok-type-heading); font-weight: 600; }
+.chron__mcount { color: var(--ion-color-medium); font-size: var(--inok-type-secondary); font-weight: 400; }
+.chron__entry { margin: 0 16px; padding: 12px 0; border-bottom: 1px solid var(--inok-divider); line-height: 1.5; }
+.chron__date { display: inline; min-height: 32px; margin: 0 6px 0 0; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--ion-color-primary); cursor: pointer; }
+.chron__lead { display: inline; }
+.chron__lead p { display: inline; margin: 0; }
+.chron__sheetchips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+.chron__dates { display: grid; grid-template-columns: auto 1fr auto 1fr; align-items: center; gap: 8px; }
+.chron__order { border: 0; margin: 10px 0 0; padding: 0; }
+.chron__radio { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.chron__kind { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--inok-divider); }
+.chron__kname { flex: 1 1 auto; }
+/* cloud_47 (T11, board 10): the «Новини» card of «Літопис випробувань» and the two place chips */
+.chron-card { display: flex; align-items: center; gap: 14px; width: calc(100% - 24px); margin: 8px 12px; padding: 12px 14px; border: 1.5px solid var(--ion-color-primary);
+  border-radius: 14px; background: none; color: var(--ion-text-color); font: inherit; text-align: start; cursor: pointer; }
+.chron-card__icon { flex: 0 0 auto; font-size: 28px; color: var(--ion-color-primary); }
+.chron-card__text { flex: 1 1 auto; display: flex; flex-direction: column; }
+.chron-card__title { color: var(--ion-color-primary); font-weight: 700; font-size: var(--inok-type-heading); }
+.chron-card__sub { color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
+.chron-card__chev { flex: 0 0 auto; color: var(--ion-color-primary); }
+.news-places { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 12px 6px; }
+.news-places__off { color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
+/* cloud_47 (T7, board 06): an eparchy's social pages - round logo buttons, 48 px */
+.social__rounds { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px 16px 8px 56px; }
+.social__round { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--inok-tile-bg); color: var(--ion-color-primary); font-size: 22px; }
+.eparchy__res-h { margin: 12px 16px 2px; font-size: var(--inok-type-heading); font-weight: 600; }

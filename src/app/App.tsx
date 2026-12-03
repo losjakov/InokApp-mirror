@@ -38,9 +38,11 @@ import { UNFINISHED_PATH } from '@/components/ContinueReading';
 import { LanguagePage } from '@/pages/Language';
 import { NotificationsPage } from '@/pages/Notifications';
 import { CommissionPage } from '@/pages/Commission';
-import { ContactsPage } from '@/pages/Contacts';
+import { CONTACTS_PATH } from '@/app/linkRoute';
 import { EparchiesPage } from '@/pages/Eparchies';
 import { AboutPage } from '@/pages/About';
+import { TagPage } from '@/pages/TagPage';
+import { ChroniclePage } from '@/pages/Chronicle';
 import { ArticlesPage } from '@/pages/Articles';
 
 // MapLibre (~800 kB) loads only when the map opens
@@ -113,6 +115,8 @@ function Tabs() {
         <Route path="/streams" element={<StreamsPage />} />
         <Route path="/more" element={<MorePage />} />
         <Route path="/articles" element={<ArticlesPage />} />
+        <Route path="/articles/tag/:id" element={<TagPage />} />
+        <Route path="/articles/chronicle" element={<ChroniclePage />} />
         <Route path={UNFINISHED_PATH} element={<UnfinishedPage />} />
         <Route path="/more/articles" element={<Navigate to="/articles" replace />} />
         <Route path="/more/favourites" element={<FavouritesPage />} />
@@ -120,7 +124,7 @@ function Tabs() {
         <Route path="/more/language" element={<LanguagePage />} />
         <Route path="/more/notifications" element={<NotificationsPage />} />
         <Route path="/more/commission" element={<CommissionPage />} />
-        <Route path="/more/contacts" element={<ContactsPage />} />
+        <Route path="/more/contacts" element={<Navigate to={CONTACTS_PATH} replace />} />
         <Route path={`${EPARCHIES_PATH}/:id?`} element={<EparchiesPage />} />
         <Route path="/more/about" element={<AboutPage />} />
         <Route path="/" element={<StartRoute />} />

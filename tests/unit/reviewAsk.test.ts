@@ -6,7 +6,7 @@ vi.mock('@capacitor/preferences', () => ({ Preferences: {
   get: async ({ key }: { key: string }) => ({ value: store.get(key) ?? null }),
   set: async ({ key, value }: { key: string; value: string }) => { store.set(key, value); },
 } }));
-const { DAY_MS, loadReviewMarks, maybeAskReview, noteCardOpened, noteStart, reviewDue } = await import('@/state/reviewAsk');
+const { DAY_MS, loadReviewMarks, maybeAskReview, meaningful, noteArticleRead, noteCardOpened, noteStart, noteStreamOpened, reviewDue } = await import('@/state/reviewAsk');
 
 const NOW = Date.UTC(2026, 11, 1);
 const OK_MARKS = { firstStartAt: NOW - 7 * DAY_MS, cardsOpened: 10, askedAt: null };
@@ -35,7 +35,7 @@ describe('maybeAskReview: the counters on the phone, one bridge call per moment,
   it('first start and cards counted locally', async () => {
     await noteStart(NOW - 8 * DAY_MS); await noteStart(NOW); // the second start does not move the first
     for (let i = 0; i < 10; i++) await noteCardOpened();
-    expect(await loadReviewMarks()).toEqual({ firstStartAt: NOW - 8 * DAY_MS, cardsOpened: 10, askedAt: null });
+    expect(await loadReviewMarks()).toEqual({ firstStartAt: NOW - 8 * DAY_MS, cardsOpened: 10, askedAt: null, reads: 0, streams: 0 }); // cloud_47 (588): + reads, streams
   });
   it('two moments at once (re-renders) = ONE bridge call; then 120 days of quiet', async () => {
     await noteStart(NOW - 8 * DAY_MS);
@@ -73,5 +73,32 @@ describe('the thin plugin on both platforms (no npm dependency; the store\'s win
     expect(r('ios/App/App/InokBridgeViewController.swift')).toMatch(/registerPluginInstance\(InAppReviewPlugin\(\)\)/);
     expect(r('ios/App/App.xcodeproj/project.pbxproj')).toMatch(/InAppReviewPlugin\.swift in Sources \*\/,/);
     expect(Object.keys(JSON.parse(r('package.json')).dependencies).filter((d) => /review/i.test(d))).toEqual([]);
+  });
+});
+
+// InokSite 588 (cloud_47, T14): reading to the end and broadcasts count too; the 1.0.19 counter carries over
+describe('588: the meaningful actions', () => {
+  beforeEach(() => store.clear());
+  it.each([
+    ['cards only (10)', { cardsOpened: 10, reads: 0, streams: 0 }, true],
+    ['reading only (10 read to the end)', { cardsOpened: 0, reads: 10, streams: 0 }, true],
+    ['broadcasts only (10)', { cardsOpened: 0, reads: 0, streams: 10 }, true],
+    ['mixed 4 + 4 + 2', { cardsOpened: 4, reads: 4, streams: 2 }, true],
+    ['mixed 4 + 3 + 2 = 9', { cardsOpened: 4, reads: 3, streams: 2 }, false],
+  ])('%s', (_, a, want) => expect(reviewDue({ firstStartAt: NOW - 7 * DAY_MS, askedAt: null, ...a }, OK)).toBe(want));
+  it('the stored 1.0.19 counter is the starting value (no reset): 7 cards kept + 3 reads = due', async () => {
+    store.set('review_marks', JSON.stringify({ firstStartAt: NOW - 30 * DAY_MS, cardsOpened: 7, askedAt: null }));
+    expect(meaningful(await loadReviewMarks())).toBe(7);
+    for (const id of [1, 2, 3]) await noteArticleRead(id);
+    await noteArticleRead(2); // a re-read of the same item = not a new action
+    const m = await loadReviewMarks();
+    expect([m.cardsOpened, m.reads, meaningful(m)]).toEqual([7, 3, 10]);
+    expect(reviewDue(m, OK)).toBe(true);
+  });
+  it('a broadcast opened adds one; a card still adds one', async () => {
+    await noteStart(NOW);
+    await noteStreamOpened(); await noteCardOpened();
+    const m = await loadReviewMarks();
+    expect([m.streams, m.cardsOpened, meaningful(m)]).toEqual([1, 1, 2]);
   });
 });

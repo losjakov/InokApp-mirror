@@ -21,7 +21,7 @@ def urls():
             for u in INHTML.findall(o):
                 m = PIC.match(u)
                 if m: out.add((u, m.group(1)))
-    for f in ('directory_v1.json', 'articles.json', 'live-status.json', 'related.json', 'article_gallery.json', 'articles_video_r47.json'):
+    for f in ('directory_v1.json', 'articles.json', 'live-status.json', 'related.json', 'article_gallery.json', 'articles_video_r47.json', 'tags.json', 'similar.json', 'chronicle.json'):  # cloud_47: R-69 / R-74 / R-72-73
         walk(json.load(open(os.path.join(ROOT, f), encoding='utf-8')))
     return sorted(out)
 

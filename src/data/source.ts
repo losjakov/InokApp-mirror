@@ -1,9 +1,10 @@
 import { ApiError, apiBytes, apiJson, MIRROR_BASE, readJson, type FetchOptions } from './api/client';
 import { decodeExport, manifestFile } from './api/exportLoader';
-import type { AppConfig, Article, ArticlesPage, Comment, Comments, Directory, LiveStatus, Manifest, MonasteryPhotos, RatingAnswer, ReportAnswer, ViewsAnswer, VoteAnswer, VoteValue } from './api/types';
+import type { AppConfig, Article, ArticlesPage, TagInfo, Comment, Comments, Directory, LiveStatus, Manifest, MonasteryPhotos, RatingAnswer, ReportAnswer, ViewsAnswer, VoteAnswer, VoteValue } from './api/types';
 import type { Lang } from '@/i18n';
 import { isNative } from '@/native/platform';
 import { sortArticles, type ArticleSort } from '@/data/repo/articleOrder';
+import type { Chronicle, PlaceFacet } from '@/data/repo/chronicle';
 
 /** Contract §3: what every cast carries beside its own fields - Android's Play Integrity token, or iOS's App Attest fields (R-53). */
 export type CastBody = { install_id: string; integrity_token?: string; platform?: 'ios'; key_id?: string; assertion?: string };
@@ -39,6 +40,12 @@ export type DataSource = {
   /** R-70 (cloud_47): `op` absent = a cast (old builds' body); `change` + value / `remove` act on the install's OWN rating; `app_version` in
    *  every body from 1.0.20; `reason` (+ `lang`) with a cast or a change to 1 or 2. 409 (`already` / `none`) answers with its body. */
   rate(id: number, body: RateBody & CastBody): Promise<RatingAnswer>;
+  /** R-72 (cloud_47): «Літопис випробувань» - `qs` = THE request (chronicle.ts `chronicleQs`) */
+  chronicle(qs: string): Promise<Chronicle>;
+  /** R-73 (cloud_47): the news place facets (the counts under the OTHER place filter) */
+  newsFacets(lang: Lang, f: { epa?: number | null; mon?: number | null }): Promise<{ eparchies: PlaceFacet[]; monasteries: PlaceFacet[] }>;
+  /** R-69 (cloud_47): the tag page's head; 404 = an unknown / inactive tag */
+  tag(id: number, lang: Lang): Promise<TagInfo>;
   /** R-71 (cloud_47): ONE comment to the site's moderation - 202 `{ok, status:'pending'}`; nothing is shown before an administrator approves it */
   comment(id: number, body: CommentBody & CastBody): Promise<{ ok: boolean; status?: string }>;
   /** R-70: the install's own value as the server knows it (0 = none), no-store */
@@ -58,18 +65,23 @@ export type DataSource = {
   /** R-49 (A-109): a card's gallery, asked on a tap only (online); 404 = unknown / inactive card */
   monasteryPhotos(code: number): Promise<MonasteryPhotos>;
   /** R-54 (A-130): «Читайте також» / «Дивіться також» - items of the opened item's kind (3; news 4 of the last 30 days), the feed's bytes */
-  related(id: number, lang: Lang): Promise<{ items: Article[] }>;
+  related(id: number, lang: Lang, withSimilar?: boolean): Promise<{ items: Article[] }>;
+  /** R-74 (cloud_47): «Схожі матеріали» - up to 3 items of the item's own kind (an empty list = no block), `max-age=3600` */
+  similar(id: number, lang: Lang): Promise<{ items: Article[] }>;
 };
 
 export type ArticleKind = 'publication' | 'video' | 'news';
 export const ARTICLE_KINDS: ArticleKind[] = ['publication', 'video', 'news'];
 /** R-17: a card's block (monastery + kind, 5 per page); R-19: a section list (kind alone = /articles/<section>/, 30 per page); the feed = no kind.
  *  R-44: `q` (2..64 characters after trim) and `sort` on any of them. */
-export interface ArticleFilter { monastery?: number; kind?: ArticleKind; limit?: number; q?: string; sort?: ArticleSort }
+export interface ArticleFilter { monastery?: number; kind?: ArticleKind; limit?: number; q?: string; sort?: ArticleSort;
+  /** R-69 (cloud_47): the tag page's list (never with `kind` / `monastery`: 400); R-73: the news place filters (element ids) */
+  tag?: number; epa?: number; mon?: number }
 /** Contract §3: the ONE query string of `GET articles` (feed page 30; a card block 5 — R-17). Without q / sort = byte for byte 1.0.5's. */
 export const articlesQuery = (lang: Lang, since?: string | null, f?: ArticleFilter): string =>
   `articles?lang=${lang}${f?.monastery != null ? `&monastery=${f.monastery}` : ''}${f?.kind ? `&kind=${f.kind}` : ''}&limit=${f?.limit ?? (f?.monastery != null ? RELATED_PAGE : ARTICLES_PAGE)}${since ? `&since=${encodeURIComponent(since)}` : ''}`
-  + `${f?.q ? `&q=${encodeURIComponent(f.q)}` : ''}${f?.sort && f.sort !== 'published' ? `&sort=${f.sort}` : ''}`;
+  + `${f?.q ? `&q=${encodeURIComponent(f.q)}` : ''}${f?.sort && f.sort !== 'published' ? `&sort=${f.sort}` : ''}`
+  + `${f?.tag != null ? `&tag=${f.tag}` : ''}${f?.epa != null ? `&epa=${f.epa}` : ''}${f?.mon != null ? `&mon=${f.mon}` : ''}`;
 
 /** R-44 / R-48 in fixtures mode, as the server answers it: `q` in title / subtitle (case-insensitive), the order of `sort` (THE comparator of the
  *  app, `articleOrder`), every item with `created_at` (the fixture's published_at), `views` (fixtures/views.json) and `views_week`
@@ -91,6 +103,15 @@ async function fixtureQuery(f: ArticleFilter, since: string | null | undefined, 
   const size = Math.min(f.limit ?? 4, 4); // a home block's `limit` 1 / 2 (A-128); else pages of 4
   const from = Number(at); const page = items.slice(from, from + size);
   return { items: page, next: from + size < items.length ? `${key}#${from + size}` : null, ...(prior ? { rating_prior: prior } : {}) };
+}
+
+/** R-69 in fixtures mode: the live list of 2922 (uk), else the pool's items that carry the tag; the order as THE comparator; pages of 4 */
+async function fixtureTagList(f: ArticleFilter, since: string | null | undefined, lang: Lang): Promise<ArticlesPage> {
+  const [file, all, video] = await Promise.all([fx<{ lists: Record<string, ArticlesPage> }>(`tags.json?list=${f.tag}&sort=${f.sort ?? ''}`), fx<ArticlesPage>('articles.json'), fx<ArticlesPage>('articles_video.json')]);
+  const base = file.lists[`${f.tag}|${lang}`]?.items ?? [...all.items, ...video.items].filter((a) => a.tags?.some((t) => t.id === f.tag));
+  const items = sortArticles(base, f.sort ?? 'published');
+  const from = Number(since ?? 0), size = Math.min(f.limit ?? 4, 4);
+  return { items: items.slice(from, from + size), next: from + size < items.length ? String(from + size) : null };
 }
 
 const mode = (): 'live' | 'fixtures' => {
@@ -142,9 +163,13 @@ const live: DataSource = {
   attestChallenge: (body) => apiJson<{ challenge: string; expires_in: number }>('app-attest/challenge', post(body)),
   attestKey: (body) => apiJson<ReportAnswer>('app-attest/key', post(body)),
   monasteryPhotos: (code) => apiJson<MonasteryPhotos>(`monasteries/${code}/photos`),
-  related: (id, lang) => apiJson<{ items: Article[] }>(`articles/${id}/related?lang=${lang}`),
+  related: (id, lang, ws) => apiJson<{ items: Article[] }>(`articles/${id}/related?lang=${lang}${ws ? '&with_similar=1' : ''}`),
+  similar: (id, lang) => apiJson<{ items: Article[] }>(`articles/${id}/similar?lang=${lang}`),
   myRating: (id, install) => apiJson<RatingAnswer>(`articles/${id}/rating?install_id=${encodeURIComponent(install)}`),
   comment: (id, body) => apiJson<{ ok: boolean; status?: string }>(`articles/${id}/comments`, post(body)),
+  tag: (id, lang) => apiJson<TagInfo>(`tags/${id}?lang=${lang}`),
+  chronicle: (qs) => apiJson<Chronicle>(qs),
+  newsFacets: (lang, f) => apiJson<{ eparchies: PlaceFacet[]; monasteries: PlaceFacet[] }>(`news/facets?lang=${lang}${f.epa != null ? `&epa=${f.epa}` : ''}${f.mon != null ? `&mon=${f.mon}` : ''}`),
   async rate(id, body) {
     try {
       return await apiJson<RatingAnswer>(`articles/${id}/rating`, post(body));
@@ -192,7 +217,8 @@ const fixtures: DataSource = {
     map_style_url: 'https://tiles.openfreemap.org/styles/liberty',
     export_poll_hours: 24,
     live_poll_seconds: 120,
-    features: { comments_write: false, embedded_player: false, articles_query: true, articles_sort_v2: true, monastery_photos: true, articles_related: true, comments_ranked: true, photo_links: true }, // R-44: live 13.11.2026; R-48 + R-49: 14.11; R-54 ... R-56: 17.11
+    features: { comments_write: false, embedded_player: false, articles_query: true, articles_sort_v2: true, monastery_photos: true, articles_related: true, comments_ranked: true, photo_links: true,
+      tags_api: true, chronicle: true, news_filters: true }, // R-44: live 13.11.2026; R-48 + R-49: 14.11; R-54 ... R-56: 17.11; R-69 / R-72 / R-73: 03.12 (comments_write: a screen turns it on)
     donate_url: 'https://inok.info/donate/',
     privacy_url: 'https://inok.info/app/privacy/',
     rights_url: 'https://inok.info/about/rightsholders/', photo_add_hash: 'skm-cta-photo', // R-56 (contract §3, 17.11.2026)
@@ -200,7 +226,37 @@ const fixtures: DataSource = {
   }),
   uiConfig: () => fx<unknown>('ui-config.json'), // absent in fixtures/ = 404, as the site today (a screen test routes its own)
   liveStatus: () => fx<LiveStatus>('live-status.json'),
+  // R-72: fixtures/chronicle.json = the live answers (2026 / 2025 desc, two kinds off, a period + an eparchy); the order turned here, any
+  // other combination = the year's answer; a period over 3 years or upside down = `bad` (the year shown) as the site does
+  async chronicle(qs) {
+    const all = await fx<Record<string, Chronicle>>(`chronicle.json?${qs.split('?')[1]}`);
+    const p = new URLSearchParams(qs.split('?')[1]);
+    const lang = p.get('lang') ?? 'uk';
+    const hide = p.get('hide'), start = p.get('start'), end = p.get('end');
+    const year = p.get('year') ?? '2026';
+    if (!all[`${year}|${lang}`] && !hide && !start) throw new ApiError(404, 'not_found');
+    let c = hide === '2947,2948' ? all[`hide=2947,2948|${lang}`] : start === '2026-09-01' && end === '2026-11-30' && p.get('epa') === '27' ? all[`period+epa27|${lang}`] : all[`${year}|${lang}`] ?? all[`2026|${lang}`];
+    if (!c) throw new ApiError(404, 'not_found');
+    const bad = !!(start && end && (start > end || (Date.parse(end) - Date.parse(start)) / 864e5 > c.bounds.max_days));
+    if (bad) c = { ...all[`2026|${lang}`], bad: true };
+    const sort = p.get('sort') === 'asc' ? 'asc' : 'desc';
+    return c.sort === sort ? c : { ...c, sort, entries: [...c.entries].reverse() };
+  },
+  async newsFacets(lang, f) {
+    const all = await fx<Record<string, { eparchies: PlaceFacet[]; monasteries: PlaceFacet[] }>>(`chronicle.json?facets=${f.epa ?? ''}|${f.mon ?? ''}`);
+    return (f.epa === 27 ? all[`facets_epa27|${lang}`] : undefined) ?? all[`facets|${lang}`] ?? { eparchies: [], monasteries: [] };
+  },
+  async tag(id, lang) {
+    const t = (await fx<{ tags: Record<string, TagInfo> }>(`tags.json?tag=${id}`)).tags[`${id}|${lang}`];
+    if (!t) throw new ApiError(404, 'not_found');
+    return t;
+  },
   async articles(lang, since, f) {
+    if (f?.tag != null) return fixtureTagList(f, since, lang); // R-69 (`tags.json?list=` lets a screen count / refuse it)
+    if (f?.epa != null || f?.mon != null) { // R-73: the live news page of eparchy element 27; any other place = its pool news that ... none here
+      const all = await fx<Record<string, ArticlesPage>>(`chronicle.json?news=${f.epa ?? ''}|${f.mon ?? ''}`);
+      return since ? { items: [], next: null } : (f.epa === 27 && f.mon == null ? all[`news_epa27|${lang}`] : undefined) ?? { items: [], next: null };
+    }
     if (f?.q || (f?.sort && f.sort !== 'published')) return fixtureQuery(f, since, lang); // R-44 (`articles.json?q=` lets a screen count / refuse them)
     if (!f || (!f.kind && f.monastery == null)) return since ? { items: [] as Article[], next: null } : fx<ArticlesPage>('articles.json');
     if (f.monastery == null) { // R-19: the section list = the feed of that kind (the fixture holds one page)
@@ -291,8 +347,16 @@ const fixtures: DataSource = {
   // R-54: drawn from the fixtures' own items (the feed, the video sample, the R-39 pair, 1714, the R-47 pair) - the opened item's kind, never
   // itself, 3 (news 4), in the lists' order (the live set is a seeded shuffle per hour); `articles.json?related=<id>` lets a screen refuse /
   // hold / empty the request
-  async related(id, lang) {
-    await fx<unknown>(`articles.json?related=${id}`);
+  // R-74: fixtures/similar.json = the live answers of 2869 / 2871 / 1892 (uk); any other item = an empty list (200 - no block);
+  // `articles.json?similar=<id>` lets a screen refuse / hold it
+  async similar(id, lang) {
+    await fx<unknown>(`articles.json?similar=${id}`);
+    return (await fx<{ similar: Record<string, { items: Article[] }> }>('similar.json')).similar[`${id}|${lang}`] ?? { items: [] };
+  },
+  async related(id, lang, ws) {
+    await fx<unknown>(`articles.json?related=${id}${ws ? '&with_similar=1' : ''}`);
+    const live = ws ? (await fx<{ related_ws: Record<string, { items: Article[] }> }>('similar.json')).related_ws[`${id}|${lang}`] : undefined;
+    if (live) return live; // R-74: the live «Читайте також» without the similar ids
     const byLang = ['articles_links.json', 'article_gallery.json', 'articles_video_r47.json'].map((f) => fx<Record<string, ArticlesPage>>(f).then((x) => x?.[lang] ?? { items: [], next: null }));
     const pool = (await Promise.all([fx<ArticlesPage>('articles.json'), fx<ArticlesPage>('articles_video.json'), ...byLang])).flatMap((p) => p.items);
     const self = pool.find((a) => a.id === id);

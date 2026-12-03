@@ -1,9 +1,9 @@
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 12; // 2: channel.sort; 3: R-10 card fields; 4: channel sort per language + place (R-13); 5: channel avatar (R-16);
+export const SCHEMA_VERSION = 13; // 2: channel.sort; 3: R-10 card fields; 4: channel sort per language + place (R-13); 5: channel avatar (R-16);
 // 6: canonical units (R-11); 7: the address in the search (A-23 #4: FTS column + norm_all; a re-import fills it);
 // 8: the head's birth date (R-22) + the «Контакти» block (R-21, table `contacts`) + the eparchy page (R-15, PLAN 7)
-// 9: the eparchy's own site (R-23, A-25 #4)
+// 9: the eparchy's own site (R-23, A-25 #4); 13 (cloud_47, R-68): the eparchy's monasteries page + social pages
 // 10: a house's square list thumbnail (R-25, A-29)
 // 11: the card's SORT (R-31, A-44: the lavras first in every name-sorted list)
 // 12: the list search indexes the head's PERSON only (A-145, cloud_43; no columns - a re-import refills the index)
@@ -17,7 +17,8 @@ export const DIRECTORY_TABLES = ['oblast', 'eparchy', 'channel', 'dictionary', '
 export const directoryDdl = (suffix = ''): string => `
 CREATE TABLE IF NOT EXISTS oblast${suffix}(id INTEGER PRIMARY KEY, name_uk TEXT, name_ru TEXT, name_en TEXT);
 CREATE TABLE IF NOT EXISTS eparchy${suffix}(id INTEGER PRIMARY KEY, name_uk TEXT, name_ru TEXT, name_en TEXT, site_url TEXT,
-  residents INTEGER, wiki_url TEXT, image_url TEXT, image_w INTEGER, image_h INTEGER, credit_json TEXT, about_uk TEXT, about_ru TEXT, about_en TEXT, own_site_url TEXT);
+  residents INTEGER, wiki_url TEXT, image_url TEXT, image_w INTEGER, image_h INTEGER, credit_json TEXT, about_uk TEXT, about_ru TEXT, about_en TEXT, own_site_url TEXT,
+  monasteries_page TEXT, social_json TEXT);
 CREATE TABLE IF NOT EXISTS channel${suffix}(id INTEGER PRIMARY KEY, monastery_code INTEGER, title_uk TEXT, title_ru TEXT, title_en TEXT,
   youtube_channel_id TEXT, youtube_url TEXT, push_topic TEXT, sort_uk INTEGER, sort_ru INTEGER, sort_en INTEGER,
   eparchy_id INTEGER, oblast_id INTEGER, avatar_url TEXT, avatar_sha256 TEXT);
@@ -127,6 +128,8 @@ const ADDED: [number, string, string, string][] = [
   [10, 'monastery', 'thumb_url', 'TEXT'],
   [10, 'monastery', 'thumb_sha256', 'TEXT'],
   [11, 'monastery', 'sort', 'INTEGER'],
+  [13, 'eparchy', 'monasteries_page', 'TEXT'], // R-68 (cloud_47, T7)
+  [13, 'eparchy', 'social_json', 'TEXT'],
 ];
 
 /** Schema upgrades for a database created by an older app: the missing columns are added (the app reads the tables before

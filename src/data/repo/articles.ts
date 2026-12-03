@@ -2,6 +2,7 @@ import type { Db } from '@/data/db/types';
 import type { Article, ArticlesPage, Cover, RatingAnswer, RatingPrior, VideoLink } from '@/data/api/types';
 import { videoUrl } from '@/data/live/streams';
 import { installId, sendCast } from './cast';
+import { rememberTags } from './tagSlugs';
 import { ApiError } from '@/data/api/client';
 import { ARTICLE_KINDS, dataSource, type ArticleFilter, type ArticleKind, type RateBody } from '@/data/source';
 import { APP_VERSION } from '@/app/version';
@@ -30,8 +31,10 @@ const priorOf = (p: unknown): RatingPrior | null => {
 export function parseArticles(j: unknown): ArticlesPage {
   const x = j as Partial<ArticlesPage> | null;
   const items = Array.isArray(x?.items) ? x!.items : [];
+  const kept = items.filter((a): a is Article => !!a && typeof a.id === 'number' && KINDS.has(a.kind) && !!a.title && !!a.published_at);
+  rememberTags(kept); // R-66: every tag seen = a site tag link the app can open (tagSlugs.ts)
   return {
-    items: items.filter((a): a is Article => !!a && typeof a.id === 'number' && KINDS.has(a.kind) && !!a.title && !!a.published_at),
+    items: kept,
     next: typeof x?.next === 'string' && x.next ? x.next : null,
     ...(priorOf(x?.rating_prior) ? { rating_prior: priorOf(x?.rating_prior)! } : {}), // R-64; an old answer without it parses as before
   };
@@ -307,10 +310,11 @@ export const queryText = (q: string): string => { const s = q.trim().replace(/\s
 
 /** R-44 / A-97: ONE page of a found / sorted list (the feed or a kind; `next` serves only THIS list); `signal` cancels it (a newer query).
  *  R-48 (P8): its `views_week` and `rating` go into the saved copies of its items, so a later OFFLINE sort orders them by the same numbers. */
-export const fetchQuery = (db: Db, lang: Lang, kind: ArticleKind | null, q: string, sort: ArticleSort, cursor: string | null, signal?: AbortSignal): Promise<ArticlesPage> =>
-  queryPage(db, lang, { ...(kind ? { kind } : {}), ...(q ? { q } : {}), sort }, cursor, signal);
+export const fetchQuery = (db: Db, lang: Lang, kind: ArticleKind | null, q: string, sort: ArticleSort, cursor: string | null, signal?: AbortSignal,
+  place?: { epa: number | null; mon: number | null }): Promise<ArticlesPage> =>
+  queryPage(db, lang, { ...(kind ? { kind } : {}), ...(q ? { q } : {}), sort, ...(place?.epa != null ? { epa: place.epa } : {}), ...(place?.mon != null ? { mon: place.mon } : {}) }, cursor, signal);
 /** THE sorted / found page of the app (the «Публікації» list and the home's blocks - A-15). */
-async function queryPage(db: Db, lang: Lang, f: ArticleFilter, cursor: string | null, signal?: AbortSignal): Promise<ArticlesPage> {
+export async function queryPage(db: Db, lang: Lang, f: ArticleFilter, cursor: string | null, signal?: AbortSignal): Promise<ArticlesPage> {
   const page = remember(parseArticles(await dataSource().articles(lang, cursor, f, signal)));
   await keepWeek(db, lang, page.items);
   if (page.rating_prior) await cacheSet(db, priorKey(lang), page.rating_prior); // A-179: the offline order uses the last C received

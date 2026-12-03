@@ -50,7 +50,15 @@ const listOf = (pathname: string): SiteList | null => {
 };
 
 /** What a site link names IN the app: a house's card, an article, an eparchy's page or a list screen; null = nothing of the app (the browser). */
-export type LinkTarget = { kind: 'card'; code: number; gallery: boolean } | { kind: 'article'; id: number } | { kind: 'eparchy'; id: number } | { kind: 'list'; list: SiteList };
+export type LinkTarget = { kind: 'card'; code: number; gallery: boolean } | { kind: 'article'; id: number } | { kind: 'eparchy'; id: number } | { kind: 'list'; list: SiteList }
+  | { kind: 'tag'; of: ArticleKind; slug: string } | { kind: 'chronicle' } | { kind: 'about'; contacts: boolean };
+/** cloud_47 (T13): the site's «Про Комісію» `/about/` and its contacts `/about/contacts/` = the app's commission screen */
+const ABOUT_LINK = /^\/(?:(?:uk|ru|en)\/)?about\/(contacts\/?)?$/;
+/** cloud_47 (T5, R-66): a tag page `/<l>/articles/<publications|video|news>/tag/<slug>/` (the slug unique within its kind only) */
+const TAG_LINK = new RegExp(`^/(?:(?:uk|ru|en)/)?(${Object.values(ARTICLE_SECTIONS).map((s) => s.replace(/\/$/, '')).join('|')})/tag/([a-z0-9-]+)/?$`, 'i');
+const KIND_OF: Record<string, ArticleKind> = Object.fromEntries((Object.entries(ARTICLE_SECTIONS) as [ArticleKind, string][]).map(([k, path]) => [path.replace(/\/$/, ''), k]));
+/** cloud_47 (T10, R-72): the site's «Літопис випробувань» page */
+const CHRONICLE_LINK = /^\/(?:(?:uk|ru|en)\/)?articles\/news\/chronicle\/?$/;
 
 /**
  * A-21(а) + R-39 + A-76: THE ONE link router - of every html-lite text (article lead / body, card history) AND of an App Link that opened the
@@ -58,7 +66,8 @@ export type LinkTarget = { kind: 'card'; code: number; gallery: boolean } | { ki
  * http or https, with or without www, `?lang=` (ignored: the app shows its own language) and `#…` - names that card / article.
  * A-166 (cloud_44): every short / full / legacy form of a card, and a GALLERY link (`/<id>/g`, `?gallery=Y`) = the card with `gallery`.
  * A-138 (cloud_42): an eparchy `/dioceses/<id>/` names its page; a LIST page (`/monasteries/`, `/dioceses/`, `/live/`, `/articles/` (T4), `/articles/publications|video|news/`,
- * any query) names that list. Anything else (`/monasteries/table/…`, `/live/<anything>`, `/articles/<id>/`, an unknown form, another host) is null: the browser.
+ * any query) names that list. cloud_47: a tag page `/articles/<section>/tag/<slug>/` names that tag (the app's screen when the slug is known), the
+ * site's «Літопис випробувань» `/articles/news/chronicle/` names the app's own screen. Anything else (`/monasteries/table/…`, `/live/<anything>`, `/articles/<id>/`, an unknown form, another host) is null: the browser.
  */
 export function linkTarget(href: string): LinkTarget | null {
   const abs = absoluteHref(href);
@@ -71,6 +80,11 @@ export function linkTarget(href: string): LinkTarget | null {
   if (art) return { kind: 'article', id: Number(art[1]) };
   const ep = EPARCHY_LINK.exec(u.pathname);
   if (ep) return { kind: 'eparchy', id: Number(ep[1]) };
+  const tag = TAG_LINK.exec(u.pathname);
+  if (tag) return { kind: 'tag', of: KIND_OF[tag[1].toLowerCase()], slug: tag[2].toLowerCase() };
+  if (CHRONICLE_LINK.test(u.pathname)) return { kind: 'chronicle' };
+  const about = ABOUT_LINK.exec(u.pathname);
+  if (about) return { kind: 'about', contacts: !!about[1] };
   const list = listOf(u.pathname);
   return list ? { kind: 'list', list } : null;
 }

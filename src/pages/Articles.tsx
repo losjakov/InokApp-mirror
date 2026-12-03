@@ -1,6 +1,12 @@
-import { IonButton, IonContent, IonIcon, IonLabel, IonList, IonPage, IonSegment, IonSegmentButton, useIonActionSheet } from '@ionic/react';
+import { IonButton, IonContent, IonIcon, IonLabel, IonList, IonPage, IonSegment, IonSegmentButton } from '@ionic/react';
 import { SearchField } from '@/components/SearchField';
-import { checkmark, close, searchOutline, star, swapVerticalOutline } from 'ionicons/icons';
+import { chevronForward, closeCircle, documentTextOutline, searchOutline, star, swapVerticalOutline } from 'ionicons/icons';
+import { ChipButton } from '@/components/ChipButton';
+import { PlaceSheet, namedPlaces, type Place } from '@/components/PlaceSheet';
+import { useOnline } from '@/components/SiteFormButton';
+import { CHRONICLE_PATH } from '@/app/linkRoute';
+import { dataSource } from '@/data/source';
+import { SortStrip, useSortSheet } from '@/components/SortSheet';
 import { Busy } from '@/components/Busy';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -37,6 +43,9 @@ export { SAVED };
 
 /** A-97: the order chosen for ALL tabs, kept while the app runs (the page may be rebuilt), the default after a restart («Не запоминать») */
 let sessionSort: ArticleSort = 'published';
+/** R-73 (cloud_47, T11): the «Новини» place filters - element ids the request sends - kept while the app runs, as the order (A-97) */
+let sessionPlace: { epa: number | null; mon: number | null } = { epa: null, mon: null };
+const keepPlace = (v: typeof sessionPlace) => { sessionPlace = v; };
 /** A-97: the server is asked ~400 ms after typing stops (one request per pause, never per letter; R-44 allows 240 per 10 min) */
 export const QUERY_DEBOUNCE_MS = 400;
 
@@ -58,7 +67,7 @@ export const articlesEntry = (sort: ArticleSort): { to: string; state: { entry: 
 const entrySortOf = (v: string | null, sorts: ArticleSort[]): ArticleSort | null => (v && (sorts as string[]).includes(v) ? (v as ArticleSort) : null);
 
 export function ArticlesPage() {
-  const { db, t, lang, articlesVersion, refreshArticles, config } = useApp();
+  const { db, t, lang, articlesVersion, refreshArticles, config, dict } = useApp();
   const { saved, savedList } = useReading();
   const wide = useWide();
   const navigate = useNavigate();
@@ -86,6 +95,21 @@ export function ArticlesPage() {
   useEffect(() => onSortExpired(() => { sessionSort = 'published'; setSortS('published'); }), []);
   // A-179 (3): news are not rated - «за рейтингом» on «Новини» lists by date with a note; the CHOICE stays (the other tabs keep it)
   const newsByDate = kind === 'news' && sort === 'rating';
+  // R-73 (cloud_47, T11, board 10): «Новини» - «Єпархія ▾» / «Обитель ▾» (THE place sheet of «Літопис»); offline the filters rest (the line)
+  const net = useOnline();
+  const filtersOn = kind === 'news' && canQuery && !!config?.features.news_filters;
+  const [place, setPlaceS] = useState(sessionPlace);
+  const setPlace = (v: typeof place) => { keepPlace(v); setPlaceS(v); };
+  const placeOn = filtersOn && net && (place.epa != null || place.mon != null);
+  const [placeSheet, setPlaceSheet] = useState<'eparchy' | 'monastery' | null>(null);
+  const [places, setPlaces] = useState<{ eparchy: Place[]; monastery: Place[] }>({ eparchy: [], monastery: [] });
+  useEffect(() => {
+    if (!filtersOn || !net) return;
+    let on = true;
+    void dataSource().newsFacets(lang, place).then((f) => Promise.all([namedPlaces(db, lang, dict, 'eparchy', f.eparchies), namedPlaces(db, lang, dict, 'monastery', f.monasteries)]))
+      .then(([e, m]) => { if (on) setPlaces({ eparchy: e, monastery: m }); }, () => undefined);
+    return () => { on = false; };
+  }, [filtersOn, net, lang, place, db, dict]);
   const listSort: ArticleSort = newsByDate ? 'published' : sort;
   const [items, setItems] = useState<Article[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
@@ -113,8 +137,8 @@ export function ArticlesPage() {
   const searchbar = useRef<HTMLIonSearchbarElement>(null);
   useEffect(() => { const h = window.setTimeout(() => setQ(queryText(typed)), typed ? QUERY_DEBOUNCE_MS : 0); return () => window.clearTimeout(h); }, [typed]);
   useEffect(() => { if (searching) window.setTimeout(() => void searchbar.current?.setFocus(), 150); }, [searching]);
-  const active = canQuery && (q !== '' || listSort !== 'published');
-  const qKey = `${lang}|${kind}|${q}|${listSort}`;
+  const active = canQuery && (q !== '' || listSort !== 'published' || placeOn);
+  const qKey = `${lang}|${kind}|${q}|${listSort}${placeOn ? `|e${place.epa ?? ''}m${place.mon ?? ''}` : ''}`;
   const [found, setFound] = useState<{ key: string; items: Article[]; next: string | null; local: boolean } | null>(null);
   const fv = active && found?.key === qKey ? found : null; // another list's answer is never shown; its cursor never reused (R-44: 400)
   useEffect(() => {
@@ -126,7 +150,7 @@ export function ArticlesPage() {
       return () => { on = false; };
     }
     const k = kind === 'all' ? null : (kind as ArticleKind);
-    fetchQuery(db, lang, k, q, listSort, null, c.signal)
+    fetchQuery(db, lang, k, q, listSort, null, c.signal, placeOn ? place : undefined)
       .then((p) => { if (on) setFound({ key: qKey, items: p.items, next: p.next, local: false }); })
       .catch(async () => { // offline (or refused): the saved 30 of this tab, filtered and ordered here, with the note
         if (!on) return;
@@ -134,25 +158,20 @@ export function ArticlesPage() {
         if (on) setFound({ key: qKey, items: localQuery(base, q, listSort, prior), next: null, local: true });
       });
     return () => { on = false; c.abort(); };
-  }, [active, qKey, db, lang, kind, q, listSort, savedList]);
-  const [sheet] = useIonActionSheet();
-  const openSort = () => void sheet({
-    header: t('articles.sort'), cssClass: 'sort-sheet',
-    buttons: [...sorts.filter((s) => kind !== 'news' || s !== 'rating').map((s) => ({ text: t(`articles.sort_${s}`), icon: s === sort ? checkmark : undefined, cssClass: s === sort ? 'sort-sheet__on' : undefined,
-      htmlAttributes: { role: 'radio', 'aria-checked': s === sort ? 'true' : 'false', 'data-testid': `sort-${s}` }, handler: () => setSort(s) })),
-    { text: t('common.cancel'), role: 'cancel' }],
-  });
+  }, [active, qKey, db, lang, kind, q, listSort, savedList]); // eslint-disable-line react-hooks/exhaustive-deps -- `place` is inside qKey
+  const sortSheet = useSortSheet();
+  const openSort = () => sortSheet({ sorts, news: kind === 'news', sort, onPick: setSort });
   const closeSearch = () => { setSearching(false); setTyped(''); setQ(''); };
   // A-138 (amendment): a site section link (`/articles/publications|video|news/`) = its kind tab as if just opened: no search, the default
   // order (A-97: the order is kept only while the app runs), no home-block entry, the top of the list
-  useListEntry((e) => { closeSearch(); sessionSort = 'published'; setSortS('published'); setEntryView(null); setOwnKind(e.kind ?? ENTRY_KIND); });
+  useListEntry((e) => { closeSearch(); sessionSort = 'published'; setSortS('published'); setEntryView(null); setOwnKind(e.kind ?? ENTRY_KIND); setPlace({ epa: null, mon: null }); });
   const tab = server && server.kind === kind ? server : null;
   const loadMore = async () => {
     setMore(true);
     setMoreFail(null);
     try {
       if (fv) {
-        if (fv.next) { const p = await fetchQuery(db, lang, kind === 'all' ? null : (kind as ArticleKind), q, listSort, fv.next); setFound((cur) => (cur?.key === fv.key ? { ...cur, items: mergePage(cur.items, p.items), next: p.next } : cur)); }
+        if (fv.next) { const p = await fetchQuery(db, lang, kind === 'all' ? null : (kind as ArticleKind), q, listSort, fv.next, undefined, placeOn ? place : undefined); setFound((cur) => (cur?.key === fv.key ? { ...cur, items: mergePage(cur.items, p.items), next: p.next } : cur)); }
         return;
       }
       if (tab) {
@@ -182,15 +201,36 @@ export function ArticlesPage() {
         </IonSegmentButton>
       </IonSegment>
       {/* A-172: a non-default order is SHOWN (the person's own; a home block's entry shows its block's title instead) - a tap opens the sheet, ✕ = the default */}
-      {canQuery && !entry && sort !== 'published' && (
-        <div className="sort-strip" data-testid="sort-strip">
-          <button type="button" className="sort-strip__text" onClick={openSort} data-testid="sort-strip-open">{t('articles.sort_strip', { name: t(`articles.sort_${sort}`) })}</button>
-          <button type="button" className="sort-strip__x" onClick={() => setSort('published')} aria-label={t('articles.sort_reset')} data-testid="sort-reset">
-            <IonIcon icon={close} aria-hidden="true" />
-          </button>
+      {canQuery && !entry && <SortStrip sort={sort} onOpen={openSort} onReset={() => setSort('published')} />}
+      {newsByDate && <p className="sort-note" role="note" data-testid="news-by-date">{t('articles.news_no_rating')}</p>}
+      {kind === 'news' && (!config || config.features.chronicle) && (
+        <button type="button" className="chron-card" onClick={() => navigate(CHRONICLE_PATH)} data-testid="chron-card">
+          <IonIcon icon={documentTextOutline} aria-hidden="true" className="chron-card__icon" />
+          <span className="chron-card__text"><span className="chron-card__title">{t('chron.title')}</span><span className="chron-card__sub">{t('chron.card_sub')}</span></span>
+          <IonIcon icon={chevronForward} aria-hidden="true" className="chron-card__chev" />
+        </button>
+      )}
+      {filtersOn && (
+        <div className="news-places" data-testid="news-places">
+          {(['eparchy', 'monastery'] as const).map((k) => {
+            const id = k === 'eparchy' ? place.epa : place.mon;
+            const name = id != null ? places[k].find((p) => p.id === id)?.name ?? t(`chron.${k}`) : t(`chron.${k}`);
+            return (
+              <span className="chron__chipwrap" key={k}>
+                <ChipButton color={id != null ? 'primary' : undefined} outline={id == null} className="chron__chip" onClick={() => { if (net) setPlaceSheet(k); }}
+                  aria-disabled={!net ? 'true' : undefined} aria-haspopup="dialog" data-testid={`news-chip-${k}`}>{name} ▾</ChipButton>
+                {id != null && <ChipButton className="chron__x" onClick={() => setPlace(k === 'eparchy' ? { epa: null, mon: null } : { ...place, mon: null })}
+                  aria-label={t('chron.clear_place', { name })} data-testid={`news-clear-${k}`}><IonIcon icon={closeCircle} aria-hidden="true" /></ChipButton>}
+              </span>
+            );
+          })}
+          {!net && <span className="news-places__off" role="note" data-testid="news-places-off">{t('news.filters_off')}</span>}
         </div>
       )}
-      {newsByDate && <p className="sort-note" role="note" data-testid="news-by-date">{t('articles.news_no_rating')}</p>}
+      {filtersOn && (['eparchy', 'monastery'] as const).map((k) => (
+        <PlaceSheet key={k} open={placeSheet === k} title={t(`chron.${k}`)} places={places[k]} value={k === 'eparchy' ? place.epa : place.mon} onClose={() => setPlaceSheet(null)} testId={`news-${k}`}
+          onPick={(id) => { setPlaceSheet(null); setPlace(k === 'eparchy' ? { epa: id, mon: null } : { ...place, mon: id }); }} />
+      ))}
       {continueOver(kind, q) && <ContinueReading mark={wide ? undefined : mark} />}
       <StatusNote text={fv?.local ? t('articles.query_offline') : offline && !active && t('articles.offline')} testId="articles-offline" />
       {shown === null ? <div className="empty"><Busy /></div> : shown.length === 0

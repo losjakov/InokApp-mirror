@@ -1,3 +1,4 @@
+import { noteArticleRead } from '@/state/reviewAsk';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { Article } from '@/data/api/types';
 import { anchorAt, getPlace, keepsPlace, LAST_SEEN_MS, noteOpened, pctOf, resumeOf, savePlace, STARTED_AFTER_MS, yOfAnchor } from '@/data/repo/reading';
@@ -62,7 +63,10 @@ export function useReadingPlace(a: Article | null | undefined, root: RefObject<H
         const lastOn = lastBlock.top < view.bottom && lastBlock.bottom > view.top;
         if (lastOn) { if (!s.lastSeenSince) s.lastSeenSince = Date.now(); } else s.lastSeenSince = 0;
         const end = endOf(art)?.getBoundingClientRect();
-        if ((end && end.top < view.bottom) || (s.lastSeenSince && Date.now() - s.lastSeenSince >= LAST_SEEN_MS)) { s.finished = true; s.pct = 100; }
+        if ((end && end.top < view.bottom) || (s.lastSeenSince && Date.now() - s.lastSeenSince >= LAST_SEEN_MS)) {
+          if (!s.finished) void noteArticleRead(id); // InokSite 588 (cloud_47): read to the end = a meaningful action of the store's rating moment
+          s.finished = true; s.pct = 100;
+        }
       }
       if (el.scrollTop > el.clientHeight) s.scrolledPast = true;
       if (s.scrolledPast && Date.now() - s.opened > STARTED_AFTER_MS) s.started = true;

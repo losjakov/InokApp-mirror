@@ -14,7 +14,6 @@ export const SITE_PAGES = {
   '/streams': 'live/',
   '/articles': 'articles/',
   '/more/commission': 'about/',
-  '/more/contacts': 'about/contacts/',
 } as const;
 export type SharedRoute = keyof typeof SITE_PAGES;
 

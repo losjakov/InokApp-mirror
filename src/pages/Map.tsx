@@ -27,6 +27,7 @@ import { AppleMapPane } from '@/components/AppleMapPane';
 import { appleMapPossible, mapMode } from '@/native/appleMap';
 import { online, onNetChange } from '@/native/network';
 import { FOCUS_ZOOM, applyShow, showRequest } from '@/data/map/showRequest';
+import { CONTACTS_PATH } from '@/app/linkRoute';
 
 /** D35: what the main map draws over its edges in a scope — the chip on top (8 + 40 + 8), the zoom buttons at the right; the pins' clearance is THE rule (fitHouses) */
 const SCOPE_CHROME = { top: 56, right: 6, bottom: 4, left: 2 };
@@ -305,7 +306,7 @@ export function MapPage() {
                 <IonButton fill="clear" size="small" className="map-card__close" onClick={() => setPlaceOpen(false)} aria-label={t('map.close')}><IonIcon slot="icon-only" icon={closeOutline} aria-hidden="true" /></IonButton>
                 <h2 className="map-card__title">{t('contacts.office')}</h2>
                 <div className="card__actions">
-                  <IonButton size="small" onClick={() => navigate('/more/contacts')}>{t('more.contacts')}</IonButton>
+                  <IonButton size="small" onClick={() => navigate(CONTACTS_PATH)}>{t('more.contacts')}</IonButton>
                 </div>
               </div>
             )}

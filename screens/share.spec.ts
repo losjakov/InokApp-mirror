@@ -23,7 +23,6 @@ const SCREENS: S[] = [
   { name: 'articles-video', path: '/articles', url: 'https://inok.info/articles/video/', ready: 'articles', before: (p) => p.getByTestId('kind-tab-video').locator('visible=true').click() },
   { name: 'article', path: '/articles?id=2869', url: 'https://inok.info/articles/publications/2869/', ready: 'article' },
   { name: 'commission', path: '/more/commission', url: 'https://inok.info/about/', ready: 'share-footer' },
-  { name: 'contacts', path: '/more/contacts', url: 'https://inok.info/about/contacts/', ready: 'contacts' },
 ];
 
 for (const profile of REVIEW) {

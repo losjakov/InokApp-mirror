@@ -502,7 +502,8 @@ const socialBlock = async (p: Page, commission: boolean, open: boolean) => { // 
   const block = onShown(p, 'social');
   await block.scrollIntoViewIfNeeded();
   await expect(block.getByRole('heading', { level: 2 })).toHaveText(/^(У соціальних мережах|В социальных сетях|On social media)$/);
-  expect(await block.evaluate((b) => b.nextElementSibling?.getAttribute('data-testid') ?? 'none'), 'the block is the last of the content').toBe(commission ? 'share-footer' : 'none');
+  // the last of the content; on «Про Комісію» (board 18) the site's button follows it, then «Поділитися»
+  expect(await block.evaluate((b) => b.nextElementSibling?.getAttribute('data-testid') ?? 'none'), 'the block is the last of the content').toBe(commission ? 'commission-site-box' : 'none');
   await expect(block.getByRole('link')).toHaveCount(3);
   const vw = p.viewportSize()!.width;
   for (const [id, name, url] of SOCIAL) {
@@ -904,7 +905,7 @@ const breakGlLink = async (p: Page) => { await p.addInitScript(() => {
 }); };
 /** R-71 (cloud_47): the site's config with `comments_write` on (the fixtures' config is the 1.0.19 day's: off) */
 const commentsOn = async (p: Page): Promise<void> => { await p.addInitScript(() => { (window as any).__inokConfig = { features: { comments_write: true, embedded_player: false, articles_query: true, articles_sort_v2: true,
-  monastery_photos: true, articles_related: true, comments_ranked: true, photo_links: true } }; }); };
+  monastery_photos: true, articles_related: true, comments_ranked: true, photo_links: true, tags_api: true, chronicle: true, news_filters: true } }; }); };
 const screens: { name: string; path: string; tall?: number; width?: number; font?: number; only?: string[]; before?: (p: Page) => Promise<void>; ready: (p: Page) => Promise<void>;
   /** A-182: an uncaught error the screen EXPECTS (the browser reports it as a page error; the app contained it) */
   expectError?: RegExp }[] = [
@@ -1285,7 +1286,10 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(p.getByTestId('count').locator('visible=true')).toContainText('138');
       await p.locator('[data-testid="list"] [data-testid^="mrow-"]').first().scrollIntoViewIfNeeded();
     } },
-  { name: 'monastery', path: '/monasteries/37', ready: async (p) => { await expect(p.getByTestId('card')).toBeVisible(); await expect(p.getByTestId('call')).toBeVisible(); await expect(p.getByTestId('gallery')).toContainText(/Фотогалерея|Photo gallery/); await expect(p.getByTestId('gallery')).toHaveAttribute('aria-label', /Фотогалерея: переглянути|Фотогалерея: посмотреть|Photo gallery: view/); await expect(p.getByTestId('gps')).toContainText('50.320787'); await expect(p.getByTestId('links')).toBeVisible(); await cardOrder(p);
+  { name: 'monastery', path: '/monasteries/37', ready: async (p) => { await expect(p.getByTestId('card')).toBeVisible(); await expect(p.getByTestId('call')).toBeVisible(); await expect(p.getByTestId('gallery')).toContainText(/Фотогалерея|Photo gallery/); await expect(p.getByTestId('gallery')).toHaveAttribute('aria-label', /Фотогалерея: переглянути|Фотогалерея: посмотреть|Photo gallery: view/); await expect(p.getByTestId('gps')).toContainText('50.320787');
+      // T12 (cloud_47): 37's links = «На Church.ua» (gone) + a uk Wikipedia mention - the block only in the uk app
+      if ((await p.evaluate(() => document.documentElement.lang)) === 'uk') await expect(p.getByTestId('links')).toBeVisible(); else await expect(p.getByTestId('links')).toHaveCount(0);
+      await cardOrder(p);
       // D24: no label breaks inside a word — each word of a label sits on ONE line (its glyph boxes share a top), nothing overflows
       const split = await p.locator('.actions__btn span').evaluateAll((es) => es.flatMap((e) => {
         const t = e.firstChild as Text; const out: string[] = []; let i = 0;
@@ -1309,8 +1313,8 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       if (font) await p.getByTestId('actions').scrollIntoViewIfNeeded(); } }))),
   // the largest system font (Android 14: 200 %): the toolbar title wraps only BETWEEN words, every tab label is whole — one rule (chromeText)
   ...([['home', '/home', 'home-near'], ['monasteries', '/monasteries', 'search'], ['card', '/monasteries/242', 'card'], ['streams', '/streams', 'channels'],
-    ['article', '/articles?id=2869', 'article'], ['more', '/more', 'more-contacts'], ['eparchy', '/more/eparchies/1', 'eparchy-title'], ['notifications', '/more/notifications', 'topic-articles'],
-    ['contacts', '/more/contacts', 'contacts-minimap']] as const).map(([tag, path, id]) => ({
+    ['article', '/articles?id=2869', 'article'], ['more', '/more', 'more-commission'], ['eparchy', '/more/eparchies/1', 'eparchy-title'], ['notifications', '/more/notifications', 'topic-articles'],
+    ['contacts', '/more/commission?at=contacts', 'contacts-minimap']] as const).map(([tag, path, id]) => ({
     name: `font200-${tag}`, path, font: 200, only: ['phone-light', 'phone-dark'], ready: async (p: Page) => {
       await expect(p.getByTestId(id).locator('visible=true').first()).toBeAttached();
       if (tag === 'home') await expect(p.getByTestId('tiles'), 'D56: the labels do not fit four in a row with the padding: two per row').toHaveAttribute('data-wrap', '1');
@@ -1409,6 +1413,25 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
     } },
   // A-98 / A-109 (R-49): the card shows the button WITHOUT the «opens outside» sign and NO thumbnail grid; nothing of the gallery is asked
   // or fetched until a tap (the list, the files: 0 requests while the card is open)
+  // T12 (cloud_47, InokSite 602 (3), board 17): the card's links by THE rule - no «На Church.ua», «На сайті єпархії» kept (its host under it),
+  // ONE Wikipedia in the app's language («Вікіпедія» + its host). The live set of 140 Зимне put on 37. RED on 1.0.19 (5 rows, church.ua first)
+  { name: 'card-links', only: ['phone-light', 'phone-dark', 'phone-ru'], path: '/monasteries/37', before: withExport((d) => { for (const m of d.monasteries) if (m.code === 37) {
+      m.website = 'http://zimno-mon.church.ua';
+      m.links = [{ title: { uk: 'На Church.ua', ru: 'На Church.ua', en: 'On Church.ua' }, url: 'http://zimno-mon.church.ua' },
+        { title: { uk: 'На сайті єпархії', ru: 'На сайте епархии', en: 'On Diocese Website' }, url: 'http://vv-orthodox.org/monastyri/zymnenskyj' },
+        { title: { uk: 'На Вікіпедія-UA', ru: 'На Википедия-UA', en: 'On Wikipedia-UA' }, url: 'https://uk.wikipedia.org/wiki/%D0%97%D0%B8%D0%BC' },
+        { title: { uk: 'На Вікіпедія-RU', ru: 'На Википедия-RU', en: 'On Wikipedia-RU' }, url: 'http://ru.wikipedia.org/wiki/%D0%97%D0%B8' }]; } }), ready: async (p) => {
+      const links = p.getByTestId('links').locator('visible=true');
+      await expect(links).toBeVisible({ timeout: 15_000 });
+      const lang = await p.evaluate(() => document.documentElement.lang);
+      const rows = await links.locator('.info--ext').evaluateAll((es) => es.map((e) => e.textContent!.replace(/\s+/g, ' ').trim()));
+      expect(rows.some((r) => /church\.ua/i.test(r) && /на church/i.test(r)), 'no «На Church.ua»').toBe(false);
+      expect(rows).toHaveLength(2);
+      expect(rows[0]).toContain('vv-orthodox.org');
+      expect(rows[1]).toContain(`${lang}.wikipedia.org`);
+      expect(rows[1]).toContain((await words(p, ['card.wikipedia']))[0]);
+      await links.scrollIntoViewIfNeeded();
+    } },
   { name: 'card', only: UK, path: '/monasteries/242', before: countGallery, ready: async (p) => {
       const card = onShown(p, 'card');
       const btn = card.getByTestId('gallery');
@@ -2188,7 +2211,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
   { name: 'articles-news', path: '/articles', ready: async (p) => {
       await expect(p.getByTestId('articles')).toBeVisible();
       await p.getByTestId('kind-tab-news').click();
-      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(9);
+      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(7);
       expect(await noLeads(p, '[data-testid="articles"]'), 'A-55: every news row without a lead').toBe(7);
       await hyphenated(p, '[data-testid="articles"] [data-testid^="arow-"] ion-label', false); // A-56: none at the normal scale (A-55)
     } },
@@ -2360,7 +2383,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
   // the largest system font (Android 14: 200 %): no lead line (A-55), the row grows, a long word wraps inside it, nothing runs sideways
   { name: 'font200-articles-news', path: '/articles', font: 200, only: UK, ready: async (p) => {
       await p.getByTestId('kind-tab-news').click();
-      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(9);
+      await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(7);
       expect(await noLeads(p, '[data-testid="articles"]')).toBe(7);
       // NOTE 5 (A-154 (6)): at 200 % (the large scale measured) the list rows still never hyphenate; the article text does (below)
       await expect.poll(() => p.evaluate(() => document.documentElement.dataset.textLarge), 'A-56: the measured text scale').toBe('1');
@@ -2979,6 +3002,225 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
         await expect(t.locator('[data-testid="rating-toast-retry"]')).toBeAttached();
         await expect(r).toHaveAttribute('data-mode', 'idle');
       }
+    } },
+  // T5 (cloud_47, boards 01 / 11): the item's tags = THE collapsed block after the text, before the rating - COLLAPSED on mount, a tap opens
+  // the chips in place, a second tap closes; the reader: a button with aria-expanded. RED on 1.0.19 (no block)
+  { name: 'tags-fold', only: ['phone-light', 'phone-dark', 'tablet'], path: '/articles?id=2869', ready: async (p) => {
+      const fold = onShown(p, 'article-tags');
+      const head = fold.getByTestId('article-tags-head');
+      await expect(head).toBeVisible({ timeout: 15_000 });
+      const [title] = await words(p, ['tags.title']);
+      await expect(head).toHaveAttribute('aria-expanded', 'false');
+      await expect(head).toHaveAccessibleName(new RegExp(`^${title}\\s*2$`));
+      await expect(fold.locator('.tagfold__chip')).toHaveCount(0);
+      const order = await onShown(p, 'article').evaluate((a) => ['.aview__body', '[data-testid="article-tags"]', '[data-testid="rating"]'].map((s) => a.querySelector(s)).every((e, i, all) => !!e && (i === 0 || !!(all[i - 1]!.compareDocumentPosition(e!) & Node.DOCUMENT_POSITION_FOLLOWING))));
+      expect(order, 'the text -> the tags -> the rating').toBe(true);
+      expect(Math.round((await head.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
+      await head.click();
+      await expect(head).toHaveAttribute('aria-expanded', 'true');
+      await expect(fold.locator('.tagfold__chip')).toHaveText(['Інтерв’ю', 'Спогади']);
+      for (const c of await fold.locator('.tagfold__chip').all()) expect(Math.round((await c.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
+      await head.click();
+      await expect(fold.locator('.tagfold__chip')).toHaveCount(0);
+      await head.click(); // the frame: open (board 11, «після натискання»)
+      await fold.scrollIntoViewIfNeeded();
+    } },
+  // T5 (board 05): a chip -> the tag's screen: kicker, name, the intro, the count, the list (R-69), «Пов'язані теми» = THE block, collapsed;
+  // the state not remembered: Back to the article = the block collapsed again
+  { name: 'tag-screen', only: ['phone-light', 'phone-dark', 'phone-ru', 'tablet'], path: '/articles?id=2869', ready: async (p) => {
+      const fold = onShown(p, 'article-tags');
+      await fold.getByTestId('article-tags-head').click();
+      await fold.getByTestId('article-tags-chip-2922').click();
+      await expect(p).toHaveURL(/\/articles\/tag\/2922/);
+      const page = onShown(p, 'tag-page');
+      await expect(page.getByTestId('tag-name')).toHaveText('Інтерв’ю', { timeout: 15_000 });
+      const lang = await p.evaluate(() => document.documentElement.lang);
+      if (lang === 'uk') {
+        await expect(page.getByTestId('tag-kicker')).toHaveText(/Тег · Статті/i);
+        await expect(page.getByTestId('tag-count')).toHaveText('21 стаття');
+        await expect(page.locator('.tagpage__intro')).toContainText('Бесіди з насельниками');
+        await expect(page.locator('[data-testid^="arow-"]')).toHaveCount(4);
+        const rel = page.getByTestId('tag-related-head');
+        await expect(rel).toHaveAttribute('aria-expanded', 'false');
+        await expect(rel).toHaveAccessibleName(new RegExp(`^${(await words(p, ['tags.related']))[0]}\\s*8$`));
+        await rel.click();
+        await expect(page.locator('.tagfold__chip')).toHaveCount(8);
+        await rel.click();
+      }
+      await page.evaluate((e) => e.closest('ion-content, .split__pane')?.scrollTo?.({ top: 0 })); // the frame: the head (board 05)
+      await onShown(p, 'tag-kicker').evaluate((e) => e.scrollIntoView({ block: 'start' }));
+    } },
+  // T5: a related tag -> its screen; a site link to a tag whose slug the app knows -> the screen, unknown -> the browser
+  { name: 'tag-links', only: ['phone-light'], path: '/articles?id=2869', before: recordOpens, ready: async (p) => {
+      await expect(onShown(p, 'article-tags')).toBeVisible({ timeout: 15_000 });
+      await p.evaluate(() => window.dispatchEvent(new CustomEvent('inok-url-open', { detail: 'https://inok.info/articles/publications/tag/interviews/' })));
+      await expect(p).toHaveURL(/\/articles\/tag\/2922$/);
+      await expect(onShown(p, 'tag-name')).toHaveText('Інтерв’ю', { timeout: 15_000 });
+      expect(await p.evaluate(() => (window as any).__opened)).toEqual([]);
+      await p.evaluate(() => window.dispatchEvent(new CustomEvent('inok-url-open', { detail: 'https://inok.info/articles/news/tag/never-seen-tag/' })));
+      await expect.poll(() => p.evaluate(() => (window as any).__opened.length)).toBe(1);
+      expect((await p.evaluate(() => (window as any).__opened))[0]).toContain('/articles/news/tag/never-seen-tag/');
+    } },
+  // A-130 (T5): offline the tag screen = the saved items with the tag + the kept head + the note; the fold works offline
+  { name: 'tag-offline', only: ['phone-light'], path: '/articles', ready: async (p) => {
+      await toAll(p); // the feed saved on the phone (A-19) - what the offline tag screen lists
+      await onShown(p, 'arow-2869').click();
+      const fold = onShown(p, 'article-tags');
+      await fold.getByTestId('article-tags-head').click();
+      await fold.getByTestId('article-tags-chip-2922').click();
+      await expect(onShown(p, 'tag-count')).toHaveText('21 стаття', { timeout: 15_000 }); // the head kept
+      await systemBack(p);
+      await expect(onShown(p, 'article-tags')).toBeVisible();
+      await expect(onShown(p, 'article-tags-head'), 'collapsed again: never remembered').toHaveAttribute('aria-expanded', 'false');
+      await p.context().setOffline(true);
+      await onShown(p, 'article-tags-head').click();
+      await onShown(p, 'article-tags').getByTestId('article-tags-chip-2922').click();
+      const page = onShown(p, 'tag-page');
+      await expect(page.getByTestId('tag-offline')).toHaveText((await words(p, ['tags.offline']))[0], { timeout: 15_000 });
+      await expect(page.locator('[data-testid^="arow-"]')).toHaveCount(1);
+      await expect(page.getByTestId('tag-count')).toHaveText('21 стаття');
+    } },
+  { name: 'tags-fold-font200', only: ['phone-light'], font: 200, path: '/articles?id=2869', ready: async (p) => {
+      const fold = onShown(p, 'article-tags');
+      await fold.getByTestId('article-tags-head').click();
+      await expect(fold.locator('.tagfold__chip')).toHaveCount(2);
+      const cut = await fold.locator('*').evaluateAll((es) => es.filter((e) => (e as HTMLElement).scrollWidth > (e as HTMLElement).clientWidth + 1).map((e) => e.className));
+      expect(cut, 'nothing cut at 200 %').toEqual([]);
+      await fold.scrollIntoViewIfNeeded();
+    } },
+  // T10 (cloud_47, R-72, board 08): «Літопис випробувань» - newest first, the four chips, the intro + «Записів: 250 · від нових до давніх»,
+  // months as level-2 headings with counts, the month strip; an entry's date opens its news; a lead's house link opens the house in the app
+  { name: 'chronicle', only: ['phone-light', 'phone-dark', 'tablet'], path: '/articles/chronicle', before: recordOpens, ready: async (p) => {
+      const c = onShown(p, 'chronicle');
+      const lang = await p.evaluate(() => document.documentElement.lang);
+      await expect(c.getByTestId('chron-stats')).toBeVisible({ timeout: 15_000 });
+      for (const id of ['period', 'kinds', 'eparchy', 'monastery']) await expect(c.getByTestId(`chron-chip-${id}`)).toBeVisible();
+      if (lang === 'uk') {
+        await expect(c.getByTestId('chron-stats')).toHaveText(/^Записів: 250 · від нових до давніх · оновлено 03\.12\.2026$/);
+        await expect(c.getByRole('heading', { level: 2 }).first()).toHaveText(/Листопад 2026\s*21/);
+        const dates = await c.locator('.chron__date').evaluateAll((es) => es.slice(0, 5).map((e) => e.textContent!.split('.').reverse().join('-')));
+        expect(dates, 'newest first').toEqual([...dates].sort().reverse());
+        await expect(c.getByTestId('chron-month-2026-10')).toBeVisible();
+      }
+      await expect(p.getByRole('heading', { level: 1 }).or(p.locator('ion-title'))).toBeTruthy();
+      if (lang !== 'uk') return;
+      await c.getByTestId('chron-entry-3635').locator('a[href*="/monasteries/111/"]').first().click();
+      await expect(p).toHaveURL(/\/monasteries\/111$/);
+      expect(await p.evaluate(() => (window as any).__opened)).toEqual([]);
+      await systemBack(p);
+      await expect(onShown(p, 'chronicle')).toBeVisible();
+      await p.locator(SHOWN).getByTestId('chron-entry-3635').locator('.chron__date').click();
+      await expect(p).toHaveURL(/\/articles\/chronicle\?a=3635$/);
+      await systemBack(p);
+      await expect(onShown(p, 'chron-stats')).toBeVisible();
+    } },
+  // board 09: the sheets - the period (a year, the last 3 months, a refused period = the note), the kinds (one off -> the count), the
+  // eparchy (search + counts; the chip shows its name + «×»), the file (.pdf -> the app's cache + the share sheet; 429 = the site's limit)
+  { name: 'chronicle-sheets', only: ['phone-light', 'phone-dark'], path: '/articles/chronicle', ready: async (p) => {
+      const c = onShown(p, 'chronicle');
+      await expect(c.getByTestId('chron-stats')).toBeVisible({ timeout: 15_000 });
+      const asked: string[] = [];
+      p.on('request', (r) => { const m = r.url().match(/chronicle\.json\?(lang=.*)/); if (m) asked.push(decodeURIComponent(m[1])); });
+      await c.getByTestId('chron-chip-kinds').click();
+      const kinds = p.locator('ion-modal[data-testid="chron-kinds"]');
+      await expect(kinds.getByTestId('chron-kind-2947')).toBeVisible();
+      await kinds.getByTestId('chron-kind-2947').click();
+      await kinds.getByTestId('chron-kind-2948').click();
+      await kinds.getByTestId('chron-kinds-done').click();
+      await expect(c.getByTestId('chron-stats')).toContainText('247');
+      expect(asked.at(-1)).toBe('lang=uk&hide=2947,2948&sort=desc');
+      await c.getByTestId('chron-chip-eparchy').click();
+      const ep = p.locator('ion-modal[data-testid="chron-eparchy"]');
+      await expect(ep.locator('.place-list__row').nth(1)).toContainText(/\d+$/);
+      await ep.getByTestId('chron-eparchy-search').fill('Київ');
+      await expect(ep.locator('.place-list__row').nth(1)).toContainText('Київ');
+      await ep.getByTestId('chron-eparchy-27').click();
+      await expect(c.getByTestId('chron-chip-eparchy')).toContainText('Київ');
+      await expect(c.getByTestId('chron-clear-eparchy')).toBeVisible();
+      expect(asked.at(-1)).toBe('lang=uk&hide=2947,2948&sort=desc&epa=27');
+      await c.getByTestId('chron-chip-period').click();
+      const per = p.locator('ion-modal[data-testid="chron-period"]');
+      await per.getByTestId('chron-start').fill('2026-11-30');
+      await per.getByTestId('chron-end').fill('2026-09-01');
+      await per.getByTestId('chron-period-done').click();
+      await expect(c.getByTestId('chron-bad')).toBeVisible();
+      // the file sheet, the frame: open with its two buttons
+      let blob = false;
+      await p.route(/export=pdf/, (r) => { blob = true; return r.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.4 fixture' }); });
+      await p.locator(SHOWN).getByTestId('chron-file').click();
+      const file = p.locator('ion-modal[data-testid="chron-file-sheet"]');
+      await expect(file.getByTestId('chron-pdf')).toBeVisible();
+      await p.evaluate(() => { (window as any).__shared = []; });
+      await p.route(/export=docx/, (r) => r.fulfill({ status: 429, contentType: 'application/json', body: '{"error":"rate_limited"}' }));
+      await file.getByTestId('chron-docx').click();
+      await expect(file.getByTestId('chron-file-fail')).toHaveText((await words(p, ['chron.file_limit']))[0], { timeout: 15_000 });
+      const dl = p.waitForEvent('download');
+      await file.getByTestId('chron-pdf').click();
+      expect((await dl).suggestedFilename()).toMatch(/^litopys_.*\.pdf$/);
+      expect(blob).toBe(true);
+      await p.locator(SHOWN).getByTestId('chron-file').click();
+      await expect(file.getByTestId('chron-pdf')).toBeVisible();
+    } },
+  // A-130 (T10): offline - the kept year + the note; the place chips quiet; the file says the network is needed
+  { name: 'chronicle-offline', only: ['phone-light'], path: '/articles/chronicle', ready: async (p) => {
+      await expect(onShown(p, 'chron-stats')).toBeVisible({ timeout: 15_000 });
+      await p.context().setOffline(true);
+      await onShown(p, 'chron-chip-period').click();
+      const per = p.locator('ion-modal[data-testid="chron-period"]');
+      await per.getByTestId('chron-sort-asc').check();
+      await per.getByTestId('chron-period-done').click();
+      await expect(onShown(p, 'chron-offline')).toHaveText((await words(p, ['chron.offline']))[0], { timeout: 15_000 });
+      await expect(onShown(p, 'chron-stats')).toContainText((await words(p, ['chron.asc']))[0]);
+      await expect(onShown(p, 'chron-chip-eparchy')).toHaveAttribute('aria-disabled', 'true');
+      await onShown(p, 'chron-file').click();
+      await expect(p.locator('ion-modal[data-testid="chron-file-sheet"]').getByTestId('chron-file-net')).toBeVisible();
+    } },
+  // T11 (cloud_47, R-73, board 10): «Новини» - the «Літопис випробувань» card above the list (-> the screen); «Єпархія ▾» / «Обитель ▾» =
+  // THE place sheet with `news/facets` counts; a choice = `articles?kind=news&epa=<element id>` (never the code); its chip = the name + «×»
+  { name: 'news-filters', only: ['phone-light', 'phone-dark', 'tablet'], path: '/articles', ready: async (p) => {
+      await entryKind(p, 'publication');
+      await onShown(p, 'kind-tab-news').click();
+      await expect(onShown(p, 'chron-card')).toBeVisible({ timeout: 15_000 });
+      await expect(onShown(p, 'chron-card')).toContainText((await words(p, ['chron.title']))[0]);
+      const asked: string[] = [];
+      p.on('request', (r) => { const m = r.url().match(/chronicle\.json\?news=([^&]*)/); if (m) asked.push(decodeURIComponent(m[1])); });
+      await onShown(p, 'news-chip-eparchy').click();
+      const sh = p.locator('ion-modal[data-testid="news-eparchy"]');
+      await expect(sh.getByTestId('news-eparchy-27')).toContainText('287');
+      await sh.getByTestId('news-eparchy-27').click();
+      await expect(onShown(p, 'news-chip-eparchy')).toContainText('Київ');
+      await expect(onShown(p, 'articles').locator('[data-testid^="arow-"]')).toHaveCount(4, { timeout: 15_000 });
+      expect(asked.at(-1), 'epa = the element id 27, not the eparchy code 1').toBe('27|');
+      await onShown(p, 'news-chip-monastery').click();
+      await expect(p.locator('ion-modal[data-testid="news-monastery"]').getByTestId('news-monastery-819')).toContainText('103');
+      await p.locator('ion-modal[data-testid="news-monastery"]').getByTestId('news-monastery-close').click();
+      // the frame: the card + the chosen eparchy chip with its «×»
+      await expect(onShown(p, 'news-clear-eparchy')).toBeVisible();
+    } },
+  { name: 'news-filters-clear', only: ['phone-light'], path: '/articles', ready: async (p) => {
+      await entryKind(p, 'publication');
+      await onShown(p, 'kind-tab-news').click();
+      await onShown(p, 'news-chip-eparchy').click();
+      await p.locator('ion-modal[data-testid="news-eparchy"]').getByTestId('news-eparchy-27').click();
+      await expect(onShown(p, 'articles').locator('[data-testid^="arow-"]')).toHaveCount(4, { timeout: 15_000 });
+      await onShown(p, 'news-clear-eparchy').click();
+      await expect(onShown(p, 'news-chip-eparchy')).toHaveText(/^Єпархія ▾$/);
+      await expect(onShown(p, 'articles').locator('[data-testid^="arow-"]')).not.toHaveCount(4);
+      await onShown(p, 'chron-card').click();
+      await expect(p).toHaveURL(/\/articles\/chronicle$/);
+      await expect(onShown(p, 'chron-stats')).toBeVisible({ timeout: 15_000 });
+    } },
+  // A-130 (T11): offline the place chips rest with the line; the cached news list as today
+  { name: 'news-filters-offline', only: ['phone-light'], path: '/articles', ready: async (p) => {
+      await entryKind(p, 'publication');
+      await onShown(p, 'kind-tab-news').click();
+      await expect(onShown(p, 'news-chip-eparchy')).toBeVisible({ timeout: 15_000 });
+      await p.context().setOffline(true);
+      await expect(onShown(p, 'news-places-off')).toHaveText((await words(p, ['news.filters_off']))[0]);
+      await expect(onShown(p, 'news-chip-eparchy')).toHaveAttribute('aria-disabled', 'true');
+      await onShown(p, 'news-chip-eparchy').click({ force: true }); // aria-disabled: Playwright would wait for it - a person's tap does nothing
+      await expect(p.locator('ion-modal[data-testid="news-eparchy"]')).toBeHidden();
+      await expect(onShown(p, 'articles').locator('[data-testid^="arow-"]').first()).toBeVisible();
     } },
   // A-64 / A-67: THE soft notification question (one component, two uses); the browser plays the phone's permission (`inok.push`)
   { name: 'ask-articles', path: '/articles?id=2869', before: pushPerm('prompt'), ready: async (p) => {
@@ -3860,12 +4102,29 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await p.getByTestId('more-home').click();
       await expect(p).toHaveURL(/\/home$/);
     } },
-  // R-21 / A-23 #2: «Контакти» right after «Про Комісію»; the site's contacts from the export's block, the card's fact rows
+  // T13 (cloud_47, InokSite 599 + 602 (2), boards 18 / 19): «Ще» in the owner's order - Єпархії, Літопис, Про застосунок, Сповіщення, …,
+  // Головна LAST, NO «Контакти» row; the contacts = the level-2 section of «Про Комісію» (one component), the social block ONCE; the old
+  // route / the site's /about/contacts/ = that screen at «Контакти». RED on 1.0.19 (home second, contacts a row)
+  { name: 'more-order', only: ['phone-light', 'phone-dark', 'phone-ru', 'tablet'], path: '/more', ready: async (p) => {
+      await expect(onShown(p, 'more-list')).toBeVisible();
+      await expect(onShown(p, 'more-donate')).toBeVisible({ timeout: 15_000 }); // the config read (the row comes from it)
+      const keys = await p.locator(`${SHOWN} [data-testid="more-list"] > ion-item[data-testid^="more-"]`).evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')!.replace('more-', '')));
+      expect(keys.slice(0, keys.indexOf('home') + 1)).toEqual(['eparchies', 'chronicle', 'about', 'notifications', 'favourites', 'visited', 'language', 'commission', 'donate', 'home']);
+      expect(keys).not.toContain('contacts');
+      const labels = await p.locator(`${SHOWN} [data-testid="more-list"] > ion-item[data-testid^="more-"] ion-label`).evaluateAll((es) => es.slice(0, 3).map((e) => e.textContent!.trim()));
+      expect(labels).toEqual(await words(p, ['more.eparchies', 'more.chronicle', 'more.about']));
+      await onShown(p, 'more-chronicle').click();
+      await expect(p).toHaveURL(/\/articles\/chronicle$/);
+    } },
   { name: 'contacts', path: '/more', ready: async (p) => {
-      await expect(p.getByTestId('more-contacts')).toBeVisible();
-      const keys = await p.locator('[data-testid^="more-"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')));
-      expect(keys.indexOf('more-contacts')).toBe(keys.indexOf('more-commission') + 1);
-      await p.getByTestId('more-contacts').click();
+      await onShown(p, 'more-commission').click();
+      await expect(p).toHaveURL(/\/more\/commission$/);
+      const sec = onShown(p, 'contacts-section');
+      await expect(sec.getByRole('heading', { level: 2 })).toBeVisible();
+      await expect(p.locator(`${SHOWN} [data-testid="social"]`), '«У соціальних мережах» ONCE').toHaveCount(1);
+      const order = await p.locator(SHOWN).evaluate((pg) => ['.commission__text', '[data-testid="contacts-section"]', '[data-testid="social"]', '[data-testid="commission-site"]', '[data-testid="share-footer"]']
+        .map((q) => pg.querySelector(q)).every((e, i, a) => !!e && (i === 0 || !!(a[i - 1]!.compareDocumentPosition(e!) & Node.DOCUMENT_POSITION_FOLLOWING))));
+      expect(order, 'text -> Контакти -> social -> the site button -> share').toBe(true);
       await expect(p.getByTestId('contacts-address')).toContainText(/Лаврськ|Лаврск|Lavrska/);
       await expect(p.getByTestId('contacts-phone')).toContainText('+99(999)999-99-99') // masked in the fixture;
       await expect(p.getByTestId('contacts-phone')).toContainText('Telegram');
@@ -3882,6 +4141,17 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       expect(await leadOffsets(p, '[data-testid="contacts"]')).toEqual([]);
       // D37: the maps row leaves the app → the external mark, as every way out
       await expect(p.getByTestId('contacts-map').locator('.info__ext')).toHaveCount(1);
+    } },
+  // T13: the old route and the site's /about/contacts/ (any language) = «Про Комісію» at «Контакти»
+  { name: 'contacts-links', only: ['phone-light'], path: '/more/contacts', before: recordOpens, ready: async (p) => {
+      await expect(p).toHaveURL(/\/more\/commission\?at=contacts$/, { timeout: 15_000 });
+      await expect(onShown(p, 'contacts-section')).toBeVisible();
+      await p.goto('/home'); await expect(p.getByTestId('tile-streams')).toBeVisible({ timeout: 15_000 });
+      await p.evaluate(() => window.dispatchEvent(new CustomEvent('inok-url-open', { detail: 'https://inok.info/about/contacts/?lang=ru' })));
+      await expect(p).toHaveURL(/\/more\/commission\?at=contacts$/);
+      await p.evaluate(() => window.dispatchEvent(new CustomEvent('inok-url-open', { detail: 'https://inok.info/about/' })));
+      await expect(p).toHaveURL(/\/more\/commission$/);
+      expect(await p.evaluate(() => (window as any).__opened)).toEqual([]);
     } },
   // F2 (A-79 2): the tablet's three list-detail screens scroll their panes separately; a new item opens at its top
   { name: 'panes-articles', only: ['tablet'], path: '/articles?id=2738', ready: (p) => twoPanes(p, { wheel: 'detail', rows: 'arow-' }) },
@@ -3924,6 +4194,27 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       expect(new Set(codes.slice(0, 3))).toEqual(new Set(['mrow-98', 'mrow-111', 'mrow-242']));
       await picturesLoaded(p, '.eparchy__map img', 1);
     } },
+  // R-68 (cloud_47, T7, board 06): «Офіційні ресурси єпархії» = the own site, «Монастирі на сайті єпархії» (its address under it), the social
+  // pages as round logo buttons named by the export's label; Wikipedia after the block. Білоцерківська (2): all three, the live sample.
+  // RED on 1.0.19 (no heading, no page, no social)
+  { name: 'eparchy-resources', only: ['phone-light', 'phone-dark', 'phone-ru', 'tablet'], path: '/more/eparchies/2', ready: async (p) => {
+      const res = onShown(p, 'eparchy-resources');
+      await expect(res.getByRole('heading', { level: 2 })).toHaveText((await words(p, ['eparchies.resources']))[0], { timeout: 15_000 });
+      await expect(res.getByTestId('eparchy-site')).toContainText('bilatserkva.church.ua');
+      await expect(res.getByTestId('eparchy-mpage')).toContainText('bilatserkva.church.ua/monastiri');
+      const soc = res.getByTestId('eparchy-social').locator('a');
+      await expect(soc).toHaveCount(3);
+      expect(await soc.evaluateAll((as) => as.map((a) => a.getAttribute('aria-label')))).toEqual(['YouTube', 'Telegram — @bceparhia', 'Instagram — bc_eparhy']);
+      for (const a of await soc.all()) { const b = (await a.boundingBox())!; expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(48); }
+      const pos = await res.evaluate((r) => { const w = r.closest('article')!.querySelector('[data-testid="eparchy-wiki"]'); return w ? !!(r.compareDocumentPosition(w) & Node.DOCUMENT_POSITION_FOLLOWING) : 'no wiki'; });
+      expect(pos, 'Wikipedia after the block').not.toBe(false);
+      await res.scrollIntoViewIfNeeded();
+    } },
+  // R-68: an eparchy with nothing of the three = no heading (Бердянська 3 with its site taken away)
+  { name: 'eparchy-resources-none', only: ['phone-light'], path: '/more/eparchies/3', before: withExport((d) => { for (const e of d.eparchies) if (e.id === 3) e.own_site = null; }), ready: async (p) => {
+      await expect(onShown(p, 'eparchy-title')).toBeVisible({ timeout: 15_000 });
+      await expect(p.locator('[data-testid="eparchy-resources"]:visible')).toHaveCount(0);
+    } },
   // PLAN 5 (cloud_11): THE mini-map — the main map's set-up, every house of the eparchy inside its frame, a pin clear of every edge;
   // one button (its label on .over-map) that opens `/map?eparchy=` (the nav matrix plays the tap and Back)
   ...([[1, '8', 'kyiv'], [17, '2', 'konotop']] as const).map(([id, n, tag]) => ({ name: `eparchy-minimap-${tag}`, path: `/more/eparchies/${id}`, ready: async (p: Page) => {
@@ -3946,13 +4237,13 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       expect(w / stubH, 'the stub keeps the map frame (D57: 3 : 2)').toBeCloseTo(1.5, 1);
     } },
   // «Контакти»: the office on THE map set-up; a tap → the main map at the same place (zoom 14), the point drawn there
-  { name: 'contacts-minimap', path: '/more/contacts', ready: async (p) => {
+  { name: 'contacts-minimap', path: '/more/commission?at=contacts', ready: async (p) => {
       await miniReady(p, 'contacts-minimap', '0');
       expect(await p.evaluate(() => (window as any).__inokMiniMap.queryRenderedFeatures({ layers: ['place'] }).length), 'the office drawn').toBe(1);
-      const top = await onShown(p, 'contacts-minimap').evaluate((b) => b.getBoundingClientRect().top);
-      expect(top, 'the mini-map opens the page (no empty third)').toBeLessThan(140);
+      // T13: `?at=contacts` = the commission screen scrolled to «Контакти»: its heading near the top
+      await expect.poll(() => onShown(p, 'contacts-heading').evaluate((b) => b.getBoundingClientRect().top), { message: 'scrolled to «Контакти»' }).toBeLessThan(160);
     } },
-  { name: 'contacts-map-place', path: '/more/contacts', ready: async (p) => {
+  { name: 'contacts-map-place', path: '/more/commission?at=contacts', ready: async (p) => {
       await miniReady(p, 'contacts-minimap', '0');
       await onShown(p, 'contacts-minimap').click();
       await expect(p).toHaveURL(/\/map\?at=50\.434353,30\.561425$/);
@@ -4091,6 +4382,38 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
         const y = (sel: string) => pg.querySelector(sel)!.getBoundingClientRect().top; return [y('[data-testid=rating]'), y('[data-testid=read-also]'), y('[data-testid=comments]')]; });
       expect(order[0]).toBeLessThan(order[1]); expect(order[1]).toBeLessThan(order[2]);
       await b.scrollIntoViewIfNeeded();
+    } },
+  // R-74 (cloud_47, T6, boards 01 / 04): «Схожі матеріали» directly BEFORE «Читайте також» - a publication after the rating (the bulleted
+  // list), a news item after «Поділитися» (the rows); no id in both; the site's words x3. RED on 1.0.19 (no block)
+  { name: 'similar-article', only: ['phone-light', 'phone-dark', 'tablet'], path: '/articles?id=2869', ready: async (p: Page) => {
+      const sim = onShown(p, 'similar');
+      await expect(sim.locator('h2.inok-heading')).toHaveText((await words(p, ['articles.similar']))[0], { timeout: 15_000 });
+      const lang = await p.evaluate(() => document.documentElement.lang);
+      if (lang === 'uk') await expect(sim.locator('.read-also__link')).toHaveCount(3);
+      const also = onShown(p, 'read-also');
+      await expect(also).toBeVisible();
+      const pos = await onShown(p, 'article').evaluate((a) => { const pg = a.closest('.ion-page') ?? document;
+        const y = (q: string) => pg.querySelector(q)!.getBoundingClientRect().top; return [y('[data-testid=rating]'), y('[data-testid=similar]'), y('[data-testid=read-also]'), y('[data-testid=comments]')]; });
+      expect(pos, 'rating -> similar -> read also -> comments').toEqual([...pos].sort((a, b) => a - b));
+      const ids = async (l: Locator) => (await l.locator('.read-also__link').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')!.replace(/^\D+/, ''))));
+      const a = await ids(sim), b = await ids(also);
+      expect(a.filter((x) => b.includes(x)), 'no id in both blocks').toEqual([]);
+      await sim.scrollIntoViewIfNeeded();
+    } },
+  { name: 'similar-news', only: ['phone-light', 'phone-dark', 'tablet'], path: '/articles?id=2871', ready: async (p: Page) => {
+      const sim = onShown(p, 'similar');
+      await expect(sim.locator('[data-testid^="arow-"]')).toHaveCount(3, { timeout: 15_000 });
+      const pos = await sim.evaluate((s) => { const pg = s.closest('.ion-page') ?? document;
+        const y = (q: string) => pg.querySelector(q)!.getBoundingClientRect().top; return [y('[data-testid=share-footer]'), y('[data-testid=similar]'), y('[data-testid=read-also]')]; });
+      expect(pos, 'share -> similar -> read also').toEqual([...pos].sort((x, y) => x - y));
+      await sim.scrollIntoViewIfNeeded();
+    } },
+  // A-130 (T6): offline = no block, no heading (neither of the two); a refused similar = «Читайте також» alone (the 1.0.19 request)
+  { name: 'similar-offline', only: ['phone-light'], path: '/articles?id=2869', before: async (p: Page) => {
+      await p.route(/\/fixtures\/articles\.json\?similar=/, (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"busy"}' }));
+    }, ready: async (p: Page) => {
+      await expect(onShown(p, 'read-also')).toBeVisible({ timeout: 15_000 });
+      await expect(p.locator('[data-testid="similar"]')).toHaveCount(0);
     } },
   { name: 'read-also-video', only: ['phone-light'], path: '/articles?id=1892', ready: async (p: Page) => {
       await expect(onShown(p, 'read-also').locator('h2.inok-heading')).toHaveText('Дивіться також');
@@ -4266,8 +4589,8 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect.poll(() => p.evaluate(() => (window as any).__opened)).toEqual(['https://apps.apple.com/app/id6700000001']);
     } },
   // A-120 (1): the social block on the «Ще» screens - every profile; 320 dp x font 200 % (the row may go one per row); the iOS shell.
-  // cloud_38 (A-126): «Контакти» too - the same component, above «Поділитися» (as on «Про комісію»)
-  ...(['commission', 'about', 'contacts'] as const).flatMap((pg) => [
+  // cloud_38 (A-126): «Контакти» too - since cloud_47 (602 (2), board 18) a section of «Про Комісію»: the block ONCE there, before the site button
+  ...(['commission', 'about'] as const).flatMap((pg) => [
     { name: `social-${pg}`, path: `/more/${pg}`, before: recordOpens, ready: (p: Page) => socialBlock(p, pg !== 'about', true) },
     { name: `social-${pg}-font200`, path: `/more/${pg}`, width: 320, font: 200, only: ['phone-light', 'phone-dark'], before: recordOpens,
       ready: (p: Page) => socialBlock(p, pg !== 'about', false) },

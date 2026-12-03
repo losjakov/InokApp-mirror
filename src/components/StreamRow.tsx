@@ -3,13 +3,14 @@ import { churchOutline } from '@/components/icons';
 import { CoverImage } from '@/components/CoverImage';
 import { field, rowSubtitle, type ChannelRow } from '@/data/repo/types';
 import { openVideo } from '@/native/intents';
+import { noteStreamOpened } from '@/state/reviewAsk';
 import { useApp } from '@/state/AppContext';
 import { channelUrl } from '@/data/live/streams';
 
 /** THE «open a channel» of every screen (A-37, A-15): the broadcast while it is live, else the channel's page — in the YouTube app. */
 export function useOpenChannel(): (channel: Pick<ChannelRow, 'id' | 'youtube_url'>) => void {
   const { live } = useApp();
-  return (channel) => void openVideo(channelUrl(channel, live?.status));
+  return (channel) => { void noteStreamOpened(); void openVideo(channelUrl(channel, live?.status)); }; // 588 (cloud_47): a broadcast opened = a meaningful action
 }
 
 /**

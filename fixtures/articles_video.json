@@ -24,7 +24,19 @@
     "url": "https://inok.info/images/articles/1892/00.jpg",
     "w": 1764,
     "h": 993
-   }
+   },
+   "tags": [
+    {
+     "id": 2939,
+     "slug": "documentaries",
+     "name": "Документальне кіно"
+    },
+    {
+     "id": 2940,
+     "slug": "monastic-life",
+     "name": "Чернече життя"
+    }
+   ]
   },
   {
    "id": 1894,

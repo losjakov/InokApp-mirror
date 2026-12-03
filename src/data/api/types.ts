@@ -21,7 +21,11 @@ export interface Eparchy {
   /** R-23: the eparchy's own site as /dioceses/<id>/ prints it (alive, checked ≤ 21 days) */
   own_site?: { url: string } | null;
   image?: (Cover & { credit_url?: L10n | null }) | null; about?: L10n | null;
+  /** R-68 (cloud_47): the rest of the page's «Офіційні ресурси єпархії» - its monasteries page and its social pages (page order) */
+  monasteries_page?: string | null; social?: SocialPage[] | null;
 }
+/** R-68: a social page (`network` = telegram|facebook|instagram|youtube|tiktok|viber|x|link; `label` = its accessible name, one for all languages) */
+export interface SocialPage { network: string; url: string; label: string }
 export interface Channel {
   id: number;
   monastery_code: number | null;
@@ -195,6 +199,9 @@ export interface Article {
 }
 /** R-66: a tag as an item carries it (`id` = what the app asks with; a slug is unique within a kind only) */
 export interface TagRef { id: number; slug: string; name: string }
+/** R-69 `GET tags/<id>?lang=`: the tag page's head - the intro (htmlLite), the count, «Пов'язані теми» (tags of a kind, or the site's specials) */
+export type TagRelated = { type: 'tag'; id: number; slug: string; kind: string; name: string } | { type: 'special'; key: 'chronicle' | 'catalogue' | 'live' | string; name: string };
+export interface TagInfo { id: number; slug: string; kind: string; name: string; intro: string | null; count: number; related: TagRelated[]; site_url: string }
 /** R-64 (A-179): the server's prior of the rating order - C = the site mean of all ratings (4 decimals), m = its weight (5) */
 export interface RatingPrior { mean: number; weight: number }
 export interface ArticlesPage { items: Article[]; next: string | null; rating_prior?: RatingPrior }

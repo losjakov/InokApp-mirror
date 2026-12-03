@@ -1,7 +1,7 @@
 import { IonButton, IonContent, IonIcon } from '@ionic/react';
 import { Busy } from '@/components/Busy';
 import { FLASH_MS, useToast } from '@/components/toast';
-import { checkmarkCircle, checkmarkCircleOutline, callOutline, copyOutline, globeOutline, imagesOutline, linkOutline, openOutline, mailOutline, mapOutline, navigateOutline, shareSocialOutline, star, starOutline, videocamOutline } from 'ionicons/icons';
+import { bookOutline, checkmarkCircle, checkmarkCircleOutline, callOutline, copyOutline, globeOutline, imagesOutline, linkOutline, openOutline, mailOutline, mapOutline, navigateOutline, shareSocialOutline, star, starOutline, videocamOutline } from 'ionicons/icons';
 import { useEffect, useRef, useState } from 'react';
 import { useViewsEye } from '@/components/ViewsEye';
 import { Link, useNavigate } from 'react-router-dom';
@@ -28,6 +28,7 @@ import { detailHref } from '@/components/SplitContent';
 import { callPhone, mailTo, openLink, shareUrl, siteUrl } from '@/native/intents';
 import { useOpenChannel } from '@/components/StreamRow';
 import { useApp } from '@/state/AppContext';
+import { cardLinks } from '@/data/links/cardLinks';
 import { MarkToggle } from '@/components/MarkToggle';
 import { noteCardOpened } from '@/state/reviewAsk';
 import { churchOutline } from '@/components/icons';
@@ -152,8 +153,7 @@ function Detail({ code }: { code: number }) {
   const typeKey = row.type === 'm' || row.type === 'f' ? row.type : null;
   // R-10 (31.10): the five fields the site's card prints; labels from the export's dictionary, null rows are not printed
   const headRole = field(row, 'head_role', lang);
-  const links: { title: Partial<Record<Lang, string | null>>; url: string }[] = JSON.parse(row.links_json || '[]');
-  const pick = (o: Partial<Record<Lang, string | null>>) => field(Object.fromEntries(Object.entries(o).map(([k, v]) => [`t_${k}`, v])), 't', lang);
+  const shownLinks = cardLinks(JSON.parse(row.links_json || '[]') as { title: Partial<Record<Lang, string | null>>; url: string }[], row.website, lang);
 
   // A-98 / A-109: the gallery in THE viewer (A-96) when the server answers R-49; the list is asked on THIS tap, never ahead
   const inApp = galleryInApp(config) && row.photo_count > 0;
@@ -245,10 +245,13 @@ function Detail({ code }: { code: number }) {
           {units.map((u) => <HouseRow key={u.code} row={u} noParent onSelect={(c) => navigate(`/monasteries/${c}`)} />)}
         </section>
       )}
-      {links.length > 0 && (
+      {shownLinks.length > 0 && (
         <section className="links" data-testid="links">
           <h2 className="inok-heading">{dict.label_links ?? ''}</h2>
-          {links.map((l, i) => <ExternalLinkRow key={i} lead={linkOutline} url={l.url} title={pick(l.title) || host(l.url)} testId={`link-${i}`} />)}
+          {/* T12 (InokSite 602 (3)): THE rule cardLinks - no «На Church.ua», no copy of «Сайт», one Wikipedia in the app's language; the lead
+              icons of board 17 (the eparchy's house, the Wikipedia book, the link for the rest), the host under the eparchy / Wikipedia rows */}
+          {shownLinks.map((l, i) => <ExternalLinkRow key={i} lead={l.kind === 'eparchy' ? churchOutline : l.kind === 'wiki' ? bookOutline : linkOutline} url={l.url}
+            title={l.kind === 'wiki' ? t('card.wikipedia') : l.title || host(l.url)} caption={l.kind === 'other' ? undefined : l.host} testId={`link-${i}`} />)}
         </section>
       )}
       {history && (
