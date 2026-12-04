@@ -33,8 +33,12 @@ set_theme() { # light | dark
 }
 # A-75 (1): BEFORE a language is shot, the export's unit words of card 242 and the list are read back in it
 units_ok() {
+  # cloud_47 (ios 47228751803, App Store iPhone): ONE read-back lost to the relay = an EMPTY answer (card waited ok) - asked once more;
+  # a WRONG answer is never asked again
   local r1 r2; nav go /monasteries/242; sleep 3; node "$NAVJS" wait '[data-testid="card"] .card__sub' >> "$S/nav.txt" 2>&1; r1=$(check units)
+  [ -n "$r1" ] || { sleep 3; r1=$(check units); }
   nav go /monasteries; sleep 3; node "$NAVJS" wait '[data-testid^="mrow-"]' >> "$S/nav.txt" 2>&1; r2=$(check units)
+  [ -n "$r2" ] || { sleep 3; r2=$(check units); }
   echo "units $1: card=$r1 list=$r2" >> "$S/demo.txt"
   [ "$r1" = ok ] && [ "$r2" = ok ] || { echo "UNITS FAIL $1: card=$r1 list=$r2" >> "$S/nav.txt"; return 1; }
 }

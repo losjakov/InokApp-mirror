@@ -146,7 +146,13 @@ describe('ios.yml (A-118): the mirror only, never a pull request, no secret prin
     // the WebGL map screen and the eparchy's way back over its map: OUT, never FAIL; the list's way back stays in the lock; toasts recorded in the page
     expect(tourB1).toMatch(/a3 "screen \$name \(A8\)" OUT "\$\{v:-no answer from the page\}/);
     // cloud_40: a mini-map screen is outside the lock only when it does not answer, or answers «no page» with a 100 % white picture
-    expect(tourB1).toMatch(/case "\$name" in map\) gl8=yes;; eparchy\|contacts\) case "\$v\|\$p" in "\|"\*\|"no page\|BLANK \(100%"\*\) gl8=yes;; esac;; esac/);
+    // cloud_47 (ios 47228751803): «Про Комісію» carries the «Контакти» mini-map since T13 - the same WebGL rules (OUT / reboot) as «Контакти»
+    expect(tourB1).toMatch(/case "\$name" in map\) gl8=yes;; eparchy\|commission\|contacts\) case "\$v\|\$p" in "\|"\*\|"no page\|BLANK \(100%"\*\) gl8=yes;; esac;; esac/);
+    expect(tourB1).toMatch(/case "\$name" in map\|eparchy\|commission\|contacts\) AFTER_GL=1;; esac/);
+    expect(tourB1).toMatch(/case "\$name" in map\|eparchy\|commission\|contacts\) reboot_sim;; esac/);
+    expect(tourB1).toMatch(/contacts:\/more\/commission\?at=contacts /);
+    // cloud_47: an EMPTY units read-back (the relay lost it) is asked once more; a wrong one never
+    expect(read('scripts/store_lib.sh')).toMatch(/r1=\$\(check units\)\n\s+\[ -n "\$r1" \] \|\| \{ sleep 3; r1=\$\(check units\); \}/);
     expect(tourB1).toMatch(/a3 "back over the map \(header arrow\)" OUT/);
     expect(tourB1).toMatch(/a3 "back \(header arrow\)" FAIL/);
     expect(tourB1).toMatch(/toast_watch\n\s+nav click '\[data-testid="article"\] \[data-testid="star-5"\]'/);

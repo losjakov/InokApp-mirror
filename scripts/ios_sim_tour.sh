@@ -399,9 +399,10 @@ a3_walk() {
   local sc path name
   for sc in home:/home monasteries:/monasteries card:/monasteries/242 map:/map streams:/streams articles:/articles article:/articles?id=1832 \
     more:/more favourites:/more/favourites language:/more/language notifications:/more/notifications commission:/more/commission \
-    contacts:/more/contacts eparchies:/more/eparchies eparchy:/more/eparchies/1 about:/more/about; do
+    contacts:/more/commission?at=contacts eparchies:/more/eparchies eparchy:/more/eparchies/1 about:/more/about; do
     name="${sc%%:*}"; path="${sc#*:}"; guard_crash "a8-$name"
-    case "$name" in map|eparchy|contacts) AFTER_GL=1;; esac   # a WebGL map (or mini-map) on this screen
+    # cloud_47 (ios 47228751803, T13): «Про Комісію» carries «Контакти» WITH its mini-map since 1.0.20 - a WebGL screen as «Контакти» itself
+    case "$name" in map|eparchy|commission|contacts) AFTER_GL=1;; esac   # a WebGL map (or mini-map) on this screen
     nav go "$path"; sleep 5; [ "$name" = map ] && node "$NAVJS" drawn >> "$OUT/nav.txt" 2>&1
     answer_offers   # an A2 offer left open (a modal over every screen until answered - ios run 2's sheet): «Ні, дякую» before the frame
     v=$(ev "(() => { const pg = Array.from(document.querySelectorAll('ion-tabs ion-router-outlet > .ion-page')).filter((x) => !x.classList.contains('ion-page-hidden')).pop(); if (!pg) return 'no page';
@@ -415,14 +416,14 @@ a3_walk() {
     # the lock (ios run 2 of cloud_39: «Контакти» on the iPad 26.5 - no answer, white); its DOM checks count whenever the page answers
     # ios run 2 of cloud_40 (iOS 16.4 iPhone, the eparchy): «no page» with a 100 % white picture = the same GPU-less stop (the page in its
     # transition never painted); any other answer of these screens still counts
-    local gl8=no; case "$name" in map) gl8=yes;; eparchy|contacts) case "$v|$p" in "|"*|"no page|BLANK (100%"*) gl8=yes;; esac;; esac
+    local gl8=no; case "$name" in map) gl8=yes;; eparchy|commission|contacts) case "$v|$p" in "|"*|"no page|BLANK (100%"*) gl8=yes;; esac;; esac
     if [ "$gl8" = yes ] && [ "$ok8" = no ]; then
       a3 "screen $name (A8)" OUT "${v:-no answer from the page}; pixels $p - a WebGL map on this screen (A-127: outside the lock)"; else
     case "$v|$p|$AFTER_GL" in "ok title «"*"» fits "*"|ok"*) a3 "screen $name (A8)" PASS "$v; pixels $p";;
       "ok title «"*"» fits "*"|1") a3 "screen $name (A8)" OUT "$v; pixels $p - the picture after a WebGL map (A-127: outside the lock; the DOM checks passed)";;
       *) a3 "screen $name (A8)" FAIL "$v; pixels $p";; esac
     fi
-    case "$name" in map|eparchy|contacts) reboot_sim;; esac   # a WebGL map on screen: the next frame from a fresh simulator (D12)
+    case "$name" in map|eparchy|commission|contacts) reboot_sim;; esac   # a WebGL map on screen: the next frame from a fresh simulator (D12)
   done
   # cloud_45 (E8 of cloud_44, release ring 45052241324): the LAST spot - after the walk's own «Трансляції» (A8) met and answered the A2 offer
   # «Повідомляти, коли починається трансляція?»; opened earlier, that offer covered «Перевірка Apple» and «rating cast» (FAIL)
