@@ -24,7 +24,7 @@ describe('Google Play upload (scripts/play_upload.py)', () => {
     const cp1251 = "import io, runpy, sys; sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='cp1251'); sys.argv = ['play_upload.py', 'texts', 'package.json', 'store/release_notes']; runpy.run_path('scripts/play_upload.py', run_name='__main__')";
     const out = execFileSync('python3', ['-I', '-c', cp1251]);
     const t = JSON.parse(out.toString('utf8'));
-    expect(t.play.uk).toContain('•');
+    expect(t.play.uk).toMatch(/[ІЇЄіїєґ]/); // Ukrainian letters survive the cp1251 console (cloud_47: 1.0.20's approved text carries no «•»)
     expect(t).toEqual(JSON.parse(execFileSync('python3', ['-I', 'scripts/play_upload.py', 'texts', 'package.json', 'store/release_notes'], { encoding: 'utf8' })));
   });
   it('the workflow: the tag run only, after the AAB artifact, skipped without the secret', () => {

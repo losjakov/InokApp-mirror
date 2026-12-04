@@ -110,7 +110,8 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
         if (steps?.includes('do:wholeRows')) expect(await check('rowsWhole'), `${lang} ${name}: no row cut by the tab bar (NOTE 9)`).toBe('ok');
         if (name.includes('map')) expect(await check('mapview'), `${lang} ${name}: the view on Ukraine, the canvas sized (D16)`).toBe('ok');
         expect(await check('crash'), `${lang} ${name}: never the crash screen (E11)`).toBe('none');
-        if (name.includes('card')) { expect(await check('eye'), `${lang} card: the gold eye`).toBe('ok'); expect(await check('gallery'), `${lang} card: the gallery in the app`).toBe('in-app'); }
+        if (name.includes('card')) { expect(await check('eye'), `${lang} card: the gold eye`).toBe('ok'); // cloud_47 (screens 47247136302): read before the config came = 'site' once; a 'site' that STAYS still fails
+          await expect.poll(() => check('gallery'), { timeout: 15_000, message: `${lang} card: the gallery in the app` }).toBe('in-app'); }
         if (name.includes('article')) expect(await check('stars'), `${lang} article: the stars' token`).toBe('ok');
         if (name.includes('publications')) expect(await check('kind'), `${lang} ${name}: «Статті» active`).toBe('publication');
         await expect.poll(() => check('photos'), { timeout: 30_000, message: `${lang} ${name}: every picture in view loaded` }).toBe('ok');

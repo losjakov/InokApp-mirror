@@ -5291,7 +5291,8 @@ for (const [profile, cfg] of Object.entries(profiles)) {
         // A-25 #6: the back arrow on every screen but «Головна» — one, in the visible header
         await expect(page.getByTestId('back').locator('visible=true')).toHaveCount(at === '/home' ? 0 : 1);
         // D15/D18: the tab's live dot is ONE colour on every screen and theme — the DRAWN pixel, not the CSS value
-        if (await page.getByTestId('tab-live').count()) { const px = await dotPixel(page); if (px) expect(px, `${s.name}: live dot pixel`).toEqual([198, 40, 40]); }
+        if (await page.getByTestId('tab-live').count()) { const px = await dotPixel(page); // cloud_47 (screens 47247136302): [197, 39, 39] once - the dot's edge smoothing; within 2 per channel = THE colour
+          if (px) { const want = [198, 40, 40]; expect(px.every((v, i) => Math.abs(v - want[i]) <= 2) ? want : px, `${s.name}: live dot pixel`).toEqual(want); } }
         // owner 02.11.2026: the pull-down gesture and the header's «Оновити» go together, and only on the screens that change while open
         const rf = await page.locator('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden)').evaluate((pg) => ({
           puller: pg.querySelectorAll('ion-refresher').length, button: Array.from(pg.querySelectorAll('ion-header [data-testid="refresh"]')).filter((b) => b.getBoundingClientRect().width > 0).length }));
