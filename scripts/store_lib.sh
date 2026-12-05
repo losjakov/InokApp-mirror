@@ -76,7 +76,8 @@ shot_frame() { # file name path ready steps
 # (`extra|<screen>`; a tablet: its `tablet|NN-<screen>` line first)
 extra_frame() { # screen file [tablet]
   local line name path ready steps
-  [ "${3:-}" = tablet ] && line=$(grep -m1 -E "^tablet\|[0-9]+-$1\|" "$ROOT/scripts/store_frames.txt" | cut -d'|' -f2-)
+  [ "${3:-}" = tablet ] && line=$(grep -m1 -E "^wide\|$1\|" "$ROOT/scripts/store_frames.txt" | cut -d'|' -f2-)
+  [ "${3:-}" = tablet ] && [ -z "${line:-}" ] && line=$(grep -m1 -E "^tablet\|[0-9]+-$1\|" "$ROOT/scripts/store_frames.txt" | cut -d'|' -f2-)
   [ -n "${line:-}" ] || line=$(grep -m1 -E "^extra\|$1\|" "$ROOT/scripts/store_frames.txt" | cut -d'|' -f2-) || true
   [ -n "$line" ] || { echo "EXTRA FAIL $2: no line for $1" >> "$S/nav.txt"; return 1; }
   IFS='|' read -r name path ready steps <<< "$line"

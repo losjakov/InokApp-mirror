@@ -3352,11 +3352,15 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await settled(p);
       await p.locator('ion-tab-button[tab="more"]').click(); await settled(p);
       // A-196 (1): the logo is the way home (no «Головна» row); the VISIBLE one (the card's own, in «Монастирі», is not ion-page-hidden)
-      await p.getByTestId('toolbar-home').locator('visible=true').first().click();
-      await expect(p).toHaveURL(/\/home$/); await settled(p); // the next tab tap after the transition (review-not-play: want 0 = no wait here)
+      // cloud_48 (mirror screens 47531292501 / 47545068237: both 1.0 m on the runner, 5 s here): a DOM click, as the store ring (CI 42476738475:
+      // a pointer click waits behind the entering page's transition); each step bounded, so a red names its step
+      const home = p.getByTestId('toolbar-home').locator('visible=true').first();
+      const goHome = async (step: string) => { await expect(home, `${step}: the visible logo`).toBeVisible({ timeout: 15_000 }); await home.evaluate((e) => (e as HTMLElement).click());
+        await expect(p, `${step}: the logo leads home`).toHaveURL(/\/home$/, { timeout: 15_000 }); };
+      await goHome('first'); await settled(p); // the next tab tap after the transition (review-not-play: want 0 = no wait here)
       await expect.poll(() => p.evaluate(() => (window as unknown as { __reviewAsked?: number }).__reviewAsked ?? 0), { timeout: 10_000 }).toBe(want);
       await p.locator('ion-tab-button[tab="more"]').click(); await settled(p);
-      await p.getByTestId('toolbar-home').locator('visible=true').first().click();
+      await goHome('second');
       await p.waitForTimeout(1500);
       expect(await p.evaluate(() => (window as unknown as { __reviewAsked?: number }).__reviewAsked ?? 0), 'never twice').toBe(want);
       await expect(p.locator('ion-alert:not(.overlay-hidden), ion-modal:not(.overlay-hidden)'), 'no window of our own').toHaveCount(0);

@@ -25,3 +25,6 @@ tablet|08-tags|/more/tags/list?t=2927,2922&a=1806|[data-testid="tags-result"]:ha
 # to a store); shot by `extra_frame <screen> <file> [tablet]` (scripts/store_lib.sh): a tablet takes its `tablet|NN-<screen>` line if any
 extra|tags|/more/tags/list?t=2927,2922|[data-testid="tags-result"]:has([data-testid="tagres-count"]:not(:empty)) [data-testid^="arow-"]|-
 extra|chronicle|/articles/chronicle|[data-testid="chronicle"] [data-testid^="chron-entry-"]|-
+# `wide|` = an extra frame's TWO-PANE form (`extra_frame <screen> <file> tablet` takes it first): the iPad's 10-chronicle with the first entry
+# open beside the list (ios 47545068171: the pane said «Оберіть публікацію» = half the frame empty)
+wide|chronicle|/articles/chronicle|[data-testid="chronicle"] [data-testid^="chron-entry-"]|do:chronOpen

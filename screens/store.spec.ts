@@ -73,6 +73,11 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
     // left alone - the handler never throws into the test
     await page.route(/\/fixtures\/articles\.json$/, async (r) => { let j; try { j = await (await r.fetch()).json(); } catch { await r.abort().catch(() => {}); return; } const art = JSON.parse(readFileSync('fixtures/articles_links.json', 'utf8')).uk.items.find((x: { id: number }) => x.id === 1832);
       await r.fulfill({ json: { ...j, items: [...j.items, ...Array.from({ length: 12 }, (_, k) => ({ ...j.items[0], id: 900 + k })), art] } }); });
+    // the wide «Літопис» frame (`wide|chronicle`, do:chronOpen) opens the year's first entry beside the list: live it is the site's news;
+    // the fixtures keep no news of the chronicle - the asked item answered as the feed's first one under the asked id (the frame's mechanics)
+    await page.route(/\/fixtures\/articles\.json\?item=\d+$/, async (r) => { const id = Number(new URL(r.request().url()).searchParams.get('item'));
+      let j; try { j = await (await r.fetch()).json(); } catch { await r.abort().catch(() => {}); return; }
+      await r.fulfill({ json: j.items.some((x: { id: number }) => x.id === id) ? j : { ...j, items: [...j.items, { ...j.items[0], id }] } }); });
     await page.addInitScript(() => { if (!sessionStorage.getItem('ring')) { localStorage.setItem('CapacitorStorage.settings', JSON.stringify({ lang: 'en', photos: 'any', asked: ['articles', 'streams'] })); sessionStorage.setItem('ring', '1'); } });
     await page.goto('/home');
     await expect(onTop('[data-testid="home-near"]')).toBeVisible({ timeout: 20_000 });
@@ -84,7 +89,10 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
     // cloud_48 (T11): the frames outside the Play phone set (the App Store's and the site's: `extra_frame`) walked too - on the phone
     const extras = FRAMES.split('\n').filter((l) => l.startsWith('extra|')).map((l) => l.split('|').slice(1));
     expect(extras.map(([f]) => f)).toEqual(['tags', 'chronicle']);
-    const walk = device === 'phone' ? [...list, ...extras] : list;
+    // ... and on the tablet the extras' two-pane form (`wide|`: the iPad's 10-chronicle, the first entry open beside the list)
+    const wides = FRAMES.split('\n').filter((l) => l.startsWith('wide|')).map((l) => l.split('|').slice(1));
+    expect(wides.map(([f]) => f)).toEqual(['chronicle']);
+    const walk = device === 'phone' ? [...list, ...extras] : [...list, ...wides];
     for (const lang of ['uk', 'ru', 'en'] as const) {
       await go('/more/language'); await tap(`[data-testid="lang-${lang}"]`);
       await expect.poll(() => check('lang')).toBe(lang);

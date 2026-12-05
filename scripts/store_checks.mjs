@@ -237,4 +237,20 @@ export const ACTIONS = {
     }
     return 'none';
   })()`,
+  /** cloud_48 (T11, the iPad's 10-chronicle): the year's FIRST entry open beside the list (`?a=<its id>` = the address its date button
+   *  opens), the news' title drawn in the detail pane - no half-empty two-pane frame (as Play's tablet 08-tags with `a=`). The address is
+   *  set as `nav go` sets one, never by a tap: after an IN-APP navigation the tools' next pushState + popstate drew nothing (cloud_48 E17) */
+  chronOpen: `(async () => {
+    const shown = () => Array.from(document.querySelectorAll('ion-tabs ion-router-outlet > .ion-page')).filter((p) => !p.classList.contains('ion-page-hidden')).pop();
+    const e = shown()?.querySelector('[data-testid="chronicle"] [data-testid^="chron-entry-"]'); if (!e) return 'none: no entry';
+    if (!new URLSearchParams(location.search).get('a')) { const st = { key: Math.random().toString(36).slice(2, 8) };
+      history.pushState(st, '', '/articles/chronicle?a=' + e.dataset.testid.slice('chron-entry-'.length)); dispatchEvent(new PopStateEvent('popstate', { state: st })); }
+    for (let i = 0; i < 50; i++) {
+      const t = shown()?.querySelector('.split__pane [data-testid="article"] .card__title');
+      if (t && t.textContent.trim()) return 'ok';
+      await new Promise((ok) => setTimeout(ok, 200));
+    }
+    const det = shown()?.querySelector('.split__detail');
+    return 'none: no article beside the list (' + location.pathname + location.search + ' | ' + (det ? det.textContent.trim().slice(0, 80) : 'no detail pane') + ')';
+  })()`,
 };
