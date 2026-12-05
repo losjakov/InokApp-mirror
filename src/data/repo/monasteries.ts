@@ -13,7 +13,7 @@ const COLS = `code, site_url, name_uk, name_ru, name_en, short_uk, short_ru, sho
  *  through the Capacitor bridge and serialised on the Android UI thread (the thread that draws the WebView): the first home after
  *  the import stayed blank for seconds on the emulator (run 41302782086: UI thread silent 2.3 s; probe run 41330103255: one 3 s frame). */
 export const CARD_ONLY = ['head_document', 'founded', 'revival', 'parent_division', 'units', 'history'].flatMap((c) => ['uk', 'ru', 'en'].map((l) => `${c}_${l}`))
-  .concat(['links_json', 'history_sources_json', 'norm_all']);
+  .concat(['links_json', 'history_sources_json', 'norm_all', 'cover_sha256', 'cover_large_sha256', 'social_json']); // + A-197 / A-198 (schema 14)
 // the list row shows «town · oblast · eparchy» (REVIEW cloud_02 D5, owner 31.10): the names ride along, no second query per row
 const NAMES = `e.name_uk AS eparchy_uk, e.name_ru AS eparchy_ru, e.name_en AS eparchy_en,
   o.name_uk AS oblast_uk, o.name_ru AS oblast_ru, o.name_en AS oblast_en,

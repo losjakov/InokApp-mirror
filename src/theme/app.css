@@ -746,3 +746,73 @@ ion-modal.form-sheet { --height: auto; --width: 100%; --max-width: 640px; --bord
 .social__rounds { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px 16px 8px 56px; }
 .social__round { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--inok-tile-bg); color: var(--ion-color-primary); font-size: 22px; }
 .eparchy__res-h { margin: 12px 16px 2px; font-size: var(--inok-type-heading); font-weight: 600; }
+/* cloud_48 (1.0.21): «Ще» groups (A-196), «Налаштування», «Інші розділи» (A-193 (1)), the home button (A-194), «Теги» (A-193 / A-201) */
+h2.more__group { margin: 14px 16px 2px; font-size: var(--inok-type-caption); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ion-color-primary); }
+[data-testid="more-list"] ion-list { padding-top: 0; padding-bottom: 0; }
+.more__ext { font-size: 20px; color: var(--ion-color-medium); }
+.settings__value { font-size: var(--inok-type-secondary); color: var(--ion-color-step-600, var(--ion-text-color)); }
+.wide-link { display: flex; align-items: center; gap: 14px; width: calc(100% - 32px); margin: 16px; min-height: 64px; padding: 12px 14px; border: 0; border-radius: 16px;
+  background: var(--inok-tile-bg); color: var(--ion-text-color); font: inherit; text-align: start; cursor: pointer; }
+.wide-link__icon { flex: 0 0 auto; display: flex; font-size: 24px; color: var(--ion-color-primary); }
+.wide-link__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wide-link__title { font-size: var(--inok-type-title); font-weight: 600; }
+.wide-link__sub { font-size: var(--inok-type-secondary); color: var(--ion-color-step-600, var(--ion-text-color)); overflow-wrap: anywhere; }
+.wide-link__end { flex: 0 0 auto; font-size: 18px; color: var(--ion-color-medium); }
+.sections__list { display: flex; flex-direction: column; gap: 12px; padding: 16px; max-width: 760px; margin: 0 auto; }
+.section-card { display: flex; align-items: center; gap: 16px; width: 100%; padding: 18px 14px 18px 16px; border: 1px solid var(--ion-color-step-150, #ddd); border-radius: 16px;
+  background: var(--ion-item-background, var(--ion-background-color)); color: var(--ion-text-color); font: inherit; text-align: start; cursor: pointer; }
+.section-card--new { border-color: var(--inok-new-border); background: var(--inok-new-bg); }
+.section-card__icon { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 12px; background: var(--inok-tile-bg); color: var(--ion-color-primary); font-size: 26px; }
+.section-card__body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.section-card__name { font-size: var(--inok-type-title); font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.section-card__badge { padding: 1px 8px; border-radius: 6px; background: var(--inok-new-badge-bg); color: var(--inok-new-badge); font-size: var(--inok-type-caption); font-weight: 700; letter-spacing: .04em; }
+.section-card__text { font-size: var(--inok-type-secondary); line-height: var(--inok-line); }
+.section-card__n { font-size: var(--inok-type-secondary); color: var(--ion-color-step-600, var(--ion-text-color)); }
+.section-card__end { flex: 0 0 auto; font-size: 18px; color: var(--ion-color-medium); }
+:root { --inok-new-bg: #fdf6e3; --inok-new-border: #ecd9a4; --inok-new-badge-bg: #f5e6b8; --inok-new-badge: #6b4f00; }
+.ion-palette-dark { --inok-new-bg: #2b2616; --inok-new-border: #5c4f24; --inok-new-badge-bg: #4a3f17; --inok-new-badge: #f3dc94; }
+.tags { padding: 8px 16px 24px; max-width: 900px; margin: 0 auto; }
+.tags ion-searchbar { padding: 0 0 8px; }
+.tags__segment { margin: 4px 0 10px; }
+.tags__segment ion-segment-button { min-width: 0; text-transform: none; --padding-start: 4px; --padding-end: 4px; }
+.tags__order { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; color: var(--ion-color-step-600, var(--ion-text-color)); font-size: var(--inok-type-secondary); }
+.tags__head { margin: 16px 0 8px; font-size: var(--inok-type-caption); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ion-color-step-600, var(--ion-text-color)); }
+.tags__chips, .tagres__chips, .tagres__tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.tagchip { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; max-width: 100%; padding: 6px 14px; border: 1px solid var(--ion-color-step-250, #c9ced3); border-radius: 22px;
+  background: transparent; color: var(--ion-text-color); font: inherit; font-size: var(--inok-type-secondary); text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+.tagchip__n { color: var(--ion-color-step-600, var(--ion-text-color)); font-variant-numeric: tabular-nums; }
+.tagchip--small { min-height: 40px; padding: 4px 14px; }
+.tagchip--sel { border-color: var(--ion-color-primary); background: var(--inok-tile-bg); color: var(--ion-color-primary); font-weight: 600; }
+.tagchip--on { border-color: var(--ion-color-primary); background: var(--ion-color-primary); color: var(--ion-color-primary-contrast); font-weight: 600; }
+.tagchip--on .tagchip__n { color: inherit; opacity: .85; }
+.tagchip__check { font-size: 18px; }
+.tagchip--off { color: var(--ion-color-step-500, #8a9198); background: var(--ion-color-step-50, #f2f4f6); border-color: var(--ion-color-step-100, #e3e6e9); cursor: default; }
+.tagchip--off .tagchip__n { color: inherit; }
+.tagchip--more { border-style: dashed; border-color: var(--ion-color-primary); color: var(--ion-color-primary); }
+.tagchip--x { padding-inline-end: 2px; cursor: default; }
+.tagchip__x { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: inherit; font-size: 18px; cursor: pointer; }
+.tags__bar-in { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 10px 16px; max-width: 900px; margin: 0 auto; }
+.tags__bar-left { display: flex; flex-direction: column; align-items: flex-start; font-weight: 600; color: var(--ion-text-color); }
+.tags__bar-left .rate-link { min-height: 32px; padding: 0; margin: 0; font-weight: 400; }
+.tags__show { flex: 0 1 auto; margin: 0; min-height: 48px; text-transform: none; font-weight: 600; white-space: normal; }
+.tags__bar { background: var(--ion-background-color); border-top: 1px solid var(--ion-color-step-150, #ddd); }
+.tagres { padding: 12px 0 8px; }
+.tagres__chips, .tagres__tools { padding: 0 16px; }
+.tagres__all { margin: 8px 16px 0; font-size: var(--inok-type-secondary); color: var(--ion-color-step-600, var(--ion-text-color)); }
+.tagres__all strong { color: var(--ion-text-color); }
+.tagres__tools { margin: 12px 0 4px; }
+.tagres__period ion-icon, .tagres__sort ion-icon { font-size: 16px; }
+.tagres__count { margin: 8px 16px 0; min-height: 1.4em; font-size: var(--inok-type-secondary); color: var(--ion-color-step-600, var(--ion-text-color)); }
+.period__head { margin: 12px 0 6px; font-size: var(--inok-type-caption); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ion-color-medium); }
+/* A-198 (frame 32): the card's «Обитель у соцмережах» - labelled buttons two per row (one per row when a name does not fit / at 200 %) */
+.links__sub { margin: 12px 16px 8px; font-size: var(--inok-type-title); font-weight: 600; }
+.social__labelled { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 8px; padding: 0 16px 8px; }
+.social__lbtn { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; border: 1px solid var(--ion-color-step-150, #ddd); border-radius: 12px;
+  color: var(--ion-text-color); text-decoration: none; min-width: 0; }
+.social__logo { flex: 0 0 auto; font-size: 26px; color: var(--ion-color-primary); }
+.social__ltext { display: flex; flex-direction: column; min-width: 0; font-size: var(--inok-type-secondary); line-height: 1.25; }
+.social__ltext b { font-size: var(--inok-type-title); }
+.social__ltext span { overflow-wrap: anywhere; color: var(--ion-color-step-600, var(--ion-text-color)); }
+.social__lbtn--telegram .social__logo { color: #229ED9; } .social__lbtn--facebook .social__logo { color: #1877F2; }
+.social__lbtn--instagram .social__logo { color: #E4405F; } .social__lbtn--youtube .social__logo { color: #FF0000; }
+.social__lbtn--viber .social__logo { color: #7360F2; } .social__lbtn--tiktok .social__logo, .social__lbtn--x .social__logo { color: var(--ion-text-color); }

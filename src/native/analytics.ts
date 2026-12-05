@@ -14,7 +14,7 @@ const Native = registerPlugin<{ setEnabled(o: { enabled: boolean }): Promise<voi
 const SCREENS: [RegExp, string][] = [
   [/^\/home$/, 'home'], [/^\/monasteries$/, 'monasteries'], [/^\/monasteries\/[^/]+$/, 'monastery'], [/^\/map$/, 'map'],
   [/^\/streams$/, 'streams'], [/^\/more$/, 'more'], [/^\/more\/eparchies$/, 'eparchies'],
-  [/^\/more\/eparchies\/[^/]+$/, 'eparchy'], [/^\/more\/(favourites|language|notifications|commission|contacts|about)$/, ''],
+  [/^\/more\/eparchies\/[^/]+$/, 'eparchy'], [/^\/more\/(favourites|language|notifications|commission|contacts|about|settings|sections|tags)$/, ''], [/^\/more\/tags\/list$/, 'tags_list'], // + cloud_48
 ];
 export function screenName(pathname: string, search = ''): string | null {
   const p = pathname.replace(/\/+$/, '') || '/';

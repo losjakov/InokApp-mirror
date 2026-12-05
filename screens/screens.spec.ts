@@ -717,7 +717,7 @@ const viaReadAlso = async (p: Page, id: number) => {
 const openChooser = async (p: Page) => {
   await expect(p.locator('[data-testid="photo-wait"][data-why]').first()).toHaveAttribute('data-why', 'wifi');
   await onShown(p, 'card').getByTestId('photo-settings').first().click();
-  await expect(p).toHaveURL(/\/more$/);
+  await expect(p).toHaveURL(/\/more\/settings$/); // A-196 (3): the placeholder's link lands on «Налаштування»
 };
 /** the card's cover loads first (the way into the gallery), THEN Wi-Fi goes off, THEN «Фотогалерея» */
 const openCardGallery = async (p: Page) => {
@@ -757,12 +757,16 @@ const swipe = async (p: Page, el: ReturnType<Page['locator']>, dx: number) => {
 const photoStore = (seed: Record<string, number>) => async (p: Page) => { await p.addInitScript((s) => { (window as any).__inokPhotoStore = { bytes: 240_000, seed: s }; }, seed); };
 /** weeks of use: two list thumbnails kept, three large photos (a card's cover, a publication's picture, a gallery photo) = 12,4 MB */
 const SEED = { 'kept/242-t1.webp': 14_000, 'kept/a1714-t2.webp': 12_000, 'photos/242-c1.jpg': 3_100_000, 'photos/a1714-b1.jpg': 4_600_000, 'photos/242-g1.jpg': 4_700_000 };
-const stored = (p: Page) => p.evaluate(() => { const k = [...((window as any).__inokPhotoStoreLive.files as Map<string, unknown>).keys()];
-  return { kept: k.filter((x) => x.startsWith('kept/')).length, photos: k.filter((x) => x.startsWith('photos/')).length }; });
+// cloud_48: only the SEED's files - the feed's own pictures (A-19, saved for offline) may land meanwhile on a slow runner
+const stored = (p: Page) => p.evaluate((seed) => { const k = [...((window as any).__inokPhotoStoreLive.files as Map<string, unknown>).keys()].filter((x) => seed.includes(x));
+  return { kept: k.filter((x) => x.startsWith('kept/')).length, photos: k.filter((x) => x.startsWith('photos/')).length }; }, Object.keys(SEED));
 /** Ionic's button: the state TalkBack reads is the inner (shadow) button's (gotcha: roles and states live on Ionic's inner element) */
 const innerDisabled = (b: ReturnType<Page['locator']>) => b.evaluate((h) => h.shadowRoot!.querySelector('button')!.disabled);
 /** «Ще»'s photo block in view; waits until «зайнято» reads `used` (the store measured) and returns the button */
 const photosBlock = async (p: Page, used: string | RegExp) => {
+  // A-196 (3): the block lives in «Налаштування» - reached the person's way, «Ще → Налаштування» (a cold start ON the nested address would
+  // lay «Головна» under it, its pictures filling the store the frame counts)
+  if (/\/more$/.test(p.url())) { await onShown(p, 'more-settings').click(); await expect(p).toHaveURL(/\/more\/settings$/); }
   const row = onShown(p, 'more-photos-clear');
   await row.scrollIntoViewIfNeeded();
   await expect(onShown(p, 'photos-used')).toHaveText(typeof used === 'string' ? new RegExp(`^${used} `) : used, { timeout: 10_000 });
@@ -1314,9 +1318,18 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
   // the largest system font (Android 14: 200 %): the toolbar title wraps only BETWEEN words, every tab label is whole — one rule (chromeText)
   ...([['home', '/home', 'home-near'], ['monasteries', '/monasteries', 'search'], ['card', '/monasteries/242', 'card'], ['streams', '/streams', 'channels'],
     ['article', '/articles?id=2869', 'article'], ['more', '/more', 'more-commission'], ['eparchy', '/more/eparchies/1', 'eparchy-title'], ['notifications', '/more/notifications', 'topic-articles'],
-    ['contacts', '/more/commission?at=contacts', 'contacts-minimap']] as const).map(([tag, path, id]) => ({
+    ['contacts', '/more/commission?at=contacts', 'contacts-minimap'],
+    // cloud_48 (A-196 / A-193): the new screens at 200 % - also nothing wider than its box (a chip, a card, a wide button) and no sideways page
+    ['settings', '/more/settings', 'settings-list'], ['sections', '/more/sections', 'section-chronicle'], ['tags', '/more/tags?t=2927', 'tagchip-2927'],
+    ['tags-result', '/more/tags/list?t=2927,2922', 'tagres-count'], ['card-social', '/monasteries/159', 'card-social']] as const).map(([tag, path, id]) => ({
     name: `font200-${tag}`, path, font: 200, only: ['phone-light', 'phone-dark'], ready: async (p: Page) => {
-      await expect(p.getByTestId(id).locator('visible=true').first()).toBeAttached();
+      await expect(p.getByTestId(id).locator('visible=true').first()).toBeAttached({ timeout: 15_000 });
+      if (['settings', 'sections', 'tags', 'tags-result', 'card-social'].includes(tag)) {
+        const cut = await p.locator(`${SHOWN} :is(.tagchip, .section-card, .wide-link, .social__lbtn, ion-item, .tags__bar-in)`).evaluateAll((es) => es
+          .filter((e) => (e as HTMLElement).scrollWidth > (e as HTMLElement).clientWidth + 1 || e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.getAttribute('data-testid') ?? e.className));
+        expect(cut, '200 %: every chip / card / button inside its box and the screen').toEqual([]);
+        expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways page').toBe(true);
+      }
       if (tag === 'home') await expect(p.getByTestId('tiles'), 'D56: the labels do not fit four in a row with the padding: two per row').toHaveAttribute('data-wrap', '1');
       await chromeText(p);
     } })),
@@ -1787,7 +1800,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await onShown(p, 'visited').click();
       await expect(onShown(p, 'visited')).toHaveAttribute('data-on', '1');
       await inAppGo(p, '/more'); await settled(p);
-      const ids = await p.locator('.ion-page:not(.ion-page-hidden) [data-testid="more-list"] > ion-item').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')));
+      const ids = await p.locator('.ion-page:not(.ion-page-hidden) [data-testid="more-list"] ion-item').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')));
       expect(ids.indexOf('more-visited'), 'right under «Обрані»').toBe(ids.indexOf('more-favourites') + 1);
       await onShown(p, 'more-visited').click();
       await expect(p).toHaveURL(/\/more\/visited$/);
@@ -2163,8 +2176,8 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
   { name: 'more-incognito', only: UK, path: '/home', ready: async (p) => {
       const sent = () => p.evaluate(() => [...((window as any).__inokAnalytics ?? [])]);
       await expect.poll(sent).toContain('home');
-      await p.goto('/more'); // a restart: the switch read again, the screen logged
-      await expect.poll(sent).toEqual(['more']);
+      await p.goto('/more/settings'); // a restart: the switch read again, the screen logged (A-196 (3): on «Налаштування»)
+      await expect.poll(sent).toEqual(['settings']);
       const toggle = p.getByTestId('incognito-toggle').locator('visible=true');
       await expect(toggle).toHaveAttribute('data-on', '0');
       const [title, hint] = await words(p, ['more.incognito', 'more.incognito_hint']);
@@ -2176,7 +2189,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await p.goto('/streams');
       await expect(p.getByTestId('channels')).toBeVisible();
       expect(await sent(), 'off after a restart too: nothing sent').toEqual([]);
-      await p.goto('/more');
+      await p.goto('/more/settings');
       await expect(p.getByTestId('incognito-toggle').locator('visible=true')).toHaveAttribute('data-on', '1');
       expect(n).toBeGreaterThan(0);
       expect((await sent()).every((x: string) => /^[a-z]+$/.test(x))).toBe(true);
@@ -2959,12 +2972,12 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       const sheet = p.locator('ion-modal[data-testid="why-sheet"]');
       await r.getByTestId('star-2').click();
       await expect(sheet).toBeVisible();
-      const [title, less, ok, no] = await words(p, ['why.title', 'why.count_less', 'why.count_ok', 'why.no']);
+      const [title, less, ok, no, chars] = await words(p, ['why.title', 'why.count_less', 'why.count_ok', 'why.no', 'why.chars']); // A-201 (3): 9 / 13 = the «many» form
       await expect(sheet.getByRole('heading', { level: 2 })).toHaveText(title);
       await expect(p.getByRole('dialog', { name: title }), 'the dialog is named by its title').toBeVisible();
       await sheet.getByTestId('why-text').fill('  абвгдежзі  '); // 9 after trim
       await expect(sheet.getByTestId('why-send')).toHaveAttribute('disabled', ''); // ion-button: the attribute (and its inner button)
-      await expect(sheet.getByTestId('why-count')).toHaveText(less.replace('{n}', '9').replace('{min}', '10').replace('{left}', '1'));
+      await expect(sheet.getByTestId('why-count')).toHaveText(less.replace('{chars}', chars.replace('{n}', '9')).replace('{left}', '1'));
       await sheet.getByTestId('why-text').fill('абвгдежзій'); // 10
       await expect(sheet.getByTestId('why-send')).not.toHaveAttribute('disabled', '');
       await sheet.getByTestId('why-no').click();
@@ -2975,7 +2988,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(sheet).toBeVisible();
       await expect(sheet.getByTestId('why-text'), 'the text is never kept').toHaveValue('');
       await sheet.getByTestId('why-text').fill('Дата в тексті');
-      await expect(sheet.getByTestId('why-count')).toHaveText(ok.replace('{n}', '13').replace('{min}', '10'));
+      await expect(sheet.getByTestId('why-count')).toHaveText(ok.replace('{chars}', chars.replace('{n}', '13')).replace('{min}', '10'));
       expect(Math.round((await sheet.getByTestId('why-no').boundingBox())!.height)).toBeGreaterThanOrEqual(44);
       expect(no).toBeTruthy();
       await sheet.getByTestId('why-send').click();
@@ -3337,11 +3350,11 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(onShown(p, 'card')).toBeVisible({ timeout: 20_000 }); // the 10th card
       await settled(p);
       await p.locator('ion-tab-button[tab="more"]').click(); await settled(p);
-      await onShown(p, 'more-home').click();
+      await onShown(p, 'toolbar-home').click(); // A-196 (1): the logo is the way home (no «Головна» row)
       await expect(p).toHaveURL(/\/home$/);
       await expect.poll(() => p.evaluate(() => (window as unknown as { __reviewAsked?: number }).__reviewAsked ?? 0), { timeout: 10_000 }).toBe(want);
       await p.locator('ion-tab-button[tab="more"]').click(); await settled(p);
-      await onShown(p, 'more-home').click();
+      await onShown(p, 'toolbar-home').click();
       await p.waitForTimeout(1500);
       expect(await p.evaluate(() => (window as unknown as { __reviewAsked?: number }).__reviewAsked ?? 0), 'never twice').toBe(want);
       await expect(p.locator('ion-alert:not(.overlay-hidden), ion-modal:not(.overlay-hidden)'), 'no window of our own').toHaveCount(0);
@@ -3834,7 +3847,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await openArticleGallery(p);
       await p.locator('ion-modal.viewer [data-testid="photo-settings"]').click();
       await viewerGone(p);
-      await expect(p).toHaveURL(/\/more$/); // cloud_40 (A2): the intent is not in the address
+      await expect(p).toHaveURL(/\/more\/settings$/); // cloud_40 (A2): the intent is not in the address; A-196 (3): «Налаштування»
       await expect(p.locator('ion-alert')).toBeVisible();
       await expect(p.locator('ion-alert .alert-radio-button[aria-checked="true"]')).toContainText(/Тільки Wi-Fi/);
     } },
@@ -3872,7 +3885,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       for (const k of ['live-status', 'articles', 'manifest']) expect(asked.some((u) => u.includes(k)), `${k} asked by the bottom line`).toBe(true);
     } },
   // A-52: «Ще → Оновити дані» = the same refresh; the last check, the directory's own date under it in small text
-  { name: 'more-checked', only: UK, path: '/more', ready: async (p) => {
+  { name: 'more-checked', only: UK, path: '/more/settings', ready: async (p) => {
       await expect(p.getByTestId('more-checked')).toHaveText(/^Перевірено сьогодні о \d\d:\d\d$/, { timeout: 15_000 });
       await expect(p.getByTestId('data-date')).toContainText('Дані від');
       const [a, b] = await Promise.all(['more-checked', 'data-date'].map((id) => p.getByTestId(id).evaluate((e) => parseFloat(getComputedStyle(e).fontSize))));
@@ -4042,11 +4055,11 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(p).toHaveURL(/\/more\/language$/);
       await expect(onShown(p, 'back')).toBeVisible(); await p.waitForTimeout(500); // the page transition over
       await onShown(p, 'back').click();
-      await expect(p).toHaveURL(/\/more$/);
-      await expect(onShown(p, 'more-list')).toBeVisible();
+      await expect(p).toHaveURL(/\/more\/settings$/);
+      await expect(onShown(p, 'settings-list')).toBeVisible();
       await p.waitForTimeout(1200); // 1.0.13 opened it 300 ms after the page showed
       await expect(sheet, 'the sheet opened again by Back').toHaveCount(0);
-      await p.goBack(); await expect(p).toHaveURL(/\/monasteries\/242$/); await p.goForward(); await expect(p).toHaveURL(/\/more$/); // the system Back + forward
+      await p.goBack(); await expect(p).toHaveURL(/\/monasteries\/242$/); await p.goForward(); await expect(p).toHaveURL(/\/more\/settings$/); // the system Back + forward
       await p.waitForTimeout(1200);
       await expect(sheet, 'the sheet opened again by the history').toHaveCount(0);
     } },
@@ -4064,7 +4077,18 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       expect(drawn).toBeGreaterThanOrEqual(2);
       await p.waitForTimeout(400);
     } },
-  { name: 'more', path: '/more', ready: async (p) => { await expect(p.getByTestId('more-list')).toBeVisible(); await expect(p.getByTestId('data-date')).toContainText('2026'); } },
+  { name: 'more', path: '/more', ready: async (p) => { await expect(p.getByTestId('more-list')).toBeVisible(); await expect(onShown(p, 'more-donate')).toBeVisible({ timeout: 15_000 }); } },
+  // A-196 (3) (frame 29): «Налаштування» = THE controls moved from «Ще», in this order; the language's own name at the end of «Мова»
+  { name: 'settings', path: '/more/settings', ready: async (p) => {
+      await expect(onShown(p, 'settings-list')).toBeVisible();
+      await expect(p.getByTestId('data-date')).toContainText('2026');
+      const keys = await p.locator(`${SHOWN} [data-testid="settings-list"] > ion-item`).evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')));
+      expect(keys).toEqual(['more-language', 'more-theme', 'more-notifications', 'more-photos', 'more-photos-clear', 'more-incognito', 'more-update']);
+      const lang = await p.evaluate(() => document.documentElement.lang);
+      await expect(onShown(p, 'settings-lang')).toHaveText((await words(p, [`language.${lang}`]))[0]);
+      await expect(onShown(p, 'more-notifications')).toContainText((await words(p, ['more.notifications_sub']))[0]);
+      await expect(onShown(p, 'page-title')).toHaveText((await words(p, ['more.settings']))[0]);
+    } },
   { name: 'favourites', path: '/more/favourites', ready: async (p) => { await expect(p.getByTestId('fav-empty')).toBeVisible(); } },
   { name: 'language', path: '/more/language', ready: async (p) => {
       await expect(p.getByTestId('lang-uk')).toBeVisible();
@@ -4087,7 +4111,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await p.getByTestId('channel-search').locator('input').fill('лавр');
       await expect(p.locator('[data-testid^="topic-ch_"]')).toHaveCount(3); // the three lavras
     } },
-  { name: 'more-theme', path: '/more', ready: async (p) => {
+  { name: 'more-theme', path: '/more/settings', ready: async (p) => {
       // A-16: the choice applies at once — «Темна» in a light system, «Світла» in a dark one
       const html = p.locator('html');
       const sysDark = await p.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
@@ -4102,23 +4126,25 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await settled(p); await onShown(p, 'toolbar-home').click();
       await expect(p).toHaveURL(/\/home$/);
       await expect(p.getByTestId('tile-streams')).toBeVisible();
-      await p.goto('/more');
-      await p.getByTestId('more-home').click();
-      await expect(p).toHaveURL(/\/home$/);
+      await p.goto('/more'); // A-196 (1): no «Головна» row in «Ще» - the logo of every screen and Back go home
+      await expect(onShown(p, 'more-list')).toBeVisible();
+      await expect(p.getByTestId('more-home')).toHaveCount(0);
     } },
-  // T13 (cloud_47, InokSite 599 + 602 (2), boards 18 / 19): «Ще» in the owner's order - Єпархії, Літопис, Про застосунок, Сповіщення, …,
-  // Головна LAST, NO «Контакти» row; the contacts = the level-2 section of «Про Комісію» (one component), the social block ONCE; the old
-  // route / the site's /about/contacts/ = that screen at «Контакти». RED on 1.0.19 (home second, contacts a row)
+  // A-196 (frame 28, replaces A-190's order): «Інші розділи» first, then «Моє» (Обрані, Я тут був), «Налаштування» (ONE row), «Про нас» (Про
+  // Комісію, Про застосунок, Підтримати); no «Головна», no in-place settings. D1 (REVIEW cloud_47): the frame = the list itself, nothing clicked.
   { name: 'more-order', only: ['phone-light', 'phone-dark', 'phone-ru', 'tablet'], path: '/more', ready: async (p) => {
       await expect(onShown(p, 'more-list')).toBeVisible();
       await expect(onShown(p, 'more-donate')).toBeVisible({ timeout: 15_000 }); // the config read (the row comes from it)
-      const keys = await p.locator(`${SHOWN} [data-testid="more-list"] > ion-item[data-testid^="more-"]`).evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')!.replace('more-', '')));
-      expect(keys.slice(0, keys.indexOf('home') + 1)).toEqual(['eparchies', 'chronicle', 'about', 'notifications', 'favourites', 'visited', 'language', 'commission', 'donate', 'home']);
-      expect(keys).not.toContain('contacts');
-      const labels = await p.locator(`${SHOWN} [data-testid="more-list"] > ion-item[data-testid^="more-"] ion-label`).evaluateAll((es) => es.slice(0, 3).map((e) => e.textContent!.trim()));
-      expect(labels).toEqual(await words(p, ['more.eparchies', 'more.chronicle', 'more.about']));
-      await onShown(p, 'more-chronicle').click();
-      await expect(p).toHaveURL(/\/articles\/chronicle$/);
+      const seq = await p.locator(`${SHOWN} [data-testid="more-list"] :is(h2, ion-item)`).evaluateAll((es) => es.map((e) => e.tagName === 'H2' ? `#${e.textContent!.trim()}` : e.getAttribute('data-testid')!.replace('more-', '')));
+      const [mine, settingsW, about] = await words(p, ['more.group_mine', 'more.settings', 'more.group_about']);
+      expect(seq).toEqual(['sections', `#${mine}`, 'favourites', 'visited', `#${settingsW}`, 'settings', `#${about}`, 'commission', 'about', 'donate']);
+      for (const gone of ['home', 'theme', 'photos', 'incognito', 'update', 'language', 'notifications', 'eparchies', 'chronicle', 'contacts']) await expect(p.getByTestId(`more-${gone}`)).toHaveCount(0);
+      // the reader hears the group words as level-2 headings; «Інші розділи» = the title + the three sections' names (ONE helper with «Головна»)
+      await expect(p.locator(SHOWN).getByRole('heading', { level: 2 })).toHaveText([mine, settingsW, about]);
+      const [sec, ep, ch, tg, sub] = await words(p, ['more.sections', 'more.eparchies', 'more.chronicle', 'tags.title', 'more.settings_sub']);
+      await expect(onShown(p, 'more-sections')).toContainText(`${sec}${ep} · ${ch} · ${tg}`);
+      await expect(onShown(p, 'more-settings')).toContainText(`${settingsW}${sub}`);
+      await expect(onShown(p, 'more-donate').locator('ion-icon.more__ext'), '«Підтримати» leaves the app: ↗').toHaveCount(1);
     } },
   { name: 'contacts', path: '/more', ready: async (p) => {
       await onShown(p, 'more-commission').click();
@@ -4126,9 +4152,9 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       const sec = onShown(p, 'contacts-section');
       await expect(sec.getByRole('heading', { level: 2 })).toBeVisible();
       await expect(p.locator(`${SHOWN} [data-testid="social"]`), '«У соціальних мережах» ONCE').toHaveCount(1);
-      const order = await p.locator(SHOWN).last().evaluate((pg) => ['.commission__text', '[data-testid="contacts-section"]', '[data-testid="social"]', '[data-testid="commission-site"]', '[data-testid="share-footer"]']
+      const order = await p.locator(SHOWN).last().evaluate((pg) => ['.commission__text', '[data-testid="commission-about"]', '[data-testid="contacts-section"]', '[data-testid="social"]', '[data-testid="commission-site"]', '[data-testid="share-footer"]']
         .map((q) => pg.querySelector(q)).every((e, i, a) => !!e && (i === 0 || !!(a[i - 1]!.compareDocumentPosition(e!) & Node.DOCUMENT_POSITION_FOLLOWING))));
-      expect(order, 'text -> Контакти -> social -> the site button -> share').toBe(true);
+      expect(order, 'text -> the site page (A-195) -> Контакти -> social -> the site button -> share').toBe(true);
       await expect(p.getByTestId('contacts-address')).toContainText(/Лаврськ|Лаврск|Lavrska/);
       await expect(p.getByTestId('contacts-phone')).toContainText('+99(999)999-99-99') // masked in the fixture;
       await expect(p.getByTestId('contacts-phone')).toContainText('Telegram');
@@ -4174,10 +4200,8 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await picturesLoaded(p, '[data-testid^="erow-"] img', 3);
     } },
   { name: 'eparchies-search', path: '/more', ready: async (p) => {
-      await expect(p.getByTestId('more-eparchies')).toBeVisible();
-      const keys = await p.locator('[data-testid^="more-"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')));
-      expect(keys.filter((k) => k !== 'more-list').slice(0, 2)).toEqual(['more-eparchies', 'more-chronicle']); // A-22; 599 (cloud_47): «Літопис» second, «Головна» last
-      await p.getByTestId('more-eparchies').click();
+      await onShown(p, 'more-sections').click(); // A-193 (1): «Ще → Інші розділи → Єпархії УПЦ»
+      await onShown(p, 'section-eparchies').click();
       await p.getByTestId('eparchy-search').locator('input').fill('kyiv'); // any language
       await expect(p.locator('[data-testid^="erow-"]')).toHaveCount(1);
       await expect(p.getByTestId('erow-1')).toBeVisible();
@@ -5254,6 +5278,234 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(p.getByTestId('eparchy-title').locator('visible=true')).toBeVisible({ timeout: 20_000 });
       expect(await p.evaluate(() => (window as any).__opened)).toEqual([]);
       // NOTE 1 (REVIEW cloud_42): the frame shows its SUBJECT - the eparchy page; the running-app list link is proven by link-list-monasteries
+    } },
+  // ---- cloud_48 (1.0.21): «Інші розділи» (A-196 (2), frame 30), «Теги» (A-193, A-201, frames 22-24), the home / commission / card buttons
+  { name: 'sections', only: ['phone-light', 'phone-dark', 'phone-ru', 'tablet'], path: '/more', ready: async (p) => {
+      await onShown(p, 'more-sections').click(); // «Ще → Інші розділи»
+      await expect(p).toHaveURL(/\/more\/sections$/);
+      await expect(p.locator(`${SHOWN} .section-card`)).toHaveCount(3, { timeout: 15_000 }); // «Теги» once the config names R-77
+      const keys = await p.locator(`${SHOWN} .section-card`).evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')));
+      expect(keys).toEqual(['section-eparchies', 'section-chronicle', 'section-tags']);
+      const lang = await p.evaluate(() => document.documentElement.lang);
+      // the live numbers: the eparchies FROM THE PHONE'S DB, the chronicle's year summary, the tag index's length; «НОВЕ» on «Теги» only
+      await expect(onShown(p, 'section-eparchies-n')).toHaveText(/^\d+ /);
+      await expect(onShown(p, 'section-chronicle-n')).toContainText('252', { timeout: 15_000 });
+      await expect(onShown(p, 'section-chronicle-n')).toContainText('2026');
+      await expect(onShown(p, 'section-tags-n')).toContainText('57', { timeout: 15_000 });
+      if (lang === 'uk') { await expect(onShown(p, 'section-chronicle-n')).toHaveText('252 записи за 2026 рік'); await expect(onShown(p, 'section-tags-n')).toHaveText('57 тем'); }
+      await expect(p.locator(SHOWN).getByTestId('section-new')).toHaveCount(1);
+      await expect(onShown(p, 'section-tags').getByTestId('section-new')).toHaveText((await words(p, ['sections.new']))[0]);
+      await expect(onShown(p, 'page-title')).toHaveText((await words(p, ['more.sections']))[0]);
+    } },
+  { name: 'sections-open', only: ['phone-light'], path: '/more/sections', ready: async (p) => {
+      for (const [k, url, mark] of [['eparchies', /\/more\/eparchies$/, 'eparchy-search'], ['chronicle', /\/articles\/chronicle$/, 'chron-stats'], ['tags', /\/more\/tags$/, 'tags-picker']] as const) {
+        await onShown(p, `section-${k}`).click();
+        await expect(p).toHaveURL(url);
+        await expect(onShown(p, mark)).toBeVisible({ timeout: 15_000 });
+        await settled(p); await systemBack(p);
+        await expect(p).toHaveURL(/\/more\/sections$/);
+      }
+    } },
+  // A-130: offline the numbers are the KEPT ones (the summary and the index were read once); never read = the card without a number
+  { name: 'sections-offline', only: ['phone-light'], path: '/more', ready: async (p) => {
+      await onShown(p, 'more-sections').click();
+      await expect(onShown(p, 'section-tags-n')).toContainText('57', { timeout: 15_000 });
+      await settled(p); await systemBack(p); await expect(p).toHaveURL(/\/more$/);
+      await p.context().setOffline(true);
+      await onShown(p, 'more-sections').click(); // the screen opened again: the numbers read anew - from what is kept
+      await expect(onShown(p, 'section-chronicle-n')).toContainText('252', { timeout: 15_000 });
+      await expect(onShown(p, 'section-tags-n')).toContainText('57');
+      await expect(onShown(p, 'section-eparchies-n')).toHaveText(/^\d+ /);
+    } },
+  // R-77 absent (`features.tags_multi` not true): no «Теги» card, its routes lead to «Інші розділи»
+  { name: 'sections-no-tags', only: ['phone-light'], path: '/more/sections', before: async (p) => { await p.addInitScript(() => { (window as any).__inokConfig = { features: { comments_write: false, embedded_player: false, articles_query: true, articles_sort_v2: true } }; }); }, ready: async (p) => {
+      await expect(onShown(p, 'section-chronicle')).toBeVisible();
+      await expect(p.getByTestId('section-tags')).toHaveCount(0);
+      await expect(p.getByTestId('section-new')).toHaveCount(0);
+      await p.goto('/more/tags/list?t=2927');
+      await expect(p).toHaveURL(/\/more\/sections$/, { timeout: 15_000 });
+    } },
+  // frame 22: the picker; the first chip fixes the section, the zero chips grey, the bar's number = the facets' count
+  { name: 'tags-picker', only: ['phone-light', 'phone-dark', 'tablet'], path: '/more/tags', ready: async (p) => {
+      const pk = onShown(p, 'tags-picker');
+      await expect(pk.getByTestId('tagchip-2927')).toBeVisible({ timeout: 15_000 });
+      expect(await pk.locator('[data-testid^="tags-group-"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')))).toEqual(['tags-group-news', 'tags-group-publication', 'tags-group-video']);
+      await expect(pk.getByTestId('tags-more-publication'), 'a long group folded: 8 + «ще N»').toBeVisible();
+      await expect(pk.locator('[data-testid="tags-group-publication"] [data-testid^="tagchip-"]')).toHaveCount(8);
+      await expect(p.getByTestId('tags-bar')).toHaveCount(0); // nothing chosen: no bar
+      await pk.getByTestId('tagchip-2927').click();
+      await expect(p).toHaveURL(/\/more\/tags\?t=2927$/);
+      await expect(onShown(p, 'tags-show')).toHaveText(/ 23 /, { timeout: 15_000 });
+      const states = async (k: string) => pk.locator(`[data-testid="tags-group-${k}"] [data-testid^="tagchip-"]`).evaluateAll((es) => es.map((e) => e.getAttribute('data-state')));
+      expect(new Set(await states('news')), 'the other sections grey').toEqual(new Set(['other']));
+      await pk.getByTestId('tags-more-publication').click(); // unfolded: every chip of the section
+      await pk.getByTestId('tagchip-2922').click();
+      await expect(onShown(p, 'tags-show')).toHaveText(/ 13 /, { timeout: 15_000 });
+      expect((await states('publication')).filter((s) => s === 'zero'), 'the pair\'s 8 zeros (live facts of 05.12.2026)').toHaveLength(8);
+      await expect(pk.getByTestId('tagchip-2930')).toContainText('6'); // the count the choice + that tag would give
+      await expect(onShown(p, 'tags-chosen')).toHaveText((await words(p, ['tags.chosen_n']))[0].replace('{n}', '2'));
+      // a grey chip does nothing; a chosen one unchooses
+      const zero = pk.locator('[data-state="zero"]').first();
+      await zero.click({ force: true }); await expect(p).toHaveURL(/t=2927(,|%2C)2922$/);
+      await expect(zero).toHaveAttribute('aria-disabled', 'true');
+      await pk.evaluate((e) => e.closest('ion-content')?.scrollToTop?.());
+    } },
+  { name: 'tags-picker-tools', only: ['phone-light'], path: '/more/tags?t=2927', ready: async (p) => {
+      const pk = onShown(p, 'tags-picker');
+      await expect(onShown(p, 'tags-show')).toHaveText(/ 23 /, { timeout: 15_000 });
+      // the search narrows every group (unfolded while searching)
+      await pk.getByTestId('tags-search').locator('input').fill('інтерв');
+      await expect(pk.locator('[data-testid^="tagchip-"]')).toHaveCount(1);
+      await expect(pk.getByTestId('tagchip-2922')).toBeVisible();
+      await pk.getByTestId('tags-search').locator('input').fill('щзщзщ');
+      await expect(pk.getByTestId('tags-none')).toBeVisible();
+      await pk.getByTestId('tags-search').locator('input').fill('');
+      // the section segment: one group; «А–Я»: the language's alphabet
+      await pk.getByTestId('tags-sec-video').click();
+      expect(await pk.locator('[data-testid^="tags-group-"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')))).toEqual(['tags-group-video']);
+      await pk.getByTestId('tags-sec-publication').click();
+      await pk.getByTestId('tags-az').click();
+      await expect(pk.getByTestId('tags-az')).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(async () => { const n = await pk.locator('[data-testid="tags-group-publication"] [data-testid^="tagchip-"] > span:first-of-type').allTextContents(); return n.length > 3 && n.join('|') === [...n].sort((a, b) => a.localeCompare(b, 'uk')).join('|'); }, { timeout: 15_000 }).toBe(true);
+      // «Очистити»: the choice empty, the bar gone; «Показати» -> the result with the choice in the address
+      await onShown(p, 'tags-clear').click();
+      await expect(p).toHaveURL(/\/more\/tags$/);
+      await expect(p.getByTestId('tags-bar')).toHaveCount(0);
+      await pk.getByTestId('tagchip-2927').click();
+      await expect(onShown(p, 'tags-show')).toHaveText(/ 23 /, { timeout: 15_000 });
+      await onShown(p, 'tags-show').click();
+      await expect(p).toHaveURL(/\/more\/tags\/list\?t=2927$/);
+      await expect(onShown(p, 'tags-result')).toBeVisible();
+    } },
+  // frame 23: the result - the chips with ×, «+ тема», «усі» for two, Період + the sort (NO «Розділ»), the count in ONE kind, THE list
+  { name: 'tags-result', only: ['phone-light', 'phone-dark', 'tablet'], path: '/more/tags/list?t=2927,2922', ready: async (p) => {
+      const r = onShown(p, 'tags-result');
+      await expect(r.getByTestId('tagres-count')).toHaveText('13 статей', { timeout: 15_000 });
+      await expect(r.getByTestId('tagres-2927')).toContainText('Чернече життя');
+      await expect(r.getByTestId('tagres-2922')).toContainText('Інтерв’ю');
+      await expect(r.getByTestId('tagres-x-2922')).toHaveAccessibleName('Прибрати тему: Інтерв’ю');
+      await expect(r.getByTestId('tagres-all')).toHaveText('Показано матеріали, де є усі вибрані теми');
+      await expect(r.getByTestId('tagres-period')).toContainText('Період: увесь час');
+      await expect(r.getByTestId('sort-open')).toBeVisible();
+      await expect(p.getByText(/^Розділ/)).toHaveCount(0);
+      await expect(r.locator('[data-testid^="arow-"]').first()).toBeVisible({ timeout: 15_000 });
+      // R-78 absent today: two tags = no «Поділитися» at all
+      await expect(p.locator(SHOWN).getByTestId('tagres-share')).toHaveCount(0);
+      await expect(p.locator(SHOWN).getByTestId('share-footer')).toHaveCount(0);
+      await r.evaluate((e) => e.closest('ion-content, .split__pane')?.scrollTo?.({ top: 0 }));
+    } },
+  { name: 'tags-result-edit', only: ['phone-light'], path: '/more/tags/list?t=2927,2922', ready: async (p) => {
+      const r = onShown(p, 'tags-result');
+      await expect(r.getByTestId('tagres-count')).toHaveText('13 статей', { timeout: 15_000 });
+      // frame 24: «Період» - the facets' years with their counts; 2021 -> 4 items, the chip names it
+      await r.getByTestId('tagres-period').click();
+      const sh = p.locator('ion-modal[data-testid="tags-period"]');
+      await expect(sh.getByTestId('tags-year-2021')).toContainText('4');
+      await sh.getByTestId('tags-year-2021').click();
+      await expect(sh.getByTestId('tags-period-done')).toHaveText('Показати 4', { timeout: 15_000 });
+      await sh.getByTestId('tags-period-done').click();
+      await expect(p).toHaveURL(/t=2927(,|%2C)2922&p=year&start=2021-01-01&end=2021-12-31/);
+      await expect(r.getByTestId('tagres-count')).toHaveText('4 статті', { timeout: 15_000 });
+      await expect(r.getByTestId('tagres-period')).toContainText('2021 р.');
+      await expect(r.locator('[data-testid^="arow-"]')).toHaveCount(4);
+      // × on a tag: the rest stays (one tag = no «усі» line, its page shared)
+      await r.getByTestId('tagres-period').click();
+      await sh.getByTestId('tags-period-reset').click();
+      await r.getByTestId('tagres-x-2922').click();
+      await expect(p).toHaveURL(/\/more\/tags\/list\?t=2927$/);
+      await expect(r.getByTestId('tagres-count')).toHaveText('23 статті', { timeout: 15_000 });
+      await expect(r.getByTestId('tagres-all')).toHaveCount(0);
+      await expect(p.locator(SHOWN).getByTestId('share-footer')).toHaveAttribute('data-url', /\/tag\//, { timeout: 15_000 });
+      // «+ тема» -> the picker with the choice
+      await r.getByTestId('tagres-add').click();
+      await expect(p).toHaveURL(/\/more\/tags\?t=2927$/);
+      await expect(onShown(p, 'tagchip-2927')).toHaveAttribute('data-state', 'chosen', { timeout: 15_000 });
+    } },
+  // R-78 present: the facets' `site_url` is what two tags share
+  { name: 'tags-result-share', only: ['phone-light'], path: '/more/tags/list?t=2927,2922', before: async (p) => {
+      await p.route(/tags_multi\.json/, async (r) => { const j = JSON.parse(readFileSync('fixtures/tags_multi.json', 'utf8')); j.facets['uk|2927,2922||'].site_url = 'https://inok.info/articles/publications/tags/2927-2922/'; await r.fulfill({ json: j }); }); }, ready: async (p) => {
+      await expect(onShown(p, 'tagres-count')).toHaveText('13 статей', { timeout: 15_000 });
+      await expect(p.locator(SHOWN).getByTestId('share-footer')).toHaveAttribute('data-url', 'https://inok.info/articles/publications/tags/2927-2922/');
+      await expect(onShown(p, 'tagres-share')).toBeVisible();
+    } },
+  // A-130: offline - the saved items with ALL the chosen tags + the note; the picker from the kept index
+  { name: 'tags-offline', only: ['phone-light'], path: '/articles', ready: async (p) => {
+      await toAll(p); // the feed saved on the phone (A-19): item 2868 carries «Чернече життя» (2927), none carries 2927 + 2922
+      await inAppGo(p, '/more/tags'); // the index read once (kept per language)
+      await expect(onShown(p, 'tagchip-2927')).toBeVisible({ timeout: 15_000 });
+      await p.context().setOffline(true);
+      await inAppGo(p, '/more/tags/list?t=2927');
+      await expect(onShown(p, 'tagres-offline')).toHaveText((await words(p, ['tags.offline_many']))[0], { timeout: 15_000 });
+      await expect(p.locator(`${SHOWN} [data-testid^="arow-"]`)).toHaveCount(1);
+      await expect(onShown(p, 'arow-2868')).toBeVisible();
+      await expect(onShown(p, 'tagres-2927')).toContainText('Чернече життя'); // the chip's name from the kept index
+      await inAppGo(p, '/more/tags/list?t=2927,2922'); // nothing saved with both: THE «why» with «Повторити»
+      await expect(onShown(p, 'tagres-net')).toBeVisible({ timeout: 15_000 });
+      await inAppGo(p, '/more/tags'); // the picker from the kept index, nothing greyed (no facets offline)
+      await expect(onShown(p, 'tagchip-2927')).toBeVisible({ timeout: 15_000 });
+    } },
+  // A-193 (1) (frame 26): «Інші розділи» on «Головна» AFTER the blocks, BEFORE the social row; Back returns home
+  { name: 'home-sections', only: ['phone-light', 'phone-dark', 'tablet'], path: '/home', ready: async (p) => {
+      const btn = onShown(p, 'home-sections');
+      await expect(btn).toBeVisible({ timeout: 15_000 });
+      const before = await btn.evaluate((b) => { const s = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid="social"]'); return !!s && !!(b.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING); });
+      expect(before, 'the button before the social row').toBe(true);
+      await expect(btn).toContainText((await words(p, ['more.sections']))[0]);
+      await btn.click(); await expect(p).toHaveURL(/\/more\/sections$/);
+      await settled(p); await systemBack(p); await expect(p).toHaveURL(/\/home$/);
+      await onShown(p, 'home-sections').scrollIntoViewIfNeeded();
+    } },
+  // A-195 (frame 31): «Детальніше про Комісію на сайті» before «Контакти» - THE external opener, the site's page in the person's language
+  { name: 'commission-about', only: ['phone-light', 'phone-ru'], path: '/more/commission', before: recordOpens, ready: async (p) => {
+      const b = onShown(p, 'commission-about');
+      await expect(b).toContainText((await words(p, ['commission.site_more']))[0]);
+      await expect(b).toContainText('inok.info/about/');
+      await b.click();
+      await expect.poll(() => p.evaluate(() => (window as any).__opened.length)).toBe(1);
+      expect((await p.evaluate(() => (window as any).__opened))[0]).toMatch(/^https:\/\/inok\.info\/(.*\/)?about\//);
+      await b.scrollIntoViewIfNeeded();
+    } },
+  // A-198 (frame 32): a house's pages - LABELLED buttons two per row under «Обитель у соцмережах»; none = no heading
+  { name: 'card-social', only: ['phone-light', 'phone-dark', 'tablet'], path: '/monasteries/159', before: recordOpens, ready: async (p) => {
+      const c = onShown(p, 'card');
+      await expect(c.getByTestId('card-social-head')).toHaveText((await words(p, ['card.social']))[0], { timeout: 15_000 });
+      const btns = c.locator('[data-testid="card-social"] > a');
+      await expect(btns).toHaveCount(4);
+      const tops = await btns.evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().top)));
+      expect(tops[0]).toBe(tops[1]); expect(tops[2]).toBe(tops[3]); expect(tops[2]).toBeGreaterThan(tops[0]); // two per row
+      for (const b of await btns.all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      await expect(btns.first()).toHaveAccessibleName(/^Telegram/);
+      await btns.first().click();
+      await expect.poll(() => p.evaluate(() => (window as any).__opened.length)).toBe(1);
+      await c.getByTestId('card-social-head').scrollIntoViewIfNeeded();
+    } },
+  { name: 'card-social-few', only: ['phone-light'], path: '/monasteries/46', ready: async (p) => {
+      const c = onShown(p, 'card');
+      await expect(c.locator('[data-testid="card-social"] > a')).toHaveCount(1, { timeout: 15_000 });
+      await p.goto('/monasteries/242');
+      await expect(onShown(p, 'card').getByTestId('card-updated')).toBeVisible({ timeout: 15_000 });
+      await expect(p.locator(SHOWN).getByTestId('card-social-head')).toHaveCount(0);
+    } },
+  // the narrow tablet (600 x 960, the two-pane edge): the result beside the item, the sections' cards, the picker's bar
+  { name: 'tags-result-600', only: ['tablet'], width: 600, tall: 960, path: '/more/tags/list?t=2927,2922&a=1806', ready: async (p) => {
+      await expect(onShown(p, 'tagres-count')).toHaveText('13 статей', { timeout: 15_000 });
+      await expect(p.locator('.split [data-testid="article"]').first()).toBeVisible({ timeout: 15_000 });
+      expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    } },
+  { name: 'tags-picker-600', only: ['tablet'], width: 600, tall: 960, path: '/more/tags?t=2927', ready: async (p) => {
+      await expect(onShown(p, 'tags-show')).toHaveText(/ 23 /, { timeout: 15_000 });
+      expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    } },
+  // store ring cloud_48: the result kept in Ionic's stack must never hijack a later navigation (it read the new address, saw no `t`, redirected)
+  { name: 'tags-leave', only: ['phone-light', 'tablet'], path: '/more/tags/list?t=2927,2922', ready: async (p) => {
+      await expect(onShown(p, 'tagres-count')).toHaveText('13 статей', { timeout: 15_000 });
+      await inAppGo(p, '/more/language');
+      await expect(onShown(p, 'lang-uk')).toBeVisible({ timeout: 15_000 });
+      await p.waitForTimeout(1500);
+      await expect(p).toHaveURL(/\/more\/language$/);
+      await inAppGo(p, '/articles/chronicle');
+      await expect(onShown(p, 'chron-stats')).toBeVisible({ timeout: 15_000 });
+      await expect(p).toHaveURL(/\/articles\/chronicle$/);
     } },
 ];
 

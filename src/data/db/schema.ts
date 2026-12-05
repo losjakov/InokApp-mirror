@@ -1,9 +1,10 @@
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 13; // 2: channel.sort; 3: R-10 card fields; 4: channel sort per language + place (R-13); 5: channel avatar (R-16);
+export const SCHEMA_VERSION = 14; // 2: channel.sort; 3: R-10 card fields; 4: channel sort per language + place (R-13); 5: channel avatar (R-16);
 // 6: canonical units (R-11); 7: the address in the search (A-23 #4: FTS column + norm_all; a re-import fills it);
 // 8: the head's birth date (R-22) + the «Контакти» block (R-21, table `contacts`) + the eparchy page (R-15, PLAN 7)
-// 9: the eparchy's own site (R-23, A-25 #4); 13 (cloud_47, R-68): the eparchy's monasteries page + social pages
+// 9: the eparchy's own site (R-23, A-25 #4); 13 (cloud_47, R-68): the eparchy's monasteries page + social pages;
+// 14 (cloud_48, A-197 / A-198): the covers' sha256 + the house's social pages
 // 10: a house's square list thumbnail (R-25, A-29)
 // 11: the card's SORT (R-31, A-44: the lavras first in every name-sorted list)
 // 12: the list search indexes the head's PERSON only (A-145, cloud_43; no columns - a re-import refills the index)
@@ -39,7 +40,7 @@ CREATE TABLE IF NOT EXISTS monastery${suffix}(
   head_role_uk TEXT, head_role_ru TEXT, head_role_en TEXT, head_document_uk TEXT, head_document_ru TEXT, head_document_en TEXT,
   founded_uk TEXT, founded_ru TEXT, founded_en TEXT, revival_uk TEXT, revival_ru TEXT, revival_en TEXT, links_json TEXT,
   parent_code INTEGER, parent_division_uk TEXT, parent_division_ru TEXT, parent_division_en TEXT, units_uk TEXT, units_ru TEXT, units_en TEXT,
-  cover_url TEXT, cover_w INTEGER, cover_h INTEGER, cover_large_url TEXT, thumb_url TEXT, thumb_sha256 TEXT,
+  cover_url TEXT, cover_w INTEGER, cover_h INTEGER, cover_large_url TEXT, thumb_url TEXT, thumb_sha256 TEXT, cover_sha256 TEXT, cover_large_sha256 TEXT, social_json TEXT,
   has_gallery INTEGER NOT NULL DEFAULT 0, photo_count INTEGER NOT NULL DEFAULT 0, gallery_url TEXT,
   history_uk TEXT, history_ru TEXT, history_en TEXT, history_sources_json TEXT,
   has_stream INTEGER NOT NULL DEFAULT 0, sort INTEGER,
@@ -130,6 +131,9 @@ const ADDED: [number, string, string, string][] = [
   [11, 'monastery', 'sort', 'INTEGER'],
   [13, 'eparchy', 'monasteries_page', 'TEXT'], // R-68 (cloud_47, T7)
   [13, 'eparchy', 'social_json', 'TEXT'],
+  [14, 'monastery', 'cover_sha256', 'TEXT'], // A-197 (2) (cloud_48, T8)
+  [14, 'monastery', 'cover_large_sha256', 'TEXT'],
+  [14, 'monastery', 'social_json', 'TEXT'], // A-198 (T9)
 ];
 
 /** Schema upgrades for a database created by an older app: the missing columns are added (the app reads the tables before

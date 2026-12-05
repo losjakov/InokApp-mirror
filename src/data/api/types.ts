@@ -87,6 +87,8 @@ export interface Monastery {
   gallery_url?: string | null;
   history: L10n | null;
   history_sources?: HistorySource[];
+  /** R-76 (A-198): the house's social pages - the eparchies' shape and builder (absent in an old export = none) */
+  social?: SocialPage[] | null;
   updated_at: string;
 }
 
@@ -133,7 +135,8 @@ export interface AppConfig {
     /** R-57 (A-131): the iOS twin of `store_links` - «Оцінити застосунок» (App Store) in «Про застосунок»; absent = false */ app_store_links?: boolean;
     /** R-69 (cloud_47): `articles?tag=` + `tags/<id>` answered (the in-app tag screen); absent = the tag chips open the site's tag page */ tags_api?: boolean;
     /** R-72 (cloud_47): `chronicle` answered (the «Літопис випробувань» screen); absent = the site's page */ chronicle?: boolean;
-    /** R-73 (cloud_47): `articles?kind=news&epa=&mon=` + `news/facets` answered (the news place filters); absent = none */ news_filters?: boolean };
+    /** R-73 (cloud_47): `articles?kind=news&epa=&mon=` + `news/facets` answered (the news place filters); absent = none */ news_filters?: boolean;
+    /** R-77 (cloud_48, A-193): `tags`, `tags/facets`, `articles?tags=` answered (the «Теги» picker + result); absent / false = no card, no screen */ tags_multi?: boolean };
   donate_url: string;
   privacy_url: string;
   /** R-41: the Play listing's address; absent = the one built from the package id (src/native/play.ts) */
@@ -203,6 +206,13 @@ export interface TagRef { id: number; slug: string; name: string }
 export type TagRelated = { type: 'tag'; id: number; slug: string; kind: string; name: string } | { type: 'special'; key: 'chronicle' | 'catalogue' | 'live' | string; name: string };
 export interface TagInfo { id: number; slug: string; kind: string; name: string; intro: string | null; count: number; related: TagRelated[]; site_url: string }
 /** R-64 (A-179): the server's prior of the rating order - C = the site mean of all ratings (4 decimals), m = its weight (5) */
+/** R-77 (cloud_48): one entry of the tag index (`GET tags?lang=[&sort=name]`) - the site's tag of ONE section with its item count */
+export interface TagIndexItem { id: number; slug: string; kind: string; name: string; count: number }
+/** R-77: `tags/facets` - `count` of the choice (+ period), the other tags of the choice's section with the count each would give, the years
+ *  (the period ignored) that have items; R-78 (PLANNED): `site_url` = the selection's own page on the site */
+export interface TagFacets { count: number; tags: { id: number; count: number }[]; years: { year: number; count: number }[]; site_url?: string }
+/** R-72: `chronicle/summary` - the year's entries */
+export interface ChronicleSummary { year: number; count: number; last_date: string }
 export interface RatingPrior { mean: number; weight: number }
 export interface ArticlesPage { items: Article[]; next: string | null; rating_prior?: RatingPrior }
 /** R-27: the page's own like / dislike counts of a comment or reply; `mine` = this install's vote (1 like, -1 dislike, 0 none) */

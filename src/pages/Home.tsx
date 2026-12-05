@@ -18,6 +18,7 @@ import { listChannels } from '@/data/repo/channels';
 import { nearbyMonasteries } from '@/data/repo/monasteries';
 import { blockRows, cachedBlock, fetchBlock, shownIds, type HomeBlockSort } from '@/data/repo/articles';
 import type { ArticleSort } from '@/data/repo/articleOrder';
+import { SectionsButton } from '@/components/SectionsLink';
 import { SocialLinks } from '@/components/SocialLinks';
 import { NetNotice } from '@/components/NetNotice';
 import { Busy } from '@/components/Busy';
@@ -140,6 +141,8 @@ export function HomePage() {
           {/* A-162 (2) (cloud_44): the order of the blocks from the site's ui-config (a permutation of HOME_BLOCKS; the default = this order) */}
           {ui.home.map((b) => <Fragment key={b}>{homeBlock[b]}</Fragment>)}
         </IonList>
+        {/* A-194 (frame 25): «Інші розділи» - always under the configurable blocks (not a ui-config block), before «Ми в мережах» */}
+        <SectionsButton />
         <SocialLinks />
         <IonList className="home__list home__list--end">
           <IonItem button detail={false} onClick={() => void runRefresh()} disabled={refreshing} lines="none" className="home__fresh" data-testid="home-fresh">

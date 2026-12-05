@@ -48,6 +48,12 @@ const NEW = '_new';
  * readers run inside the open transaction — they keep seeing the OLD tables until the swap; a failure rolls
  * everything back. Favourites, settings and cache are untouched. Returns the number of monasteries.
  */
+/** R-68 / R-76: ONE keeping of a social list (an eparchy's, a house's): the entries with a url, none = null */
+export const socialJson = (v: unknown): string | null => {
+  const ok = Array.isArray(v) ? v.filter((x) => x && typeof x.url === 'string') : [];
+  return ok.length ? JSON.stringify(ok) : null;
+};
+
 export async function importDirectory(db: Db, dir: Directory, fts: FtsMode): Promise<number> {
   const d = validateDirectory(dir);
   const eparchyName = new Map(d.eparchies.map((e) => [e.id, e.name]));
@@ -64,7 +70,7 @@ export async function importDirectory(db: Db, dir: Directory, fts: FtsMode): Pro
         e.residents ?? null, e.wiki_url ?? null, e.image?.url ?? null, e.image?.w ?? null, e.image?.h ?? null,
         e.image?.credit_url ? JSON.stringify(e.image.credit_url) : null, ...l3(e.about), e.own_site?.url ?? null, // R-23
         typeof e.monasteries_page === 'string' && e.monasteries_page ? e.monasteries_page : null, // R-68 (cloud_47)
-        Array.isArray(e.social) && e.social.length ? JSON.stringify(e.social.filter((x) => x && typeof x.url === 'string')) : null]);
+        socialJson(e.social)]);
     // the /live/ order per language (R-13; null = the page does not show the channel) and the channel's own place line
     for (const c of d.channels)
       await db.run(`INSERT INTO channel${NEW} VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, [
@@ -91,10 +97,10 @@ export async function importDirectory(db: Db, dir: Directory, fts: FtsMode): Pro
           head_uk, head_ru, head_en, head_born_uk, head_born_ru, head_born_en, head_role_uk, head_role_ru, head_role_en, head_document_uk, head_document_ru, head_document_en,
           founded_uk, founded_ru, founded_en, revival_uk, revival_ru, revival_en, links_json,
           parent_code, parent_division_uk, parent_division_ru, parent_division_en, units_uk, units_ru, units_en,
-          cover_url, cover_w, cover_h, cover_large_url, thumb_url, thumb_sha256, has_gallery, photo_count, gallery_url,
+          cover_url, cover_w, cover_h, cover_large_url, thumb_url, thumb_sha256, cover_sha256, cover_large_sha256, social_json, has_gallery, photo_count, gallery_url,
           history_uk, history_ru, history_en, history_sources_json, has_stream, sort,
           norm_name, norm_town, norm_eparchy, norm_oblast, norm_head, norm_all, updated_at)
-         VALUES (${Array(76).fill('?').join(',')})`,
+         VALUES (${Array(79).fill('?').join(',')})`,
         [
           m.code, m.site_url, ...l3(m.name), ...l3(m.short_name), ...l3(m.official_name),
           m.type ?? null, m.object_type ?? null, m.subordination ?? null, 'active', // A-6: any status is shown as active
@@ -104,6 +110,7 @@ export async function importDirectory(db: Db, dir: Directory, fts: FtsMode): Pro
           m.parent_code ?? null, ...l3(m.parent_division), ...L.map((l) => JSON.stringify(m.units?.[l] ?? [])), // R-11
           m.cover?.url ?? null, m.cover?.w ?? null, m.cover?.h ?? null, m.cover_large?.url ?? null,
           m.thumb?.url ?? null, m.thumb?.sha256 ?? null, // R-25
+          m.cover?.sha256 ?? null, m.cover_large?.sha256 ?? null, socialJson(m.social), // A-197 (2), A-198 (schema 14)
           m.has_gallery ? 1 : 0, m.photo_count ?? 0, m.gallery_url ?? null,
           ...l3(m.history), JSON.stringify(m.history_sources ?? []), streamCodes.has(m.code) ? 1 : 0, m.sort ?? null, // R-31
           nName.trim(), nTown, nEp, nOb, nHead, nAll, m.updated_at,

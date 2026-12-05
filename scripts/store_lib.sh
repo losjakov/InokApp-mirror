@@ -26,7 +26,7 @@ set_theme() { # light | dark
   # cloud_40 (ios run 2, App Store iPhone): ONE tap lost to the remote hand's relay (connect ETIMEDOUT) left the theme dark - asked once more
   local d _
   for _ in 1 2; do
-    nav go /more; nav wait "[data-testid=\"theme-$1\"]"; nav click "[data-testid=\"theme-$1\"]"; sleep 2
+    nav go /more/settings; nav wait "[data-testid=\"theme-$1\"]"; nav click "[data-testid=\"theme-$1\"]"; sleep 2
     d=$(check theme); [ "$d" = "$1" ] && return 0
   done
   echo "THEME FAIL $1 ($d)" >> "$S/nav.txt"
@@ -72,6 +72,18 @@ shot_frame() { # file name path ready steps
 }
 
 # one set in one language: every frame of store_frames.txt for `set`, in its order; the «-dark» frames in the dark theme
+# cloud_48 (T11): ONE frame outside the sets' line-up, by its screen's name (`tags`, `chronicle`) - the definition read from store_frames.txt
+# (`extra|<screen>`; a tablet: its `tablet|NN-<screen>` line first)
+extra_frame() { # screen file [tablet]
+  local line name path ready steps
+  [ "${3:-}" = tablet ] && line=$(grep -m1 -E "^tablet\|[0-9]+-$1\|" "$ROOT/scripts/store_frames.txt" | cut -d'|' -f2-)
+  [ -n "${line:-}" ] || line=$(grep -m1 -E "^extra\|$1\|" "$ROOT/scripts/store_frames.txt" | cut -d'|' -f2-) || true
+  [ -n "$line" ] || { echo "EXTRA FAIL $2: no line for $1" >> "$S/nav.txt"; return 1; }
+  IFS='|' read -r name path ready steps <<< "$line"
+  mkdir -p "$(dirname "$2")"
+  shot_frame "$2" "$name" "$path" "$ready" "$steps"
+}
+
 shoot_frames() { # set dir lang
   local set=$1 d=$2 lang=$3 line name path ready steps
   mkdir -p "$d"

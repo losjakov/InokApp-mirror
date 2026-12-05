@@ -63,7 +63,7 @@ describe('one refresh', () => {
     for (const k of Object.values(REFRESH_MESSAGE)) expect(makeT('uk')(k)).not.toBe(k); // every result has its uk words
   });
   it('the four manual entries and the return call the ONE function (source: no screen syncs or fetches on its own)', () => {
-    const home = src('pages/Home.tsx'); const more = src('pages/More.tsx'); const ctx = src('state/AppContext.tsx');
+    const home = src('pages/Home.tsx'); const more = src('pages/Settings.tsx'); const ctx = src('state/AppContext.tsx'); // A-196 (3): «Оновити дані» moved from «Ще» to «Налаштування»
     expect(home).toMatch(/const runRefresh = useDataRefresh\(\)/);
     expect(home).toMatch(/useRefresh\(runRefresh, refreshing\)/); // the header button + the pull-down
     expect(home).toMatch(/data-testid="home-fresh"/); expect(home).toMatch(/onClick=\{\(\) => void runRefresh\(\)\}/); // the bottom line

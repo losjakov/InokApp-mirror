@@ -7,6 +7,8 @@ import { useViewsEye } from '@/components/ViewsEye';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { DirectionsSheet } from '@/components/DirectionsSheet';
+import { SocialLinks } from '@/components/SocialLinks';
+import { socialItems } from '@/data/links/social';
 import { CoverImage, LoadAllPhotos, PhotoScope } from '@/components/CoverImage';
 import { onePhoto, PhotoViewer, ViewerPlace, viewerPhotos, type ViewerSet } from '@/components/PhotoViewer';
 import { cardGallery, galleryInApp } from '@/data/photos/gallery';
@@ -153,18 +155,21 @@ function Detail({ code }: { code: number }) {
   const typeKey = row.type === 'm' || row.type === 'f' ? row.type : null;
   // R-10 (31.10): the five fields the site's card prints; labels from the export's dictionary, null rows are not printed
   const headRole = field(row, 'head_role', lang);
+  const social = socialItems(row.social_json); // A-198: the last export's list (old export / none = [])
   const shownLinks = cardLinks(JSON.parse(row.links_json || '[]') as { title: Partial<Record<Lang, string | null>>; url: string }[], row.website, lang);
 
   // A-98 / A-109: the gallery in THE viewer (A-96) when the server answers R-49; the list is asked on THIS tap, never ahead
   const inApp = galleryInApp(config) && row.photo_count > 0;
   const coverUrl = row.cover_large_url ?? row.cover_url;
+  // A-197 (2): the shown picture's version (R-16, the export's sha256) - a picture replaced on the site is a new stored file
+  const coverVersion = (row.cover_large_url ? row.cover_large_sha256 : row.cover_sha256) ?? null;
   const openGallery = async (cover: string | null) => {
     if (asking.current) return; // one request per tap
     asking.current = true;
     const r = await cardGallery(row.code, name, lang).finally(() => { asking.current = false; });
     if (r.kind === 'photos') setViewer({ at: 0, photos: viewerPhotos(r.items, row.code) });
     else if (r.kind === 'offline' && cover === null) toast(t('card.gallery_offline'), { duration: FLASH_MS, testId: 'gallery-offline' }); // A-110, ~2 s as the star's
-    else if (coverUrl) setViewer(onePhoto(row.code, coverUrl, cover, name)); // offline cover / the server has none: the cover alone, as 1.0.7
+    else if (coverUrl) setViewer(onePhoto(row.code, coverUrl, cover, name, null, coverVersion)); // offline cover / the server has none: the cover alone, as 1.0.7
   };
 
   // the «Фотогалерея» button's ONE action (A-98 / A-109): the app's viewer, else the site's gallery; a gallery link (A-166) runs the same
@@ -184,7 +189,7 @@ function Detail({ code }: { code: number }) {
     <PhotoScope>
     <article data-testid="card" ref={root} className="arrows-host">
       <div className="card__cover-wrap">
-        <CoverImage code={row.code} url={coverUrl} alt={name} className="card__cover" full onShown={setCoverShown}
+        <CoverImage code={row.code} url={coverUrl} version={coverVersion} alt={name} className="card__cover" full onShown={setCoverShown}
           openable={inApp ? { open: (shown) => void openGallery(shown), label: t('card.gallery_open') } : true} />
         {/* A-23 #6: only over a cover that is really shown. A-109: in the app's viewer (no «opens outside» sign; no thumbnail grid on the
             card - the photos appear only in the viewer); a server without R-49 = 1.0.7's site gallery, the sign kept */}
@@ -245,13 +250,20 @@ function Detail({ code }: { code: number }) {
           {units.map((u) => <HouseRow key={u.code} row={u} noParent onSelect={(c) => navigate(`/monasteries/${c}`)} />)}
         </section>
       )}
-      {shownLinks.length > 0 && (
+      {(shownLinks.length > 0 || social.length > 0) && (
         <section className="links" data-testid="links">
           <h2 className="inok-heading">{dict.label_links ?? ''}</h2>
           {/* T12 (InokSite 602 (3)): THE rule cardLinks - no «На Church.ua», no copy of «Сайт», one Wikipedia in the app's language; the lead
               icons of board 17 (the eparchy's house, the Wikipedia book, the link for the rest), the host under the eparchy / Wikipedia rows */}
           {shownLinks.map((l, i) => <ExternalLinkRow key={i} lead={l.kind === 'eparchy' ? churchOutline : l.kind === 'wiki' ? bookOutline : linkOutline} url={l.url}
             title={l.kind === 'wiki' ? t('card.wikipedia') : l.title || host(l.url)} caption={l.kind === 'other' ? undefined : l.host} testId={`link-${i}`} />)}
+          {/* A-198 (frame 32): «Обитель у соцмережах» - the house's pages (R-76) as labelled buttons, inside this section, before «Історія» */}
+          {social.length > 0 && (
+            <>
+              <h3 className="links__sub" data-testid="card-social-head">{t('card.social')}</h3>
+              <SocialLinks items={social} labelled testId="card-social" />
+            </>
+          )}
         </section>
       )}
       {history && (

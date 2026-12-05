@@ -9,6 +9,7 @@ import { NetNotice } from '@/components/NetNotice';
 import { StatusNote } from '@/components/StatusNote';
 import { Busy } from '@/components/Busy';
 import { FormSheet } from '@/components/FormSheet';
+import { PeriodPanel, type PanelChip } from '@/components/PeriodPanel';
 import { PlaceSheet, namedPlaces, type Place } from '@/components/PlaceSheet';
 import { SplitContent } from '@/components/SplitContent';
 import { ArticleView } from '@/components/ArticleView';
@@ -141,30 +142,23 @@ function PeriodBody({ data, q, onClose, onApply }: SheetProps) {
   const year = (y: number) => setD({ ...d, year: y, start: null, end: null });
   const isYear = (y: number) => !q.start && (q.year ?? data.year) === y && d.start === data.period.from && d.end === data.period.to;
   const apply = () => onApply(d.start === data.period.from && d.end === data.period.to && !q.start ? { ...d, start: null, end: null } : d);
+  // A-193 (4): THE shared panel with the chronicle's own 1.0.20 row (years, «Останні 3 місяці», «Увесь літопис»), bounds note and order
+  const chips: PanelChip[] = [
+    ...data.years.map((y) => ({ key: String(y), label: y, on: isYear(y) || (d.year === y && !d.start), onClick: () => year(y), testId: `chron-year-${y}` })),
+    { key: 'recent', label: t('chron.recent'), on: false, onClick: () => setD({ ...d, year: null, start: data.recent.from, end: data.recent.to }), testId: 'chron-recent' },
+    { key: 'all', label: t('chron.all'), on: false, onClick: () => setD({ ...d, year: null, start: data.bounds.first, end: data.bounds.today }), testId: 'chron-all' },
+  ];
   return (
-    <>
-      <div className="chron__sheetchips">
-        {data.years.map((y) => <ChipButton key={y} color={isYear(y) || (d.year === y && !d.start) ? 'primary' : undefined} outline={!(isYear(y) || (d.year === y && !d.start))} onClick={() => year(y)} data-testid={`chron-year-${y}`}>{y}</ChipButton>)}
-        <ChipButton outline onClick={() => setD({ ...d, year: null, start: data.recent.from, end: data.recent.to })} data-testid="chron-recent">{t('chron.recent')}</ChipButton>
-        <ChipButton outline onClick={() => setD({ ...d, year: null, start: data.bounds.first, end: data.bounds.today })} data-testid="chron-all">{t('chron.all')}</ChipButton>
-      </div>
-      <div className="chron__dates">
-        <label htmlFor={`${id}-f`}>{t('chron.from')}</label>
-        <input id={`${id}-f`} className="form-sheet__field" type="date" min={data.bounds.first} max={data.bounds.today} value={d.start ?? ''} onChange={(e) => setD({ ...d, start: e.target.value || null })} data-testid="chron-start" />
-        <label htmlFor={`${id}-t`}>{t('chron.to')}</label>
-        <input id={`${id}-t`} className="form-sheet__field" type="date" min={data.bounds.first} max={data.bounds.today} value={d.end ?? ''} onChange={(e) => setD({ ...d, end: e.target.value || null })} data-testid="chron-end" />
-      </div>
+    <PeriodPanel rows={[{ chips }]} start={d.start} end={d.end} min={data.bounds.first} max={data.bounds.today} prefix="chron"
+      onStart={(v) => setD({ ...d, start: v })} onEnd={(v) => setD({ ...d, end: v })}
+      secondary={{ label: t('common.cancel'), onClick: onClose }} primary={{ label: t('chron.done'), onClick: apply }}>
       <p className="form-sheet__note">{t('chron.bounds', { first: shortDate(data.bounds.first), last: shortDate(data.span?.last ?? data.bounds.today) })}</p>
       <fieldset className="chron__order"><legend className="form-sheet__label">{t('chron.order')}</legend>
         {(['desc', 'asc'] as const).map((s) => (
           <label key={s} className="chron__radio"><input type="radio" name={`${id}-o`} checked={d.sort === s} onChange={() => setD({ ...d, sort: s })} data-testid={`chron-sort-${s}`} />{t(`chron.${s}`)}</label>
         ))}
       </fieldset>
-      <div className="form-sheet__actions">
-        <IonButton fill="outline" expand="block" onClick={onClose}>{t('common.cancel')}</IonButton>
-        <IonButton expand="block" onClick={apply} data-testid="chron-period-done">{t('chron.done')}</IonButton>
-      </div>
-    </>
+    </PeriodPanel>
   );
 }
 

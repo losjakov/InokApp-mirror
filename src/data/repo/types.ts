@@ -28,6 +28,8 @@ export interface MonasteryRow {
   cover_url: string | null; cover_w: number | null; cover_h: number | null; cover_large_url: string | null;
   /** R-25 / A-29: the square picture /monasteries/ prints in its list; its sha256 = the cache version */
   thumb_url: string | null; thumb_sha256: string | null;
+  /** A-197 (2) / A-198 (schema 14, the card's query only): the covers' versions; the house's social pages (`[{network, url, label}]` JSON) */
+  cover_sha256?: string | null; cover_large_sha256?: string | null; social_json?: string | null;
   has_gallery: number; photo_count: number; gallery_url: string | null;
   history_uk: string | null; history_ru: string | null; history_en: string | null; history_sources_json: string | null;
   has_stream: number;

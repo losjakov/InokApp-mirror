@@ -6,14 +6,16 @@ bottom, emu_store.sh) is cut back to the set's exact size from the top; the alph
 alpha). Then every rule is checked and printed per file: exact 9:16 (phone) or 16:9 (tablets), short side >= 1080, RGB without alpha,
 <= 8 MB; cloud_38 (E11, D16): never a BLANK frame (one colour over the screen's body: a white WebView paint) and, for a map frame with
 its box written beside it (`<file>.png.maprect` = "x y w h" in the PNG's pixels, scripts/store_lib.sh), never a map canvas painted in part
-(white over more than MAP_WHITE_MAX of the box); and the counts 8 / 7 / 7 in each of uk / ru / en (--appstore <dir>: iphone 1320 x 2868 x 6, ipad 2064 x 2752 x 5 - A-127, no 04 / 05). The last line says PASS or FAIL. Needs Pillow (apt python3-pil).
+(white over more than MAP_WHITE_MAX of the box); and the counts 8 / 8 / 8 in each of uk / ru / en (--appstore <dir>: iphone 1320 x 2868 x 8, ipad 2064 x 2752 x 8 - A-127, no 04 / 05; cloud_48 + tags / chronicle). The last line says PASS or FAIL. Needs Pillow (apt python3-pil).
 """
 import os
 import sys
 
 # A-122 (1.0.11): phone 8, each tablet 7 (scripts/store_frames.txt); --appstore = the App Store set of the iOS simulator (ios_sim_tour.sh)
-SETS = {'phone': (1080, 1920, 8), 'tablet7': (1920, 1080, 7), 'tablet10': (1920, 1080, 7)}
-APPSTORE = {'iphone': (1320, 2868, 7), 'iphone63': (1206, 2622, 7), 'ipad': (2064, 2752, 6)}  # cloud_41 (E): + 09-visited / 08-visited; 04 / 05 not on a GPU-less runner (A-127, measured again)
+SETS = {'phone': (1080, 1920, 8), 'tablet7': (1920, 1080, 8), 'tablet10': (1920, 1080, 8)}  # cloud_48 (T11): the tablets + 08-tags
+APPSTORE = {'iphone': (1320, 2868, 8), 'iphone63': (1206, 2622, 8), 'ipad': (2064, 2752, 8)}  # cloud_48 (T11): + 10-tags / + 09-tags 10-chronicle  # cloud_41 (E): + 09-visited / 08-visited; 04 / 05 not on a GPU-less runner (A-127, measured again)
+# cloud_48 (T11): the SITE's own frames (store/site_extra/, never uploaded to a store) at a set's size: <root>/site_extra/<lang>/<set>/
+SITE_EXTRA = {'phone': 2, 'iphone': 1}
 LANGS = ('uk', 'ru', 'en')
 MAX_BYTES = 8 * 1024 * 1024
 BLANK_MIN = 0.985  # the share of the body (below the status bar, above the navigation) in ONE colour that makes a frame blank
@@ -97,6 +99,16 @@ def main(root, sets=SETS):
             if len(files) != n:
                 fails += 1
                 print('%s/%s: %d files, not %d - FAIL' % (lang, name, len(files), n))
+            if name in SITE_EXTRA and os.path.isdir(os.path.join(root, 'site_extra')):  # the site's frames: the same rules, their own count
+                e = os.path.join(root, 'site_extra', lang, name)
+                extra = sorted(f for f in os.listdir(e) if f.endswith('.png')) if os.path.isdir(e) else []
+                for f in extra:
+                    bad = finish(os.path.join(e, f), w, h)
+                    fails += bool(bad)
+                    print('site_extra/%s/%s/%s %dx%d %s' % (lang, name, f, w, h, 'ok' if not bad else 'FAIL: ' + '; '.join(bad)))
+                if len(extra) != SITE_EXTRA[name]:
+                    fails += 1
+                    print('site_extra/%s/%s: %d files, not %d - FAIL' % (lang, name, len(extra), SITE_EXTRA[name]))
     rule = ('exact 9:16 / 16:9, short side >= 1080' if sets == SETS else 'exact iPhone 6.9" / iPad 13" size') + ', 24-bit PNG without alpha, <= 8 MB, ' \
         + ' / '.join(str(n) for _, _, n in sets.values()) + ' x uk ru en'
     print('store screenshots: %s (rules: %s)' % ('PASS' if not fails else 'FAIL (%d)' % fails, rule))

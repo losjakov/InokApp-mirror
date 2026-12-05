@@ -53,7 +53,7 @@ for (const [device, cfg] of Object.entries(DEVICES)) test.describe(`store ${devi
  */
 const FRAMES = readFileSync(new URL('../scripts/store_frames.txt', import.meta.url), 'utf8');
 const frames = (set: 'phone' | 'tablet') => FRAMES.split('\n').filter((l) => l.startsWith(`${set}|`)).map((l) => l.replace('$ART', '1832').split('|').slice(1));
-const RING = { phone: { viewport: { width: 360, height: 640 }, n: 8 }, tablet: { viewport: { width: 960, height: 540 }, n: 7 } } as const;
+const RING = { phone: { viewport: { width: 360, height: 640 }, n: 8 }, tablet: { viewport: { width: 960, height: 540 }, n: 8 } } as const;
 for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${device}`, () => {
   test.use({ userAgent: ANDROID_UA, viewport: cfg.viewport, colorScheme: 'light', locale: 'en-US', geolocation: KYIV, permissions: ['geolocation'] });
   test('the store frame list, read back as the runs do', async ({ page }) => {
@@ -64,7 +64,7 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
     const onTop = (css: string) => page.locator(css).locator('visible=true').last();
     // a DOM click, as the emulator's emu_nav.mjs does (CI screens 42476738475: a pointer click waited 4 min behind the entering page's transition)
     const tap = async (css: string) => { await expect(onTop(css)).toBeVisible({ timeout: 20_000 }); await onTop(css).evaluate((e) => (e as HTMLElement).click()); };
-    const theme = async (t: 'light' | 'dark') => { await go('/more'); await tap(`[data-testid="theme-${t}"]`); await expect.poll(() => check('theme')).toBe(t); };
+    const theme = async (t: 'light' | 'dark') => { await go('/more/settings'); await tap(`[data-testid="theme-${t}"]`); await expect.poll(() => check('theme')).toBe(t); };
     await localPictures(page);
     // the live eye of card 242 (1146 on 08.11.2026) - the frame «card» waits for it
     await page.route('**/fixtures/views.json', async (r) => r.fulfill({ json: { ...JSON.parse(readFileSync('fixtures/views.json', 'utf8')), 'monasteries/242/views': 1146 } }));
@@ -79,8 +79,12 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
     const list = frames(device as 'phone' | 'tablet');
     expect(list.map(([f]) => f), `${device} frames (A-122)`).toEqual(device === 'phone'
       ? ['01-home-dark', '02-home', '03-card', '04-eparchy', '05-map', '06-monasteries', '07-publications', '08-article']
-      : ['01-home-dark', '02-home', '03-card', '04-eparchy', '05-map', '06-monasteries', '07-publications-article']);
+      : ['01-home-dark', '02-home', '03-card', '04-eparchy', '05-map', '06-monasteries', '07-publications-article', '08-tags']);
     expect(list.length).toBe(cfg.n);
+    // cloud_48 (T11): the frames outside the Play phone set (the App Store's and the site's: `extra_frame`) walked too - on the phone
+    const extras = FRAMES.split('\n').filter((l) => l.startsWith('extra|')).map((l) => l.split('|').slice(1));
+    expect(extras.map(([f]) => f)).toEqual(['tags', 'chronicle']);
+    const walk = device === 'phone' ? [...list, ...extras] : list;
     for (const lang of ['uk', 'ru', 'en'] as const) {
       await go('/more/language'); await tap(`[data-testid="lang-${lang}"]`);
       await expect.poll(() => check('lang')).toBe(lang);
@@ -88,7 +92,7 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
         await go(path); await expect(onTop(path === '/monasteries' ? '[data-testid^="mrow-"]' : '[data-testid="card"] .card__sub')).toBeVisible();
         expect(await check('units'), `${lang} ${path}`).toBe('ok');
       }
-      for (const [name, path, ready, steps] of list) {
+      for (const [name, path, ready, steps] of walk) {
         const dark = name.endsWith('-dark');
         if (dark) await theme('dark');
         await go(path);

@@ -274,7 +274,7 @@ a3_walk() {
   case "$g1|$g2|$g3|$gs" in "1 / "*"|2 / "*"|closed|ok") a3 "gallery (app's viewer)" PASS "$g1 -> $g2 -> $g3; the frame = the viewer";; *) a3 "gallery (app's viewer)" FAIL "$g1 -> $g2 -> $g3; frame $gs";; esac
   guard_crash spot5
   # 5 «Автозавантаження фото» = «Вручну» (the select's dialog, tapped), then a card's cover waits with its button; back to Wi-Fi and mobile
-  nav go /more; nav wait '[data-testid="photos-mode"]'; nav click '[data-testid="photos-mode"]'; sleep 2
+  nav go /more/settings; nav wait '[data-testid="photos-mode"]'; nav click '[data-testid="photos-mode"]'; sleep 2
   # the radio and «OK» in two taps (one script doing both: OK read the choice before the radio had taken it - measured in WebKit)
   ev "(() => { const b = Array.from(document.querySelectorAll('ion-alert .alert-radio-button')); b[b.length - 1].click(); return 'ok'; })()" > /dev/null; sleep 1
   ev "(() => { const ok = document.querySelectorAll('ion-alert .alert-button'); ok[ok.length - 1].click(); return 'ok'; })()" > /dev/null; sleep 2
@@ -282,12 +282,12 @@ a3_walk() {
   nav go /monasteries/37; sleep 4; v=$(ev "document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=photo-wait]').length")
   shot "$OUT/a3-photos-manual__$TAG.png"
   [ "$pm" = manual ] && [ "${v:-0}" -gt 0 ] 2>/dev/null && a3 "photo setting «Вручну»" PASS "setting=$pm; the card waits: $v placeholder(s)" || a3 "photo setting «Вручну»" FAIL "setting=$pm; placeholders $v"
-  nav go /more; nav wait '[data-testid="photos-mode"]'; nav click '[data-testid="photos-mode"]'; sleep 2   # back to «Wi-Fi і мобільний» (PHOTO_MODES[1]) by the same dialog
+  nav go /more/settings; nav wait '[data-testid="photos-mode"]'; nav click '[data-testid="photos-mode"]'; sleep 2   # back to «Wi-Fi і мобільний» (PHOTO_MODES[1]) by the same dialog
   ev "(() => { document.querySelectorAll('ion-alert .alert-radio-button')[1].click(); return 'ok'; })()" > /dev/null; sleep 1
   ev "(() => { const ok = document.querySelectorAll('ion-alert .alert-button'); ok[ok.length - 1].click(); return 'ok'; })()" > /dev/null; sleep 2
   guard_crash spot6
   # 6 «Очистити збережені фото»: the space read (the gallery above saved photos), the button, its confirmation, the toast, the space after
-  nav go /more; sleep 3; local before after
+  nav go /more/settings; sleep 3; local before after
   before=$(ev "(document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=photos-used]')||{}).textContent||'none'")
   nav click '[data-testid="photos-clear"]'; sleep 2; toast_watch
   ev "(document.querySelector('ion-alert [data-testid=photos-confirm-do]')||{}).click?.(), 'ok'" > /dev/null; sleep 4; shot "$OUT/a3-photos-clear__$TAG.png"
@@ -331,7 +331,7 @@ a3_walk() {
   [ "${v#*id=1833}" != "$v" ] && a3 "link inside an article" PASS "1832 -> $v" || a3 "link inside an article" FAIL "1832 -> $v"
   guard_crash spot10
   # 10 the dark theme by the system (the app on «system»)
-  nav go /more; nav wait '[data-testid="theme-system"]'; nav click '[data-testid="theme-system"]'; sleep 1
+  nav go /more/settings; nav wait '[data-testid="theme-system"]'; nav click '[data-testid="theme-system"]'; sleep 1
   xcrun simctl ui "$U" appearance dark; sleep 3; nav go /home; sleep 3; v=$(check theme); shot "$OUT/a3-dark__$TAG.png"
   xcrun simctl ui "$U" appearance light; sleep 2
   [ "$v" = dark ] && a3 "dark theme (system)" PASS "the system dark -> the app $v" || a3 "dark theme (system)" FAIL "the system dark -> the app $v"
@@ -398,7 +398,8 @@ a3_walk() {
   # 16 A8 (A-124 «все, що забаговано»): EVERY screen of the app - the frame, its pixels (never blank), no crash, the page's title on top
   local sc path name
   for sc in home:/home monasteries:/monasteries card:/monasteries/242 map:/map streams:/streams articles:/articles article:/articles?id=1832 \
-    more:/more favourites:/more/favourites language:/more/language notifications:/more/notifications commission:/more/commission \
+    more:/more settings:/more/settings sections:/more/sections tags:/more/tags 'tags_list:/more/tags/list?t=2927,2922' \
+    favourites:/more/favourites language:/more/language notifications:/more/notifications commission:/more/commission \
     contacts:/more/commission?at=contacts eparchies:/more/eparchies eparchy:/more/eparchies/1 about:/more/about; do
     name="${sc%%:*}"; path="${sc#*:}"; guard_crash "a8-$name"
     # cloud_47 (ios 47228751803, T13): «Про Комісію» carries «Контакти» WITH its mini-map since 1.0.20 - a WebGL screen as «Контакти» itself
@@ -440,6 +441,7 @@ a3_walk() {
   a3 "share sheet / call / directions (Apple Maps)" NOT-PROVABLE "system sheets and other apps - the owner's iPhone"
   a3_cloud46   # 1.0.19's own spots - after every older one (E8: a new spot goes last)
   a3_cloud47   # 1.0.20's own spots - last again
+  a3_cloud48   # 1.0.21's own spots - last again
 }
 
 # ---- cloud_47 (1.0.20, A-138: every item re-checked on the iPhone's engine): the computed «back» light (A-187), the collapsed tag block
@@ -473,9 +475,46 @@ a3_cloud47() {
   shot "$OUT/a3-chronicle__$TAG.png"
   case "$v" in *'| desc') a3 "«Літопис випробувань» newest first (R-72)" PASS "$v";; *) a3 "«Літопис випробувань» newest first (R-72)" FAIL "${v:-no answer}";; esac
   nav go /more; node "$NAVJS" wait '[data-testid="more-list"]' >> "$OUT/nav.txt" 2>&1; sleep 2
-  v=$(ask "Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=more-list] > ion-item[data-testid^=more-]')).map((e) => e.dataset.testid.replace('more-', '')).join(' ')")
-  case "$v" in 'eparchies chronicle about notifications favourites visited language commission '*home' theme'*) case "$v" in *contacts*) a3 "«Ще» order (599)" FAIL "$v";; *) a3 "«Ще» order (599)" PASS "$v";; esac;;
-    *) a3 "«Ще» order (599)" FAIL "${v:-no answer}";; esac
+  v=$(ask "Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=more-list] ion-item[data-testid^=more-]')).map((e) => e.dataset.testid.replace('more-', '')).join(' ')")
+  # cloud_48 (A-196, frame 28): «Інші розділи» first, «Моє», ONE «Налаштування» row, «Про нас»; «Підтримати» when the config names it
+  case "$v" in 'sections favourites visited settings commission about'|'sections favourites visited settings commission about donate') a3 "«Ще» order (A-196)" PASS "$v";;
+    *) a3 "«Ще» order (A-196)" FAIL "${v:-no answer}";; esac
+}
+
+# ---- cloud_48 (1.0.21, A-138): the web code's new screens in WKWebView, read on the LIVE export (R-77 live since 05.12.2026)
+a3_cloud48() {
+  local v
+  guard_crash spot48
+  launch; answer_offers
+  # «Налаштування» (A-196 (3)): the moved controls in their order, the theme switch read back from there
+  nav go /more/settings; node "$NAVJS" wait '[data-testid="settings-list"]' >> "$OUT/nav.txt" 2>&1; sleep 2
+  v=$(ask "Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=settings-list] > ion-item')).map((e) => e.dataset.testid.replace('more-', '')).join(' ')")
+  shot "$OUT/a3-settings__$TAG.png"
+  case "$v" in 'language theme notifications photos photos-clear incognito update') a3 "«Налаштування» (A-196)" PASS "$v";; *) a3 "«Налаштування» (A-196)" FAIL "${v:-no answer}";; esac
+  # «Інші розділи» (A-196 (2)): three cards, the live numbers (the chronicle's summary, the tag index), «НОВЕ» once
+  nav go /more/sections; node "$NAVJS" wait '[data-testid="section-tags-n"]' >> "$OUT/nav.txt" 2>&1; sleep 2
+  v=$(ask "(() => { const pg = document.querySelector('.ion-page:not(.ion-page-hidden)'); const n = (k) => ((pg && pg.querySelector('[data-testid=section-' + k + '-n]')) || {}).textContent || '-';
+    return (pg ? pg.querySelectorAll('.section-card').length : 0) + ' cards | ' + n('eparchies') + ' | ' + n('chronicle') + ' | ' + n('tags') + ' | new ' + (pg ? pg.querySelectorAll('[data-testid=section-new]').length : 0); })()")
+  shot "$OUT/a3-sections__$TAG.png"
+  case "$v" in '3 cards | '[0-9]*' | '[0-9]*' | '[0-9]*' | new 1') a3 "«Інші розділи» live numbers (A-196)" PASS "$v";; *) a3 "«Інші розділи» live numbers (A-196)" FAIL "${v:-no answer}";; esac
+  # «Теги» (A-193, A-201): 2927 chosen -> the other sections grey, the bar's number; + 2922 -> the result's count line in ONE kind
+  nav go /more/tags; node "$NAVJS" wait '[data-testid="tagchip-2927"]' >> "$OUT/nav.txt" 2>&1; sleep 2
+  ev "(Array.from(document.querySelectorAll('[data-testid=tagchip-2927]')).find((x) => x.getClientRects().length > 0) || {}).click?.(), 'ok'" > /dev/null; sleep 4
+  v=$(ask "(() => { const pg = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden)')).pop(); if (!pg) return 'no page'; const st = Array.from(pg.querySelectorAll('[data-testid=tags-group-news] [data-state]')).map((e) => e.dataset.state);
+    return location.search + ' | news ' + Array.from(new Set(st)).join(',') + ' | ' + ((pg.querySelector('[data-testid=tags-show]') || {}).textContent || 'no bar'); })()")
+  shot "$OUT/a3-tags-picker__$TAG.png"
+  case "$v" in *'2927 | news other | '*[0-9]*) a3 "«Теги» picker: the section fixed (A-193)" PASS "$v";; *) a3 "«Теги» picker: the section fixed (A-193)" FAIL "${v:-no answer}";; esac
+  nav go '/more/tags/list?t=2927,2922'; node "$NAVJS" wait '[data-testid="tags-result"] [data-testid^="arow-"]' >> "$OUT/nav.txt" 2>&1; sleep 3
+  v=$(ask "(() => { const pg = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden)')).pop(); if (!pg) return 'no page';
+    return ((pg.querySelector('[data-testid=tagres-count]') || {}).textContent || 'no count') + ' | rows ' + pg.querySelectorAll('[data-testid^=arow-]').length + ' | share ' + pg.querySelectorAll('[data-testid=tagres-share]').length; })()")
+  shot "$OUT/a3-tags-result__$TAG.png"
+  case "$v" in [1-9]*' | rows '[1-9]*' | share 0') a3 "«Теги» result: count, rows, no share for two (A-201)" PASS "$v";; *) a3 "«Теги» result: count, rows, no share for two (A-201)" FAIL "${v:-no answer}";; esac
+  # «Про Комісію» (A-195): the site's page button before «Контакти» (it opens Safari: the button's place and words are read, never tapped)
+  nav go /more/commission; node "$NAVJS" wait '[data-testid="commission-about"]' >> "$OUT/nav.txt" 2>&1; sleep 2
+  v=$(ask "(() => { const b = Array.from(document.querySelectorAll('[data-testid=commission-about]')).find((x) => x.getClientRects().length > 0); const c = Array.from(document.querySelectorAll('[data-testid=contacts-section]')).find((x) => x.getClientRects().length > 0);
+    if (!b || !c) return 'missing'; return (b.compareDocumentPosition(c) & 4 ? 'before' : 'after') + ' | ' + b.textContent.trim(); })()")
+  case "$v" in 'before | '*'inok.info/about/'*) a3 "«Про Комісію» site button (A-195)" PASS "$v";; *) a3 "«Про Комісію» site button (A-195)" FAIL "${v:-no answer}";; esac
+  a3 "card social block (A-198)" NOT-PROVABLE "the live export sends social [] for every card on 05.12.2026 - the browser screens prove it on the fixture (card-social)"
 }
 
 # ---- cloud_46 (1.0.19): A-170 selection styles in WKWebView; A-183 Apple's map where our WebGL map cannot draw (the flag set by the ring)
@@ -601,6 +640,10 @@ appstore() { # set(phone|tablet) dir-name
     # cloud_41 (E, REVIEW cloud_40 «APP STORE SUBMISSION»): the App Store iPad home NOT scrolled - its frames go without `do:wholeRows`
     STORE_NOSCROLL=1 STORE_SKIP='eparchy|map' shoot_frames "$1" "$OUT/appstore/$lang/$2" "$lang" || return 1
     visited_frame "$1" "$OUT/appstore/$lang/$2"
+    # cloud_48 (T11, A-199): ADDED frames, never a re-shot - iPhone 10-tags (+ the site's 11-chronicle at 6.9" only), iPad 09-tags 10-chronicle
+    if [ "$1" = phone ]; then extra_frame tags "$OUT/appstore/$lang/$2/10-tags.png"
+      [ "$2" = iphone ] && extra_frame chronicle "$OUT/appstore/site_extra/$lang/iphone/11-chronicle.png"
+    else extra_frame tags "$OUT/appstore/$lang/$2/09-tags.png" tablet; extra_frame chronicle "$OUT/appstore/$lang/$2/10-chronicle.png" tablet; fi
   done
 }
 # cloud_41 (NOTE 7 of REVIEW cloud_40): the status bar is the SYSTEM's, not the app's - the simulator's own language and region, then a boot

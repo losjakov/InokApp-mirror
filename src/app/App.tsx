@@ -16,7 +16,7 @@ import { churchOutline } from '@/components/icons';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useFitTabLabels } from './tabLabels';
 import { routeForPush } from '@/data/live/pushRoute';
-import { EPARCHIES_PATH, TabButton, useHardwareBack } from './nav';
+import { EPARCHIES_PATH, SETTINGS_PATH, TabButton, useHardwareBack } from './nav';
 import { StartRoute, useAppLinks } from './links';
 import { streamsPlay } from './streamsPlay';
 import { openVideo } from '@/native/intents';
@@ -39,6 +39,10 @@ import { LanguagePage } from '@/pages/Language';
 import { NotificationsPage } from '@/pages/Notifications';
 import { CommissionPage } from '@/pages/Commission';
 import { CONTACTS_PATH } from '@/app/linkRoute';
+import { SettingsPage } from '@/pages/Settings';
+import { SectionsPage, TAGS_LIST_PATH, TAGS_PATH } from '@/pages/Sections';
+import { TagsPage, TagsResultPage } from '@/pages/Tags';
+import { SECTIONS_PATH } from '@/components/SectionsLink';
 import { EparchiesPage } from '@/pages/Eparchies';
 import { AboutPage } from '@/pages/About';
 import { TagPage } from '@/pages/TagPage';
@@ -127,6 +131,10 @@ function Tabs() {
         <Route path="/more/contacts" element={<Navigate to={CONTACTS_PATH} replace />} />
         <Route path={`${EPARCHIES_PATH}/:id?`} element={<EparchiesPage />} />
         <Route path="/more/about" element={<AboutPage />} />
+        <Route path={SETTINGS_PATH} element={<SettingsPage />} />
+        <Route path={SECTIONS_PATH} element={<SectionsPage />} />
+        <Route path={TAGS_PATH} element={<TagsPage />} />
+        <Route path={TAGS_LIST_PATH} element={<TagsResultPage />} />
         <Route path="/" element={<StartRoute />} />
         <Route path="*" element={<Navigate to="/home" replace />} />
       </IonRouterOutlet>

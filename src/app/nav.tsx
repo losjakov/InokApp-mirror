@@ -27,6 +27,8 @@ export type TabId = keyof typeof TABS;
 export const EPARCHIES_PATH = '/more/eparchies';
 export const eparchyPath = (id: number): string => `${EPARCHIES_PATH}/${id}`;
 export const MAP_NEAR = `${TABS.map}?near=1`;
+/** A-196 (3): «Налаштування» (the photo-placeholder intent lands here) */
+export const SETTINGS_PATH = '/more/settings';
 const TAB_ROOTS = new Set<string>(Object.values(TABS));
 
 /** The tab a path belongs to (the same prefix rule as Ionic's tab bar); «Головна» belongs to none. */

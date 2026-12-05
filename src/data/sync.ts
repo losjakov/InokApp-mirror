@@ -6,6 +6,8 @@ import { dataSource } from './source';
 import type { AppConfig, Directory, LiveStatus, Manifest } from './api/types';
 import { ApiError, SERVER_BUSY } from './api/client';
 import { online } from '@/native/network';
+import { dropPhotoNames } from '@/native/covers';
+import { staleHouseNames, type HousePictures } from './photos/store';
 import { classifySyncFailure, type SyncFailure } from './syncFailure';
 export type { FailureKind, SyncFailure } from './syncFailure';
 
@@ -57,6 +59,15 @@ export async function importBundled(db: Db, fts: FtsMode): Promise<boolean> {
   }
 }
 
+const PICTURES = 'SELECT code, cover_url, cover_sha256, cover_large_url, cover_large_sha256, thumb_url, thumb_sha256 FROM monastery';
+const pictures = (db: Db): Promise<HousePictures[]> => db.query<HousePictures>(PICTURES).catch(() => []);
+/** A-197 (2): THE import of a new export + the files of the pictures it replaced (exact old names; a failure there never fails the sync) */
+export async function importReplacing(db: Db, dir: Directory, fts: FtsMode): Promise<void> {
+  const before = await pictures(db);
+  await importDirectory(db, dir, fts);
+  await dropPhotoNames(staleHouseNames(before, await pictures(db))).catch(() => undefined);
+}
+
 async function doSync(db: Db, fts: FtsMode): Promise<SyncResult> {
   const src = dataSource();
   try {
@@ -80,7 +91,7 @@ async function doSync(db: Db, fts: FtsMode): Promise<SyncResult> {
         dir = await src.mirrorDirectory(mm);
       }
     }
-    await importDirectory(db, dir, fts);
+    await importReplacing(db, dir, fts);
     if (fromMirror) console.info(`InokSync: directory ${man.export_version} from the mirror`);
     return 'updated';
   } catch (e) {

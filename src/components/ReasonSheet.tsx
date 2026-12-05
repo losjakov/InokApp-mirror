@@ -3,14 +3,18 @@ import { useId, useState } from 'react';
 import { FormSheet } from './FormSheet';
 import { REASON_MAX, REASON_MIN, reasonLength, reasonOk } from '@/data/repo/articles';
 import { useApp } from '@/state/AppContext';
+import { tCount, type Lang, type Translate } from '@/i18n';
 
-/** THE live counter line of a text with a minimum and a maximum (R-70 reason, R-71 comment): «Символів: 13 з 10 — можна надсилати» */
+/** THE live counter line of a text with a minimum and a maximum (R-70 reason, R-71 comment) - A-201 (3): «13 символів (щонайменше 10) —
+ *  можна надсилати» / «3 символи — ще 7» / «1001 символ — найбільше 1000»; the word after the number by the app's plural rule */
 export function useCountLine(text: string, min: number, max: number): { n: number; ok: boolean; line: string } {
-  const { t } = useApp();
+  const { t, lang } = useApp();
   const n = reasonLength(text);
-  const ok = n >= min && n <= max;
-  const line = n > max ? t('why.count_more', { n, max }) : n >= min ? t('why.count_ok', { n, min }) : t('why.count_less', { n, min, left: min - n });
-  return { n, ok, line };
+  return { n, ok: n >= min && n <= max, line: countLine(t, lang, n, min, max) };
+}
+export function countLine(t: Translate, lang: Lang, n: number, min: number, max: number): string {
+  const chars = tCount(t, lang, 'why.chars', n);
+  return n > max ? t('why.count_more', { chars, max }) : n >= min ? t('why.count_ok', { chars, min }) : t('why.count_less', { chars, left: min - n });
 }
 
 /**

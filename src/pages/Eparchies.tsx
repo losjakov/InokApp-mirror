@@ -15,8 +15,7 @@ import { field, type MonasteryListRow as Row } from '@/data/repo/types';
 import { MiniMap } from '@/components/MiniMap';
 import { useApp } from '@/state/AppContext';
 import { SocialLinks, type SocialItem } from '@/components/SocialLinks';
-import { networkIcon } from '@/data/links/social';
-import type { SocialPage } from '@/data/api/types';
+import { socialItems } from '@/data/links/social';
 import { churchOutline } from '@/components/icons';
 import { useWide } from '@/state/useWide';
 import { tCount } from '@/i18n';
@@ -117,7 +116,7 @@ function EparchyDetail({ id }: { id: number }) {
   const creditUrl = credit ? credit[lang] ?? credit.uk ?? null : null;
   const about = field(e, 'about', lang);
   const title = eparchyTitle(e, lang, dict);
-  const social: SocialItem[] = (JSON.parse(e.social_json || '[]') as SocialPage[]).map((x) => ({ id: x.network, url: x.url, label: x.label || x.network, icon: networkIcon(x.network) }));
+  const social: SocialItem[] = socialItems(e.social_json);
   return (
     <PhotoScope>
       <article data-testid="eparchy">

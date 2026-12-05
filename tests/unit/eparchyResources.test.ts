@@ -35,7 +35,7 @@ describe('R-68 eparchy resources', () => {
     expect((await getEparchy(db, 2))!.name_uk).toContain('Білоцерків');
     expect(await getMeta(db, 'export_version')).toBeNull();
     expect(await getMeta(db, 'schema_version')).toBe(String(SCHEMA_VERSION));
-    expect(SCHEMA_VERSION).toBe(13);
+    expect(SCHEMA_VERSION).toBe(14); // cloud_48: + the covers' sha256 + the house's social pages
   });
   it('one logo per network; an unknown network = the neutral link', () => {
     for (const n of ['telegram', 'facebook', 'instagram', 'youtube', 'tiktok', 'x', 'viber', 'link']) expect(NETWORK_ICON[n], n).toBeTruthy();

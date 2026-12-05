@@ -1,5 +1,5 @@
 {
- "_note": "R-69 live answers 03.12.2026 (cloud_47): tags/<id>?lang= and articles?tag=2922&lang=uk&limit=4 (bodies dropped); 2947 has no list here - the fixtures server lists the pool items that carry the tag",
+ "_note": "R-69 live answers 03.12.2026 (cloud_47): tags/<id>?lang= and articles?tag=2922&lang=uk&limit=4 (bodies dropped); 2947 has no list here - the fixtures server lists the pool items that carry the tag; cloud_48: + tags/2927?lang=uk (05.12.2026, the one-tag share of the «Теги» result)",
  "tags": {
   "2922|uk": {
    "id": 2922,
@@ -192,6 +192,71 @@
     }
    ],
    "site_url": "https://inok.info/articles/news/tag/court-cases/"
+  },
+  "2927|uk": {
+   "id": 2927,
+   "slug": "monastic-life",
+   "kind": "publication",
+   "name": "Чернече життя",
+   "intro": "<p>Статті про те, як живуть у чоловічих і жіночих монастирях: чернечі обітниці й послух, молитовне правило, добове коло богослужінь, праця, братське й сестринське життя, стосунки з духівником.</p>",
+   "count": 23,
+   "related": [
+    {
+     "type": "tag",
+     "id": 2934,
+     "slug": "obedience",
+     "kind": "publication",
+     "name": "Послух"
+    },
+    {
+     "type": "tag",
+     "id": 2928,
+     "slug": "prayer",
+     "kind": "publication",
+     "name": "Молитва"
+    },
+    {
+     "type": "tag",
+     "id": 2940,
+     "slug": "monastic-life",
+     "kind": "video",
+     "name": "Чернече життя (відео)"
+    },
+    {
+     "type": "special",
+     "key": "catalogue",
+     "name": "Каталог монастирів"
+    },
+    {
+     "type": "tag",
+     "id": 2930,
+     "slug": "spiritual-guidance",
+     "kind": "publication",
+     "name": "Духовне керівництво"
+    },
+    {
+     "type": "tag",
+     "id": 2922,
+     "slug": "interviews",
+     "kind": "publication",
+     "name": "Інтерв’ю"
+    },
+    {
+     "type": "tag",
+     "id": 2969,
+     "slug": "memories",
+     "kind": "publication",
+     "name": "Спогади"
+    },
+    {
+     "type": "tag",
+     "id": 2924,
+     "slug": "life-path",
+     "kind": "publication",
+     "name": "Життєвий шлях"
+    }
+   ],
+   "site_url": "https://inok.info/articles/publications/tag/monastic-life/"
   }
  },
  "lists": {

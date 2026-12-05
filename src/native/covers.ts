@@ -149,6 +149,15 @@ export async function dropCached(keys: (number | string)[]): Promise<void> {
     for (const f of await store.list(dir)) if (prefixes.some((p) => f.name.startsWith(p))) await store.remove(`${dir}/${f.name}`);
 }
 
+/** A-197 (2): deletes the stored pictures of these EXACT names, in every folder (an orphan of a replaced picture); unknown names are no-ops */
+export async function dropPhotoNames(names: string[]): Promise<void> {
+  const store = activeStore();
+  if (!store || names.length === 0) return;
+  const gone = new Set(names);
+  for (const dir of [KEEP_DIR, CLEAR_DIR, LEGACY_DIR])
+    for (const f of await store.list(dir)) if (gone.has(f.name)) await store.remove(`${dir}/${f.name}`).catch(() => undefined);
+}
+
 /**
  * A-111 «зайнято»: the bytes of the clearable photos, read from the FILES (never remembered). First the legacy folder of 1.0.0 … 1.0.8 is
  * sorted: what is not a list picture (`legacyKept`, the database's names) moves to `photos/`, so the button sees 1.0.7's large photos too.

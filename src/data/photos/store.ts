@@ -43,6 +43,24 @@ export function listPictureNames(thumbs: { code: number; thumb_url: string | nul
   return s;
 }
 
+/** A-197 (2): a house's pictures as the app names them - the card's covers and the list thumbnail, each by its (url, version) pair */
+export interface HousePictures { code: number; cover_url: string | null; cover_sha256?: string | null; cover_large_url: string | null; cover_large_sha256?: string | null; thumb_url: string | null; thumb_sha256: string | null }
+const houseNames = (m: HousePictures): string[] => [[m.cover_url, m.cover_sha256], [m.cover_large_url, m.cover_large_sha256], [m.thumb_url, m.thumb_sha256]]
+  .flatMap(([u, v]) => (u ? [photoName(m.code, u, v ?? null)] : []));
+/**
+ * A-197 (2): ORPHANS after an import - the names of the OLD (url, version) pairs that no picture of the new export carries (a cover replaced
+ * under its address with a new sha256, a new `?v=`, a house gone). EXACT names only - never a sweep: a gallery's or a publication's file
+ * (other names) is never among them.
+ */
+export function staleHouseNames(before: HousePictures[], after: HousePictures[]): string[] {
+  const now = new Set(after.flatMap(houseNames));
+  return [...new Set(before.flatMap(houseNames))].filter((n) => !now.has(n));
+}
+/** A-197 (2): a card gallery's (R-49) photos as the viewer stores them (`code` + the url, no version) - an answer that no longer names a
+ *  stored photo leaves its file behind: the previous answer's names minus the new one's */
+export const galleryNames = (code: number | string, urls: string[]): string[] => urls.map((u) => photoName(code, u));
+export const staleGalleryNames = (before: string[], after: string[]): string[] => before.filter((n) => !after.includes(n));
+
 /** The button is active only when there is something to clear (A-111: 0 = «0 МБ», inactive). */
 export const canClear = (bytes: number | null): boolean => typeof bytes === 'number' && bytes > 0;
 

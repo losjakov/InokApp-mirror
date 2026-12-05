@@ -3,6 +3,8 @@ import { ApiError } from '@/data/api/client';
 import type { Lang } from '@/i18n';
 import { dataSource } from '@/data/source';
 import { online } from '@/native/network';
+import { dropPhotoNames } from '@/native/covers';
+import { galleryNames, staleGalleryNames } from './store';
 
 /** One picture of a gallery - a publication's site gallery (R-45) or a card's (R-49): the copy shown first (`src`), its own size, the full
  *  file behind it (`full`; = `src` when the server keeps no reduced copy - then the ONE copy is the full file) and the caption. */
@@ -54,9 +56,23 @@ export async function loadGallery(code: number, name: string, lang: Lang, deps: 
       a = null; // unknown / inactive card: nothing to page through
     }
     held.set(code, a);
+    forgetReplaced(code, a);
   }
   const items = galleryItems(a, name, lang);
   return items.length ? { kind: 'photos', items } : { kind: 'none' };
+}
+
+/** A-197 (2): the names of the card's last gallery answer (kept per code, so a later launch knows them) - photos the new answer no longer
+ *  names (replaced on the site: a new `?v=`, removed) are deleted by their exact names */
+const NAMES_KEY = (code: number) => `inok.gallery.${code}`;
+function forgetReplaced(code: number, a: MonasteryPhotos | null): void {
+  try {
+    const urls = galleryItems(a, '', 'uk').flatMap((x) => [x.src, ...(x.full && x.full !== x.src ? [x.full] : [])]);
+    const now = galleryNames(code, urls);
+    const was = JSON.parse(localStorage.getItem(NAMES_KEY(code)) ?? '[]') as string[];
+    localStorage.setItem(NAMES_KEY(code), JSON.stringify(now));
+    void dropPhotoNames(staleGalleryNames(Array.isArray(was) ? was : [], now)).catch(() => undefined);
+  } catch { /* no storage: nothing removed */ }
 }
 
 /** The card's tap: THE data source + THE network reading (A-15: one of each). */

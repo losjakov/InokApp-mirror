@@ -18,3 +18,10 @@ tablet|04-eparchy|/more/eparchies/1|[data-testid="eparchy-title"]|-
 tablet|05-map|/map|[data-testid="map"][data-ready="1"]|-
 tablet|06-monasteries|/monasteries/37|[data-testid^="mrow-"]|-
 tablet|07-publications-article|/articles?id=$ART|[data-testid="article"] .card__title|[data-testid="kind-tab-publication"];do:showSelected
+# cloud_48 (T11, A-199 (2)-(3)): «Теги» (T5's result for 2927 + 2922, the count line read) = Play tablets' 08; never a re-shot of 01-07
+# (the tablet: item 1806 - the list's first on 05.12.2026, uk / ru / en alike - open beside the list, as 07's article: no half-empty frame)
+tablet|08-tags|/more/tags/list?t=2927,2922&a=1806|[data-testid="tags-result"]:has([data-testid="tagres-count"]:not(:empty)) [data-testid="arow-1806"]|-
+# `extra|` = the frames OUTSIDE the Play phone set (it stays 8): the App Store iPhone 10-tags, the site's own store/site_extra/ (never uploaded
+# to a store); shot by `extra_frame <screen> <file> [tablet]` (scripts/store_lib.sh): a tablet takes its `tablet|NN-<screen>` line if any
+extra|tags|/more/tags/list?t=2927,2922|[data-testid="tags-result"]:has([data-testid="tagres-count"]:not(:empty)) [data-testid^="arow-"]|-
+extra|chronicle|/articles/chronicle|[data-testid="chronicle"] [data-testid^="chron-entry-"]|-

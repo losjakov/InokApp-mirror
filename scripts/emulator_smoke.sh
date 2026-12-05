@@ -452,7 +452,7 @@ if [ "$WV" -ge "$FLOOR" ]; then
   # card's cover); «Ще» reads their bytes; «Очистити збережені фото» -> the dialog's confirm -> photos/ empty, kept/ (list thumbnails, avatars)
   # the same count, «0 МБ», the button unavailable; the card's gallery again (+ the block's button, A-112) = its photo downloaded again into photos/
   K0=$(nfiles kept); C0=$(nfiles photos)
-  tab more; sleep 3; nav scroll '[data-testid="more-photos-clear"]' || true; sleep 2
+  nav go '/more/settings'; sleep 3; nav scroll '[data-testid="more-photos-clear"]' || true; sleep 2 # A-196 (3): the controls live in «Налаштування»
   U0=$(ev "(document.querySelector('[data-testid=photos-used]')||{}).textContent||'none'")
   nav click '[data-testid="photos-clear"]' || true; sleep 2; shot "$OUT/v109_confirm.png"
   OK=$(ev "(() => { const b = document.querySelector('ion-alert.photos-confirm [data-testid=photos-confirm-do]'); if (!b) return 'none'; b.click(); return 'ok'; })()"); sleep 4

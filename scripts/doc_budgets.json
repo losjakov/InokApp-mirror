@@ -83,6 +83,14 @@
   },
   "ref/DECISIONS_32.md": {
     "max_bytes": 14000,
-    "note": "CD S354 03.12.2026: row added (the part had none; 5528 b before A-190)"
+    "note": "CD S354 03.12.2026: row added (the part had none; 5528 b before A-190). CD S357 05.12.2026: a CLOSED part (A-192 written at 10936 b; DECISIONS_33 opened for the 1.0.21 series)"
+  },
+  "ref/DECISIONS_33.md": {
+    "max_bytes": 14000,
+    "note": "CD S357 05.12.2026: opened for A-193 (the 1.0.21 remarks); a CLOSED part (A-197 written at 13522 b; DECISIONS_34 opened for A-198)"
+  },
+  "ref/DECISIONS_34.md": {
+    "max_bytes": 14000,
+    "note": "CD S357 05.12.2026: opened for A-198"
   }
 }

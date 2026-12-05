@@ -3042,7 +3042,8 @@
    "cover_large": {
     "url": "https://inok.info/images/monasteries/og_img/37.jpg",
     "w": 1200,
-    "h": 630
+    "h": 630,
+    "sha256": "000000000000000000000000000000000000000000000000000000000004788b"
    },
    "thumb": {
     "url": "https://inok.info/images/monasteries/small/37.webp",
@@ -3096,7 +3097,8 @@
      "kind": "encyclopaedia"
     }
    ],
-   "updated_at": "2026-10-16T03:32:01Z"
+   "updated_at": "2026-10-16T03:32:01Z",
+   "social": []
   },
   {
    "code": 159,
@@ -3222,7 +3224,8 @@
    "cover_large": {
     "url": "https://inok.info/images/monasteries/og_img/159.jpg",
     "w": 1200,
-    "h": 630
+    "h": 630,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000133671"
    },
    "thumb": {
     "url": "https://inok.info/images/monasteries/small/159.webp",
@@ -3286,7 +3289,29 @@
      "kind": "eparchy"
     }
    ],
-   "updated_at": "2026-10-31T20:24:17Z"
+   "updated_at": "2026-10-31T20:24:17Z",
+   "social": [
+    {
+     "network": "telegram",
+     "url": "https://t.me/zimnemonastyr",
+     "label": "Telegram — @zimnemonastyr"
+    },
+    {
+     "network": "facebook",
+     "url": "https://www.facebook.com/zimnemonastyr",
+     "label": "Facebook — zimnemonastyr"
+    },
+    {
+     "network": "instagram",
+     "url": "https://www.instagram.com/zimne_monastyr/",
+     "label": "Instagram — @zimne_monastyr"
+    },
+    {
+     "network": "youtube",
+     "url": "https://www.youtube.com/@zimnemonastyr",
+     "label": "YouTube"
+    }
+   ]
   },
   {
    "code": 267,
@@ -3393,7 +3418,8 @@
    "cover_large": {
     "url": "https://inok.info/images/monasteries/og_img/267.jpg",
     "w": 1200,
-    "h": 630
+    "h": 630,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000204345"
    },
    "thumb": {
     "url": "https://inok.info/images/monasteries/small/267.webp",
@@ -3427,7 +3453,8 @@
      "kind": "own_site"
     }
    ],
-   "updated_at": "2026-09-01T01:41:00Z"
+   "updated_at": "2026-09-01T01:41:00Z",
+   "social": []
   },
   {
    "code": 275,
@@ -3605,7 +3632,8 @@
      "kind": "church_news"
     }
    ],
-   "updated_at": "2026-09-27T10:35:09Z"
+   "updated_at": "2026-09-27T10:35:09Z",
+   "social": []
   },
   {
    "code": 295,
@@ -3729,7 +3757,8 @@
    "cover_large": {
     "url": "https://inok.info/images/monasteries/og_img/295.jpg",
     "w": 1200,
-    "h": 630
+    "h": 630,
+    "sha256": "000000000000000000000000000000000000000000000000000000000023a569"
    },
    "thumb": {
     "url": "https://inok.info/images/monasteries/small/295.webp",
@@ -3742,7 +3771,8 @@
    "has_gallery": true,
    "gallery_url": "https://inok.info/monasteries/295/?gallery=Y",
    "history_sources": [],
-   "updated_at": "2026-10-29T14:05:42Z"
+   "updated_at": "2026-10-29T14:05:42Z",
+   "social": []
   },
   {
    "code": 98,
@@ -3902,7 +3932,8 @@
    "cover_large": {
     "url": "https://inok.info/images/monasteries/og_img/98.jpg",
     "w": 1200,
-    "h": 630
+    "h": 630,
+    "sha256": "00000000000000000000000000000000000000000000000000000000000bd77e"
    },
    "thumb": {
     "url": "https://inok.info/images/monasteries/small/98.webp",
@@ -4036,7 +4067,8 @@
      "kind": "own_site"
     }
    ],
-   "updated_at": "2026-11-03T11:37:12Z"
+   "updated_at": "2026-11-03T11:37:12Z",
+   "social": []
   },
   {
    "code": 110,
@@ -4151,7 +4183,8 @@
    "cover_large": {
     "url": "https://inok.info/images/monasteries/og_img/110.jpg",
     "w": 1200,
-    "h": 630
+    "h": 630,
+    "sha256": "00000000000000000000000000000000000000000000000000000000000d4ab2"
    },
    "thumb": {
     "url": "https://inok.info/images/monasteries/small/110.webp",
@@ -4225,7 +4258,8 @@
      "kind": "register"
     }
    ],
-   "updated_at": "2026-10-17T03:51:40Z"
+   "updated_at": "2026-10-17T03:51:40Z",
+   "social": []
   },
   {
    "code": 101,
@@ -4357,7 +4391,8 @@
    "cover_large": {
     "url": "https://inok.info/images/monasteries/og_img/101.jpg",
     "w": 1200,
-    "h": 630
+    "h": 630,
+    "sha256": "00000000000000000000000000000000000000000000000000000000000c344b"
    },
    "thumb": {
     "url": "https://inok.info/images/monasteries/small/101.webp",
@@ -4411,7 +4446,8 @@
      "kind": "encyclopaedia"
     }
    ],
-   "updated_at": "2026-10-16T03:32:13Z"
+   "updated_at": "2026-10-16T03:32:13Z",
+   "social": []
   },
   {
    "code": 109,
@@ -4526,7 +4562,8 @@
    "cover_large": {
     "url": "https://inok.info/images/monasteries/og_img/109.jpg",
     "w": 1200,
-    "h": 630
+    "h": 630,
+    "sha256": "00000000000000000000000000000000000000000000000000000000000d2bc3"
    },
    "thumb": {
     "url": "https://inok.info/images/monasteries/small/109.webp",
@@ -4580,7 +4617,8 @@
      "kind": "register"
     }
    ],
-   "updated_at": "2026-10-16T08:04:45Z"
+   "updated_at": "2026-10-16T08:04:45Z",
+   "social": []
   },
   {
    "code": 111,
@@ -4715,7 +4753,8 @@
    "cover_large": {
     "url": "https://inok.info/images/monasteries/og_img/111.jpg",
     "w": 1200,
-    "h": 630
+    "h": 630,
+    "sha256": "00000000000000000000000000000000000000000000000000000000000d69a1"
    },
    "thumb": {
     "url": "https://inok.info/images/monasteries/small/111.webp",
@@ -4789,7 +4828,8 @@
      "kind": "own_site"
     }
    ],
-   "updated_at": "2026-11-03T11:36:57Z"
+   "updated_at": "2026-11-03T11:36:57Z",
+   "social": []
   },
   {
    "code": 242,
@@ -4933,7 +4973,8 @@
    "cover_large": {
     "url": "https://inok.info/images/monasteries/og_img/242.jpg",
     "w": 1200,
-    "h": 630
+    "h": 630,
+    "sha256": "00000000000000000000000000000000000000000000000000000000001d3dee"
    },
    "thumb": {
     "url": "https://inok.info/images/monasteries/small/242.webp",
@@ -5007,7 +5048,8 @@
      "kind": "encyclopaedia"
     }
    ],
-   "updated_at": "2026-11-03T11:36:42Z"
+   "updated_at": "2026-11-03T11:36:42Z",
+   "social": []
   },
   {
    "code": 46,
@@ -5105,7 +5147,8 @@
    "cover_large": {
     "url": "https://inok.info/images/monasteries/og_img/46.jpg",
     "w": 1200,
-    "h": 630
+    "h": 630,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000058ef2"
    },
    "thumb": {
     "url": "https://inok.info/images/monasteries/small/46.webp",
@@ -5249,7 +5292,14 @@
      "kind": "eparchy"
     }
    ],
-   "updated_at": "2026-09-27T10:50:42Z"
+   "updated_at": "2026-09-27T10:50:42Z",
+   "social": [
+    {
+     "network": "telegram",
+     "url": "https://t.me/example_house",
+     "label": "Telegram — @example_house"
+    }
+   ]
   },
   {
    "code": 315,
@@ -5366,7 +5416,8 @@
    "cover_large": {
     "url": "https://inok.info/images/monasteries/og_img/315.jpg",
     "w": 1200,
-    "h": 630
+    "h": 630,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000261015"
    },
    "thumb": {
     "url": "https://inok.info/images/monasteries/small/315.webp",
@@ -5410,7 +5461,8 @@
      "kind": "eparchy"
     }
    ],
-   "updated_at": "2026-09-03T04:29:47Z"
+   "updated_at": "2026-09-03T04:29:47Z",
+   "social": []
   },
   {
    "code": 56,
@@ -5643,7 +5695,8 @@
      "kind": "own_site"
     }
    ],
-   "updated_at": "2026-10-08T13:36:12Z"
+   "updated_at": "2026-10-08T13:36:12Z",
+   "social": []
   },
   {
    "code": 105,
@@ -5760,7 +5813,8 @@
    "cover_large": {
     "url": "https://inok.info/images/monasteries/og_img/105.jpg",
     "w": 1200,
-    "h": 630
+    "h": 630,
+    "sha256": "00000000000000000000000000000000000000000000000000000000000cb007"
    },
    "thumb": {
     "url": "https://inok.info/images/monasteries/small/105.webp",
@@ -5824,7 +5878,8 @@
      "kind": "own_site"
     }
    ],
-   "updated_at": "2026-10-17T03:51:35Z"
+   "updated_at": "2026-10-17T03:51:35Z",
+   "social": []
   },
   {
    "code": 102,
@@ -5939,7 +5994,8 @@
    "cover_large": {
     "url": "https://inok.info/images/monasteries/og_img/102.jpg",
     "w": 1200,
-    "h": 630
+    "h": 630,
+    "sha256": "00000000000000000000000000000000000000000000000000000000000c533a"
    },
    "thumb": {
     "url": "https://inok.info/images/monasteries/small/102.webp",
@@ -5984,7 +6040,8 @@
      "title_edited": true
     }
    ],
-   "updated_at": "2026-08-31T23:55:00Z"
+   "updated_at": "2026-08-31T23:55:00Z",
+   "social": []
   },
   {
    "code": 108,
@@ -6099,7 +6156,8 @@
    "cover_large": {
     "url": "https://inok.info/images/monasteries/og_img/108.jpg",
     "w": 1200,
-    "h": 630
+    "h": 630,
+    "sha256": "00000000000000000000000000000000000000000000000000000000000d0cd4"
    },
    "thumb": {
     "url": "https://inok.info/images/monasteries/small/108.webp",
@@ -6163,7 +6221,8 @@
      "kind": "eparchy"
     }
    ],
-   "updated_at": "2026-10-17T03:51:38Z"
+   "updated_at": "2026-10-17T03:51:38Z",
+   "social": []
   },
   {
    "code": 27,
@@ -6386,7 +6445,8 @@
      "kind": "own_site"
     }
    ],
-   "updated_at": "2026-10-16T08:04:33Z"
+   "updated_at": "2026-10-16T08:04:33Z",
+   "social": []
   }
  ]
 }

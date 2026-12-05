@@ -1,10 +1,11 @@
 import { ApiError, apiBytes, apiJson, MIRROR_BASE, readJson, type FetchOptions } from './api/client';
 import { decodeExport, manifestFile } from './api/exportLoader';
-import type { AppConfig, Article, ArticlesPage, TagInfo, Comment, Comments, Directory, LiveStatus, Manifest, MonasteryPhotos, RatingAnswer, ReportAnswer, ViewsAnswer, VoteAnswer, VoteValue } from './api/types';
+import type { AppConfig, Article, ArticlesPage, ChronicleSummary, TagFacets, TagIndexItem, TagInfo, Comment, Comments, Directory, LiveStatus, Manifest, MonasteryPhotos, RatingAnswer, ReportAnswer, ViewsAnswer, VoteAnswer, VoteValue } from './api/types';
 import type { Lang } from '@/i18n';
 import { isNative } from '@/native/platform';
 import { sortArticles, type ArticleSort } from '@/data/repo/articleOrder';
 import type { Chronicle, PlaceFacet } from '@/data/repo/chronicle';
+import { inPeriod } from '@/data/period';
 
 /** Contract §3: what every cast carries beside its own fields - Android's Play Integrity token, or iOS's App Attest fields (R-53). */
 export type CastBody = { install_id: string; integrity_token?: string; platform?: 'ios'; key_id?: string; assertion?: string };
@@ -46,6 +47,12 @@ export type DataSource = {
   newsFacets(lang: Lang, f: { epa?: number | null; mon?: number | null }): Promise<{ eparchies: PlaceFacet[]; monasteries: PlaceFacet[] }>;
   /** R-69 (cloud_47): the tag page's head; 404 = an unknown / inactive tag */
   tag(id: number, lang: Lang): Promise<TagInfo>;
+  /** R-77 (cloud_48): the tag index of a language (default order = count descending; `name` = the language's alphabet) */
+  tagIndex(lang: Lang, byName: boolean): Promise<{ items: TagIndexItem[] }>;
+  /** R-77: the counts of a choice (THE query: `tagFacetsQuery`); `signal` = the previous one aborted */
+  tagFacets(qs: string, signal?: AbortSignal): Promise<TagFacets>;
+  /** R-72: the chronicle's year count («Інші розділи» card) */
+  chronicleSummary(lang: Lang): Promise<ChronicleSummary>;
   /** R-71 (cloud_47): ONE comment to the site's moderation - 202 `{ok, status:'pending'}`; nothing is shown before an administrator approves it */
   comment(id: number, body: CommentBody & CastBody): Promise<{ ok: boolean; status?: string }>;
   /** R-70: the install's own value as the server knows it (0 = none), no-store */
@@ -76,12 +83,18 @@ export const ARTICLE_KINDS: ArticleKind[] = ['publication', 'video', 'news'];
  *  R-44: `q` (2..64 characters after trim) and `sort` on any of them. */
 export interface ArticleFilter { monastery?: number; kind?: ArticleKind; limit?: number; q?: string; sort?: ArticleSort;
   /** R-69 (cloud_47): the tag page's list (never with `kind` / `monastery`: 400); R-73: the news place filters (element ids) */
-  tag?: number; epa?: number; mon?: number }
+  tag?: number; epa?: number; mon?: number;
+  /** R-77 (cloud_48): items carrying ALL these ids (ONE section - two sections answer 400); `start` / `end` = the Kyiv day, both included */
+  tags?: number[]; start?: string | null; end?: string | null }
 /** Contract §3: the ONE query string of `GET articles` (feed page 30; a card block 5 — R-17). Without q / sort = byte for byte 1.0.5's. */
 export const articlesQuery = (lang: Lang, since?: string | null, f?: ArticleFilter): string =>
   `articles?lang=${lang}${f?.monastery != null ? `&monastery=${f.monastery}` : ''}${f?.kind ? `&kind=${f.kind}` : ''}&limit=${f?.limit ?? (f?.monastery != null ? RELATED_PAGE : ARTICLES_PAGE)}${since ? `&since=${encodeURIComponent(since)}` : ''}`
   + `${f?.q ? `&q=${encodeURIComponent(f.q)}` : ''}${f?.sort && f.sort !== 'published' ? `&sort=${f.sort}` : ''}`
-  + `${f?.tag != null ? `&tag=${f.tag}` : ''}${f?.epa != null ? `&epa=${f.epa}` : ''}${f?.mon != null ? `&mon=${f.mon}` : ''}`;
+  + `${f?.tag != null ? `&tag=${f.tag}` : ''}${f?.epa != null ? `&epa=${f.epa}` : ''}${f?.mon != null ? `&mon=${f.mon}` : ''}`
+  + `${f?.tags?.length ? `&tags=${f.tags.join(',')}` : ''}${f?.start ? `&start=${f.start}` : ''}${f?.end ? `&end=${f.end}` : ''}`;
+/** R-77: THE query of `tags/facets` (no ids = every tag; the period optional) */
+export const tagFacetsQuery = (lang: Lang, ids: number[], start?: string | null, end?: string | null): string =>
+  `tags/facets?lang=${lang}${ids.length ? `&tags=${ids.join(',')}` : ''}${start ? `&start=${start}` : ''}${end ? `&end=${end}` : ''}`;
 
 /** R-44 / R-48 in fixtures mode, as the server answers it: `q` in title / subtitle (case-insensitive), the order of `sort` (THE comparator of the
  *  app, `articleOrder`), every item with `created_at` (the fixture's published_at), `views` (fixtures/views.json) and `views_week`
@@ -110,6 +123,21 @@ async function fixtureTagList(f: ArticleFilter, since: string | null | undefined
   const [file, all, video] = await Promise.all([fx<{ lists: Record<string, ArticlesPage> }>(`tags.json?list=${f.tag}&sort=${f.sort ?? ''}`), fx<ArticlesPage>('articles.json'), fx<ArticlesPage>('articles_video.json')]);
   const base = file.lists[`${f.tag}|${lang}`]?.items ?? [...all.items, ...video.items].filter((a) => a.tags?.some((t) => t.id === f.tag));
   const items = sortArticles(base, f.sort ?? 'published');
+  const from = Number(since ?? 0), size = Math.min(f.limit ?? 4, 4);
+  return { items: items.slice(from, from + size), next: from + size < items.length ? String(from + size) : null };
+}
+
+/** R-77 in fixtures mode (fixtures/tags_multi.json = the live answers of 05.12.2026): the recorded list of the choice, else the pool's items
+ *  carrying ALL the ids; the period by THE Kyiv day rule; the order as THE comparator; pages of 4; tags of two kinds -> 400 as the server */
+type TagsMulti = { index: Record<string, { items: TagIndexItem[] }>; facets: Record<string, TagFacets>; lists: Record<string, ArticlesPage>; summary: Record<string, ChronicleSummary> };
+const tagsMulti = (q: string) => fx<TagsMulti>(`tags_multi.json?${q}`);
+async function fixtureTagsList(f: ArticleFilter, since: string | null | undefined, lang: Lang): Promise<ArticlesPage> {
+  const ids = f.tags ?? [];
+  const [file, all, video] = await Promise.all([tagsMulti(`list=${ids.join(',')}&sort=${f.sort ?? ''}&start=${f.start ?? ''}&end=${f.end ?? ''}`), fx<ArticlesPage>('articles.json'), fx<ArticlesPage>('articles_video.json')]);
+  const kinds = new Set(ids.map((id) => file.index[`${lang}|`]?.items.find((t) => t.id === id)?.kind).filter(Boolean));
+  if (kinds.size > 1) throw new ApiError(400, 'bad_request');
+  const base = file.lists[`${ids.join(',')}|${lang}`]?.items ?? [...all.items, ...video.items].filter((a) => ids.every((id) => a.tags?.some((t) => t.id === id)));
+  const items = sortArticles(base.filter((a) => inPeriod(a.published_at, { start: f.start ?? null, end: f.end ?? null })), f.sort ?? 'published');
   const from = Number(since ?? 0), size = Math.min(f.limit ?? 4, 4);
   return { items: items.slice(from, from + size), next: from + size < items.length ? String(from + size) : null };
 }
@@ -168,6 +196,9 @@ const live: DataSource = {
   myRating: (id, install) => apiJson<RatingAnswer>(`articles/${id}/rating?install_id=${encodeURIComponent(install)}`),
   comment: (id, body) => apiJson<{ ok: boolean; status?: string }>(`articles/${id}/comments`, post(body)),
   tag: (id, lang) => apiJson<TagInfo>(`tags/${id}?lang=${lang}`),
+  tagIndex: (lang, byName) => apiJson<{ items: TagIndexItem[] }>(`tags?lang=${lang}${byName ? '&sort=name' : ''}`),
+  tagFacets: (qs, signal) => apiJson<TagFacets>(qs, signal ? { signal } : undefined),
+  chronicleSummary: (lang) => apiJson<ChronicleSummary>(`chronicle/summary?lang=${lang}`),
   chronicle: (qs) => apiJson<Chronicle>(qs),
   newsFacets: (lang, f) => apiJson<{ eparchies: PlaceFacet[]; monasteries: PlaceFacet[] }>(`news/facets?lang=${lang}${f.epa != null ? `&epa=${f.epa}` : ''}${f.mon != null ? `&mon=${f.mon}` : ''}`),
   async rate(id, body) {
@@ -218,7 +249,7 @@ const fixtures: DataSource = {
     export_poll_hours: 24,
     live_poll_seconds: 120,
     features: { comments_write: false, embedded_player: false, articles_query: true, articles_sort_v2: true, monastery_photos: true, articles_related: true, comments_ranked: true, photo_links: true,
-      tags_api: true, chronicle: true, news_filters: true }, // R-44: live 13.11.2026; R-48 + R-49: 14.11; R-54 ... R-56: 17.11; R-69 / R-72 / R-73: 03.12 (comments_write: a screen turns it on)
+      tags_api: true, chronicle: true, news_filters: true, tags_multi: true }, // R-77: 05.12 (cloud_48); R-44: live 13.11.2026; R-48 + R-49: 14.11; R-54 ... R-56: 17.11; R-69 / R-72 / R-73: 03.12 (comments_write: a screen turns it on)
     donate_url: 'https://inok.info/donate/',
     privacy_url: 'https://inok.info/app/privacy/',
     rights_url: 'https://inok.info/about/rightsholders/', photo_add_hash: 'skm-cta-photo', // R-56 (contract §3, 17.11.2026)
@@ -246,6 +277,20 @@ const fixtures: DataSource = {
     const all = await fx<Record<string, { eparchies: PlaceFacet[]; monasteries: PlaceFacet[] }>>(`chronicle.json?facets=${f.epa ?? ''}|${f.mon ?? ''}`);
     return (f.epa === 27 ? all[`facets_epa27|${lang}`] : undefined) ?? all[`facets|${lang}`] ?? { eparchies: [], monasteries: [] };
   },
+  async tagIndex(lang, byName) { const r = (await tagsMulti(`index=${lang}&sort=${byName ? 'name' : ''}`)).index[`${lang}|${byName ? 'name' : ''}`]; if (!r) throw new ApiError(404, 'not_found'); return r; },
+  // R-77: the recorded facets of a choice (+ period); a period not recorded = the recorded answer's tags / years with the count of the
+  // recorded list in that period (THE Kyiv day rule); nothing recorded = 404 (the screen: «not answered» - nothing greyed, no number)
+  async tagFacets(qs) {
+    const q = new URLSearchParams(qs.split('?')[1]);
+    const lang = q.get('lang') ?? 'uk', ids = q.get('tags') ?? '', start = q.get('start') ?? '', end = q.get('end') ?? '';
+    const file = await tagsMulti(`facets=${ids}&start=${start}&end=${end}`);
+    const exact = file.facets[`${lang}|${ids}|${start}|${end}`];
+    if (exact) return exact;
+    const base = file.facets[`${lang}|${ids}||`], list = file.lists[`${ids}|${lang}`];
+    if (!base || !list) throw new ApiError(404, 'not_found');
+    return { ...base, count: list.items.filter((a) => inPeriod(a.published_at, { start: start || null, end: end || null })).length };
+  },
+  async chronicleSummary(lang) { return (await tagsMulti(`summary=${lang}`)).summary[lang]; },
   async tag(id, lang) {
     const t = (await fx<{ tags: Record<string, TagInfo> }>(`tags.json?tag=${id}`)).tags[`${id}|${lang}`];
     if (!t) throw new ApiError(404, 'not_found');
@@ -253,6 +298,7 @@ const fixtures: DataSource = {
   },
   async articles(lang, since, f) {
     if (f?.tag != null) return fixtureTagList(f, since, lang); // R-69 (`tags.json?list=` lets a screen count / refuse it)
+    if (f?.tags?.length) return fixtureTagsList(f, since, lang); // R-77 (`tags_multi.json?list=` lets a screen count / refuse it)
     if (f?.epa != null || f?.mon != null) { // R-73: the live news page of eparchy element 27; any other place = its pool news that ... none here
       const all = await fx<Record<string, ArticlesPage>>(`chronicle.json?news=${f.epa ?? ''}|${f.mon ?? ''}`);
       return since ? { items: [], next: null } : (f.epa === 27 && f.mon == null ? all[`news_epa27|${lang}`] : undefined) ?? { items: [], next: null };

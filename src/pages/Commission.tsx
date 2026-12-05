@@ -6,7 +6,9 @@ import { openLink } from '@/native/intents';
 import { SITE_URL } from '@/data/api/client';
 import { ShareFooter } from '@/components/ShareFooter';
 import { SocialLinks } from '@/components/SocialLinks';
-import { sitePageUrl } from '@/data/links/sitePages';
+import { SITE_PAGES, sitePageUrl } from '@/data/links/sitePages';
+import { WideLink } from '@/components/WideLink';
+import { globeOutline } from 'ionicons/icons';
 import { useApp } from '@/state/AppContext';
 import { ContactsSection } from './Contacts';
 
@@ -16,6 +18,10 @@ import { ContactsSection } from './Contacts';
  * the site's button, «Поділитися» = the commission page. `?at=contacts` (the old route, a quick action, the site's /about/contacts/) =
  * the screen scrolled to «Контакти».
  */
+/** A-195: the commission's page on the site - THE address of the routes table (no new URL in the code); shown without the scheme */
+const ABOUT_URL = SITE_URL + SITE_PAGES['/more/commission'];
+const ABOUT_SHOWN = ABOUT_URL.replace(/^https?:\/\//, '');
+
 export function CommissionPage() {
   const { t, lang } = useApp();
   const [params] = useSearchParams();
@@ -30,6 +36,10 @@ export function CommissionPage() {
       <PageHeader title={t('commission.title')} />
       <IonContent ref={content}>
         <div className="ion-padding commission__text"><p>{t('commission.text')}</p></div>
+        {/* A-195 (frame 27): the site's own /about/ page in the app language, BEFORE «Контакти» - through openLink (the app's router would
+            open THIS screen for /about/); the bottom «Відкрити inok.info» stays */}
+        <WideLink icon={globeOutline} title={t('commission.site_more')} sub={ABOUT_SHOWN} external onClick={() => openLink(ABOUT_URL, lang)} testId="commission-about"
+          note={t('common.opens_browser')} />
         <ContactsSection />
         <SocialLinks />
         <div className="ion-padding" data-testid="commission-site-box"><IonButton expand="block" fill="outline" onClick={() => openLink(SITE_URL, lang)} data-testid="commission-site">{t('commission.open_site')}</IonButton></div>

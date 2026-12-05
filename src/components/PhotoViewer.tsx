@@ -12,10 +12,12 @@ import { PhotoWait, usePhoto } from './PhotoWait';
  *  picture, R-18) the site's full file behind its link. `full` = `src`: the server keeps no reduced copy (R-49 `thumb` null) - the ONE copy
  *  is fetched as the full file (by the A-20 rule, A-112), never twice and never by the WebView behind the pipeline. `w` / `h`: the frame's
  *  shape before the picture arrives (no jump). */
-export interface ViewerPhoto { code: string; src: string; shown: string | null; full: string | null; alt: string; w?: number | null; h?: number | null }
+export interface ViewerPhoto { code: string; src: string; shown: string | null; full: string | null; alt: string; w?: number | null; h?: number | null;
+  /** A-197 (2): the picture's version (the export's sha256, R-16) - part of its stored name, as the card's cover asks it */
+  version?: string | null }
 /** ONE picture as a set (a cover, a body picture): what a tap on a shown slot opens - also the card's cover offline (A-109). */
-export const onePhoto = (code: number | string, src: string, shown: string | null, alt: string, full: string | null = null): ViewerSet =>
-  ({ at: 0, photos: [{ code: String(code), src, shown, full, alt }] });
+export const onePhoto = (code: number | string, src: string, shown: string | null, alt: string, full: string | null = null, version: string | null = null): ViewerSet =>
+  ({ at: 0, photos: [{ code: String(code), src, shown, full, alt, version }] });
 /** A-96 W-4 / A-109: a gallery's items as the viewer's set - ONE mapping for a publication's gallery and a card's (`code` = the photo store key). */
 export const viewerPhotos = (items: GalleryItem[], code: number | string): ViewerPhoto[] =>
   items.map((x) => ({ code: String(code), src: x.src, shown: null, full: x.full, alt: x.alt, w: x.w, h: x.h }));
@@ -78,8 +80,8 @@ export function PhotoViewer({ set, onClose }: { set: ViewerSet | null; onClose: 
   const pk = photo ? `${i}|${photo.src}` : '';
   const one = !!photo?.full && photo.full === photo.src; // R-49: no reduced copy - the full file is the only one
   const [consent, setConsent] = useState<ViewerSet | null>(null);
-  const small = usePhoto(photo?.code ?? '', photo && !photo.shown && !one ? photo.src : null, { small: true });
-  const big = usePhoto(photo?.code ?? '', photo?.full ?? null, fullAsk(consent, set));
+  const small = usePhoto(photo?.code ?? '', photo && !photo.shown && !one ? photo.src : null, { small: true, version: photo?.version });
+  const big = usePhoto(photo?.code ?? '', photo?.full ?? null, { ...fullAsk(consent, set), version: photo?.version });
   const thumb = photo?.shown ?? small.res?.src ?? null;
   const full = big.res?.src ?? null;
   const wait = big.res && big.res.src === null ? big.res : null;

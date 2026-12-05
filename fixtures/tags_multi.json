@@ -1,0 +1,6429 @@
+{
+ "_note": "R-77 live answers 05.12.2026 (cloud_48, 20 GETs): tags?lang= (+&sort=name) x3, tags/facets (2927; 2927+2922; 2927+2922 in 2021; 2938; none), articles?tags= (2927+2922 uk / en; 2927 uk; bodies dropped), chronicle/summary x3. Keys: index `<lang>|<sort>`, facets `<lang>|<ids>|<start>|<end>`, lists `<ids>|<lang>`.",
+ "index": {
+  "uk|": {
+   "items": [
+    {
+     "id": 3579,
+     "slug": "bishops",
+     "kind": "news",
+     "name": "Архієреї",
+     "count": 385
+    },
+    {
+     "id": 2963,
+     "slug": "persecution",
+     "kind": "news",
+     "name": "Переслідування УПЦ",
+     "count": 325
+    },
+    {
+     "id": 2962,
+     "slug": "divine-services",
+     "kind": "news",
+     "name": "Богослужіння",
+     "count": 320
+    },
+    {
+     "id": 2947,
+     "slug": "court-cases",
+     "kind": "news",
+     "name": "Судові справи",
+     "count": 305
+    },
+    {
+     "id": 2950,
+     "slug": "property",
+     "kind": "news",
+     "name": "Майно обителей",
+     "count": 208
+    },
+    {
+     "id": 2942,
+     "slug": "patronal-feast",
+     "kind": "news",
+     "name": "Престольне свято",
+     "count": 107
+    },
+    {
+     "id": 3088,
+     "slug": "shrines",
+     "kind": "news",
+     "name": "Святині",
+     "count": 82
+    },
+    {
+     "id": 2953,
+     "slug": "primate",
+     "kind": "news",
+     "name": "Предстоятель",
+     "count": 74
+    },
+    {
+     "id": 2941,
+     "slug": "tonsure",
+     "kind": "news",
+     "name": "Постриг",
+     "count": 66
+    },
+    {
+     "id": 3251,
+     "slug": "ordinations",
+     "kind": "news",
+     "name": "Хіротонії та наречення",
+     "count": 56
+    },
+    {
+     "id": 2948,
+     "slug": "dess",
+     "kind": "news",
+     "name": "ДЕСС",
+     "count": 42
+    },
+    {
+     "id": 2949,
+     "slug": "criminal-cases",
+     "kind": "news",
+     "name": "Кримінальні справи",
+     "count": 41
+    },
+    {
+     "id": 2956,
+     "slug": "kyiv-metropolis",
+     "kind": "news",
+     "name": "Київська Митрополія",
+     "count": 38
+    },
+    {
+     "id": 2945,
+     "slug": "saints",
+     "kind": "news",
+     "name": "Прославлення святих",
+     "count": 35
+    },
+    {
+     "id": 2954,
+     "slug": "metropolitan-arseniy",
+     "kind": "news",
+     "name": "Митрополит Арсеній",
+     "count": 24
+    },
+    {
+     "id": 2927,
+     "slug": "monastic-life",
+     "kind": "publication",
+     "name": "Чернече життя",
+     "count": 23
+    },
+    {
+     "id": 2946,
+     "slug": "in-memoriam",
+     "kind": "news",
+     "name": "Пам’яті спочилих",
+     "count": 22
+    },
+    {
+     "id": 2922,
+     "slug": "interviews",
+     "kind": "publication",
+     "name": "Інтерв’ю",
+     "count": 21
+    },
+    {
+     "id": 2938,
+     "slug": "pilgrimage",
+     "kind": "video",
+     "name": "Паломницька подорож",
+     "count": 19
+    },
+    {
+     "id": 3252,
+     "slug": "church-awards",
+     "kind": "news",
+     "name": "Церковні нагороди",
+     "count": 18
+    },
+    {
+     "id": 2943,
+     "slug": "consecration",
+     "kind": "news",
+     "name": "Освячення храму",
+     "count": 17
+    },
+    {
+     "id": 3255,
+     "slug": "abbots",
+     "kind": "news",
+     "name": "Намісники та ігумені",
+     "count": 17
+    },
+    {
+     "id": 2944,
+     "slug": "anniversary",
+     "kind": "news",
+     "name": "Ювілей обителі",
+     "count": 16
+    },
+    {
+     "id": 2989,
+     "slug": "trials-of-faith",
+     "kind": "publication",
+     "name": "Випробування віри",
+     "count": 15
+    },
+    {
+     "id": 2930,
+     "slug": "spiritual-guidance",
+     "kind": "publication",
+     "name": "Духовне керівництво",
+     "count": 13
+    },
+    {
+     "id": 2969,
+     "slug": "memories",
+     "kind": "publication",
+     "name": "Спогади",
+     "count": 11
+    },
+    {
+     "id": 2951,
+     "slug": "shelling",
+     "kind": "news",
+     "name": "Обстріли та руйнування",
+     "count": 11
+    },
+    {
+     "id": 2964,
+     "slug": "ocu-actions",
+     "kind": "news",
+     "name": "Дії «ПЦУ»",
+     "count": 11
+    },
+    {
+     "id": 2924,
+     "slug": "life-path",
+     "kind": "publication",
+     "name": "Життєвий шлях",
+     "count": 10
+    },
+    {
+     "id": 2933,
+     "slug": "theology",
+     "kind": "publication",
+     "name": "Теологія",
+     "count": 10
+    },
+    {
+     "id": 2929,
+     "slug": "church-fathers",
+     "kind": "publication",
+     "name": "Святі отці",
+     "count": 7
+    },
+    {
+     "id": 2934,
+     "slug": "obedience",
+     "kind": "publication",
+     "name": "Послух",
+     "count": 7
+    },
+    {
+     "id": 2955,
+     "slug": "metropolitan-longin",
+     "kind": "news",
+     "name": "Митрополит Лонгин",
+     "count": 7
+    },
+    {
+     "id": 2926,
+     "slug": "from-books",
+     "kind": "publication",
+     "name": "З книг",
+     "count": 6
+    },
+    {
+     "id": 2935,
+     "slug": "his-beatitude-metropolitan-onuphry",
+     "kind": "publication",
+     "name": "Блаженніший Митрополит Онуфрій",
+     "count": 6
+    },
+    {
+     "id": 2952,
+     "slug": "fires",
+     "kind": "news",
+     "name": "Пожежі",
+     "count": 6
+    },
+    {
+     "id": 3396,
+     "slug": "metropolitan-feodosiy",
+     "kind": "news",
+     "name": "Митрополит Феодосій",
+     "count": 6
+    },
+    {
+     "id": 2923,
+     "slug": "addresses",
+     "kind": "publication",
+     "name": "Слова і звернення",
+     "count": 5
+    },
+    {
+     "id": 2925,
+     "slug": "history-essays",
+     "kind": "publication",
+     "name": "Історичний нарис",
+     "count": 4
+    },
+    {
+     "id": 2932,
+     "slug": "liturgical-chant",
+     "kind": "publication",
+     "name": "Церковний спів",
+     "count": 4
+    },
+    {
+     "id": 2936,
+     "slug": "metropolitan-pavel",
+     "kind": "publication",
+     "name": "Митрополит Павел",
+     "count": 4
+    },
+    {
+     "id": 2937,
+     "slug": "gabriel-bunge",
+     "kind": "publication",
+     "name": "Схиархімандрит Гавриїл (Бунге)",
+     "count": 4
+    },
+    {
+     "id": 3259,
+     "slug": "tcc-mobilisation",
+     "kind": "news",
+     "name": "ТЦК і мобілізація",
+     "count": 4
+    },
+    {
+     "id": 2965,
+     "slug": "international-voice",
+     "kind": "news",
+     "name": "Міжнародний голос",
+     "count": 4
+    },
+    {
+     "id": 3258,
+     "slug": "metropolitan-pavel",
+     "kind": "news",
+     "name": "Митрополит Павел",
+     "count": 4
+    },
+    {
+     "id": 2966,
+     "slug": "precepts",
+     "kind": "publication",
+     "name": "Повчання",
+     "count": 3
+    },
+    {
+     "id": 2939,
+     "slug": "documentaries",
+     "kind": "video",
+     "name": "Документальне кіно",
+     "count": 3
+    },
+    {
+     "id": 3253,
+     "slug": "local-churches",
+     "kind": "news",
+     "name": "Візити Помісних Церков",
+     "count": 3
+    },
+    {
+     "id": 3280,
+     "slug": "heritage",
+     "kind": "news",
+     "name": "Видання та спадщина обителей",
+     "count": 3
+    },
+    {
+     "id": 2928,
+     "slug": "prayer",
+     "kind": "publication",
+     "name": "Молитва",
+     "count": 2
+    },
+    {
+     "id": 2931,
+     "slug": "scripture",
+     "kind": "publication",
+     "name": "Святе Письмо",
+     "count": 2
+    },
+    {
+     "id": 2940,
+     "slug": "monastic-life",
+     "kind": "video",
+     "name": "Чернече життя",
+     "count": 2
+    },
+    {
+     "id": 3422,
+     "slug": "metropolitan-antoniy",
+     "kind": "news",
+     "name": "Митрополит Антоній",
+     "count": 2
+    },
+    {
+     "id": 2967,
+     "slug": "abbess-arsenia",
+     "kind": "publication",
+     "name": "Ігуменя Арсенія",
+     "count": 1
+    },
+    {
+     "id": 2968,
+     "slug": "vladyka-jonah",
+     "kind": "publication",
+     "name": "Владика Іона",
+     "count": 1
+    },
+    {
+     "id": 2988,
+     "slug": "pilgrim-notes",
+     "kind": "publication",
+     "name": "Паломницькі нотатки",
+     "count": 1
+    },
+    {
+     "id": 3254,
+     "slug": "social-service",
+     "kind": "news",
+     "name": "Соціальне служіння",
+     "count": 1
+    }
+   ]
+  },
+  "uk|name": {
+   "items": [
+    {
+     "id": 3579,
+     "slug": "bishops",
+     "kind": "news",
+     "name": "Архієреї",
+     "count": 385
+    },
+    {
+     "id": 2935,
+     "slug": "his-beatitude-metropolitan-onuphry",
+     "kind": "publication",
+     "name": "Блаженніший Митрополит Онуфрій",
+     "count": 6
+    },
+    {
+     "id": 2962,
+     "slug": "divine-services",
+     "kind": "news",
+     "name": "Богослужіння",
+     "count": 320
+    },
+    {
+     "id": 3280,
+     "slug": "heritage",
+     "kind": "news",
+     "name": "Видання та спадщина обителей",
+     "count": 3
+    },
+    {
+     "id": 2989,
+     "slug": "trials-of-faith",
+     "kind": "publication",
+     "name": "Випробування віри",
+     "count": 15
+    },
+    {
+     "id": 3253,
+     "slug": "local-churches",
+     "kind": "news",
+     "name": "Візити Помісних Церков",
+     "count": 3
+    },
+    {
+     "id": 2968,
+     "slug": "vladyka-jonah",
+     "kind": "publication",
+     "name": "Владика Іона",
+     "count": 1
+    },
+    {
+     "id": 2948,
+     "slug": "dess",
+     "kind": "news",
+     "name": "ДЕСС",
+     "count": 42
+    },
+    {
+     "id": 2964,
+     "slug": "ocu-actions",
+     "kind": "news",
+     "name": "Дії «ПЦУ»",
+     "count": 11
+    },
+    {
+     "id": 2939,
+     "slug": "documentaries",
+     "kind": "video",
+     "name": "Документальне кіно",
+     "count": 3
+    },
+    {
+     "id": 2930,
+     "slug": "spiritual-guidance",
+     "kind": "publication",
+     "name": "Духовне керівництво",
+     "count": 13
+    },
+    {
+     "id": 2924,
+     "slug": "life-path",
+     "kind": "publication",
+     "name": "Життєвий шлях",
+     "count": 10
+    },
+    {
+     "id": 2926,
+     "slug": "from-books",
+     "kind": "publication",
+     "name": "З книг",
+     "count": 6
+    },
+    {
+     "id": 2967,
+     "slug": "abbess-arsenia",
+     "kind": "publication",
+     "name": "Ігуменя Арсенія",
+     "count": 1
+    },
+    {
+     "id": 2922,
+     "slug": "interviews",
+     "kind": "publication",
+     "name": "Інтерв’ю",
+     "count": 21
+    },
+    {
+     "id": 2925,
+     "slug": "history-essays",
+     "kind": "publication",
+     "name": "Історичний нарис",
+     "count": 4
+    },
+    {
+     "id": 2956,
+     "slug": "kyiv-metropolis",
+     "kind": "news",
+     "name": "Київська Митрополія",
+     "count": 38
+    },
+    {
+     "id": 2949,
+     "slug": "criminal-cases",
+     "kind": "news",
+     "name": "Кримінальні справи",
+     "count": 41
+    },
+    {
+     "id": 2950,
+     "slug": "property",
+     "kind": "news",
+     "name": "Майно обителей",
+     "count": 208
+    },
+    {
+     "id": 3422,
+     "slug": "metropolitan-antoniy",
+     "kind": "news",
+     "name": "Митрополит Антоній",
+     "count": 2
+    },
+    {
+     "id": 2954,
+     "slug": "metropolitan-arseniy",
+     "kind": "news",
+     "name": "Митрополит Арсеній",
+     "count": 24
+    },
+    {
+     "id": 2955,
+     "slug": "metropolitan-longin",
+     "kind": "news",
+     "name": "Митрополит Лонгин",
+     "count": 7
+    },
+    {
+     "id": 2936,
+     "slug": "metropolitan-pavel",
+     "kind": "publication",
+     "name": "Митрополит Павел",
+     "count": 4
+    },
+    {
+     "id": 3258,
+     "slug": "metropolitan-pavel",
+     "kind": "news",
+     "name": "Митрополит Павел",
+     "count": 4
+    },
+    {
+     "id": 3396,
+     "slug": "metropolitan-feodosiy",
+     "kind": "news",
+     "name": "Митрополит Феодосій",
+     "count": 6
+    },
+    {
+     "id": 2965,
+     "slug": "international-voice",
+     "kind": "news",
+     "name": "Міжнародний голос",
+     "count": 4
+    },
+    {
+     "id": 2928,
+     "slug": "prayer",
+     "kind": "publication",
+     "name": "Молитва",
+     "count": 2
+    },
+    {
+     "id": 3255,
+     "slug": "abbots",
+     "kind": "news",
+     "name": "Намісники та ігумені",
+     "count": 17
+    },
+    {
+     "id": 2951,
+     "slug": "shelling",
+     "kind": "news",
+     "name": "Обстріли та руйнування",
+     "count": 11
+    },
+    {
+     "id": 2943,
+     "slug": "consecration",
+     "kind": "news",
+     "name": "Освячення храму",
+     "count": 17
+    },
+    {
+     "id": 2938,
+     "slug": "pilgrimage",
+     "kind": "video",
+     "name": "Паломницька подорож",
+     "count": 19
+    },
+    {
+     "id": 2988,
+     "slug": "pilgrim-notes",
+     "kind": "publication",
+     "name": "Паломницькі нотатки",
+     "count": 1
+    },
+    {
+     "id": 2946,
+     "slug": "in-memoriam",
+     "kind": "news",
+     "name": "Пам’яті спочилих",
+     "count": 22
+    },
+    {
+     "id": 2963,
+     "slug": "persecution",
+     "kind": "news",
+     "name": "Переслідування УПЦ",
+     "count": 325
+    },
+    {
+     "id": 2966,
+     "slug": "precepts",
+     "kind": "publication",
+     "name": "Повчання",
+     "count": 3
+    },
+    {
+     "id": 2952,
+     "slug": "fires",
+     "kind": "news",
+     "name": "Пожежі",
+     "count": 6
+    },
+    {
+     "id": 2934,
+     "slug": "obedience",
+     "kind": "publication",
+     "name": "Послух",
+     "count": 7
+    },
+    {
+     "id": 2941,
+     "slug": "tonsure",
+     "kind": "news",
+     "name": "Постриг",
+     "count": 66
+    },
+    {
+     "id": 2953,
+     "slug": "primate",
+     "kind": "news",
+     "name": "Предстоятель",
+     "count": 74
+    },
+    {
+     "id": 2942,
+     "slug": "patronal-feast",
+     "kind": "news",
+     "name": "Престольне свято",
+     "count": 107
+    },
+    {
+     "id": 2945,
+     "slug": "saints",
+     "kind": "news",
+     "name": "Прославлення святих",
+     "count": 35
+    },
+    {
+     "id": 2931,
+     "slug": "scripture",
+     "kind": "publication",
+     "name": "Святе Письмо",
+     "count": 2
+    },
+    {
+     "id": 3088,
+     "slug": "shrines",
+     "kind": "news",
+     "name": "Святині",
+     "count": 82
+    },
+    {
+     "id": 2929,
+     "slug": "church-fathers",
+     "kind": "publication",
+     "name": "Святі отці",
+     "count": 7
+    },
+    {
+     "id": 2923,
+     "slug": "addresses",
+     "kind": "publication",
+     "name": "Слова і звернення",
+     "count": 5
+    },
+    {
+     "id": 3254,
+     "slug": "social-service",
+     "kind": "news",
+     "name": "Соціальне служіння",
+     "count": 1
+    },
+    {
+     "id": 2969,
+     "slug": "memories",
+     "kind": "publication",
+     "name": "Спогади",
+     "count": 11
+    },
+    {
+     "id": 2947,
+     "slug": "court-cases",
+     "kind": "news",
+     "name": "Судові справи",
+     "count": 305
+    },
+    {
+     "id": 2937,
+     "slug": "gabriel-bunge",
+     "kind": "publication",
+     "name": "Схиархімандрит Гавриїл (Бунге)",
+     "count": 4
+    },
+    {
+     "id": 2933,
+     "slug": "theology",
+     "kind": "publication",
+     "name": "Теологія",
+     "count": 10
+    },
+    {
+     "id": 3259,
+     "slug": "tcc-mobilisation",
+     "kind": "news",
+     "name": "ТЦК і мобілізація",
+     "count": 4
+    },
+    {
+     "id": 3251,
+     "slug": "ordinations",
+     "kind": "news",
+     "name": "Хіротонії та наречення",
+     "count": 56
+    },
+    {
+     "id": 2932,
+     "slug": "liturgical-chant",
+     "kind": "publication",
+     "name": "Церковний спів",
+     "count": 4
+    },
+    {
+     "id": 3252,
+     "slug": "church-awards",
+     "kind": "news",
+     "name": "Церковні нагороди",
+     "count": 18
+    },
+    {
+     "id": 2927,
+     "slug": "monastic-life",
+     "kind": "publication",
+     "name": "Чернече життя",
+     "count": 23
+    },
+    {
+     "id": 2940,
+     "slug": "monastic-life",
+     "kind": "video",
+     "name": "Чернече життя",
+     "count": 2
+    },
+    {
+     "id": 2944,
+     "slug": "anniversary",
+     "kind": "news",
+     "name": "Ювілей обителі",
+     "count": 16
+    }
+   ]
+  },
+  "ru|": {
+   "items": [
+    {
+     "id": 3579,
+     "slug": "bishops",
+     "kind": "news",
+     "name": "Архиереи",
+     "count": 385
+    },
+    {
+     "id": 2963,
+     "slug": "persecution",
+     "kind": "news",
+     "name": "Преследования УПЦ",
+     "count": 325
+    },
+    {
+     "id": 2962,
+     "slug": "divine-services",
+     "kind": "news",
+     "name": "Богослужения",
+     "count": 320
+    },
+    {
+     "id": 2947,
+     "slug": "court-cases",
+     "kind": "news",
+     "name": "Судебные дела",
+     "count": 305
+    },
+    {
+     "id": 2950,
+     "slug": "property",
+     "kind": "news",
+     "name": "Имущество обителей",
+     "count": 208
+    },
+    {
+     "id": 2942,
+     "slug": "patronal-feast",
+     "kind": "news",
+     "name": "Престольный праздник",
+     "count": 107
+    },
+    {
+     "id": 3088,
+     "slug": "shrines",
+     "kind": "news",
+     "name": "Святыни",
+     "count": 82
+    },
+    {
+     "id": 2953,
+     "slug": "primate",
+     "kind": "news",
+     "name": "Предстоятель",
+     "count": 74
+    },
+    {
+     "id": 2941,
+     "slug": "tonsure",
+     "kind": "news",
+     "name": "Постриг",
+     "count": 66
+    },
+    {
+     "id": 3251,
+     "slug": "ordinations",
+     "kind": "news",
+     "name": "Хиротонии и наречения",
+     "count": 56
+    },
+    {
+     "id": 2948,
+     "slug": "dess",
+     "kind": "news",
+     "name": "ДЭСС",
+     "count": 42
+    },
+    {
+     "id": 2949,
+     "slug": "criminal-cases",
+     "kind": "news",
+     "name": "Уголовные дела",
+     "count": 41
+    },
+    {
+     "id": 2956,
+     "slug": "kyiv-metropolis",
+     "kind": "news",
+     "name": "Киевская Митрополия",
+     "count": 38
+    },
+    {
+     "id": 2945,
+     "slug": "saints",
+     "kind": "news",
+     "name": "Прославление святых",
+     "count": 35
+    },
+    {
+     "id": 2954,
+     "slug": "metropolitan-arseniy",
+     "kind": "news",
+     "name": "Митрополит Арсений",
+     "count": 24
+    },
+    {
+     "id": 2927,
+     "slug": "monastic-life",
+     "kind": "publication",
+     "name": "Монашеская жизнь",
+     "count": 23
+    },
+    {
+     "id": 2946,
+     "slug": "in-memoriam",
+     "kind": "news",
+     "name": "Памяти почивших",
+     "count": 22
+    },
+    {
+     "id": 2922,
+     "slug": "interviews",
+     "kind": "publication",
+     "name": "Интервью",
+     "count": 21
+    },
+    {
+     "id": 2938,
+     "slug": "pilgrimage",
+     "kind": "video",
+     "name": "Паломническая поездка",
+     "count": 19
+    },
+    {
+     "id": 3252,
+     "slug": "church-awards",
+     "kind": "news",
+     "name": "Церковные награды",
+     "count": 18
+    },
+    {
+     "id": 2943,
+     "slug": "consecration",
+     "kind": "news",
+     "name": "Освящение храма",
+     "count": 17
+    },
+    {
+     "id": 3255,
+     "slug": "abbots",
+     "kind": "news",
+     "name": "Наместники и игумении",
+     "count": 17
+    },
+    {
+     "id": 2944,
+     "slug": "anniversary",
+     "kind": "news",
+     "name": "Юбилей обители",
+     "count": 16
+    },
+    {
+     "id": 2989,
+     "slug": "trials-of-faith",
+     "kind": "publication",
+     "name": "Испытания веры",
+     "count": 15
+    },
+    {
+     "id": 2930,
+     "slug": "spiritual-guidance",
+     "kind": "publication",
+     "name": "Духовное руководство",
+     "count": 13
+    },
+    {
+     "id": 2969,
+     "slug": "memories",
+     "kind": "publication",
+     "name": "Воспоминания",
+     "count": 11
+    },
+    {
+     "id": 2951,
+     "slug": "shelling",
+     "kind": "news",
+     "name": "Обстрелы и разрушения",
+     "count": 11
+    },
+    {
+     "id": 2964,
+     "slug": "ocu-actions",
+     "kind": "news",
+     "name": "Действия «ПЦУ»",
+     "count": 11
+    },
+    {
+     "id": 2924,
+     "slug": "life-path",
+     "kind": "publication",
+     "name": "Жизненный путь",
+     "count": 10
+    },
+    {
+     "id": 2933,
+     "slug": "theology",
+     "kind": "publication",
+     "name": "Богословие",
+     "count": 10
+    },
+    {
+     "id": 2929,
+     "slug": "church-fathers",
+     "kind": "publication",
+     "name": "Святые отцы",
+     "count": 7
+    },
+    {
+     "id": 2934,
+     "slug": "obedience",
+     "kind": "publication",
+     "name": "Послушание",
+     "count": 7
+    },
+    {
+     "id": 2955,
+     "slug": "metropolitan-longin",
+     "kind": "news",
+     "name": "Митрополит Лонгин",
+     "count": 7
+    },
+    {
+     "id": 2926,
+     "slug": "from-books",
+     "kind": "publication",
+     "name": "Из книг",
+     "count": 6
+    },
+    {
+     "id": 2935,
+     "slug": "his-beatitude-metropolitan-onuphry",
+     "kind": "publication",
+     "name": "Блаженнейший Митрополит Онуфрий",
+     "count": 6
+    },
+    {
+     "id": 2952,
+     "slug": "fires",
+     "kind": "news",
+     "name": "Пожары",
+     "count": 6
+    },
+    {
+     "id": 3396,
+     "slug": "metropolitan-feodosiy",
+     "kind": "news",
+     "name": "Митрополит Феодосий",
+     "count": 6
+    },
+    {
+     "id": 2923,
+     "slug": "addresses",
+     "kind": "publication",
+     "name": "Слова и обращения",
+     "count": 5
+    },
+    {
+     "id": 2925,
+     "slug": "history-essays",
+     "kind": "publication",
+     "name": "Исторический очерк",
+     "count": 4
+    },
+    {
+     "id": 2932,
+     "slug": "liturgical-chant",
+     "kind": "publication",
+     "name": "Церковное пение",
+     "count": 4
+    },
+    {
+     "id": 2936,
+     "slug": "metropolitan-pavel",
+     "kind": "publication",
+     "name": "Митрополит Павел",
+     "count": 4
+    },
+    {
+     "id": 2937,
+     "slug": "gabriel-bunge",
+     "kind": "publication",
+     "name": "Схиархимандрит Гавриил (Бунге)",
+     "count": 4
+    },
+    {
+     "id": 3259,
+     "slug": "tcc-mobilisation",
+     "kind": "news",
+     "name": "ТЦК и мобилизация",
+     "count": 4
+    },
+    {
+     "id": 2965,
+     "slug": "international-voice",
+     "kind": "news",
+     "name": "Международный голос",
+     "count": 4
+    },
+    {
+     "id": 3258,
+     "slug": "metropolitan-pavel",
+     "kind": "news",
+     "name": "Митрополит Павел",
+     "count": 4
+    },
+    {
+     "id": 2966,
+     "slug": "precepts",
+     "kind": "publication",
+     "name": "Наставления",
+     "count": 3
+    },
+    {
+     "id": 2939,
+     "slug": "documentaries",
+     "kind": "video",
+     "name": "Документальное кино",
+     "count": 3
+    },
+    {
+     "id": 3253,
+     "slug": "local-churches",
+     "kind": "news",
+     "name": "Визиты Поместных Церквей",
+     "count": 3
+    },
+    {
+     "id": 3280,
+     "slug": "heritage",
+     "kind": "news",
+     "name": "Издания и наследие обителей",
+     "count": 3
+    },
+    {
+     "id": 2928,
+     "slug": "prayer",
+     "kind": "publication",
+     "name": "Молитва",
+     "count": 2
+    },
+    {
+     "id": 2931,
+     "slug": "scripture",
+     "kind": "publication",
+     "name": "Священное Писание",
+     "count": 2
+    },
+    {
+     "id": 2940,
+     "slug": "monastic-life",
+     "kind": "video",
+     "name": "Монашеская жизнь",
+     "count": 2
+    },
+    {
+     "id": 3422,
+     "slug": "metropolitan-antoniy",
+     "kind": "news",
+     "name": "Митрополит Антоний",
+     "count": 2
+    },
+    {
+     "id": 2968,
+     "slug": "vladyka-jonah",
+     "kind": "publication",
+     "name": "Владыка Иона",
+     "count": 1
+    },
+    {
+     "id": 2967,
+     "slug": "abbess-arsenia",
+     "kind": "publication",
+     "name": "Игумения Арсения",
+     "count": 1
+    },
+    {
+     "id": 2988,
+     "slug": "pilgrim-notes",
+     "kind": "publication",
+     "name": "Паломнические заметки",
+     "count": 1
+    },
+    {
+     "id": 3254,
+     "slug": "social-service",
+     "kind": "news",
+     "name": "Социальное служение",
+     "count": 1
+    }
+   ]
+  },
+  "ru|name": {
+   "items": [
+    {
+     "id": 3579,
+     "slug": "bishops",
+     "kind": "news",
+     "name": "Архиереи",
+     "count": 385
+    },
+    {
+     "id": 2935,
+     "slug": "his-beatitude-metropolitan-onuphry",
+     "kind": "publication",
+     "name": "Блаженнейший Митрополит Онуфрий",
+     "count": 6
+    },
+    {
+     "id": 2933,
+     "slug": "theology",
+     "kind": "publication",
+     "name": "Богословие",
+     "count": 10
+    },
+    {
+     "id": 2962,
+     "slug": "divine-services",
+     "kind": "news",
+     "name": "Богослужения",
+     "count": 320
+    },
+    {
+     "id": 3253,
+     "slug": "local-churches",
+     "kind": "news",
+     "name": "Визиты Поместных Церквей",
+     "count": 3
+    },
+    {
+     "id": 2968,
+     "slug": "vladyka-jonah",
+     "kind": "publication",
+     "name": "Владыка Иона",
+     "count": 1
+    },
+    {
+     "id": 2969,
+     "slug": "memories",
+     "kind": "publication",
+     "name": "Воспоминания",
+     "count": 11
+    },
+    {
+     "id": 2964,
+     "slug": "ocu-actions",
+     "kind": "news",
+     "name": "Действия «ПЦУ»",
+     "count": 11
+    },
+    {
+     "id": 2939,
+     "slug": "documentaries",
+     "kind": "video",
+     "name": "Документальное кино",
+     "count": 3
+    },
+    {
+     "id": 2930,
+     "slug": "spiritual-guidance",
+     "kind": "publication",
+     "name": "Духовное руководство",
+     "count": 13
+    },
+    {
+     "id": 2948,
+     "slug": "dess",
+     "kind": "news",
+     "name": "ДЭСС",
+     "count": 42
+    },
+    {
+     "id": 2924,
+     "slug": "life-path",
+     "kind": "publication",
+     "name": "Жизненный путь",
+     "count": 10
+    },
+    {
+     "id": 2967,
+     "slug": "abbess-arsenia",
+     "kind": "publication",
+     "name": "Игумения Арсения",
+     "count": 1
+    },
+    {
+     "id": 2926,
+     "slug": "from-books",
+     "kind": "publication",
+     "name": "Из книг",
+     "count": 6
+    },
+    {
+     "id": 3280,
+     "slug": "heritage",
+     "kind": "news",
+     "name": "Издания и наследие обителей",
+     "count": 3
+    },
+    {
+     "id": 2950,
+     "slug": "property",
+     "kind": "news",
+     "name": "Имущество обителей",
+     "count": 208
+    },
+    {
+     "id": 2922,
+     "slug": "interviews",
+     "kind": "publication",
+     "name": "Интервью",
+     "count": 21
+    },
+    {
+     "id": 2989,
+     "slug": "trials-of-faith",
+     "kind": "publication",
+     "name": "Испытания веры",
+     "count": 15
+    },
+    {
+     "id": 2925,
+     "slug": "history-essays",
+     "kind": "publication",
+     "name": "Исторический очерк",
+     "count": 4
+    },
+    {
+     "id": 2956,
+     "slug": "kyiv-metropolis",
+     "kind": "news",
+     "name": "Киевская Митрополия",
+     "count": 38
+    },
+    {
+     "id": 2965,
+     "slug": "international-voice",
+     "kind": "news",
+     "name": "Международный голос",
+     "count": 4
+    },
+    {
+     "id": 3422,
+     "slug": "metropolitan-antoniy",
+     "kind": "news",
+     "name": "Митрополит Антоний",
+     "count": 2
+    },
+    {
+     "id": 2954,
+     "slug": "metropolitan-arseniy",
+     "kind": "news",
+     "name": "Митрополит Арсений",
+     "count": 24
+    },
+    {
+     "id": 2955,
+     "slug": "metropolitan-longin",
+     "kind": "news",
+     "name": "Митрополит Лонгин",
+     "count": 7
+    },
+    {
+     "id": 2936,
+     "slug": "metropolitan-pavel",
+     "kind": "publication",
+     "name": "Митрополит Павел",
+     "count": 4
+    },
+    {
+     "id": 3258,
+     "slug": "metropolitan-pavel",
+     "kind": "news",
+     "name": "Митрополит Павел",
+     "count": 4
+    },
+    {
+     "id": 3396,
+     "slug": "metropolitan-feodosiy",
+     "kind": "news",
+     "name": "Митрополит Феодосий",
+     "count": 6
+    },
+    {
+     "id": 2928,
+     "slug": "prayer",
+     "kind": "publication",
+     "name": "Молитва",
+     "count": 2
+    },
+    {
+     "id": 2927,
+     "slug": "monastic-life",
+     "kind": "publication",
+     "name": "Монашеская жизнь",
+     "count": 23
+    },
+    {
+     "id": 2940,
+     "slug": "monastic-life",
+     "kind": "video",
+     "name": "Монашеская жизнь",
+     "count": 2
+    },
+    {
+     "id": 3255,
+     "slug": "abbots",
+     "kind": "news",
+     "name": "Наместники и игумении",
+     "count": 17
+    },
+    {
+     "id": 2966,
+     "slug": "precepts",
+     "kind": "publication",
+     "name": "Наставления",
+     "count": 3
+    },
+    {
+     "id": 2951,
+     "slug": "shelling",
+     "kind": "news",
+     "name": "Обстрелы и разрушения",
+     "count": 11
+    },
+    {
+     "id": 2943,
+     "slug": "consecration",
+     "kind": "news",
+     "name": "Освящение храма",
+     "count": 17
+    },
+    {
+     "id": 2938,
+     "slug": "pilgrimage",
+     "kind": "video",
+     "name": "Паломническая поездка",
+     "count": 19
+    },
+    {
+     "id": 2988,
+     "slug": "pilgrim-notes",
+     "kind": "publication",
+     "name": "Паломнические заметки",
+     "count": 1
+    },
+    {
+     "id": 2946,
+     "slug": "in-memoriam",
+     "kind": "news",
+     "name": "Памяти почивших",
+     "count": 22
+    },
+    {
+     "id": 2952,
+     "slug": "fires",
+     "kind": "news",
+     "name": "Пожары",
+     "count": 6
+    },
+    {
+     "id": 2934,
+     "slug": "obedience",
+     "kind": "publication",
+     "name": "Послушание",
+     "count": 7
+    },
+    {
+     "id": 2941,
+     "slug": "tonsure",
+     "kind": "news",
+     "name": "Постриг",
+     "count": 66
+    },
+    {
+     "id": 2953,
+     "slug": "primate",
+     "kind": "news",
+     "name": "Предстоятель",
+     "count": 74
+    },
+    {
+     "id": 2963,
+     "slug": "persecution",
+     "kind": "news",
+     "name": "Преследования УПЦ",
+     "count": 325
+    },
+    {
+     "id": 2942,
+     "slug": "patronal-feast",
+     "kind": "news",
+     "name": "Престольный праздник",
+     "count": 107
+    },
+    {
+     "id": 2945,
+     "slug": "saints",
+     "kind": "news",
+     "name": "Прославление святых",
+     "count": 35
+    },
+    {
+     "id": 2929,
+     "slug": "church-fathers",
+     "kind": "publication",
+     "name": "Святые отцы",
+     "count": 7
+    },
+    {
+     "id": 3088,
+     "slug": "shrines",
+     "kind": "news",
+     "name": "Святыни",
+     "count": 82
+    },
+    {
+     "id": 2931,
+     "slug": "scripture",
+     "kind": "publication",
+     "name": "Священное Писание",
+     "count": 2
+    },
+    {
+     "id": 2923,
+     "slug": "addresses",
+     "kind": "publication",
+     "name": "Слова и обращения",
+     "count": 5
+    },
+    {
+     "id": 3254,
+     "slug": "social-service",
+     "kind": "news",
+     "name": "Социальное служение",
+     "count": 1
+    },
+    {
+     "id": 2947,
+     "slug": "court-cases",
+     "kind": "news",
+     "name": "Судебные дела",
+     "count": 305
+    },
+    {
+     "id": 2937,
+     "slug": "gabriel-bunge",
+     "kind": "publication",
+     "name": "Схиархимандрит Гавриил (Бунге)",
+     "count": 4
+    },
+    {
+     "id": 3259,
+     "slug": "tcc-mobilisation",
+     "kind": "news",
+     "name": "ТЦК и мобилизация",
+     "count": 4
+    },
+    {
+     "id": 2949,
+     "slug": "criminal-cases",
+     "kind": "news",
+     "name": "Уголовные дела",
+     "count": 41
+    },
+    {
+     "id": 3251,
+     "slug": "ordinations",
+     "kind": "news",
+     "name": "Хиротонии и наречения",
+     "count": 56
+    },
+    {
+     "id": 2932,
+     "slug": "liturgical-chant",
+     "kind": "publication",
+     "name": "Церковное пение",
+     "count": 4
+    },
+    {
+     "id": 3252,
+     "slug": "church-awards",
+     "kind": "news",
+     "name": "Церковные награды",
+     "count": 18
+    },
+    {
+     "id": 2944,
+     "slug": "anniversary",
+     "kind": "news",
+     "name": "Юбилей обители",
+     "count": 16
+    }
+   ]
+  },
+  "en|": {
+   "items": [
+    {
+     "id": 3579,
+     "slug": "bishops",
+     "kind": "news",
+     "name": "Bishops",
+     "count": 385
+    },
+    {
+     "id": 2963,
+     "slug": "persecution",
+     "kind": "news",
+     "name": "Persecution of the UOC",
+     "count": 325
+    },
+    {
+     "id": 2962,
+     "slug": "divine-services",
+     "kind": "news",
+     "name": "Divine services",
+     "count": 320
+    },
+    {
+     "id": 2947,
+     "slug": "court-cases",
+     "kind": "news",
+     "name": "Court cases",
+     "count": 305
+    },
+    {
+     "id": 2950,
+     "slug": "property",
+     "kind": "news",
+     "name": "Monastery property",
+     "count": 208
+    },
+    {
+     "id": 2942,
+     "slug": "patronal-feast",
+     "kind": "news",
+     "name": "Patronal feast",
+     "count": 107
+    },
+    {
+     "id": 3088,
+     "slug": "shrines",
+     "kind": "news",
+     "name": "Shrines",
+     "count": 82
+    },
+    {
+     "id": 2953,
+     "slug": "primate",
+     "kind": "news",
+     "name": "The Primate",
+     "count": 74
+    },
+    {
+     "id": 2941,
+     "slug": "tonsure",
+     "kind": "news",
+     "name": "Monastic tonsure",
+     "count": 66
+    },
+    {
+     "id": 3251,
+     "slug": "ordinations",
+     "kind": "news",
+     "name": "Ordinations and nominations",
+     "count": 56
+    },
+    {
+     "id": 2948,
+     "slug": "dess",
+     "kind": "news",
+     "name": "State Service for Ethnopolicy",
+     "count": 42
+    },
+    {
+     "id": 2949,
+     "slug": "criminal-cases",
+     "kind": "news",
+     "name": "Criminal cases",
+     "count": 41
+    },
+    {
+     "id": 2956,
+     "slug": "kyiv-metropolis",
+     "kind": "news",
+     "name": "Kyiv Metropolis",
+     "count": 38
+    },
+    {
+     "id": 2945,
+     "slug": "saints",
+     "kind": "news",
+     "name": "Glorification of saints",
+     "count": 35
+    },
+    {
+     "id": 2954,
+     "slug": "metropolitan-arseniy",
+     "kind": "news",
+     "name": "Metropolitan Arseniy",
+     "count": 24
+    },
+    {
+     "id": 2927,
+     "slug": "monastic-life",
+     "kind": "publication",
+     "name": "Monastic life",
+     "count": 23
+    },
+    {
+     "id": 2946,
+     "slug": "in-memoriam",
+     "kind": "news",
+     "name": "In memoriam",
+     "count": 22
+    },
+    {
+     "id": 2922,
+     "slug": "interviews",
+     "kind": "publication",
+     "name": "Interviews",
+     "count": 21
+    },
+    {
+     "id": 2938,
+     "slug": "pilgrimage",
+     "kind": "video",
+     "name": "Pilgrimage",
+     "count": 19
+    },
+    {
+     "id": 3252,
+     "slug": "church-awards",
+     "kind": "news",
+     "name": "Church awards",
+     "count": 18
+    },
+    {
+     "id": 2943,
+     "slug": "consecration",
+     "kind": "news",
+     "name": "Consecration of churches",
+     "count": 17
+    },
+    {
+     "id": 3255,
+     "slug": "abbots",
+     "kind": "news",
+     "name": "Abbots and abbesses",
+     "count": 17
+    },
+    {
+     "id": 2944,
+     "slug": "anniversary",
+     "kind": "news",
+     "name": "Monastery anniversaries",
+     "count": 16
+    },
+    {
+     "id": 2989,
+     "slug": "trials-of-faith",
+     "kind": "publication",
+     "name": "Trials of faith",
+     "count": 15
+    },
+    {
+     "id": 2930,
+     "slug": "spiritual-guidance",
+     "kind": "publication",
+     "name": "Spiritual guidance",
+     "count": 13
+    },
+    {
+     "id": 2969,
+     "slug": "memories",
+     "kind": "publication",
+     "name": "Memories",
+     "count": 11
+    },
+    {
+     "id": 2951,
+     "slug": "shelling",
+     "kind": "news",
+     "name": "Shelling and damage",
+     "count": 11
+    },
+    {
+     "id": 2964,
+     "slug": "ocu-actions",
+     "kind": "news",
+     "name": "Actions of the “OCU”",
+     "count": 11
+    },
+    {
+     "id": 2924,
+     "slug": "life-path",
+     "kind": "publication",
+     "name": "Life path",
+     "count": 10
+    },
+    {
+     "id": 2933,
+     "slug": "theology",
+     "kind": "publication",
+     "name": "Theology",
+     "count": 10
+    },
+    {
+     "id": 2929,
+     "slug": "church-fathers",
+     "kind": "publication",
+     "name": "Church Fathers",
+     "count": 7
+    },
+    {
+     "id": 2934,
+     "slug": "obedience",
+     "kind": "publication",
+     "name": "Obedience",
+     "count": 7
+    },
+    {
+     "id": 2955,
+     "slug": "metropolitan-longin",
+     "kind": "news",
+     "name": "Metropolitan Longin",
+     "count": 7
+    },
+    {
+     "id": 2926,
+     "slug": "from-books",
+     "kind": "publication",
+     "name": "From books",
+     "count": 6
+    },
+    {
+     "id": 2935,
+     "slug": "his-beatitude-metropolitan-onuphry",
+     "kind": "publication",
+     "name": "His Beatitude Metropolitan Onuphry",
+     "count": 6
+    },
+    {
+     "id": 2952,
+     "slug": "fires",
+     "kind": "news",
+     "name": "Fires",
+     "count": 6
+    },
+    {
+     "id": 3396,
+     "slug": "metropolitan-feodosiy",
+     "kind": "news",
+     "name": "Metropolitan Feodosii",
+     "count": 6
+    },
+    {
+     "id": 2923,
+     "slug": "addresses",
+     "kind": "publication",
+     "name": "Addresses and sermons",
+     "count": 5
+    },
+    {
+     "id": 2925,
+     "slug": "history-essays",
+     "kind": "publication",
+     "name": "Historical essays",
+     "count": 4
+    },
+    {
+     "id": 2932,
+     "slug": "liturgical-chant",
+     "kind": "publication",
+     "name": "Liturgical chant",
+     "count": 4
+    },
+    {
+     "id": 2936,
+     "slug": "metropolitan-pavel",
+     "kind": "publication",
+     "name": "Metropolitan Pavel",
+     "count": 4
+    },
+    {
+     "id": 2937,
+     "slug": "gabriel-bunge",
+     "kind": "publication",
+     "name": "Schema-Archimandrite Gabriel (Bunge)",
+     "count": 4
+    },
+    {
+     "id": 3259,
+     "slug": "tcc-mobilisation",
+     "kind": "news",
+     "name": "Recruitment centres and mobilisation",
+     "count": 4
+    },
+    {
+     "id": 2965,
+     "slug": "international-voice",
+     "kind": "news",
+     "name": "International voice",
+     "count": 4
+    },
+    {
+     "id": 3258,
+     "slug": "metropolitan-pavel",
+     "kind": "news",
+     "name": "Metropolitan Pavel",
+     "count": 4
+    },
+    {
+     "id": 2966,
+     "slug": "precepts",
+     "kind": "publication",
+     "name": "Precepts",
+     "count": 3
+    },
+    {
+     "id": 2939,
+     "slug": "documentaries",
+     "kind": "video",
+     "name": "Documentaries",
+     "count": 3
+    },
+    {
+     "id": 3253,
+     "slug": "local-churches",
+     "kind": "news",
+     "name": "Visits of Local Churches",
+     "count": 3
+    },
+    {
+     "id": 3280,
+     "slug": "heritage",
+     "kind": "news",
+     "name": "Publications and heritage of monasteries",
+     "count": 3
+    },
+    {
+     "id": 2928,
+     "slug": "prayer",
+     "kind": "publication",
+     "name": "Prayer",
+     "count": 2
+    },
+    {
+     "id": 2931,
+     "slug": "scripture",
+     "kind": "publication",
+     "name": "Holy Scripture",
+     "count": 2
+    },
+    {
+     "id": 2940,
+     "slug": "monastic-life",
+     "kind": "video",
+     "name": "Monastic life",
+     "count": 2
+    },
+    {
+     "id": 3422,
+     "slug": "metropolitan-antoniy",
+     "kind": "news",
+     "name": "Metropolitan Antonii",
+     "count": 2
+    },
+    {
+     "id": 2967,
+     "slug": "abbess-arsenia",
+     "kind": "publication",
+     "name": "Abbess Arsenia",
+     "count": 1
+    },
+    {
+     "id": 2988,
+     "slug": "pilgrim-notes",
+     "kind": "publication",
+     "name": "Pilgrim Notes",
+     "count": 1
+    },
+    {
+     "id": 2968,
+     "slug": "vladyka-jonah",
+     "kind": "publication",
+     "name": "Vladyka Jonah",
+     "count": 1
+    },
+    {
+     "id": 3254,
+     "slug": "social-service",
+     "kind": "news",
+     "name": "Social service",
+     "count": 1
+    }
+   ]
+  },
+  "en|name": {
+   "items": [
+    {
+     "id": 2967,
+     "slug": "abbess-arsenia",
+     "kind": "publication",
+     "name": "Abbess Arsenia",
+     "count": 1
+    },
+    {
+     "id": 3255,
+     "slug": "abbots",
+     "kind": "news",
+     "name": "Abbots and abbesses",
+     "count": 17
+    },
+    {
+     "id": 2964,
+     "slug": "ocu-actions",
+     "kind": "news",
+     "name": "Actions of the “OCU”",
+     "count": 11
+    },
+    {
+     "id": 2923,
+     "slug": "addresses",
+     "kind": "publication",
+     "name": "Addresses and sermons",
+     "count": 5
+    },
+    {
+     "id": 3579,
+     "slug": "bishops",
+     "kind": "news",
+     "name": "Bishops",
+     "count": 385
+    },
+    {
+     "id": 3252,
+     "slug": "church-awards",
+     "kind": "news",
+     "name": "Church awards",
+     "count": 18
+    },
+    {
+     "id": 2929,
+     "slug": "church-fathers",
+     "kind": "publication",
+     "name": "Church Fathers",
+     "count": 7
+    },
+    {
+     "id": 2943,
+     "slug": "consecration",
+     "kind": "news",
+     "name": "Consecration of churches",
+     "count": 17
+    },
+    {
+     "id": 2947,
+     "slug": "court-cases",
+     "kind": "news",
+     "name": "Court cases",
+     "count": 305
+    },
+    {
+     "id": 2949,
+     "slug": "criminal-cases",
+     "kind": "news",
+     "name": "Criminal cases",
+     "count": 41
+    },
+    {
+     "id": 2962,
+     "slug": "divine-services",
+     "kind": "news",
+     "name": "Divine services",
+     "count": 320
+    },
+    {
+     "id": 2939,
+     "slug": "documentaries",
+     "kind": "video",
+     "name": "Documentaries",
+     "count": 3
+    },
+    {
+     "id": 2952,
+     "slug": "fires",
+     "kind": "news",
+     "name": "Fires",
+     "count": 6
+    },
+    {
+     "id": 2926,
+     "slug": "from-books",
+     "kind": "publication",
+     "name": "From books",
+     "count": 6
+    },
+    {
+     "id": 2945,
+     "slug": "saints",
+     "kind": "news",
+     "name": "Glorification of saints",
+     "count": 35
+    },
+    {
+     "id": 2935,
+     "slug": "his-beatitude-metropolitan-onuphry",
+     "kind": "publication",
+     "name": "His Beatitude Metropolitan Onuphry",
+     "count": 6
+    },
+    {
+     "id": 2925,
+     "slug": "history-essays",
+     "kind": "publication",
+     "name": "Historical essays",
+     "count": 4
+    },
+    {
+     "id": 2931,
+     "slug": "scripture",
+     "kind": "publication",
+     "name": "Holy Scripture",
+     "count": 2
+    },
+    {
+     "id": 2946,
+     "slug": "in-memoriam",
+     "kind": "news",
+     "name": "In memoriam",
+     "count": 22
+    },
+    {
+     "id": 2965,
+     "slug": "international-voice",
+     "kind": "news",
+     "name": "International voice",
+     "count": 4
+    },
+    {
+     "id": 2922,
+     "slug": "interviews",
+     "kind": "publication",
+     "name": "Interviews",
+     "count": 21
+    },
+    {
+     "id": 2956,
+     "slug": "kyiv-metropolis",
+     "kind": "news",
+     "name": "Kyiv Metropolis",
+     "count": 38
+    },
+    {
+     "id": 2924,
+     "slug": "life-path",
+     "kind": "publication",
+     "name": "Life path",
+     "count": 10
+    },
+    {
+     "id": 2932,
+     "slug": "liturgical-chant",
+     "kind": "publication",
+     "name": "Liturgical chant",
+     "count": 4
+    },
+    {
+     "id": 2969,
+     "slug": "memories",
+     "kind": "publication",
+     "name": "Memories",
+     "count": 11
+    },
+    {
+     "id": 3422,
+     "slug": "metropolitan-antoniy",
+     "kind": "news",
+     "name": "Metropolitan Antonii",
+     "count": 2
+    },
+    {
+     "id": 2954,
+     "slug": "metropolitan-arseniy",
+     "kind": "news",
+     "name": "Metropolitan Arseniy",
+     "count": 24
+    },
+    {
+     "id": 3396,
+     "slug": "metropolitan-feodosiy",
+     "kind": "news",
+     "name": "Metropolitan Feodosii",
+     "count": 6
+    },
+    {
+     "id": 2955,
+     "slug": "metropolitan-longin",
+     "kind": "news",
+     "name": "Metropolitan Longin",
+     "count": 7
+    },
+    {
+     "id": 2936,
+     "slug": "metropolitan-pavel",
+     "kind": "publication",
+     "name": "Metropolitan Pavel",
+     "count": 4
+    },
+    {
+     "id": 3258,
+     "slug": "metropolitan-pavel",
+     "kind": "news",
+     "name": "Metropolitan Pavel",
+     "count": 4
+    },
+    {
+     "id": 2944,
+     "slug": "anniversary",
+     "kind": "news",
+     "name": "Monastery anniversaries",
+     "count": 16
+    },
+    {
+     "id": 2950,
+     "slug": "property",
+     "kind": "news",
+     "name": "Monastery property",
+     "count": 208
+    },
+    {
+     "id": 2927,
+     "slug": "monastic-life",
+     "kind": "publication",
+     "name": "Monastic life",
+     "count": 23
+    },
+    {
+     "id": 2940,
+     "slug": "monastic-life",
+     "kind": "video",
+     "name": "Monastic life",
+     "count": 2
+    },
+    {
+     "id": 2941,
+     "slug": "tonsure",
+     "kind": "news",
+     "name": "Monastic tonsure",
+     "count": 66
+    },
+    {
+     "id": 2934,
+     "slug": "obedience",
+     "kind": "publication",
+     "name": "Obedience",
+     "count": 7
+    },
+    {
+     "id": 3251,
+     "slug": "ordinations",
+     "kind": "news",
+     "name": "Ordinations and nominations",
+     "count": 56
+    },
+    {
+     "id": 2942,
+     "slug": "patronal-feast",
+     "kind": "news",
+     "name": "Patronal feast",
+     "count": 107
+    },
+    {
+     "id": 2963,
+     "slug": "persecution",
+     "kind": "news",
+     "name": "Persecution of the UOC",
+     "count": 325
+    },
+    {
+     "id": 2988,
+     "slug": "pilgrim-notes",
+     "kind": "publication",
+     "name": "Pilgrim Notes",
+     "count": 1
+    },
+    {
+     "id": 2938,
+     "slug": "pilgrimage",
+     "kind": "video",
+     "name": "Pilgrimage",
+     "count": 19
+    },
+    {
+     "id": 2928,
+     "slug": "prayer",
+     "kind": "publication",
+     "name": "Prayer",
+     "count": 2
+    },
+    {
+     "id": 2966,
+     "slug": "precepts",
+     "kind": "publication",
+     "name": "Precepts",
+     "count": 3
+    },
+    {
+     "id": 3280,
+     "slug": "heritage",
+     "kind": "news",
+     "name": "Publications and heritage of monasteries",
+     "count": 3
+    },
+    {
+     "id": 3259,
+     "slug": "tcc-mobilisation",
+     "kind": "news",
+     "name": "Recruitment centres and mobilisation",
+     "count": 4
+    },
+    {
+     "id": 2937,
+     "slug": "gabriel-bunge",
+     "kind": "publication",
+     "name": "Schema-Archimandrite Gabriel (Bunge)",
+     "count": 4
+    },
+    {
+     "id": 2951,
+     "slug": "shelling",
+     "kind": "news",
+     "name": "Shelling and damage",
+     "count": 11
+    },
+    {
+     "id": 3088,
+     "slug": "shrines",
+     "kind": "news",
+     "name": "Shrines",
+     "count": 82
+    },
+    {
+     "id": 3254,
+     "slug": "social-service",
+     "kind": "news",
+     "name": "Social service",
+     "count": 1
+    },
+    {
+     "id": 2930,
+     "slug": "spiritual-guidance",
+     "kind": "publication",
+     "name": "Spiritual guidance",
+     "count": 13
+    },
+    {
+     "id": 2948,
+     "slug": "dess",
+     "kind": "news",
+     "name": "State Service for Ethnopolicy",
+     "count": 42
+    },
+    {
+     "id": 2953,
+     "slug": "primate",
+     "kind": "news",
+     "name": "The Primate",
+     "count": 74
+    },
+    {
+     "id": 2933,
+     "slug": "theology",
+     "kind": "publication",
+     "name": "Theology",
+     "count": 10
+    },
+    {
+     "id": 2989,
+     "slug": "trials-of-faith",
+     "kind": "publication",
+     "name": "Trials of faith",
+     "count": 15
+    },
+    {
+     "id": 3253,
+     "slug": "local-churches",
+     "kind": "news",
+     "name": "Visits of Local Churches",
+     "count": 3
+    },
+    {
+     "id": 2968,
+     "slug": "vladyka-jonah",
+     "kind": "publication",
+     "name": "Vladyka Jonah",
+     "count": 1
+    }
+   ]
+  }
+ },
+ "facets": {
+  "uk|||": {
+   "count": 811,
+   "tags": [
+    {
+     "id": 3579,
+     "count": 385
+    },
+    {
+     "id": 2963,
+     "count": 325
+    },
+    {
+     "id": 2962,
+     "count": 320
+    },
+    {
+     "id": 2947,
+     "count": 305
+    },
+    {
+     "id": 2950,
+     "count": 208
+    },
+    {
+     "id": 2942,
+     "count": 107
+    },
+    {
+     "id": 3088,
+     "count": 82
+    },
+    {
+     "id": 2953,
+     "count": 74
+    },
+    {
+     "id": 2941,
+     "count": 66
+    },
+    {
+     "id": 3251,
+     "count": 56
+    },
+    {
+     "id": 2948,
+     "count": 42
+    },
+    {
+     "id": 2949,
+     "count": 41
+    },
+    {
+     "id": 2956,
+     "count": 38
+    },
+    {
+     "id": 2945,
+     "count": 35
+    },
+    {
+     "id": 2954,
+     "count": 24
+    },
+    {
+     "id": 2927,
+     "count": 23
+    },
+    {
+     "id": 2946,
+     "count": 22
+    },
+    {
+     "id": 2922,
+     "count": 21
+    },
+    {
+     "id": 2938,
+     "count": 19
+    },
+    {
+     "id": 3252,
+     "count": 18
+    },
+    {
+     "id": 2943,
+     "count": 17
+    },
+    {
+     "id": 3255,
+     "count": 17
+    },
+    {
+     "id": 2944,
+     "count": 16
+    },
+    {
+     "id": 2989,
+     "count": 15
+    },
+    {
+     "id": 2930,
+     "count": 13
+    },
+    {
+     "id": 2969,
+     "count": 11
+    },
+    {
+     "id": 2951,
+     "count": 11
+    },
+    {
+     "id": 2964,
+     "count": 11
+    },
+    {
+     "id": 2924,
+     "count": 10
+    },
+    {
+     "id": 2933,
+     "count": 10
+    },
+    {
+     "id": 2929,
+     "count": 7
+    },
+    {
+     "id": 2934,
+     "count": 7
+    },
+    {
+     "id": 2955,
+     "count": 7
+    },
+    {
+     "id": 2926,
+     "count": 6
+    },
+    {
+     "id": 2935,
+     "count": 6
+    },
+    {
+     "id": 2952,
+     "count": 6
+    },
+    {
+     "id": 3396,
+     "count": 6
+    },
+    {
+     "id": 2923,
+     "count": 5
+    },
+    {
+     "id": 2925,
+     "count": 4
+    },
+    {
+     "id": 2932,
+     "count": 4
+    },
+    {
+     "id": 2936,
+     "count": 4
+    },
+    {
+     "id": 2937,
+     "count": 4
+    },
+    {
+     "id": 3259,
+     "count": 4
+    },
+    {
+     "id": 2965,
+     "count": 4
+    },
+    {
+     "id": 3258,
+     "count": 4
+    },
+    {
+     "id": 2966,
+     "count": 3
+    },
+    {
+     "id": 2939,
+     "count": 3
+    },
+    {
+     "id": 3253,
+     "count": 3
+    },
+    {
+     "id": 3280,
+     "count": 3
+    },
+    {
+     "id": 2928,
+     "count": 2
+    },
+    {
+     "id": 2931,
+     "count": 2
+    },
+    {
+     "id": 2940,
+     "count": 2
+    },
+    {
+     "id": 3422,
+     "count": 2
+    },
+    {
+     "id": 2967,
+     "count": 1
+    },
+    {
+     "id": 2968,
+     "count": 1
+    },
+    {
+     "id": 2988,
+     "count": 1
+    },
+    {
+     "id": 3254,
+     "count": 1
+    }
+   ],
+   "years": [
+    {
+     "year": 2026,
+     "count": 432
+    },
+    {
+     "year": 2025,
+     "count": 44
+    },
+    {
+     "year": 2024,
+     "count": 294
+    },
+    {
+     "year": 2023,
+     "count": 8
+    },
+    {
+     "year": 2022,
+     "count": 6
+    },
+    {
+     "year": 2021,
+     "count": 19
+    },
+    {
+     "year": 2020,
+     "count": 1
+    },
+    {
+     "year": 2019,
+     "count": 4
+    },
+    {
+     "year": 2018,
+     "count": 3
+    }
+   ]
+  },
+  "uk|2927||": {
+   "count": 23,
+   "tags": [
+    {
+     "id": 2922,
+     "count": 13
+    },
+    {
+     "id": 2930,
+     "count": 12
+    },
+    {
+     "id": 2969,
+     "count": 9
+    },
+    {
+     "id": 2924,
+     "count": 7
+    },
+    {
+     "id": 2926,
+     "count": 4
+    },
+    {
+     "id": 2989,
+     "count": 3
+    },
+    {
+     "id": 2929,
+     "count": 3
+    },
+    {
+     "id": 2934,
+     "count": 3
+    },
+    {
+     "id": 2935,
+     "count": 3
+    },
+    {
+     "id": 2936,
+     "count": 3
+    },
+    {
+     "id": 2937,
+     "count": 3
+    },
+    {
+     "id": 2966,
+     "count": 2
+    },
+    {
+     "id": 2925,
+     "count": 1
+    },
+    {
+     "id": 2967,
+     "count": 1
+    },
+    {
+     "id": 2968,
+     "count": 1
+    },
+    {
+     "id": 2932,
+     "count": 1
+    },
+    {
+     "id": 2933,
+     "count": 1
+    },
+    {
+     "id": 2923,
+     "count": 0
+    },
+    {
+     "id": 2988,
+     "count": 0
+    },
+    {
+     "id": 2928,
+     "count": 0
+    },
+    {
+     "id": 2931,
+     "count": 0
+    }
+   ],
+   "years": [
+    {
+     "year": 2026,
+     "count": 6
+    },
+    {
+     "year": 2025,
+     "count": 2
+    },
+    {
+     "year": 2024,
+     "count": 1
+    },
+    {
+     "year": 2023,
+     "count": 1
+    },
+    {
+     "year": 2022,
+     "count": 4
+    },
+    {
+     "year": 2021,
+     "count": 5
+    },
+    {
+     "year": 2019,
+     "count": 2
+    },
+    {
+     "year": 2018,
+     "count": 2
+    }
+   ]
+  },
+  "uk|2927,2922||": {
+   "count": 13,
+   "tags": [
+    {
+     "id": 2969,
+     "count": 9
+    },
+    {
+     "id": 2930,
+     "count": 6
+    },
+    {
+     "id": 2924,
+     "count": 3
+    },
+    {
+     "id": 2935,
+     "count": 2
+    },
+    {
+     "id": 2936,
+     "count": 2
+    },
+    {
+     "id": 2967,
+     "count": 1
+    },
+    {
+     "id": 2968,
+     "count": 1
+    },
+    {
+     "id": 2966,
+     "count": 1
+    },
+    {
+     "id": 2929,
+     "count": 1
+    },
+    {
+     "id": 2932,
+     "count": 1
+    },
+    {
+     "id": 2934,
+     "count": 1
+    },
+    {
+     "id": 2937,
+     "count": 1
+    },
+    {
+     "id": 2923,
+     "count": 0
+    },
+    {
+     "id": 2925,
+     "count": 0
+    },
+    {
+     "id": 2989,
+     "count": 0
+    },
+    {
+     "id": 2926,
+     "count": 0
+    },
+    {
+     "id": 2988,
+     "count": 0
+    },
+    {
+     "id": 2928,
+     "count": 0
+    },
+    {
+     "id": 2931,
+     "count": 0
+    },
+    {
+     "id": 2933,
+     "count": 0
+    }
+   ],
+   "years": [
+    {
+     "year": 2026,
+     "count": 2
+    },
+    {
+     "year": 2025,
+     "count": 1
+    },
+    {
+     "year": 2024,
+     "count": 1
+    },
+    {
+     "year": 2022,
+     "count": 1
+    },
+    {
+     "year": 2021,
+     "count": 4
+    },
+    {
+     "year": 2019,
+     "count": 2
+    },
+    {
+     "year": 2018,
+     "count": 2
+    }
+   ]
+  },
+  "uk|2927,2922|2021-01-01|2021-12-31": {
+   "count": 4,
+   "tags": [
+    {
+     "id": 2924,
+     "count": 2
+    },
+    {
+     "id": 2969,
+     "count": 2
+    },
+    {
+     "id": 2930,
+     "count": 2
+    },
+    {
+     "id": 2968,
+     "count": 1
+    },
+    {
+     "id": 2966,
+     "count": 1
+    },
+    {
+     "id": 2934,
+     "count": 1
+    },
+    {
+     "id": 2935,
+     "count": 1
+    },
+    {
+     "id": 2936,
+     "count": 1
+    },
+    {
+     "id": 2923,
+     "count": 0
+    },
+    {
+     "id": 2925,
+     "count": 0
+    },
+    {
+     "id": 2967,
+     "count": 0
+    },
+    {
+     "id": 2989,
+     "count": 0
+    },
+    {
+     "id": 2926,
+     "count": 0
+    },
+    {
+     "id": 2988,
+     "count": 0
+    },
+    {
+     "id": 2928,
+     "count": 0
+    },
+    {
+     "id": 2929,
+     "count": 0
+    },
+    {
+     "id": 2931,
+     "count": 0
+    },
+    {
+     "id": 2932,
+     "count": 0
+    },
+    {
+     "id": 2933,
+     "count": 0
+    },
+    {
+     "id": 2937,
+     "count": 0
+    }
+   ],
+   "years": [
+    {
+     "year": 2026,
+     "count": 2
+    },
+    {
+     "year": 2025,
+     "count": 1
+    },
+    {
+     "year": 2024,
+     "count": 1
+    },
+    {
+     "year": 2022,
+     "count": 1
+    },
+    {
+     "year": 2021,
+     "count": 4
+    },
+    {
+     "year": 2019,
+     "count": 2
+    },
+    {
+     "year": 2018,
+     "count": 2
+    }
+   ]
+  },
+  "uk|2938||": {
+   "count": 19,
+   "tags": [
+    {
+     "id": 2939,
+     "count": 0
+    },
+    {
+     "id": 2940,
+     "count": 0
+    }
+   ],
+   "years": [
+    {
+     "year": 2025,
+     "count": 7
+    },
+    {
+     "year": 2021,
+     "count": 12
+    }
+   ]
+  },
+  "ru|2927,2922||": {
+   "count": 13,
+   "tags": [
+    {
+     "id": 2969,
+     "count": 9
+    },
+    {
+     "id": 2930,
+     "count": 6
+    },
+    {
+     "id": 2924,
+     "count": 3
+    },
+    {
+     "id": 2935,
+     "count": 2
+    },
+    {
+     "id": 2936,
+     "count": 2
+    },
+    {
+     "id": 2968,
+     "count": 1
+    },
+    {
+     "id": 2967,
+     "count": 1
+    },
+    {
+     "id": 2966,
+     "count": 1
+    },
+    {
+     "id": 2929,
+     "count": 1
+    },
+    {
+     "id": 2932,
+     "count": 1
+    },
+    {
+     "id": 2934,
+     "count": 1
+    },
+    {
+     "id": 2937,
+     "count": 1
+    },
+    {
+     "id": 2923,
+     "count": 0
+    },
+    {
+     "id": 2925,
+     "count": 0
+    },
+    {
+     "id": 2926,
+     "count": 0
+    },
+    {
+     "id": 2989,
+     "count": 0
+    },
+    {
+     "id": 2988,
+     "count": 0
+    },
+    {
+     "id": 2928,
+     "count": 0
+    },
+    {
+     "id": 2931,
+     "count": 0
+    },
+    {
+     "id": 2933,
+     "count": 0
+    }
+   ],
+   "years": [
+    {
+     "year": 2026,
+     "count": 2
+    },
+    {
+     "year": 2025,
+     "count": 1
+    },
+    {
+     "year": 2024,
+     "count": 1
+    },
+    {
+     "year": 2022,
+     "count": 1
+    },
+    {
+     "year": 2021,
+     "count": 4
+    },
+    {
+     "year": 2019,
+     "count": 2
+    },
+    {
+     "year": 2018,
+     "count": 2
+    }
+   ]
+  },
+  "en|2927,2922||": {
+   "count": 13,
+   "tags": [
+    {
+     "id": 2969,
+     "count": 9
+    },
+    {
+     "id": 2930,
+     "count": 6
+    },
+    {
+     "id": 2924,
+     "count": 3
+    },
+    {
+     "id": 2935,
+     "count": 2
+    },
+    {
+     "id": 2936,
+     "count": 2
+    },
+    {
+     "id": 2967,
+     "count": 1
+    },
+    {
+     "id": 2966,
+     "count": 1
+    },
+    {
+     "id": 2968,
+     "count": 1
+    },
+    {
+     "id": 2929,
+     "count": 1
+    },
+    {
+     "id": 2932,
+     "count": 1
+    },
+    {
+     "id": 2934,
+     "count": 1
+    },
+    {
+     "id": 2937,
+     "count": 1
+    },
+    {
+     "id": 2923,
+     "count": 0
+    },
+    {
+     "id": 2925,
+     "count": 0
+    },
+    {
+     "id": 2926,
+     "count": 0
+    },
+    {
+     "id": 2988,
+     "count": 0
+    },
+    {
+     "id": 2989,
+     "count": 0
+    },
+    {
+     "id": 2928,
+     "count": 0
+    },
+    {
+     "id": 2931,
+     "count": 0
+    },
+    {
+     "id": 2933,
+     "count": 0
+    }
+   ],
+   "years": [
+    {
+     "year": 2026,
+     "count": 2
+    },
+    {
+     "year": 2025,
+     "count": 1
+    },
+    {
+     "year": 2024,
+     "count": 1
+    },
+    {
+     "year": 2022,
+     "count": 1
+    },
+    {
+     "year": 2021,
+     "count": 4
+    },
+    {
+     "year": 2019,
+     "count": 2
+    },
+    {
+     "year": 2018,
+     "count": 2
+    }
+   ]
+  }
+ },
+ "lists": {
+  "2927,2922|uk": {
+   "items": [
+    {
+     "id": 1806,
+     "kind": "publication",
+     "title": "Нав'язаний послух духовного плоду не принесе",
+     "subtitle": "інтерв'ю з ієромонахом Миколаєм Сахаровим",
+     "lead": "<p>Інтерв'ю з ієромонахом Миколаєм Сахаровим — небожем архімандрита Софронія Сахарова, відомого афонського духівника, старця, богослова, який заснував Свято-Іоанно-Предтеченський монастир у Великій Британії в графстві Ессекс, а також автора багатьох книг, зокрема «Про молитву», «Бачити Бога як Він є», «Старець Силуан» та інших. Отець Миколай розповідає про життя, про духовне й молитовне делання, про богослов'я архімандрита Софронія.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1806/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1806/00.jpg",
+      "w": 1672,
+      "h": 941
+     },
+     "published_at": "2026-09-05T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1806/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.9,
+      "count": 8
+     },
+     "comments_count": 1,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовне керівництво"
+      }
+     ]
+    },
+    {
+     "id": 1834,
+     "kind": "publication",
+     "title": "Співаю Богові моєму...",
+     "subtitle": "інтерв'ю з ієромонахом Симоном (Солом'яним)",
+     "lead": "<p>Винятковий наспів, який кілька разів опинявся на межі зникнення, який, можна сказати, чудом зберігся і який продовжує жити і своєю високою, ледь не небесною, таємничістю зігрівати серця та наповнювати душі не тільки насельників чи парафіян Києво-Печерської Лаври, але й усіх небайдужих до нього. Свого часу ним захоплювався великий Чайковський: «Там співають на свій давній лад, із дотриманням тисячолітніх традицій, без нот і, отже, без претензії на концертність, але зате, що за самобутній, оригінальний та іноді велично-прекрасний богослужбовий спів!». Тільки наблизься до нього, і він сам захопить тебе, завжди знайде струну, налаштовану співзвучно якійсь твоїй струні, і неодмінно нагородить одним із тих почуттів, які рідко дістаються в уділ жителям землі.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1834/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1834/00.jpg",
+      "w": 2720,
+      "h": 1526
+     },
+     "published_at": "2026-07-02T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1834/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 9
+     },
+     "comments_count": 3,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2924,
+       "slug": "life-path",
+       "name": "Життєвий шлях"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Спогади"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2932,
+       "slug": "liturgical-chant",
+       "name": "Церковний спів"
+      }
+     ]
+    },
+    {
+     "id": 1765,
+     "kind": "publication",
+     "title": "Преподобні від світу брали мінімально, але світові давали дуже багато",
+     "subtitle": "інтерв'ю з Предстоятелем",
+     "lead": "<p>Інтерв'ю з Блаженнішим Митрополитом Київським і всієї України Онуфрієм </p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1765/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1765/00.jpg",
+      "w": 1000,
+      "h": 666
+     },
+     "published_at": "2025-09-09T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1765/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.7,
+      "count": 3
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2935,
+       "slug": "his-beatitude-metropolitan-onuphry",
+       "name": "Блаженніший Митрополит Онуфрій"
+      }
+     ]
+    },
+    {
+     "id": 1823,
+     "kind": "publication",
+     "title": "Якщо будете любити Бога — все у вас вийде",
+     "subtitle": "інтерв'ю з архімандритом Антонієм (Новицьким)",
+     "lead": "<p>Архімандрит Антоній (Новицький) — перший постриженик Києво-Печерської лаври після її відновлення у 1988 році, досвідчений духівник, незмінний півчий у братському хорі та священик, який обдаровує воістину батьківською любов'ю всіх, хто приходить до нього за благословенням. Під час бесіди я заслуховувався своєрідним мовленням старця — мелодійною українською говіркою, що, на жаль, при перекладі втрачається. Ми говорили про життя Церкви в радянський час, про вибір чернечого подвигу і служіння за митрополита Філарета (Денисенка) у роки його управління Київською митрополією... Про те, як швидко летить час і змінюються покоління.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1823/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1823/00.jpg",
+      "w": 1672,
+      "h": 941
+     },
+     "published_at": "2024-11-14T22:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1823/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 3
+     },
+     "comments_count": 1,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Спогади"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      }
+     ]
+    },
+    {
+     "id": 1800,
+     "kind": "publication",
+     "title": "Чернецтво як найвищий ступінь любові до Бога",
+     "subtitle": "інтерв'ю з митрополитом Павлом",
+     "lead": "<p> Чернецтво... Скільки суперечливих суджень існує навколо людей, які сугубо присвятили своє життя Богові. Зрозуміти, що таке чернецтво насправді, напевно, не дано тим, хто сам не живе в монастирі. Але все ж ми вирішили спробувати зазирнути, наскільки це можливо, у світ іноків. Як? Через бесіду з намісником Києво-Печерської Лаври митрополитом Павлом. </p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1800/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1800/00.jpg",
+      "w": 1796,
+      "h": 1009
+     },
+     "published_at": "2022-10-14T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1800/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.7,
+      "count": 3
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Спогади"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовне керівництво"
+      },
+      {
+       "id": 2936,
+       "slug": "metropolitan-pavel",
+       "name": "Митрополит Павел"
+      }
+     ]
+    },
+    {
+     "id": 2904,
+     "kind": "publication",
+     "title": "Чернецтва вчилися з книжок",
+     "subtitle": "інтерв'ю з архієпископом Іоною",
+     "lead": "<p>«Старець Паїсій Святогорець казав: \"Монах має завжди, в усіх учинках діяти як монах, ходити як монах, споживати їжу як монах, молитися як монах, навіть дивитися як монах\". І справді, монах повинен постійно себе контролювати, звіряти себе з чернечими традиціями. І якщо немає перед очима тих, хто бачив на власні очі колишніх подвижників і старців, то справді складно на рівному місці відродити те, що було втрачено». Утім, не лише про чернечу спадкоємність, а й про покликання, духовне дорослішання, наставництво, а також про особистий досвід облаштування чернечих спільнот йтиметься в розмові з намісником Троїцького Іонинського чоловічого монастиря, архієпископом Іоною (Черепановим).</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/2904/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/2904/00.jpg",
+      "w": 2536,
+      "h": 1427
+     },
+     "published_at": "2021-12-07T22:00:00Z",
+     "site_url": "https://inok.info/articles/publications/2904/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 9
+     },
+     "comments_count": 2,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2968,
+       "slug": "vladyka-jonah",
+       "name": "Владика Іона"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Спогади"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовне керівництво"
+      },
+      {
+       "id": 2934,
+       "slug": "obedience",
+       "name": "Послух"
+      }
+     ]
+    },
+    {
+     "id": 3627,
+     "kind": "publication",
+     "title": "Улюблене місце — це мій монастир",
+     "subtitle": "інтерв'ю з ігуменею Стефаною (Бандурою)",
+     "lead": "<p>«У мене найулюбленіше місце — це мій рідний монастир», — зізнається матушка Стефана. У розмові вона розповідає про історію рідної обителі, про святих, які несли тут свій подвиг, про монастирські будні й ту найрідкіснішу красу душі, яку вона зустрічала в людях. А ще — тривога за долю сучасного чернецтва і про вірність місцю, якому колись присвятив себе.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/3627/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/3627/00.jpg",
+      "w": 1513,
+      "h": 851
+     },
+     "published_at": "2021-09-12T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/3627/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 4
+     },
+     "comments_count": 1,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2924,
+       "slug": "life-path",
+       "name": "Життєвий шлях"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      }
+     ]
+    },
+    {
+     "id": 1802,
+     "kind": "publication",
+     "title": "Чернецтво — це блаженство",
+     "subtitle": "інтерв'ю з Предстоятелем",
+     "lead": "<p>Інтерв'ю з Блаженнішим Митрополитом Онуфрієм, Предстоятелем Української Православної Церкви</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1802/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1802/00.jpg",
+      "w": 1500,
+      "h": 906
+     },
+     "published_at": "2021-06-01T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1802/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.7,
+      "count": 3
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2966,
+       "slug": "precepts",
+       "name": "Повчання"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовне керівництво"
+      },
+      {
+       "id": 2935,
+       "slug": "his-beatitude-metropolitan-onuphry",
+       "name": "Блаженніший Митрополит Онуфрій"
+      }
+     ]
+    },
+    {
+     "id": 1679,
+     "kind": "publication",
+     "title": "Спогади",
+     "subtitle": "інтерв'ю з митрополитом Павлом",
+     "lead": "<p>Інтерв'ю з нагоди 60-річчя намісника Києво-Печерської Лаври</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1679/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1679/00.jpg",
+      "w": 1200,
+      "h": 800
+     },
+     "published_at": "2021-04-18T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1679/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 2
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2924,
+       "slug": "life-path",
+       "name": "Життєвий шлях"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Спогади"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2936,
+       "slug": "metropolitan-pavel",
+       "name": "Митрополит Павел"
+      }
+     ]
+    },
+    {
+     "id": 2905,
+     "kind": "publication",
+     "title": "Я побачила інший вимір життя",
+     "subtitle": "інтерв'ю з ігуменею Арсенією (Воспянською)",
+     "lead": "<p>І все ж яка відчутна різниця між жіночим і чоловічим боголюбством! Жінки з їхнім великим серцем мають велику ревність до духовного: вони багато не роздумують, вірять і йдуть далі. Здається, для них не існує таких понять, як статечність, мудрування, обачність... У подвижниць чимало своїх відмінних рис, чого тільки вартий їхній напір рішучості. Але не лише цим гарна жіночна сторона подвигу. Відверта розмова з ігуменею Арсенією, настоятелькою жіночого монастиря на честь ікони Божої Матері «Відрада і Втіха», привідкриває завісу над цією особливою рисою жіночого подвижництва.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/2905/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/2905/00.jpg",
+      "w": 2428,
+      "h": 1366
+     },
+     "published_at": "2019-12-11T22:00:00Z",
+     "site_url": "https://inok.info/articles/publications/2905/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.9,
+      "count": 12
+     },
+     "comments_count": 1,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2967,
+       "slug": "abbess-arsenia",
+       "name": "Ігуменя Арсенія"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Спогади"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовне керівництво"
+      }
+     ]
+    },
+    {
+     "id": 2861,
+     "kind": "publication",
+     "title": "Жити по зорям",
+     "subtitle": "бесіда з архімандритом Полікарпом (Ліненком)",
+     "lead": "<p>У Церкві є таке слово – «спадкоємність». І це не лише передача благодаті Святого Духа в хіротонії. Це ще й передача досвіду людей, які живуть Церквою, у Церкві й для Церкви, тих, хто осягнув її сутність, глибину й красу. Про ці «зірочки, за які ми чіпляємося і якось намагаємося за ними збудувати своє життя», розповідає уставник і регент лівого клироса братського хору Києво-Печерської лаври архімандрит Полікарп (Ліненко).</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/2861/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/2861/00.jpg",
+      "w": 1280,
+      "h": 720
+     },
+     "published_at": "2019-02-17T22:00:00Z",
+     "site_url": "https://inok.info/articles/publications/2861/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 6
+     },
+     "comments_count": 2,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Спогади"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовне керівництво"
+      }
+     ]
+    },
+    {
+     "id": 1895,
+     "kind": "publication",
+     "title": "Чи потрібні Православ'ю чернечі ордени?",
+     "subtitle": "інтерв'ю зі схіархімандритом Гавриїлом (Бунге)",
+     "lead": "<p> У цьому інтерв'ю отець Гавриїл розповідає історію свого чернечого життя, ділиться особистим подвижницьким досвідом, а також торкається гострих тем історії та сучасного стану християнства, як Католицького, так і Східного. </p> <p>Схіархімандрит Гавриїл (Бунге) — настоятель монастиря на честь Воздвиження Хреста Господнього поблизу швейцарського міста Лугано, відомий патролог і богослов, автор цілої низки книг. Наукові праці отця Гавриїла є важливою частиною його чернечого життя та результатом подвижницького досвіду. Отець Гавриїл — фахівець із творінь отців Церкви, насамперед із праць Євагрія Понтійського.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1895/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1895/00.jpg",
+      "w": 1336,
+      "h": 752
+     },
+     "published_at": "2018-10-03T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1895/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 10
+     },
+     "comments_count": 3,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Спогади"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2929,
+       "slug": "church-fathers",
+       "name": "Святі отці"
+      },
+      {
+       "id": 2937,
+       "slug": "gabriel-bunge",
+       "name": "Схиархімандрит Гавриїл (Бунге)"
+      }
+     ]
+    },
+    {
+     "id": 1804,
+     "kind": "publication",
+     "title": "Лавру відкриють, коли каштани зацвітуть",
+     "subtitle": "бесіда з архімандритом Антонієм (Новицьким)",
+     "lead": "<p> Київські віруючі старожили пам'ятали, що за кілька років до закриття Лаври в 1961 році лаврські старці говорили, що невдовзі обитель закриють, але прийде час — святиня оживе і повстане в усьому благоліпії. И ось, у ніч на 14 червня 1988 року кілька священників зі старої лаврської братії, серед яких були архімандрит Софроній (Шинкаренко), архімандрит Ігор (Воронков) і протоієрей Михаїл Макеєв, відслужили Літургію біля Дальніх печер. А 16 червня відбулася перша урочиста Літургія на площі Дальніх печер, на якій молилася безліч духовенства і віруючих. Від цього дня в Лаврі відновилося чернече життя. І вже восени, 27 жовтня, першими постриженцями відродженого монастиря стали Антоній і Феодосій, наречені на честь преподобних Антонія і Феодосія Києво-Печерських, першоначальників руського чернецтва і засновників Лаври. </p> <p> Нині архімандрит Антоній (Новицький) — клірошанин і досвідчений духівник, наставницьке слово і голос якого добре знають парафіяни Лаври та численні паломники. Спогади батюшки про перші дні відновленої Лаври — найцінніше свідчення, в якому для нас важлива кожна деталь. </p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1804/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1804/00.jpg",
+      "w": 1537,
+      "h": 865
+     },
+     "published_at": "2018-06-09T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1804/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.8,
+      "count": 4
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Спогади"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      }
+     ]
+    }
+   ],
+   "next": null
+  },
+  "2927,2922|en": {
+   "items": [
+    {
+     "id": 1806,
+     "kind": "publication",
+     "title": "Imposed obedience bears no spiritual fruit",
+     "subtitle": "an interview with Hieromonk Nikolai Sakharov",
+     "lead": "<p>An interview with Hieromonk Nikolai Sakharov — the nephew of Archimandrite Sophrony Sakharov, the well-known Athonite spiritual father, elder and theologian who founded the Monastery of Saint John the Baptist in Essex, Great Britain, and the author of many books, among them \"On Prayer\", \"We Shall See Him As He Is\", \"Saint Silouan the Athonite\" and others. Father Nikolai speaks of his life, of his spiritual labour and prayer, and of the theology of Archimandrite Sophrony.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1806/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1806/00.jpg",
+      "w": 1672,
+      "h": 941
+     },
+     "published_at": "2026-09-05T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1806/?lang=en",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.9,
+      "count": 8
+     },
+     "comments_count": 1,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Interviews"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Monastic life"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Spiritual guidance"
+      }
+     ]
+    },
+    {
+     "id": 1834,
+     "kind": "publication",
+     "title": "I sing praises unto my God...",
+     "subtitle": "an interview with Archdeacon Simon (Solomianyi)",
+     "lead": "<p>An exceptional chant which several times came to the brink of extinction, which, one may say, survived by a miracle, and which goes on living and warming hearts and filling souls with its lofty, all but heavenly mystery, and not only the souls of the residents or the parishioners of the Kyiv-Pechersk Lavra, but of everyone to whom it matters. In his day the great Tchaikovsky admired it: \"There they sing in their own ancient manner, keeping traditions a thousand years old, without notes and therefore without any pretension to concert performance, but what distinctive, original and at times majestically beautiful liturgical singing it is!\". Only draw near to it and it will take hold of you itself, it will always find a string tuned in unison with some string of your own, and it will unfailingly reward you with one of those feelings that rarely fall to the lot of the dwellers upon earth.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1834/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1834/00.jpg",
+      "w": 2720,
+      "h": 1526
+     },
+     "published_at": "2026-07-02T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1834/?lang=en",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 9
+     },
+     "comments_count": 3,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Interviews"
+      },
+      {
+       "id": 2924,
+       "slug": "life-path",
+       "name": "Life path"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Memories"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Monastic life"
+      },
+      {
+       "id": 2932,
+       "slug": "liturgical-chant",
+       "name": "Liturgical chant"
+      }
+     ]
+    },
+    {
+     "id": 1765,
+     "kind": "publication",
+     "title": "The venerable fathers took very little from the world, but gave the world a great deal",
+     "subtitle": "an interview with the Primate",
+     "lead": "<p>An interview with His Beatitude Metropolitan Onufriy of Kyiv and All Ukraine </p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1765/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1765/00.jpg",
+      "w": 1000,
+      "h": 666
+     },
+     "published_at": "2025-09-09T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1765/?lang=en",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.7,
+      "count": 3
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Interviews"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Monastic life"
+      },
+      {
+       "id": 2935,
+       "slug": "his-beatitude-metropolitan-onuphry",
+       "name": "His Beatitude Metropolitan Onuphry"
+      }
+     ]
+    },
+    {
+     "id": 1823,
+     "kind": "publication",
+     "title": "If you love God — everything will work out for you",
+     "subtitle": "an interview with Archimandrite Antoniy (Novytskyi)",
+     "lead": "<p>Archimandrite Antoniy (Novytskyi) is the first man to be tonsured at the Kyiv-Pechersk Lavra after its restoration in 1988, an experienced spiritual father, an unfailing singer in the brotherhood choir and a priest who bestows a truly fatherly love upon everyone who comes to him for a blessing. During our conversation I listened spellbound to the elder's distinctive manner of speech — a melodic Ukrainian which is, sadly, lost in translation. We spoke about the life of the Church in Soviet times, about the choice of the monastic struggle and about serving under Metropolitan Filaret (Denysenko) in the years when he governed the Kyiv Metropolia... About how swiftly time flies and generations change.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1823/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1823/00.jpg",
+      "w": 1672,
+      "h": 941
+     },
+     "published_at": "2024-11-14T22:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1823/?lang=en",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 3
+     },
+     "comments_count": 1,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Interviews"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Memories"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Monastic life"
+      }
+     ]
+    },
+    {
+     "id": 1800,
+     "kind": "publication",
+     "title": "Monasticism as the highest degree of love for God",
+     "subtitle": "an interview with Metropolitan Pavel",
+     "lead": "<p> Monasticism... How many contradictory judgements there are about people who have given their lives over entirely to God. To understand what monasticism really is, is probably not given to those who do not themselves live in a monastery. And yet we decided to try to look, as far as that is possible, into the world of monks. How? Through a conversation with the superior of the Kyiv-Pechersk Lavra, Metropolitan Pavel. </p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1800/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1800/00.jpg",
+      "w": 1796,
+      "h": 1009
+     },
+     "published_at": "2022-10-14T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1800/?lang=en",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.7,
+      "count": 3
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Interviews"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Memories"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Monastic life"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Spiritual guidance"
+      },
+      {
+       "id": 2936,
+       "slug": "metropolitan-pavel",
+       "name": "Metropolitan Pavel"
+      }
+     ]
+    },
+    {
+     "id": 2904,
+     "kind": "publication",
+     "title": "They learned monasticism from books",
+     "subtitle": "an interview with Archbishop Iona",
+     "lead": "<p>\"Elder Paisios the Athonite used to say: 'A monk must always, in all his actions, act as a monk, walk as a monk, eat as a monk, pray as a monk, even look as a monk.' And indeed, a monk must constantly keep watch over himself and measure himself against the monastic traditions. And if there is no one before your eyes who saw the ascetics and elders of the past with their own eyes, then it is truly hard to revive from nothing what has been lost.\" But the conversation with the superior of the Holy Trinity and St. Jonah's Monastery, Archbishop Iona (Cherepanov), turns not only to monastic succession but also to vocation, spiritual maturing, mentorship and his own experience of building a monastic community.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/2904/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/2904/00.jpg",
+      "w": 2536,
+      "h": 1427
+     },
+     "published_at": "2021-12-07T22:00:00Z",
+     "site_url": "https://inok.info/articles/publications/2904/?lang=en",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 9
+     },
+     "comments_count": 2,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Interviews"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Memories"
+      },
+      {
+       "id": 2968,
+       "slug": "vladyka-jonah",
+       "name": "Vladyka Jonah"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Monastic life"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Spiritual guidance"
+      },
+      {
+       "id": 2934,
+       "slug": "obedience",
+       "name": "Obedience"
+      }
+     ]
+    },
+    {
+     "id": 3627,
+     "kind": "publication",
+     "title": "My favourite place is my monastery",
+     "subtitle": "an interview with Abbess Stephanie (Bandura)",
+     "lead": "<p>\"My most favourite place is my own monastery,\" Mother Stephanie admits. In the conversation she talks about the history of her home monastery, about the saints who carried out their ascetic labours here, about everyday monastic life and the rarest beauty of soul that she has met in people. And also her concern for the fate of present-day monasticism, and about faithfulness to the place to which one has once dedicated oneself.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/3627/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/3627/00.jpg",
+      "w": 1513,
+      "h": 851
+     },
+     "published_at": "2021-09-12T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/3627/?lang=en",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 4
+     },
+     "comments_count": 1,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Interviews"
+      },
+      {
+       "id": 2924,
+       "slug": "life-path",
+       "name": "Life path"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Monastic life"
+      }
+     ]
+    },
+    {
+     "id": 1802,
+     "kind": "publication",
+     "title": "Monasticism is blessedness",
+     "subtitle": "an interview with the Primate",
+     "lead": "<p>An interview with His Beatitude Metropolitan Onufriy, Primate of the Ukrainian Orthodox Church</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1802/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1802/00.jpg",
+      "w": 1500,
+      "h": 906
+     },
+     "published_at": "2021-06-01T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1802/?lang=en",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.7,
+      "count": 3
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Interviews"
+      },
+      {
+       "id": 2966,
+       "slug": "precepts",
+       "name": "Precepts"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Monastic life"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Spiritual guidance"
+      },
+      {
+       "id": 2935,
+       "slug": "his-beatitude-metropolitan-onuphry",
+       "name": "His Beatitude Metropolitan Onuphry"
+      }
+     ]
+    },
+    {
+     "id": 1679,
+     "kind": "publication",
+     "title": "Memories",
+     "subtitle": "interview with Metropolitan Pavel",
+     "lead": "<p>An interview on the occasion of the 60th birthday of the abbot of the Holy Dormition Kyiv-Pechersk Lavra</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1679/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1679/00.jpg",
+      "w": 1200,
+      "h": 800
+     },
+     "published_at": "2021-04-18T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1679/?lang=en",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 2
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Interviews"
+      },
+      {
+       "id": 2924,
+       "slug": "life-path",
+       "name": "Life path"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Memories"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Monastic life"
+      },
+      {
+       "id": 2936,
+       "slug": "metropolitan-pavel",
+       "name": "Metropolitan Pavel"
+      }
+     ]
+    },
+    {
+     "id": 2905,
+     "kind": "publication",
+     "title": "I saw another dimension of life",
+     "subtitle": "an interview with Abbess Arseniya (Vospianska)",
+     "lead": "<p>And yet what a tangible difference there is between women's and men's love of God! Women, with their big hearts, have great zeal for the things of the spirit: they do not deliberate much, they believe and go on. It seems that for them such notions as staidness, philosophising, circumspection simply do not exist... Women ascetics have many distinctive traits of their own - just think what their resolute drive alone is worth. But it is not only for this that the womanly side of ascetic struggle is good. A candid conversation with Abbess Arseniya, the superior of the convent in honour of the \"Comfort and Consolation\" icon of the Mother of God, lifts the veil a little on this particular feature of women's asceticism.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/2905/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/2905/00.jpg",
+      "w": 2428,
+      "h": 1366
+     },
+     "published_at": "2019-12-11T22:00:00Z",
+     "site_url": "https://inok.info/articles/publications/2905/?lang=en",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.9,
+      "count": 12
+     },
+     "comments_count": 1,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Interviews"
+      },
+      {
+       "id": 2967,
+       "slug": "abbess-arsenia",
+       "name": "Abbess Arsenia"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Memories"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Monastic life"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Spiritual guidance"
+      }
+     ]
+    },
+    {
+     "id": 2861,
+     "kind": "publication",
+     "title": "Living by the stars",
+     "subtitle": "a conversation with Archimandrite Polikarp (Linenko)",
+     "lead": "<p>There is a word in the Church – \"succession\". And it is not only the transmission of the grace of the Holy Spirit in ordination. It is also the transmission of the experience of people who live by the Church, in the Church and for the Church, who have grasped its essence, depth and beauty. The typicon master and precentor of the left kliros of the brotherhood choir of the Kyiv-Pechersk Lavra, Archimandrite Polikarp (Linenko), speaks about these \"little stars that we cling to and by which we somehow try to build our life\".</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/2861/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/2861/00.jpg",
+      "w": 1280,
+      "h": 720
+     },
+     "published_at": "2019-02-17T22:00:00Z",
+     "site_url": "https://inok.info/articles/publications/2861/?lang=en",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 6
+     },
+     "comments_count": 2,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Interviews"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Memories"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Monastic life"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Spiritual guidance"
+      }
+     ]
+    },
+    {
+     "id": 1895,
+     "kind": "publication",
+     "title": "Does Orthodoxy need monastic orders?",
+     "subtitle": "an interview with Schema-Archimandrite Gabriel (Bunge)",
+     "lead": "<p> In this interview Father Gabriel tells the story of his monastic life, shares his personal ascetic experience, and also touches on sensitive topics in the history and present state of Christianity, both Catholic and Eastern. </p> <p>Schema-Archimandrite Gabriel (Bunge) is the abbot of the monastery of the Exaltation of the Cross of the Lord near the Swiss city of Lugano, a well-known patrologist and theologian, and the author of a whole series of books. Father Gabriel's scholarly works are an important part of his monastic life and the fruit of his ascetic experience. Father Gabriel is a specialist in the writings of the Fathers of the Church, above all in the works of Evagrius Ponticus.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1895/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1895/00.jpg",
+      "w": 1336,
+      "h": 752
+     },
+     "published_at": "2018-10-03T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1895/?lang=en",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 10
+     },
+     "comments_count": 3,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Interviews"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Memories"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Monastic life"
+      },
+      {
+       "id": 2929,
+       "slug": "church-fathers",
+       "name": "Church Fathers"
+      },
+      {
+       "id": 2937,
+       "slug": "gabriel-bunge",
+       "name": "Schema-Archimandrite Gabriel (Bunge)"
+      }
+     ]
+    },
+    {
+     "id": 1804,
+     "kind": "publication",
+     "title": "The Lavra will be opened when the chestnuts blossom",
+     "subtitle": "a conversation with Archimandrite Anthony (Novytskyi)",
+     "lead": "<p> The long-time believers of Kyiv remembered that a few years before the monastery was closed in 1961 the elders of the Lavra used to say that the Lavra would soon be closed, but a time would come when the holy place would come to life and rise again in all its splendour. On the night of 14 June 1988 several priests of the old Lavra brotherhood, among them Archimandrite Sophrony (Shynkarenko), Archimandrite Ihor (Voronkov) and Archpriest Mykhail Makeiev, served the Liturgy by the Far Caves. And on 16 June the first solemn Liturgy was celebrated on the square of the Far Caves, at which a great number of clergy and believers prayed. From that day monastic life was renewed in the Lavra. And already in the autumn, on 27 October, the first to be tonsured in the restored monastery were Anthony and Theodosius, named in honour of Saints Anthony and Theodosius of the Kyiv Caves, the first founders of Russian monasticism and the founders of the Lavra. </p> <p> Today Archimandrite Anthony (Novytskyi) is a singer of the kliros and an experienced spiritual father, whose word of counsel and whose voice are well known to the parishioners of the Lavra and to its many pilgrims. The recollections of this father about the first days of the renewed Lavra are a most precious testimony, in which every detail matters to us. </p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1804/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1804/00.jpg",
+      "w": 1537,
+      "h": 865
+     },
+     "published_at": "2018-06-09T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1804/?lang=en",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.8,
+      "count": 4
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Interviews"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Memories"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Monastic life"
+      }
+     ]
+    }
+   ],
+   "next": null
+  },
+  "2927|uk": {
+   "items": [
+    {
+     "id": 2957,
+     "kind": "publication",
+     "title": "Уроки геронди Григорія Дохіарського",
+     "subtitle": "духовний образ старця Григорія (Зуміса)",
+     "lead": "<p>Старець Григорій (Зуміс) — унікальний приклад афонського подвижництва. Навіть очоливши монастир на Святій Горі, він не спокусився важливою посадою і славою, а волів жити нарівні з усіма іншими монахами. Його рідко можна було побачити в багатих парадних облаченнях настоятеля монастиря; він не носив дорогих прикрас і не бажав користуватися коштовними посохами. Бунтар за своєю натурою, старець не раз зазнавав на собі гніву археологів, які сварили його за те, що він вирішив зруйнувати частину якоїсь давньої стіни, яка заважала монахам у їхніх щоденних пересуваннях, або за нечувану ідею встановити в арсанасі (порту) монастиря Дохіар дві колони зі скульптурами Архангелів Михаїла і Гавриїла... В останні роки він без ремства переносив муки тяжкої невиліковної хвороби. Говорячи про себе, старець смиренно просив молитися за «розбійника Григорія».</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/2957/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/2957/00.jpg",
+      "w": 1672,
+      "h": 941
+     },
+     "published_at": "2026-11-23T22:00:00Z",
+     "site_url": "https://inok.info/articles/publications/2957/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.6,
+      "count": 10
+     },
+     "comments_count": 1,
+     "tags": [
+      {
+       "id": 2966,
+       "slug": "precepts",
+       "name": "Повчання"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовне керівництво"
+      },
+      {
+       "id": 2935,
+       "slug": "his-beatitude-metropolitan-onuphry",
+       "name": "Блаженніший Митрополит Онуфрій"
+      }
+     ]
+    },
+    {
+     "id": 2868,
+     "kind": "publication",
+     "title": "Пізнання примножує скорботу?",
+     "subtitle": "розділ із книги ігумені Феофіли «Плач третьей птицы»",
+     "lead": "<p>У Церкві, звісно, добре, але як же усе-таки бути з Діккенсом і Рафаелем, Пушкіним і Шопеном? Адже, здається, їх не можна взяти з собою? І не тільки їх, а й Едґара По та Гогена, Полонського й Клода Фаррера, Іннокентія Анненського та Евріпіда. Від багатьох людей у їхніх книгах чи музичних співзвуччях залишився наче якийсь вогонь під попелом, що обпікає душу. «Душа стискається ліричним хвилюванням». Чи можна зберегти всі ці книги, живучи цілком у Церкві? Або ж тут «скінчилося життя і почалося житіє»?</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/2868/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/2868/00.jpg",
+      "w": 1672,
+      "h": 941
+     },
+     "published_at": "2026-10-24T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/2868/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 6
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2926,
+       "slug": "from-books",
+       "name": "З книг"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2929,
+       "slug": "church-fathers",
+       "name": "Святі отці"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовне керівництво"
+      }
+     ]
+    },
+    {
+     "id": 1841,
+     "kind": "publication",
+     "title": "Філософ у пустелі",
+     "subtitle": "Про життя й подвиг авви Євагрія Понтійського",
+     "lead": "<p>У своїх книгах схіархімандрит Гавриїл (Бунге) досліджує життя і творіння Євагрія Понтійського. Авва Євагрій був освіченим греком, який цілком володів філософською та богословською культурою свого часу. У зрілому віці він вступив до школи великих духовних наставників єгипетського чернецтва і приблизно з 383 року жив і писав у Нітрійській пустелі, а потім — у більш віддалених Келіях. За свої умоглядні твори Євагрій був удостоєний прозвання «філософ у пустелі», яке ми зустрічаємо вже в церковного історика Сократа. Це цілком справедливо, якщо брати слово «філософ» у тому значенні, яке воно мало в християнській давнині, коли йшлося не про любов до мудрості віку цього, а про любов до Премудрості Божої.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1841/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1841/00.jpg",
+      "w": 1500,
+      "h": 844
+     },
+     "published_at": "2026-09-29T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1841/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 7
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2924,
+       "slug": "life-path",
+       "name": "Життєвий шлях"
+      },
+      {
+       "id": 2926,
+       "slug": "from-books",
+       "name": "З книг"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2937,
+       "slug": "gabriel-bunge",
+       "name": "Схиархімандрит Гавриїл (Бунге)"
+      }
+     ]
+    },
+    {
+     "id": 1806,
+     "kind": "publication",
+     "title": "Нав'язаний послух духовного плоду не принесе",
+     "subtitle": "інтерв'ю з ієромонахом Миколаєм Сахаровим",
+     "lead": "<p>Інтерв'ю з ієромонахом Миколаєм Сахаровим — небожем архімандрита Софронія Сахарова, відомого афонського духівника, старця, богослова, який заснував Свято-Іоанно-Предтеченський монастир у Великій Британії в графстві Ессекс, а також автора багатьох книг, зокрема «Про молитву», «Бачити Бога як Він є», «Старець Силуан» та інших. Отець Миколай розповідає про життя, про духовне й молитовне делання, про богослов'я архімандрита Софронія.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1806/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1806/00.jpg",
+      "w": 1672,
+      "h": 941
+     },
+     "published_at": "2026-09-05T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1806/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.9,
+      "count": 8
+     },
+     "comments_count": 1,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовне керівництво"
+      }
+     ]
+    },
+    {
+     "id": 1834,
+     "kind": "publication",
+     "title": "Співаю Богові моєму...",
+     "subtitle": "інтерв'ю з ієромонахом Симоном (Солом'яним)",
+     "lead": "<p>Винятковий наспів, який кілька разів опинявся на межі зникнення, який, можна сказати, чудом зберігся і який продовжує жити і своєю високою, ледь не небесною, таємничістю зігрівати серця та наповнювати душі не тільки насельників чи парафіян Києво-Печерської Лаври, але й усіх небайдужих до нього. Свого часу ним захоплювався великий Чайковський: «Там співають на свій давній лад, із дотриманням тисячолітніх традицій, без нот і, отже, без претензії на концертність, але зате, що за самобутній, оригінальний та іноді велично-прекрасний богослужбовий спів!». Тільки наблизься до нього, і він сам захопить тебе, завжди знайде струну, налаштовану співзвучно якійсь твоїй струні, і неодмінно нагородить одним із тих почуттів, які рідко дістаються в уділ жителям землі.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1834/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1834/00.jpg",
+      "w": 2720,
+      "h": 1526
+     },
+     "published_at": "2026-07-02T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1834/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 9
+     },
+     "comments_count": 3,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2924,
+       "slug": "life-path",
+       "name": "Життєвий шлях"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Спогади"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2932,
+       "slug": "liturgical-chant",
+       "name": "Церковний спів"
+      }
+     ]
+    },
+    {
+     "id": 1763,
+     "kind": "publication",
+     "title": "Духовне отцівство",
+     "subtitle": "Журнальний варіант книги схіархімандрита Гавриїла (Бунге)",
+     "lead": "<p>«І не називайте нікого на землі отцем, бо є один у вас Отець — Небесний» (переклад Р. Турконяка, 2011), — говориться в Євангелії. Якщо ж християнська традиція вже в перші століття присвоювала певним людям — єпископам, священникам і монахам — імена «отців», то це означає, що духовне отцівство цих людей служило тим засобом, через який досвідно пізнавалося небесне, Боже отцівство. Пізнання першого вело до пізнання другого. Ба більше, без першого практично неможливо наблизитися до пізнання другого. Власне людині, якій не вдалося пережити досвід істинного отцівства та істинного синівства в духовній сфері, загрожує небезпека взагалі не пізнати істинного, особистісного ставлення до Бога.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1763/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1763/00.jpg",
+      "w": 2048,
+      "h": 1153
+     },
+     "published_at": "2026-01-03T12:08:00Z",
+     "site_url": "https://inok.info/articles/publications/1763/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 2
+     },
+     "comments_count": 1,
+     "tags": [
+      {
+       "id": 2926,
+       "slug": "from-books",
+       "name": "З книг"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2929,
+       "slug": "church-fathers",
+       "name": "Святі отці"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовне керівництво"
+      },
+      {
+       "id": 2934,
+       "slug": "obedience",
+       "name": "Послух"
+      },
+      {
+       "id": 2937,
+       "slug": "gabriel-bunge",
+       "name": "Схиархімандрит Гавриїл (Бунге)"
+      }
+     ]
+    },
+    {
+     "id": 1827,
+     "kind": "publication",
+     "title": "Перша Світова в житті ієромонаха Филипа. Частина 1",
+     "subtitle": "нарис про духовне життя під час війни",
+     "lead": "<p>Один постріл у Сараєві в червні 1914‑го — і одразу все перевернулося. Змінилося й життя ієромонаха Филипа (Ставицького). За його редакцією в Києво-Печерській Лаврі щотижня виходить створений ним же церковно-народний журнал «Свет Печерский». Тисячними накладами видання розходиться по парафіях мало не всієї імперії і служить для пастирів «незамінною підмогою у виголошенні повчань і у веденні позабогослужбових співбесід». І тепер йому належить не просто висвітлювати страшні воєнні події, а й писати про все це при світлі чистого християнства, намагаючись не підмінити божественну волю патріотичними прагненнями. А скільки ж у простому народі було надій — немов удар щастя в груди, коли над усіма пролилося щось небувале. Столицю сербського королівства охопило загальне тріумфування, перехожі обіймалися на вулицях, вітаючи один одного: «Це наше право мститися Відню за свої приниження, за втрату Боснії і Герцеговини!». Усім повірилося, що зараз усе буде добре… Ось тільки мало хто здогадувався, що насправді чекало на них попереду…</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1827/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1827/00.jpg",
+      "w": 1536,
+      "h": 864
+     },
+     "published_at": "2025-11-11T22:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1827/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.9,
+      "count": 8
+     },
+     "comments_count": 3,
+     "tags": [
+      {
+       "id": 2925,
+       "slug": "history-essays",
+       "name": "Історичний нарис"
+      },
+      {
+       "id": 2989,
+       "slug": "trials-of-faith",
+       "name": "Випробування віри"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2934,
+       "slug": "obedience",
+       "name": "Послух"
+      }
+     ]
+    },
+    {
+     "id": 1765,
+     "kind": "publication",
+     "title": "Преподобні від світу брали мінімально, але світові давали дуже багато",
+     "subtitle": "інтерв'ю з Предстоятелем",
+     "lead": "<p>Інтерв'ю з Блаженнішим Митрополитом Київським і всієї України Онуфрієм </p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1765/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1765/00.jpg",
+      "w": 1000,
+      "h": 666
+     },
+     "published_at": "2025-09-09T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1765/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.7,
+      "count": 3
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2935,
+       "slug": "his-beatitude-metropolitan-onuphry",
+       "name": "Блаженніший Митрополит Онуфрій"
+      }
+     ]
+    },
+    {
+     "id": 1823,
+     "kind": "publication",
+     "title": "Якщо будете любити Бога — все у вас вийде",
+     "subtitle": "інтерв'ю з архімандритом Антонієм (Новицьким)",
+     "lead": "<p>Архімандрит Антоній (Новицький) — перший постриженик Києво-Печерської лаври після її відновлення у 1988 році, досвідчений духівник, незмінний півчий у братському хорі та священик, який обдаровує воістину батьківською любов'ю всіх, хто приходить до нього за благословенням. Під час бесіди я заслуховувався своєрідним мовленням старця — мелодійною українською говіркою, що, на жаль, при перекладі втрачається. Ми говорили про життя Церкви в радянський час, про вибір чернечого подвигу і служіння за митрополита Філарета (Денисенка) у роки його управління Київською митрополією... Про те, як швидко летить час і змінюються покоління.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1823/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1823/00.jpg",
+      "w": 1672,
+      "h": 941
+     },
+     "published_at": "2024-11-14T22:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1823/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 3
+     },
+     "comments_count": 1,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Спогади"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      }
+     ]
+    },
+    {
+     "id": 1714,
+     "kind": "publication",
+     "title": "Як недослідимі Його дороги!",
+     "subtitle": "життєвий шлях схіархімандрита Феодосія (Смаги) 1877-1946",
+     "lead": "<p>Коли знайомишся з біографією архімандрита Трифілія, у схимі Феодосія, (Смаги), то звертаєш увагу на те, у який вир подій може потрапити людина не з власної волі, а з Промислу Божого. У тихі дореволюційні роки це був звичайний лаврський чернець, нічим особливо не видатний, у житті якого було небагато яскравих подій, а здебільшого терпляче — день у день — несення послухів. Батюшці було 40 років, коли все кардинально змінилося. Як християнин він підкорив свою волю благій волі Божій — став лікарем душ у пандемію іспанки та епідемію тифу; оберігав чистоту віри своєї пастви на піку поширення церковного обновленства в смутні роки розколу; свідчив про Бога в період кривавих гонінь на Церкву. Ім'я архімандрита Трифілія внесено до багатьох мартирологів гнаних, умучених, у кайданах невинно постраждалих православних священників. Але, на жаль, на Батьківщині, в Україні, про нього майже не відомо. У цьому короткому нарисі познайомимося з основними подіями його трагічного життєвого шляху.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1714/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1714/00.jpg",
+      "w": 1671,
+      "h": 941
+     },
+     "published_at": "2023-08-02T13:05:00Z",
+     "site_url": "https://inok.info/articles/publications/1714/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4,
+      "count": 2
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2924,
+       "slug": "life-path",
+       "name": "Життєвий шлях"
+      },
+      {
+       "id": 2989,
+       "slug": "trials-of-faith",
+       "name": "Випробування віри"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      }
+     ]
+    },
+    {
+     "id": 1819,
+     "kind": "publication",
+     "title": "Живемо, щоб Богу догоджати",
+     "subtitle": "життєвий шлях архім. Лонгина (Чернухи) 1972-2013",
+     "lead": "<p>У звичному уявленні про чернецтво навряд чи знайдеться місце для радості, поблажливості до людських слабкостей, а тим паче для дитячого світу. Усе якось закручено навколо суворого ідеалізму, нещадного самообмеження, зречення заради служіння Богові — від сім'ї, майна, метушні… Чомусь мало хто розуміє, що покликання не знеособлює, а навпаки — розкриває все більші обдарування. І що в чернецтві сумісне, здавалося б, несумісне. Це і відмова від світу, і його просвіта; це і відхід від сім'ї, а разом з тим і неймовірна любов і до людей, і до дітей. Принаймні ті, хто думав, що не можна бути ченцем і водночас радіти та любити дітей, після знайомства з отцем Лонгином розуміли свою помилку.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1819/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1819/00.jpg",
+      "w": 2500,
+      "h": 1667
+     },
+     "published_at": "2022-11-11T22:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1819/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 2
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2924,
+       "slug": "life-path",
+       "name": "Життєвий шлях"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовне керівництво"
+      }
+     ]
+    },
+    {
+     "id": 1800,
+     "kind": "publication",
+     "title": "Чернецтво як найвищий ступінь любові до Бога",
+     "subtitle": "інтерв'ю з митрополитом Павлом",
+     "lead": "<p> Чернецтво... Скільки суперечливих суджень існує навколо людей, які сугубо присвятили своє життя Богові. Зрозуміти, що таке чернецтво насправді, напевно, не дано тим, хто сам не живе в монастирі. Але все ж ми вирішили спробувати зазирнути, наскільки це можливо, у світ іноків. Як? Через бесіду з намісником Києво-Печерської Лаври митрополитом Павлом. </p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1800/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1800/00.jpg",
+      "w": 1796,
+      "h": 1009
+     },
+     "published_at": "2022-10-14T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1800/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.7,
+      "count": 3
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Спогади"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовне керівництво"
+      },
+      {
+       "id": 2936,
+       "slug": "metropolitan-pavel",
+       "name": "Митрополит Павел"
+      }
+     ]
+    },
+    {
+     "id": 2891,
+     "kind": "publication",
+     "title": "Не озирайтеся назад!",
+     "subtitle": "розділ із книги ігумені Феофіли «Плач третьей птицы»",
+     "lead": "<p>Перша думка про чернецтво: незвідана, почасти наївна, з домішкою аскетичного романтизму, ще зовсім не зміцніла, але чиста. Як часто цей свіжий порив душі в'яне під натиском нескінченного потоку думок: яку обитель обрати, з ким порадитися, у кого взяти благословення... Словом, як бути, коли ще не навчився чути й розуміти голос свого покликання. Або все це роздвоєність душі — неміч віри, що боїться йти за Христом до кінця. «Жодний з тих, хто поклав руку на плуг і озирається назад, не годиться для Божого Царства». Хто озирається назад, той уже й повертається назад, уже зраджує любов... </p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/2891/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/2891/00.jpg",
+      "w": 846,
+      "h": 476
+     },
+     "published_at": "2022-08-14T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/2891/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 2
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2926,
+       "slug": "from-books",
+       "name": "З книг"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовне керівництво"
+      }
+     ]
+    },
+    {
+     "id": 1807,
+     "kind": "publication",
+     "title": "Я — монах з дитинства",
+     "subtitle": "життєвий шлях архім. Спиридона (Лукича) 1908-1991",
+     "lead": "Музику великих композиторів складно зрозуміти за допомогою самих тільки нот. У виконанні шедевра кожен музикант додає частку чогось свого, тож у звучній, здавалося б, знайомій мелодії завжди вловлюватимуться відтінки і чийогось погляду, і чиєїсь інтерпретації. Щось подібне можна сказати і про «мелодію» монастирського життя. Яким суворим не був би устав, які давні традиції не лежали б у його підґрунті — головну роль завжди відіграватиме їхнє особисте сприйняття. Питання тільки в тому, чиє це сприйняття? Що за особистість передає «правду» попередніх поколінь? Наскільки суголосний його погляд євангельській думці? Наскільки глибоке його споглядання?<br> Для Києво-Печерської Лаври тією «живою книгою», у яку з жадібністю вдивлялися молоді монахи щойно відкритої обителі, став архімандрит Спиридон (Лукич). Його бездоганна пам'ять дала можливість відновити не тільки знаменитий устав Великої церкви, але навіть мелодію деяких лаврських наспівів. Бувши вихованцем насельників дореволюційної Лаври, він став свого роду містком між минулою і сучасною епохами чернечого життя…",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1807/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1807/00.jpg",
+      "w": 1671,
+      "h": 941
+     },
+     "published_at": "2022-06-23T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1807/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.8,
+      "count": 5
+     },
+     "comments_count": 2,
+     "tags": [
+      {
+       "id": 2924,
+       "slug": "life-path",
+       "name": "Життєвий шлях"
+      },
+      {
+       "id": 2989,
+       "slug": "trials-of-faith",
+       "name": "Випробування віри"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовне керівництво"
+      }
+     ]
+    },
+    {
+     "id": 2904,
+     "kind": "publication",
+     "title": "Чернецтва вчилися з книжок",
+     "subtitle": "інтерв'ю з архієпископом Іоною",
+     "lead": "<p>«Старець Паїсій Святогорець казав: \"Монах має завжди, в усіх учинках діяти як монах, ходити як монах, споживати їжу як монах, молитися як монах, навіть дивитися як монах\". І справді, монах повинен постійно себе контролювати, звіряти себе з чернечими традиціями. І якщо немає перед очима тих, хто бачив на власні очі колишніх подвижників і старців, то справді складно на рівному місці відродити те, що було втрачено». Утім, не лише про чернечу спадкоємність, а й про покликання, духовне дорослішання, наставництво, а також про особистий досвід облаштування чернечих спільнот йтиметься в розмові з намісником Троїцького Іонинського чоловічого монастиря, архієпископом Іоною (Черепановим).</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/2904/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/2904/00.jpg",
+      "w": 2536,
+      "h": 1427
+     },
+     "published_at": "2021-12-07T22:00:00Z",
+     "site_url": "https://inok.info/articles/publications/2904/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 9
+     },
+     "comments_count": 2,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2968,
+       "slug": "vladyka-jonah",
+       "name": "Владика Іона"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Спогади"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовне керівництво"
+      },
+      {
+       "id": 2934,
+       "slug": "obedience",
+       "name": "Послух"
+      }
+     ]
+    },
+    {
+     "id": 3627,
+     "kind": "publication",
+     "title": "Улюблене місце — це мій монастир",
+     "subtitle": "інтерв'ю з ігуменею Стефаною (Бандурою)",
+     "lead": "<p>«У мене найулюбленіше місце — це мій рідний монастир», — зізнається матушка Стефана. У розмові вона розповідає про історію рідної обителі, про святих, які несли тут свій подвиг, про монастирські будні й ту найрідкіснішу красу душі, яку вона зустрічала в людях. А ще — тривога за долю сучасного чернецтва і про вірність місцю, якому колись присвятив себе.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/3627/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/3627/00.jpg",
+      "w": 1513,
+      "h": 851
+     },
+     "published_at": "2021-09-12T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/3627/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 4
+     },
+     "comments_count": 1,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2924,
+       "slug": "life-path",
+       "name": "Життєвий шлях"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      }
+     ]
+    },
+    {
+     "id": 1764,
+     "kind": "publication",
+     "title": "Роль і значення чернецтва у спасінні людської душі",
+     "subtitle": "доповідь митрополита Павла",
+     "lead": "<p>Доповідь митрополита Павла на всеукраїнському з'їзді чернецтва УПЦ у Свято-Успенській Почаївській Лаврі 15 липня 2021 року</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1764/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1764/00.jpg",
+      "w": 4238,
+      "h": 2384
+     },
+     "published_at": "2021-07-14T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1764/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 2
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2933,
+       "slug": "theology",
+       "name": "Теологія"
+      },
+      {
+       "id": 2936,
+       "slug": "metropolitan-pavel",
+       "name": "Митрополит Павел"
+      }
+     ]
+    },
+    {
+     "id": 1802,
+     "kind": "publication",
+     "title": "Чернецтво — це блаженство",
+     "subtitle": "інтерв'ю з Предстоятелем",
+     "lead": "<p>Інтерв'ю з Блаженнішим Митрополитом Онуфрієм, Предстоятелем Української Православної Церкви</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1802/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1802/00.jpg",
+      "w": 1500,
+      "h": 906
+     },
+     "published_at": "2021-06-01T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1802/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.7,
+      "count": 3
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2966,
+       "slug": "precepts",
+       "name": "Повчання"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовне керівництво"
+      },
+      {
+       "id": 2935,
+       "slug": "his-beatitude-metropolitan-onuphry",
+       "name": "Блаженніший Митрополит Онуфрій"
+      }
+     ]
+    },
+    {
+     "id": 1679,
+     "kind": "publication",
+     "title": "Спогади",
+     "subtitle": "інтерв'ю з митрополитом Павлом",
+     "lead": "<p>Інтерв'ю з нагоди 60-річчя намісника Києво-Печерської Лаври</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1679/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1679/00.jpg",
+      "w": 1200,
+      "h": 800
+     },
+     "published_at": "2021-04-18T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1679/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 2
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2924,
+       "slug": "life-path",
+       "name": "Життєвий шлях"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Спогади"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2936,
+       "slug": "metropolitan-pavel",
+       "name": "Митрополит Павел"
+      }
+     ]
+    },
+    {
+     "id": 2905,
+     "kind": "publication",
+     "title": "Я побачила інший вимір життя",
+     "subtitle": "інтерв'ю з ігуменею Арсенією (Воспянською)",
+     "lead": "<p>І все ж яка відчутна різниця між жіночим і чоловічим боголюбством! Жінки з їхнім великим серцем мають велику ревність до духовного: вони багато не роздумують, вірять і йдуть далі. Здається, для них не існує таких понять, як статечність, мудрування, обачність... У подвижниць чимало своїх відмінних рис, чого тільки вартий їхній напір рішучості. Але не лише цим гарна жіночна сторона подвигу. Відверта розмова з ігуменею Арсенією, настоятелькою жіночого монастиря на честь ікони Божої Матері «Відрада і Втіха», привідкриває завісу над цією особливою рисою жіночого подвижництва.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/2905/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/2905/00.jpg",
+      "w": 2428,
+      "h": 1366
+     },
+     "published_at": "2019-12-11T22:00:00Z",
+     "site_url": "https://inok.info/articles/publications/2905/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.9,
+      "count": 12
+     },
+     "comments_count": 1,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2967,
+       "slug": "abbess-arsenia",
+       "name": "Ігуменя Арсенія"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Спогади"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовне керівництво"
+      }
+     ]
+    },
+    {
+     "id": 2861,
+     "kind": "publication",
+     "title": "Жити по зорям",
+     "subtitle": "бесіда з архімандритом Полікарпом (Ліненком)",
+     "lead": "<p>У Церкві є таке слово – «спадкоємність». І це не лише передача благодаті Святого Духа в хіротонії. Це ще й передача досвіду людей, які живуть Церквою, у Церкві й для Церкви, тих, хто осягнув її сутність, глибину й красу. Про ці «зірочки, за які ми чіпляємося і якось намагаємося за ними збудувати своє життя», розповідає уставник і регент лівого клироса братського хору Києво-Печерської лаври архімандрит Полікарп (Ліненко).</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/2861/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/2861/00.jpg",
+      "w": 1280,
+      "h": 720
+     },
+     "published_at": "2019-02-17T22:00:00Z",
+     "site_url": "https://inok.info/articles/publications/2861/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 6
+     },
+     "comments_count": 2,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Спогади"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовне керівництво"
+      }
+     ]
+    },
+    {
+     "id": 1895,
+     "kind": "publication",
+     "title": "Чи потрібні Православ'ю чернечі ордени?",
+     "subtitle": "інтерв'ю зі схіархімандритом Гавриїлом (Бунге)",
+     "lead": "<p> У цьому інтерв'ю отець Гавриїл розповідає історію свого чернечого життя, ділиться особистим подвижницьким досвідом, а також торкається гострих тем історії та сучасного стану християнства, як Католицького, так і Східного. </p> <p>Схіархімандрит Гавриїл (Бунге) — настоятель монастиря на честь Воздвиження Хреста Господнього поблизу швейцарського міста Лугано, відомий патролог і богослов, автор цілої низки книг. Наукові праці отця Гавриїла є важливою частиною його чернечого життя та результатом подвижницького досвіду. Отець Гавриїл — фахівець із творінь отців Церкви, насамперед із праць Євагрія Понтійського.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1895/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1895/00.jpg",
+      "w": 1336,
+      "h": 752
+     },
+     "published_at": "2018-10-03T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1895/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 10
+     },
+     "comments_count": 3,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Спогади"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      },
+      {
+       "id": 2929,
+       "slug": "church-fathers",
+       "name": "Святі отці"
+      },
+      {
+       "id": 2937,
+       "slug": "gabriel-bunge",
+       "name": "Схиархімандрит Гавриїл (Бунге)"
+      }
+     ]
+    },
+    {
+     "id": 1804,
+     "kind": "publication",
+     "title": "Лавру відкриють, коли каштани зацвітуть",
+     "subtitle": "бесіда з архімандритом Антонієм (Новицьким)",
+     "lead": "<p> Київські віруючі старожили пам'ятали, що за кілька років до закриття Лаври в 1961 році лаврські старці говорили, що невдовзі обитель закриють, але прийде час — святиня оживе і повстане в усьому благоліпії. И ось, у ніч на 14 червня 1988 року кілька священників зі старої лаврської братії, серед яких були архімандрит Софроній (Шинкаренко), архімандрит Ігор (Воронков) і протоієрей Михаїл Макеєв, відслужили Літургію біля Дальніх печер. А 16 червня відбулася перша урочиста Літургія на площі Дальніх печер, на якій молилася безліч духовенства і віруючих. Від цього дня в Лаврі відновилося чернече життя. І вже восени, 27 жовтня, першими постриженцями відродженого монастиря стали Антоній і Феодосій, наречені на честь преподобних Антонія і Феодосія Києво-Печерських, першоначальників руського чернецтва і засновників Лаври. </p> <p> Нині архімандрит Антоній (Новицький) — клірошанин і досвідчений духівник, наставницьке слово і голос якого добре знають парафіяни Лаври та численні паломники. Спогади батюшки про перші дні відновленої Лаври — найцінніше свідчення, в якому для нас важлива кожна деталь. </p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1804/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1804/00.jpg",
+      "w": 1537,
+      "h": 865
+     },
+     "published_at": "2018-06-09T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1804/",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.8,
+      "count": 4
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Інтерв’ю"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Спогади"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Чернече життя"
+      }
+     ]
+    }
+   ],
+   "next": null
+  },
+  "2927,2922|ru": {
+   "items": [
+    {
+     "id": 1806,
+     "kind": "publication",
+     "title": "Навязанное послушание духовного плода не принесет",
+     "subtitle": "интервью с иеромонахом Николаем (Сахаровым)",
+     "lead": "<p>Интервью с иеромонахом Николаем Сахаровым — племянником архимандрита Софрония Сахарова, известного афонского духовника, старца, богослова, основавшего Свято-Иоанно-Предтеченский монастырь в Великобритании в графстве Эссекс, а также автора многих книг, в том числе «О молитве», «Видеть Бога как Он есть», «Старец Силуан» и других. Отец Николай рассказывает о жизни, о духовном и молитвенном делании, о богословии архимандрита Софрония.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1806/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1806/00.jpg",
+      "w": 1672,
+      "h": 941
+     },
+     "published_at": "2026-09-05T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1806/?lang=ru",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.9,
+      "count": 8
+     },
+     "comments_count": 1,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Интервью"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Монашеская жизнь"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовное руководство"
+      }
+     ]
+    },
+    {
+     "id": 1834,
+     "kind": "publication",
+     "title": "Пою Богу моему...",
+     "subtitle": "интервью с иеромонахом Симоном (Соломяным)",
+     "lead": "<p>Исключительный напев, который несколько раз оказывался на грани исчезновения, который, можно сказать, чудом сохранился и который продолжает жить, и своей возвышенной, едва ли не небесной, таинственностью согревать сердца и наполнять души не только насельников или прихожан Киево-­Печерской Лавры, но и всех небезразличных к нему. В свое время им восхищался великий Чайковский: «Там поют на свой древний лад, с соблюдением тысячелетних традиций, без нот, и, следовательно, без претензии на концертность, но зато, что за самобытное, оригинальное и иногда величественно-­прекрасное богослужебное пение!». Только приблизься к нему и оно само захватит тебя, всегда найдет струну, настроенную созвучно какой‑то твоей струне и непременно наградит одним из тех чувств, которые редко достаются в удел жителям земли.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1834/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1834/00.jpg",
+      "w": 2720,
+      "h": 1526
+     },
+     "published_at": "2026-07-02T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1834/?lang=ru",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 9
+     },
+     "comments_count": 3,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Интервью"
+      },
+      {
+       "id": 2924,
+       "slug": "life-path",
+       "name": "Жизненный путь"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Воспоминания"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Монашеская жизнь"
+      },
+      {
+       "id": 2932,
+       "slug": "liturgical-chant",
+       "name": "Церковное пение"
+      }
+     ]
+    },
+    {
+     "id": 1765,
+     "kind": "publication",
+     "title": "Преподобные от мира брали минимально, но миру давали очень много",
+     "subtitle": "интервью с Предстоятелем",
+     "lead": "<p>Интервью с Блаженнейшим Митрополитом Киевским и всея Украины Онуфрием </p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1765/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1765/00.jpg",
+      "w": 1000,
+      "h": 666
+     },
+     "published_at": "2025-09-09T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1765/?lang=ru",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.7,
+      "count": 3
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Интервью"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Монашеская жизнь"
+      },
+      {
+       "id": 2935,
+       "slug": "his-beatitude-metropolitan-onuphry",
+       "name": "Блаженнейший Митрополит Онуфрий"
+      }
+     ]
+    },
+    {
+     "id": 1823,
+     "kind": "publication",
+     "title": "Если будете любить Бога — все у вас получится",
+     "subtitle": "интервью с архимандритом Антонием (Новицким)",
+     "lead": "<p>Архимандрит Антоний (Новицкий) — первый постриженик Киево-Печерской лавры после ее восстановления в 1988 году, опытный духовник, бессменный певчий в братском хоре и священник, одаривающий поистине отеческой любовью всех, кто приходит к нему за благословением. Во время беседы я заслушивался своеобразным слогом старца — мелодичной украинской речью, что, к сожалению, при переводе утрачивается. Мы говорили о жизни Церкви в советское время, о выборе монашеского подвига и служении при митрополите Филарете (Денисенко) в годы его управления Киевской митрополией... О том, как быстро летит время и сменяются поколения.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1823/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1823/00.jpg",
+      "w": 1672,
+      "h": 941
+     },
+     "published_at": "2024-11-14T22:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1823/?lang=ru",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 3
+     },
+     "comments_count": 1,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Интервью"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Воспоминания"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Монашеская жизнь"
+      }
+     ]
+    },
+    {
+     "id": 1800,
+     "kind": "publication",
+     "title": "Монашество как высшая степень любви к Богу",
+     "subtitle": "интервью с митрополитом Павлом",
+     "lead": "<p> Монашество... Сколько противоречивых суждений существует вокруг людей, сугубо посвятивших свою жизнь Богу. Понять, что такое монашество на самом деле, наверное, не дано тем, кто сам не живет в монастыре. Но все же мы решили попробовать заглянуть, насколько это возможно, в мир иноков. Как? Через беседу с наместником Киево-Печерской Лавры митрополитом Павлом. </p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1800/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1800/00.jpg",
+      "w": 1796,
+      "h": 1009
+     },
+     "published_at": "2022-10-14T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1800/?lang=ru",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.7,
+      "count": 3
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Интервью"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Воспоминания"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Монашеская жизнь"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовное руководство"
+      },
+      {
+       "id": 2936,
+       "slug": "metropolitan-pavel",
+       "name": "Митрополит Павел"
+      }
+     ]
+    },
+    {
+     "id": 2904,
+     "kind": "publication",
+     "title": "Монашеству учились по книгам",
+     "subtitle": "интервью с архиепископом Ионой",
+     "lead": "<p>«Старец Паисий Святогорец говорил: «Монах должен всегда, во всех поступках действовать как монах, ходить как монах, вкушать пищу как монах, молиться как монах, даже смотреть как монах». И действительно, монах должен постоянно себя контролировать, соизмерять себя с монашескими традициями. И если нет перед глазами тех, которые видели своими глазами былых подвижников и старцев, то действительно сложно на ровном месте возродить то, что было утеряно ». Впрочем, не только о монашеском преемстве, но и о призвании, духовном взрослении, наставничестве, а также о личном опыте устроения монашеской общины пойдет речь в беседе с наместником Троицкого Ионинского мужского монастыря, архиепископом Ионой (Черепановым).</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/2904/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/2904/00.jpg",
+      "w": 2536,
+      "h": 1427
+     },
+     "published_at": "2021-12-07T22:00:00Z",
+     "site_url": "https://inok.info/articles/publications/2904/?lang=ru",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 9
+     },
+     "comments_count": 2,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Интервью"
+      },
+      {
+       "id": 2968,
+       "slug": "vladyka-jonah",
+       "name": "Владыка Иона"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Воспоминания"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Монашеская жизнь"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовное руководство"
+      },
+      {
+       "id": 2934,
+       "slug": "obedience",
+       "name": "Послушание"
+      }
+     ]
+    },
+    {
+     "id": 3627,
+     "kind": "publication",
+     "title": "Любимое место — это мой монастырь",
+     "subtitle": "интервью с игуменией Стефаной (Бандурой)",
+     "lead": "<p>«У меня самое любимое место — это мой родной монастырь», — признается матушка Стефана. В беседе она рассказывает об истории родной обители, о святых, несших здесь свой подвиг, о монастырских буднях и той редчайшей красоте души, которая встречалась ей в людях. А еще беспокойство за судьбу современного монашества и о верности месту, которому однажды посвятил себя.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/3627/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/3627/00.jpg",
+      "w": 1513,
+      "h": 851
+     },
+     "published_at": "2021-09-12T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/3627/?lang=ru",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 4
+     },
+     "comments_count": 1,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Интервью"
+      },
+      {
+       "id": 2924,
+       "slug": "life-path",
+       "name": "Жизненный путь"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Монашеская жизнь"
+      }
+     ]
+    },
+    {
+     "id": 1802,
+     "kind": "publication",
+     "title": "Монашество — это блаженство",
+     "subtitle": "интервью с Предстоятелем",
+     "lead": "<p>Интервью с Блаженнейшим Митрополитом Онуфрием, Предстоятелем Украинской Православной Церкви</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1802/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1802/00.jpg",
+      "w": 1500,
+      "h": 906
+     },
+     "published_at": "2021-06-01T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1802/?lang=ru",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.7,
+      "count": 3
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Интервью"
+      },
+      {
+       "id": 2966,
+       "slug": "precepts",
+       "name": "Наставления"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Монашеская жизнь"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовное руководство"
+      },
+      {
+       "id": 2935,
+       "slug": "his-beatitude-metropolitan-onuphry",
+       "name": "Блаженнейший Митрополит Онуфрий"
+      }
+     ]
+    },
+    {
+     "id": 1679,
+     "kind": "publication",
+     "title": "Воспоминания",
+     "subtitle": "интервью с митрополитом Павлом",
+     "lead": "<p>Интервью по случаю 60-летия наместника Киево-Печерской Лавры</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1679/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1679/00.jpg",
+      "w": 1200,
+      "h": 800
+     },
+     "published_at": "2021-04-18T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1679/?lang=ru",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 2
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Интервью"
+      },
+      {
+       "id": 2924,
+       "slug": "life-path",
+       "name": "Жизненный путь"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Воспоминания"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Монашеская жизнь"
+      },
+      {
+       "id": 2936,
+       "slug": "metropolitan-pavel",
+       "name": "Митрополит Павел"
+      }
+     ]
+    },
+    {
+     "id": 2905,
+     "kind": "publication",
+     "title": "Я увидела другое измерение жизни",
+     "subtitle": "интервью с игуменией Арсенией (Воспянской)",
+     "lead": "<p>И все же какая ощутимая разница между женским и мужским боголюбием! Женщины с их большим сердцем имеют большую ревность к духовному: они много не раздумывают, верят и идут дальше. Кажется, для них не существует таких понятий, как степенность, мудрствование, осмотрительность... У подвижниц немало своих отличительных особенностей, чего только стоит их напор решительности. Но не только этим хороша женственная сторона подвига. Откровенная беседа с игуменьей Арсенией, настоятельницей женского монастыря в честь иконы Божией Матери «Отрада и Утешение», приоткрывает завесу над этой особенной чертой женского подвижничества.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/2905/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/2905/00.jpg",
+      "w": 2428,
+      "h": 1366
+     },
+     "published_at": "2019-12-11T22:00:00Z",
+     "site_url": "https://inok.info/articles/publications/2905/?lang=ru",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.9,
+      "count": 12
+     },
+     "comments_count": 1,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Интервью"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Воспоминания"
+      },
+      {
+       "id": 2967,
+       "slug": "abbess-arsenia",
+       "name": "Игумения Арсения"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Монашеская жизнь"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовное руководство"
+      }
+     ]
+    },
+    {
+     "id": 2861,
+     "kind": "publication",
+     "title": "Жить по звездам",
+     "subtitle": "беседа с архимандритом Поликарпом (Линенко)",
+     "lead": "<p>В Церкви есть такое слово – «преемство». И это не только передача благодати Святого Духа в хиротонии. Это еще и передача опыта людей, которые живут Церковью, в Церкви и для Церкви, кто постиг ее сущность, глубину и красоту. Об этих «звездочках, за которые мы цепляемся и как-то пытаемся по ним построить свою жизнь», рассказывает уставщик и регент левого клироса братского хора Киево-Печерской лавры архимандрит Поликарп (Линенко).</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/2861/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/2861/00.jpg",
+      "w": 1280,
+      "h": 720
+     },
+     "published_at": "2019-02-17T22:00:00Z",
+     "site_url": "https://inok.info/articles/publications/2861/?lang=ru",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 6
+     },
+     "comments_count": 2,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Интервью"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Воспоминания"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Монашеская жизнь"
+      },
+      {
+       "id": 2930,
+       "slug": "spiritual-guidance",
+       "name": "Духовное руководство"
+      }
+     ]
+    },
+    {
+     "id": 1895,
+     "kind": "publication",
+     "title": "Нужны ли Православию монашеские ордена?",
+     "subtitle": "интервью со схиархимандритом Гавриилом (Бунге)",
+     "lead": "<p> В этом интервью отец Гавриил рассказывает историю своей монашеской жизни, делится личным подвижническим опытом, а также затрагивает острые темы истории и современного положения христианства, как Католического, так и Восточного. </p> <p>Схиархимандрит Гавриил (Бунге) — настоятель монастыря в честь Воздвижения Креста Господня близ швейцарского города Лугано, известный патролог и богослов, автор целого ряда книг. Научные труды отца Гавриила являются важной частью его монашеской жизни и результатом подвижнического опыта. Отец Гавриил — специалист по творениям отцов Церкви, прежде всего по трудам Евагрия Понтийского.</p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1895/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1895/00.jpg",
+      "w": 1336,
+      "h": 752
+     },
+     "published_at": "2018-10-03T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1895/?lang=ru",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 5,
+      "count": 10
+     },
+     "comments_count": 3,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Интервью"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Воспоминания"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Монашеская жизнь"
+      },
+      {
+       "id": 2929,
+       "slug": "church-fathers",
+       "name": "Святые отцы"
+      },
+      {
+       "id": 2937,
+       "slug": "gabriel-bunge",
+       "name": "Схиархимандрит Гавриил (Бунге)"
+      }
+     ]
+    },
+    {
+     "id": 1804,
+     "kind": "publication",
+     "title": "Лавру откроют, когда каштаны зацветут",
+     "subtitle": "беседа с архимандритом Антонием (Новицким)",
+     "lead": "<p> Киевские верующие старожилы помнили, что за несколько лет до закрытия Лавры в 1961 году, лаврские старцы говорили, что скоро обитель закроют, но придет время — святыня оживет и восстанет во всем благолепии. И вот, в ночь на 14 июня 1988 года несколько священников из старой лаврской братии, среди которых были архимандрит Софроний (Шинкаренко), архимандрит Игорь (Воронков) и протоиерей Михаил Макеев отслужили Литургию у Дальних пещер. А 16 июня здесь состоялась первая торжественная Литургия. С этого дня в Лавре возобновилась монашеская жизнь. И уже осенью, 27 октября, первыми пострижениками возрожденного монастыря стали Антоний и Феодосий, нареченные в честь преподобных Антония и Феодосия Киево-Печерских. </p> <p> Ныне архимандрит Антоний (Новицкий) — клирошанин и опытный духовник, наставническое слово и голос которого хорошо знают прихожане Лавры и многочисленные паломники. Воспоминания батюшки о первых днях возобновленной Лавры — ценнейшее свидетельство, в котором для нас важна каждая деталь. </p>",
+     "body": null,
+     "cover": {
+      "url": "https://inok.info/images/articles/1804/small/preview_t1q90w150.jpg",
+      "w": 150,
+      "h": 150
+     },
+     "cover_large": {
+      "url": "https://inok.info/images/articles/1804/00.jpg",
+      "w": 1537,
+      "h": 865
+     },
+     "published_at": "2018-06-09T21:00:00Z",
+     "site_url": "https://inok.info/articles/publications/1804/?lang=ru",
+     "youtube_video_id": null,
+     "video": null,
+     "rating": {
+      "value": 4.8,
+      "count": 4
+     },
+     "comments_count": 0,
+     "tags": [
+      {
+       "id": 2922,
+       "slug": "interviews",
+       "name": "Интервью"
+      },
+      {
+       "id": 2969,
+       "slug": "memories",
+       "name": "Воспоминания"
+      },
+      {
+       "id": 2927,
+       "slug": "monastic-life",
+       "name": "Монашеская жизнь"
+      }
+     ]
+    }
+   ],
+   "next": null
+  }
+ },
+ "summary": {
+  "uk": {
+   "year": 2026,
+   "count": 252,
+   "last_date": "2026-12-04"
+  },
+  "ru": {
+   "year": 2026,
+   "count": 252,
+   "last_date": "2026-12-04"
+  },
+  "en": {
+   "year": 2026,
+   "count": 252,
+   "last_date": "2026-12-04"
+  }
+ }
+}
