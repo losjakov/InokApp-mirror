@@ -359,7 +359,7 @@ if [ "$WV" -ge "$FLOOR" ]; then
   # through the WebView's DevTools socket (scripts/emu_nav.mjs). His exact path + 3 cross jumps; any miss fails the run.
   NAV=ok; navis() { node "$ROOT/scripts/emu_nav.mjs" expect "$1" >> "$OUT/nav.txt" 2>&1 || NAV="FAIL:$2"; tail -1 "$OUT/nav.txt"; }
   # 1. his path: «Ще» → Єпархії → an eparchy → «Обителі на карті» → system Back = the eparchy; then Монастирі → «Ще» = the MENU
-  tab more; nav click '[data-testid="more-eparchies"]'; sleep 3; nav click '[data-testid^="erow-"]'; sleep 4
+  tab more; nav click '[data-testid="more-sections"]'; sleep 3; nav click '[data-testid="section-eparchies"]'; sleep 3; nav click '[data-testid^="erow-"]'; sleep 4
   EP=$(nav url); echo "eparchy page: $EP" | tee -a "$OUT/nav.txt"
   nav click '[data-testid="eparchy-map"]'; sleep 8; navis '^/map\?eparchy=' owner-map
   adb shell input keyevent 4; sleep 4; navis "^$EP\$" owner-back
@@ -369,7 +369,7 @@ if [ "$WV" -ge "$FLOOR" ]; then
   nav click '[data-testid="show-on-map"]'; sleep 8; nav click '[data-testid="back"]'; sleep 4; navis "^$CARD\$" card-map-back
   tab map; navis '^/map$' map-top; tab monasteries; navis '^/monasteries$' list-top
   # 3. eparchy → a house card (another tab) → «Ще» = the menu, its Back = «Головна»
-  tab more; nav click '[data-testid="more-eparchies"]'; sleep 3; nav click '[data-testid^="erow-"]'; sleep 4
+  tab more; nav click '[data-testid="more-sections"]'; sleep 3; nav click '[data-testid="section-eparchies"]'; sleep 3; nav click '[data-testid^="erow-"]'; sleep 4
   nav click '[data-testid="eparchy-houses"] [data-testid^="mrow-"]'; sleep 4; navis '^/monasteries/[0-9]+$' eparchy-card
   tab more; navis '^/more$' card-more; adb shell input keyevent 4; sleep 3; navis '^/home$' more-back-home
   # 4. an article → the ACTIVE tab «Статті» = the list

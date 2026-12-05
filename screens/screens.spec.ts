@@ -1622,7 +1622,8 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await btn.click();
       await p.locator('ion-alert.photos-confirm:not(.overlay-hidden)').getByTestId('photos-confirm-do').click();
       await expect(p.getByTestId('photos-used')).toHaveText(/^0 /);
-      await p.goBack();
+      await p.goBack(); await expect(p).toHaveURL(/\/more$/); await settled(p); // cloud_48: «Ще → Налаштування» - two steps back to the card
+      await p.goBack(); await expect(p).toHaveURL(/\/monasteries\/242$/);
       await expect(onShown(p, 'card')).toBeVisible();
       await settled(p);
       await onShown(p, 'card').getByTestId('gallery').click();
@@ -3350,11 +3351,12 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(onShown(p, 'card')).toBeVisible({ timeout: 20_000 }); // the 10th card
       await settled(p);
       await p.locator('ion-tab-button[tab="more"]').click(); await settled(p);
-      await onShown(p, 'toolbar-home').click(); // A-196 (1): the logo is the way home (no «Головна» row)
-      await expect(p).toHaveURL(/\/home$/);
+      // A-196 (1): the logo is the way home (no «Головна» row); the VISIBLE one (the card's own, in «Монастирі», is not ion-page-hidden)
+      await p.getByTestId('toolbar-home').locator('visible=true').first().click();
+      await expect(p).toHaveURL(/\/home$/); await settled(p); // the next tab tap after the transition (review-not-play: want 0 = no wait here)
       await expect.poll(() => p.evaluate(() => (window as unknown as { __reviewAsked?: number }).__reviewAsked ?? 0), { timeout: 10_000 }).toBe(want);
       await p.locator('ion-tab-button[tab="more"]').click(); await settled(p);
-      await onShown(p, 'toolbar-home').click();
+      await p.getByTestId('toolbar-home').locator('visible=true').first().click();
       await p.waitForTimeout(1500);
       expect(await p.evaluate(() => (window as unknown as { __reviewAsked?: number }).__reviewAsked ?? 0), 'never twice').toBe(want);
       await expect(p.locator('ion-alert:not(.overlay-hidden), ion-modal:not(.overlay-hidden)'), 'no window of our own').toHaveCount(0);
@@ -5431,6 +5433,10 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
   // A-130: offline - the saved items with ALL the chosen tags + the note; the picker from the kept index
   { name: 'tags-offline', only: ['phone-light'], path: '/articles', ready: async (p) => {
       await toAll(p); // the feed saved on the phone (A-19): item 2868 carries «Чернече життя» (2927), none carries 2927 + 2922
+      // mirror screens 47531292501: the start's refresh (afterFirstScreen) may come AFTER the offline switch - the feed saved by THE refresh button
+      await onShown(p, 'refresh').click();
+      await expect(onShown(p, 'arow-2868')).toBeVisible({ timeout: 15_000 });
+      await expect(onShown(p, 'refresh')).toHaveAttribute('data-busy', '0', { timeout: 15_000 });
       await inAppGo(p, '/more/tags'); // the index read once (kept per language)
       await expect(onShown(p, 'tagchip-2927')).toBeVisible({ timeout: 15_000 });
       await p.context().setOffline(true);

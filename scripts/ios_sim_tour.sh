@@ -506,9 +506,10 @@ a3_cloud48() {
   case "$v" in *'2927 | news other | '*[0-9]*) a3 "«Теги» picker: the section fixed (A-193)" PASS "$v";; *) a3 "«Теги» picker: the section fixed (A-193)" FAIL "${v:-no answer}";; esac
   nav go '/more/tags/list?t=2927,2922'; node "$NAVJS" wait '[data-testid="tags-result"] [data-testid^="arow-"]' >> "$OUT/nav.txt" 2>&1; sleep 3
   v=$(ask "(() => { const pg = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden)')).pop(); if (!pg) return 'no page';
-    return ((pg.querySelector('[data-testid=tagres-count]') || {}).textContent || 'no count') + ' | rows ' + pg.querySelectorAll('[data-testid^=arow-]').length + ' | share ' + pg.querySelectorAll('[data-testid=tagres-share]').length; })()")
+    return ((pg.querySelector('[data-testid=tagres-count]') || {}).textContent || 'no count') + ' | rows ' + pg.querySelectorAll('[data-testid^=arow-]').length + ' | share ' + pg.querySelectorAll('[data-testid=tagres-share]').length + ' ' + ((pg.querySelector('[data-testid=share-footer]') || { dataset: {} }).dataset.url || '-'); })()")
   shot "$OUT/a3-tags-result__$TAG.png"
-  case "$v" in [1-9]*' | rows '[1-9]*' | share 0') a3 "«Теги» result: count, rows, no share for two (A-201)" PASS "$v";; *) a3 "«Теги» result: count, rows, no share for two (A-201)" FAIL "${v:-no answer}";; esac
+  # A-201 (2): two tags share ONLY the selection's own site page (R-78 `site_url`, live since 05.12: ios 47531292535 «share 1») - none without it
+  case "$v" in [1-9]*' | rows '[1-9]*' | share 0 '*|[1-9]*' | rows '[1-9]*' | share 1 https://inok.info/'*/tags/*) a3 "«Теги» result: count, rows, share = the selection's page (A-201)" PASS "$v";; *) a3 "«Теги» result: count, rows, share = the selection's page (A-201)" FAIL "${v:-no answer}";; esac
   # «Про Комісію» (A-195): the site's page button before «Контакти» (it opens Safari: the button's place and words are read, never tapped)
   nav go /more/commission; node "$NAVJS" wait '[data-testid="commission-about"]' >> "$OUT/nav.txt" 2>&1; sleep 2
   v=$(ask "(() => { const b = Array.from(document.querySelectorAll('[data-testid=commission-about]')).find((x) => x.getClientRects().length > 0); const c = Array.from(document.querySelectorAll('[data-testid=contacts-section]')).find((x) => x.getClientRects().length > 0);
@@ -638,11 +639,12 @@ appstore() { # set(phone|tablet) dir-name
     # A-127: without 04-eparchy / 05-map - cloud_41 MEASURED it again natively from a FRESH simulator (ios 44251885403, appstore ipad: all six
     # files BLANK, «MAP NOT PAINTED»): a GPU-less runner cannot draw WebGL; those two stay the joined frames (store/ios/screenshots/README)
     # cloud_41 (E, REVIEW cloud_40 «APP STORE SUBMISSION»): the App Store iPad home NOT scrolled - its frames go without `do:wholeRows`
-    STORE_NOSCROLL=1 STORE_SKIP='eparchy|map' shoot_frames "$1" "$OUT/appstore/$lang/$2" "$lang" || return 1
+    # cloud_48: Play's tablet 08-tags is the iPad's ADDED 09-tags (extra_frame below) - not shot twice (ios 47531292535: ipad 9 files)
+    STORE_NOSCROLL=1 STORE_SKIP='eparchy|map|tags' shoot_frames "$1" "$OUT/appstore/$lang/$2" "$lang" || return 1
     visited_frame "$1" "$OUT/appstore/$lang/$2"
     # cloud_48 (T11, A-199): ADDED frames, never a re-shot - iPhone 10-tags (+ the site's 11-chronicle at 6.9" only), iPad 09-tags 10-chronicle
     if [ "$1" = phone ]; then extra_frame tags "$OUT/appstore/$lang/$2/10-tags.png"
-      [ "$2" = iphone ] && extra_frame chronicle "$OUT/appstore/site_extra/$lang/iphone/11-chronicle.png"
+      if [ "$2" = iphone ]; then extra_frame chronicle "$OUT/appstore/site_extra/$lang/iphone/11-chronicle.png"; fi # ios 47531292535: `[ ] &&` = 1 on iphone63 = «STOPPED"
     else extra_frame tags "$OUT/appstore/$lang/$2/09-tags.png" tablet; extra_frame chronicle "$OUT/appstore/$lang/$2/10-chronicle.png" tablet; fi
   done
 }

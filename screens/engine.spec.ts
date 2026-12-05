@@ -139,7 +139,7 @@ test.describe('A-46 the Chrome 89 API surface', () => {
     // D73 on the floor surface: the result message is anchored above the tab bar (Ionic positionAnchor = getBoundingClientRect only)
     await page.getByTestId('refresh').locator('visible=true').click();
     await toastAboveTabs(page, 'ion-toast.refresh-toast');
-    for (const [tab, ready] of [['monasteries', '[data-testid^="mrow-"]'], ['streams', '[data-testid="channels"]'], ['articles', '[data-testid^="arow-"]'], ['more', '[data-testid="more-eparchies"]']] as const) {
+    for (const [tab, ready] of [['monasteries', '[data-testid^="mrow-"]'], ['streams', '[data-testid="channels"]'], ['articles', '[data-testid^="arow-"]'], ['more', '[data-testid="more-sections"]']] as const) {
       await page.goto(`/${tab}`);
       await expect(page.locator(ready).locator('visible=true').first(), tab).toBeVisible({ timeout: 20_000 });
     }

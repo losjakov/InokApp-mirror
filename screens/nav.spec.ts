@@ -62,7 +62,7 @@ for (const [profile, viewport] of [['phone', { width: 360, height: 780 }], ['tab
     await p.goto('/map?code=37');
     await expect(p.getByTestId('map')).toHaveAttribute('data-ready', '1', { timeout: 20_000 });
     await expect(vis(p, 'map-card-details')).toBeVisible();
-    await tab(p, 'more'); await vis(p, 'more-eparchies').click();
+    await tab(p, 'more'); await vis(p, 'more-sections').click(); await vis(p, 'section-eparchies').click();
     await p.locator('[data-testid^="erow-"]').locator('visible=true').first().click();
     await expect(vis(p, 'eparchy-title')).toBeVisible();
     const eparchy = urlOf(p);
@@ -76,7 +76,7 @@ for (const [profile, viewport] of [['phone', { width: 360, height: 780 }], ['tab
 
   test('the owner\'s path: eparchy → map → Back → eparchy; then «Ще» from any tab = the menu', async ({ page: p }) => {
     await p.goto('/home');
-    await tab(p, 'more'); await vis(p, 'more-eparchies').click();
+    await tab(p, 'more'); await vis(p, 'more-sections').click(); await vis(p, 'section-eparchies').click();
     await p.locator('[data-testid^="erow-"]').locator('visible=true').first().click();
     await expect(vis(p, 'eparchy-title')).toBeVisible();
     const eparchy = urlOf(p);
@@ -114,7 +114,7 @@ for (const [profile, viewport] of [['phone', { width: 360, height: 780 }], ['tab
   test('a tab tapped WHILE the Back transition still runs is not lost (D45: the app side of the race)', async ({ page: p }) => {
     // a pushed page on every profile: «Ще» → «Єпархії» (F2: on the tablet an eparchy row no longer pushes a page - it fills the pane)
     await p.goto('/more');
-    await vis(p, 'more-eparchies').click();
+    await vis(p, 'more-sections').click(); await vis(p, 'section-eparchies').click();
     await expect.poll(() => urlOf(p)).toBe('/more/eparchies');
     await expect(vis(p, 'eparchy-list')).toBeVisible({ timeout: 20_000 });
     // record how many transitions run at the moment the tab bar receives the tap
@@ -135,7 +135,7 @@ for (const [profile, viewport] of [['phone', { width: 360, height: 780 }], ['tab
 
   test('the active tab button: a detail → its top screen; the top screen → scrolled to the top', async ({ page: p }) => {
     await p.goto('/more');
-    await vis(p, 'more-eparchies').click();
+    await vis(p, 'more-sections').click(); await vis(p, 'section-eparchies').click();
     await p.locator('[data-testid^="erow-"]').locator('visible=true').first().click();
     await expect(vis(p, 'eparchy-title')).toBeVisible();
     await tab(p, 'more');

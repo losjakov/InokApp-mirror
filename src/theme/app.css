@@ -781,7 +781,7 @@ h2.more__group { margin: 14px 16px 2px; font-size: var(--inok-type-caption); fon
 .tagchip { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; max-width: 100%; padding: 6px 14px; border: 1px solid var(--ion-color-step-250, #c9ced3); border-radius: 22px;
   background: transparent; color: var(--ion-text-color); font: inherit; font-size: var(--inok-type-secondary); text-align: start; overflow-wrap: anywhere; cursor: pointer; }
 .tagchip__n { color: var(--ion-color-step-600, var(--ion-text-color)); font-variant-numeric: tabular-nums; }
-.tagchip--small { min-height: 40px; padding: 4px 14px; }
+.tagchip--small { min-height: 48px; padding: 4px 14px; }
 .tagchip--sel { border-color: var(--ion-color-primary); background: var(--inok-tile-bg); color: var(--ion-color-primary); font-weight: 600; }
 .tagchip--on { border-color: var(--ion-color-primary); background: var(--ion-color-primary); color: var(--ion-color-primary-contrast); font-weight: 600; }
 .tagchip--on .tagchip__n { color: inherit; opacity: .85; }
@@ -801,6 +801,8 @@ h2.more__group { margin: 14px 16px 2px; font-size: var(--inok-type-caption); fon
 .tagres__all { margin: 8px 16px 0; font-size: var(--inok-type-secondary); color: var(--ion-color-step-600, var(--ion-text-color)); }
 .tagres__all strong { color: var(--ion-text-color); }
 .tagres__tools { margin: 12px 0 4px; }
+/* the period and the sort: compact (frame 23) - one row from ~390 dp, two on a 360 dp phone / at 200 % */
+.tagres__tools .tagchip { padding: 6px 10px; gap: 4px; }
 .tagres__period ion-icon, .tagres__sort ion-icon { font-size: 16px; }
 .tagres__count { margin: 8px 16px 0; min-height: 1.4em; font-size: var(--inok-type-secondary); color: var(--ion-color-step-600, var(--ion-text-color)); }
 .period__head { margin: 12px 0 6px; font-size: var(--inok-type-caption); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ion-color-medium); }
@@ -811,8 +813,9 @@ h2.more__group { margin: 14px 16px 2px; font-size: var(--inok-type-caption); fon
   color: var(--ion-text-color); text-decoration: none; min-width: 0; }
 .social__logo { flex: 0 0 auto; font-size: 26px; color: var(--ion-color-primary); }
 .social__ltext { display: flex; flex-direction: column; min-width: 0; font-size: var(--inok-type-secondary); line-height: 1.25; }
-.social__ltext b { font-size: var(--inok-type-title); }
-.social__ltext span { overflow-wrap: anywhere; color: var(--ion-color-step-600, var(--ion-text-color)); }
+.social__ltext b { font-size: var(--inok-type-title); font-weight: 600; }
+.social__ltext span:not(.sr-only) { font-size: var(--inok-type-caption); }
+.social__ltext span:not(.sr-only) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; /* a handle never split mid-word (frame cloud_48) */ color: var(--ion-color-step-600, var(--ion-text-color)); }
 .social__lbtn--telegram .social__logo { color: #229ED9; } .social__lbtn--facebook .social__logo { color: #1877F2; }
 .social__lbtn--instagram .social__logo { color: #E4405F; } .social__lbtn--youtube .social__logo { color: #FF0000; }
 .social__lbtn--viber .social__logo { color: #7360F2; } .social__lbtn--tiktok .social__logo, .social__lbtn--x .social__logo { color: var(--ion-text-color); }
