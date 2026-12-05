@@ -2,6 +2,19 @@
 // Each is a JS expression evaluated in the app's page: by scripts/emu_nav.mjs `check <name>` on the emulator (DevTools socket) and by
 // screens/store.spec.ts in the browser ring. Values are plain strings, so a shell compares them.
 export const CHECKS = {
+  /** cloud_48 T8 (A-197 (2)): the card's SHOWN cover hashed in the page = the version the export gave it (`cover_large.sha256`, the slot's
+   *  `data-version`) - 'match <sha>' | 'MISMATCH shown <sha> export <sha>' | 'none: <why>'. Async: emu_nav awaits it (the device runs only) */
+  coverSha: `(async () => {
+    const box = Array.from(document.querySelectorAll('[data-testid="card"] .card__cover')).find((e) => e.getClientRects().length > 0);
+    if (!box) return 'none: no cover';
+    const want = box.dataset.version; const img = box.querySelector('img');
+    if (!want) return 'none: no version'; if (!img || !img.src) return 'none: no picture (' + box.dataset.photo + ')';
+    try {
+      const buf = await (await fetch(img.src)).arrayBuffer();
+      const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buf))).map((b) => b.toString(16).padStart(2, '0')).join('');
+      return h === want.toLowerCase() ? 'match ' + h : 'MISMATCH shown ' + h + ' export ' + want;
+    } catch (e) { return 'none: ' + String(e).slice(0, 80); }
+  })()`,
   /** the app's language = `<html lang>` */
   lang: 'document.documentElement.lang',
   /** the app's theme = Ionic's palette class */

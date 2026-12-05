@@ -510,6 +510,10 @@ a3_cloud48() {
   shot "$OUT/a3-tags-result__$TAG.png"
   # A-201 (2): two tags share ONLY the selection's own site page (R-78 `site_url`, live since 05.12: ios 47531292535 «share 1») - none without it
   case "$v" in [1-9]*' | rows '[1-9]*' | share 0 '*|[1-9]*' | rows '[1-9]*' | share 1 https://inok.info/'*/tags/*) a3 "«Теги» result: count, rows, share = the selection's page (A-201)" PASS "$v";; *) a3 "«Теги» result: count, rows, share = the selection's page (A-201)" FAIL "${v:-no answer}";; esac
+  # T8 (A-197 (2)): card 140's SHOWN cover = the export's `cover_large.sha256` (THE check coverSha, as the emulator run)
+  nav go /monasteries/140; node "$NAVJS" wait '[data-testid="card"] .card__cover[data-photo="shown"]' >> "$OUT/nav.txt" 2>&1; sleep 3
+  v=$(node "$NAVJS" check coverSha 2>/dev/null || true); shot "$OUT/a3-card140__$TAG.png"
+  case "$v" in match*) a3 "card 140 cover = the export's sha256 (A-197)" PASS "$v";; MISMATCH*) a3 "card 140 cover = the export's sha256 (A-197)" FAIL "$v";; *) a3 "card 140 cover = the export's sha256 (A-197)" NOT-PROVABLE "${v:-no answer}";; esac
   # «Про Комісію» (A-195): the site's page button before «Контакти» (it opens Safari: the button's place and words are read, never tapped)
   nav go /more/commission; node "$NAVJS" wait '[data-testid="commission-about"]' >> "$OUT/nav.txt" 2>&1; sleep 2
   v=$(ask "(() => { const b = Array.from(document.querySelectorAll('[data-testid=commission-about]')).find((x) => x.getClientRects().length > 0); const c = Array.from(document.querySelectorAll('[data-testid=contacts-section]')).find((x) => x.getClientRects().length > 0);

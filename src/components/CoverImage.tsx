@@ -93,7 +93,7 @@ export function CoverImage({ code, url, alt, className, version, small, keep, fu
   return (
     // A-122: the slot's state for the store frames' read-back (store_checks.mjs `photos`): no picture at all / waiting / loading / shown
     <div ref={ref} className={className} style={ratio ? { aspectRatio: String(ratio) } : undefined}
-      data-photo={!url ? 'none' : res?.src ? 'shown' : wait ? 'wait' : 'loading'}>
+      data-photo={!url ? 'none' : res?.src ? 'shown' : wait ? 'wait' : 'loading'} data-version={version || undefined}>
       {res?.src ? (openable
         ? <button type="button" className="photo-open" onClick={() => (typeof openable === 'object' && 'open' in openable ? openable.open(res.src!)
             : setViewer(onePhoto(code, url!, res.src!, alt, openable === true ? null : openable.full)))}

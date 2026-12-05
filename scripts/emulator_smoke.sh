@@ -464,6 +464,9 @@ if [ "$WV" -ge "$FLOOR" ]; then
   F2=$(ev "(document.querySelector('[data-testid=viewer-img]')||{}).dataset?.full||'none'"); C2=$(nfiles photos)
   adb shell input keyevent 4; sleep 3
   echo "v109 photos=$C0 kept=$K0 used=[$U0] confirm=$OK -> photos=$C1 kept=$K1 used=[$U1] button=$D1 -> gallery full=$F2 photos=$C2" | tee "$OUT/v109.txt"
+  # cloud_48 T8 (A-197 (2)), NOT gating: card 140's SHOWN cover hashed in the page = the export's `cover_large.sha256` (THE check coverSha)
+  nav go '/monasteries/140'; sleep 10; shot "$OUT/t8_card140.png"
+  echo "t8 card 140 cover: $(node "$ROOT/scripts/emu_nav.mjs" check coverSha 2>/dev/null || echo 'none: no answer')" | tee "$OUT/t8.txt"
   # owner 01.11 (after cloud_05): system Back on «Ще» did nothing. Now: tab root → «Головна»; Back on «Головна» folds the app
   adb shell input tap 288 615; sleep 3; adb shell input keyevent 4; sleep 3
   shot "$OUT/back_from_more.png"
