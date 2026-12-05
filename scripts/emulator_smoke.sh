@@ -383,7 +383,8 @@ if [ "$WV" -ge "$FLOOR" ]; then
   logsync; ON_APP=$(sv 'InokAnalytics: screen'); ON_FA=$(grep -a 'FA' "$OUT/logcat_full.txt" | grep -ac 'screen_view' || true)
   # cloud_48 (emulator 47545204792: «off: app=8» - the switch moved to «Налаштування» (A-196 (3)), the tap on «Ще» found nothing): THE page
   # of the switch, and its state read back before counting
-  nav go '/more/settings'; sleep 3; nav click '[data-testid="incognito-toggle"]'; sleep 3
+  # emulator 47560280025 (run 3/3): `nav go '/more/settings'` after the in-app taps drew nothing (E17) - THE way a person goes: «Ще» -> «Налаштування»
+  tab more; nav click '[data-testid="more-settings"]'; sleep 3; nav click '[data-testid="incognito-toggle"]'; sleep 3
   INC=$(ev "document.querySelector('[data-testid=incognito-toggle]')?.dataset.on || 'none'")
   [ "$INC" = 1 ] || { echo "::error::API $API: A-36 the incognito switch did not turn on (data-on=$INC)"; echo "FAIL analytics-switch" > "$OUT/result.txt"; exit 1; }
   logsync; A0=$(sv 'InokAnalytics: screen'); F0=$(grep -a 'FA' "$OUT/logcat_full.txt" | grep -ac 'screen_view' || true)
@@ -405,7 +406,9 @@ if [ "$WV" -ge "$FLOOR" ]; then
   [ $((A1-A0)) -eq 0 ] && [ $((F1-F0)) -eq 0 ] || { echo "::error::API $API: A-36 screens sent while the switch is OFF ($ANALYTICS)"; echo "FAIL analytics-off" > "$OUT/result.txt"; exit 1; }
   [ "$ON_FA" -gt 0 ] || echo "::warning::API $API: Firebase logged no screen_view while on (no google-services.json in this build, or FA debug off) - $ANALYTICS"
   # incognito back off for the rest (the person's default)
-  nav go '/more/settings'; sleep 3; nav click '[data-testid="incognito-toggle"]'; sleep 2
+  tab more; nav click '[data-testid="more-settings"]'; sleep 3; nav click '[data-testid="incognito-toggle"]'; sleep 2
+  INC=$(ev "document.querySelector('[data-testid=incognito-toggle]')?.dataset.on || 'none'"); echo "incognito back off: data-on=$INC" | tee -a "$OUT/analytics.txt"
+  adb shell input keyevent 4; sleep 3 # back to «Ще», as in 1.0.20 before the next jump
   # cloud_30 (1.0.6, A-96 W-4 / A-97): the new screens on the device, read back + shot, NOT gating (the browser ring gates them):
   # the live 1714's gallery -> the viewer «1 / 5» -> system Back closes it; the search header asks the live R-44; the sort sheet opens
   nav go '/articles?id=1714'; sleep 8
@@ -456,7 +459,7 @@ if [ "$WV" -ge "$FLOOR" ]; then
   # card's cover); «Ще» reads their bytes; «Очистити збережені фото» -> the dialog's confirm -> photos/ empty, kept/ (list thumbnails, avatars)
   # the same count, «0 МБ», the button unavailable; the card's gallery again (+ the block's button, A-112) = its photo downloaded again into photos/
   K0=$(nfiles kept); C0=$(nfiles photos)
-  nav go '/more/settings'; sleep 3; nav scroll '[data-testid="more-photos-clear"]' || true; sleep 2 # A-196 (3): the controls live in «Налаштування»
+  tab more; nav click '[data-testid="more-settings"]'; sleep 3; nav scroll '[data-testid="more-photos-clear"]' || true; sleep 2 # A-196 (3): the controls live in «Налаштування»
   U0=$(ev "(document.querySelector('[data-testid=photos-used]')||{}).textContent||'none'")
   nav click '[data-testid="photos-clear"]' || true; sleep 2; shot "$OUT/v109_confirm.png"
   OK=$(ev "(() => { const b = document.querySelector('ion-alert.photos-confirm [data-testid=photos-confirm-do]'); if (!b) return 'none'; b.click(); return 'ok'; })()"); sleep 4

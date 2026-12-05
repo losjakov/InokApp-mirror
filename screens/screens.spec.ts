@@ -4185,6 +4185,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await p.goto('/home'); await expect(p.getByTestId('tile-streams')).toBeVisible({ timeout: 15_000 });
       await p.evaluate(() => window.dispatchEvent(new CustomEvent('inok-url-open', { detail: 'https://inok.info/about/contacts/?lang=ru' })));
       await expect(p).toHaveURL(/\/more\/commission\?at=contacts$/);
+      await settled(p); // cloud_48 (screens 47560211430): the second address handed over MID-transition left «Головна» shown - one at a time, as a person taps
       await p.evaluate(() => window.dispatchEvent(new CustomEvent('inok-url-open', { detail: 'https://inok.info/about/' })));
       await expect(p).toHaveURL(/\/more\/commission$/);
       expect(await p.evaluate(() => (window as any).__opened)).toEqual([]);
