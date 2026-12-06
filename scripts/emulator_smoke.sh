@@ -74,7 +74,8 @@ appcopy() {
 # «wifi» and printed «not-proved» over correct numbers)
 # NOTE 7 (REVIEW cloud_36): ONE line per eval - emu_nav prints «eval: none» AND exits 1 on «none»; 1.0.11 then echoed a second «none»
 # (v110 read «none\nnone»). Nothing printed (node failed before its answer) = «none».
-ev() { local o; o=$(node "$ROOT/scripts/emu_nav.mjs" eval "$1" 2>>"$OUT/nav.txt") || true; printf '%s\n' "${o:-none}" | head -n 1; }
+# cloud_48 E20: the VALUE only, as emu_select / ios_sim_tour (a read-back compared «eval: 1» with «1»); guarded by scripts/device_check.py D1
+ev() { local o; o=$(node "$ROOT/scripts/emu_nav.mjs" eval "$1" 2>>"$OUT/nav.txt") || true; o="${o%%$'\n'*}"; o="${o#eval: }"; printf '%s\n' "${o:-none}"; }
 v110_verdict() { case "${1#eval: }" in wifi|saver|manual) echo proved;; *) echo "not-proved(reason=${1#eval: }: the full file was allowed on this network)";; esac; }
 adb shell dumpsys webviewupdate | tee "$OUT/webview.txt" | head -n 5
 # line looks like: Current WebView package (name, version): (com.google.android.webview, 58.0.3029.125)
@@ -385,7 +386,7 @@ if [ "$WV" -ge "$FLOOR" ]; then
   # of the switch, and its state read back before counting
   # emulator 47560280025 (run 3/3): `nav go '/more/settings'` after the in-app taps drew nothing (E17) - THE way a person goes: «Ще» -> «Налаштування»
   tab more; nav click '[data-testid="more-settings"]'; sleep 3; nav click '[data-testid="incognito-toggle"]'; sleep 3
-  INC=$(ev "document.querySelector('[data-testid=incognito-toggle]')?.dataset.on || 'none'"); INC="${INC#eval: }" # `ev` answers «eval: <value>» (line 73; emulator 47594096229 read «eval: 1» as off)
+  INC=$(ev "document.querySelector('[data-testid=incognito-toggle]')?.dataset.on || 'none'")
   [ "$INC" = 1 ] || { echo "::error::API $API: A-36 the incognito switch did not turn on (data-on=$INC)"; echo "FAIL analytics-switch" > "$OUT/result.txt"; exit 1; }
   logsync; A0=$(sv 'InokAnalytics: screen'); F0=$(grep -a 'FA' "$OUT/logcat_full.txt" | grep -ac 'screen_view' || true)
   tab streams; tab articles; tab monasteries
@@ -407,7 +408,7 @@ if [ "$WV" -ge "$FLOOR" ]; then
   [ "$ON_FA" -gt 0 ] || echo "::warning::API $API: Firebase logged no screen_view while on (no google-services.json in this build, or FA debug off) - $ANALYTICS"
   # incognito back off for the rest (the person's default)
   tab more; nav click '[data-testid="more-settings"]'; sleep 3; nav click '[data-testid="incognito-toggle"]'; sleep 2
-  INC=$(ev "document.querySelector('[data-testid=incognito-toggle]')?.dataset.on || 'none'"); INC="${INC#eval: }"; echo "incognito back off: data-on=$INC" | tee -a "$OUT/analytics.txt"
+  INC=$(ev "document.querySelector('[data-testid=incognito-toggle]')?.dataset.on || 'none'"); echo "incognito back off: data-on=$INC" | tee -a "$OUT/analytics.txt"
   # E17 on the device: after the in-app jump to «Налаштування» the next `nav go` would draw nothing - a fresh start (as the analytics step
   # above), then the «Ще» tab: the state 1.0.20 had before `nav go '/articles?id=1714'`
   adb shell am force-stop $PKG; sleep 2; adb shell am start -n $PKG/.MainActivity; sleep 15; tab more
@@ -461,7 +462,7 @@ if [ "$WV" -ge "$FLOOR" ]; then
   # card's cover); «Ще» reads their bytes; «Очистити збережені фото» -> the dialog's confirm -> photos/ empty, kept/ (list thumbnails, avatars)
   # the same count, «0 МБ», the button unavailable; the card's gallery again (+ the block's button, A-112) = its photo downloaded again into photos/
   K0=$(nfiles kept); C0=$(nfiles photos)
-  nav go '/more/settings'; sleep 3; nav scroll '[data-testid="more-photos-clear"]' || true; sleep 2 # A-196 (3): the controls live in «Налаштування»
+  nav go '/more/settings'; sleep 3; nav scroll '[data-testid="more-photos-clear"]' || true; sleep 2 # A-196 (3): the controls live in «Налаштування» - go-after-tap: the viewer's taps open a modal, no route (1.0.20: the go to card 242 after them drew)
   U0=$(ev "(document.querySelector('[data-testid=photos-used]')||{}).textContent||'none'")
   nav click '[data-testid="photos-clear"]' || true; sleep 2; shot "$OUT/v109_confirm.png"
   OK=$(ev "(() => { const b = document.querySelector('ion-alert.photos-confirm [data-testid=photos-confirm-do]'); if (!b) return 'none'; b.click(); return 'ok'; })()"); sleep 4
@@ -474,7 +475,7 @@ if [ "$WV" -ge "$FLOOR" ]; then
   adb shell input keyevent 4; sleep 3
   echo "v109 photos=$C0 kept=$K0 used=[$U0] confirm=$OK -> photos=$C1 kept=$K1 used=[$U1] button=$D1 -> gallery full=$F2 photos=$C2" | tee "$OUT/v109.txt"
   # cloud_48 T8 (A-197 (2)), NOT gating: card 140's SHOWN cover hashed in the page = the export's `cover_large.sha256` (THE check coverSha)
-  nav go '/monasteries/140'; sleep 10; shot "$OUT/t8_card140.png"
+  nav go '/monasteries/140'; sleep 10; shot "$OUT/t8_card140.png" # go-after-tap: the viewer's taps open a modal, no route (as the go to card 242 above)
   echo "t8 card 140 cover: $(node "$ROOT/scripts/emu_nav.mjs" check coverSha 2>/dev/null || echo 'none: no answer')" | tee "$OUT/t8.txt"
   # owner 01.11 (after cloud_05): system Back on «Ще» did nothing. Now: tab root → «Головна»; Back on «Головна» folds the app
   adb shell input tap 288 615; sleep 3; adb shell input keyevent 4; sleep 3

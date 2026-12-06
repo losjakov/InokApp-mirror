@@ -26,7 +26,7 @@ set_theme() { # light | dark
   # cloud_40 (ios run 2, App Store iPhone): ONE tap lost to the remote hand's relay (connect ETIMEDOUT) left the theme dark - asked once more
   local d _
   for _ in 1 2; do
-    nav go /more/settings; nav wait "[data-testid=\"theme-$1\"]"; nav click "[data-testid=\"theme-$1\"]"; sleep 2
+    nav go /more/settings; nav wait "[data-testid=\"theme-$1\"]"; nav click "[data-testid=\"theme-$1\"]"; sleep 2 # go-after-tap: the clicks before are the language / theme buttons, no route; the theme is read back
     d=$(check theme); [ "$d" = "$1" ] && return 0
   done
   echo "THEME FAIL $1 ($d)" >> "$S/nav.txt"

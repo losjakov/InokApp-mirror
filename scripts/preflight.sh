@@ -16,6 +16,7 @@ step ci;        python3 -I scripts/ci_infra.py --self-test; python3 -I scripts/d
 step java;      bash scripts/java_unit.sh; python3 -I scripts/dex_check.py --self-test; python3 -I scripts/release_check.py --self-test; python3 -I scripts/r8_stats.py --self-test
 step shell;     for f in scripts/*.sh; do bash -n "$f"; done; shellcheck -S warning scripts/*.sh
 step bash32;    python3 -I scripts/bash32_check.py --self-test; python3 -I scripts/bash32_check.py   # B3 (cloud_39): what macOS runs, read as bash 3.2
+step device;    python3 -I scripts/device_check.py --self-test; python3 -I scripts/device_check.py   # cloud_48 (owner 06.12): each paid device error = a rule
 # A-104 (cloud_32): the public mirror must build ALONE - the snapshot of HEAD (commit first: never the working tree) in a temp dir, and npm ci +
 # lint + typecheck + unit run INSIDE it once; a test that reads a private path fails here, not in the mirror
 step mirror;    python3 -I scripts/mirror_snapshot.py --self-test

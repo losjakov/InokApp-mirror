@@ -274,7 +274,7 @@ a3_walk() {
   case "$g1|$g2|$g3|$gs" in "1 / "*"|2 / "*"|closed|ok") a3 "gallery (app's viewer)" PASS "$g1 -> $g2 -> $g3; the frame = the viewer";; *) a3 "gallery (app's viewer)" FAIL "$g1 -> $g2 -> $g3; frame $gs";; esac
   guard_crash spot5
   # 5 «Автозавантаження фото» = «Вручну» (the select's dialog, tapped), then a card's cover waits with its button; back to Wi-Fi and mobile
-  nav go /more/settings; nav wait '[data-testid="photos-mode"]'; nav click '[data-testid="photos-mode"]'; sleep 2
+  nav go /more/settings; nav wait '[data-testid="photos-mode"]'; nav click '[data-testid="photos-mode"]'; sleep 2 # go-after-tap: the gallery tap opens the viewer modal; the wait proves the page (ios cloud_48 green ×4)
   # the radio and «OK» in two taps (one script doing both: OK read the choice before the radio had taken it - measured in WebKit)
   ev "(() => { const b = Array.from(document.querySelectorAll('ion-alert .alert-radio-button')); b[b.length - 1].click(); return 'ok'; })()" > /dev/null; sleep 1
   ev "(() => { const ok = document.querySelectorAll('ion-alert .alert-button'); ok[ok.length - 1].click(); return 'ok'; })()" > /dev/null; sleep 2
@@ -282,12 +282,12 @@ a3_walk() {
   nav go /monasteries/37; sleep 4; v=$(ev "document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=photo-wait]').length")
   shot "$OUT/a3-photos-manual__$TAG.png"
   [ "$pm" = manual ] && [ "${v:-0}" -gt 0 ] 2>/dev/null && a3 "photo setting «Вручну»" PASS "setting=$pm; the card waits: $v placeholder(s)" || a3 "photo setting «Вручну»" FAIL "setting=$pm; placeholders $v"
-  nav go /more/settings; nav wait '[data-testid="photos-mode"]'; nav click '[data-testid="photos-mode"]'; sleep 2   # back to «Wi-Fi і мобільний» (PHOTO_MODES[1]) by the same dialog
+  nav go /more/settings; nav wait '[data-testid="photos-mode"]'; nav click '[data-testid="photos-mode"]'; sleep 2   # back to «Wi-Fi і мобільний» (PHOTO_MODES[1]) by the same dialog - go-after-tap: photos-mode opens a dialog, no route; the wait proves the page
   ev "(() => { document.querySelectorAll('ion-alert .alert-radio-button')[1].click(); return 'ok'; })()" > /dev/null; sleep 1
   ev "(() => { const ok = document.querySelectorAll('ion-alert .alert-button'); ok[ok.length - 1].click(); return 'ok'; })()" > /dev/null; sleep 2
   guard_crash spot6
   # 6 «Очистити збережені фото»: the space read (the gallery above saved photos), the button, its confirmation, the toast, the space after
-  nav go /more/settings; sleep 3; local before after
+  nav go /more/settings; sleep 3; local before after # go-after-tap: photos-mode opens a dialog, no route
   before=$(ev "(document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=photos-used]')||{}).textContent||'none'")
   nav click '[data-testid="photos-clear"]'; sleep 2; toast_watch
   ev "(document.querySelector('ion-alert [data-testid=photos-confirm-do]')||{}).click?.(), 'ok'" > /dev/null; sleep 4; shot "$OUT/a3-photos-clear__$TAG.png"
@@ -331,7 +331,7 @@ a3_walk() {
   [ "${v#*id=1833}" != "$v" ] && a3 "link inside an article" PASS "1832 -> $v" || a3 "link inside an article" FAIL "1832 -> $v"
   guard_crash spot10
   # 10 the dark theme by the system (the app on «system»)
-  nav go /more/settings; nav wait '[data-testid="theme-system"]'; nav click '[data-testid="theme-system"]'; sleep 1
+  nav go /more/settings; nav wait '[data-testid="theme-system"]'; nav click '[data-testid="theme-system"]'; sleep 1 # go-after-tap: after the in-text link the wait proves the page drew (ios cloud_48 green ×4)
   xcrun simctl ui "$U" appearance dark; sleep 3; nav go /home; sleep 3; v=$(check theme); shot "$OUT/a3-dark__$TAG.png"
   xcrun simctl ui "$U" appearance light; sleep 2
   [ "$v" = dark ] && a3 "dark theme (system)" PASS "the system dark -> the app $v" || a3 "dark theme (system)" FAIL "the system dark -> the app $v"
@@ -515,9 +515,15 @@ a3_cloud48() {
   v=$(node "$NAVJS" check coverSha 2>/dev/null || true); shot "$OUT/a3-card140__$TAG.png"
   case "$v" in match*) a3 "card 140 cover = the export's sha256 (A-197)" PASS "$v";; MISMATCH*) a3 "card 140 cover = the export's sha256 (A-197)" FAIL "$v";; *) a3 "card 140 cover = the export's sha256 (A-197)" NOT-PROVABLE "${v:-no answer}";; esac
   # «Про Комісію» (A-195): the site's page button before «Контакти» (it opens Safari: the button's place and words are read, never tapped)
-  nav go /more/commission; node "$NAVJS" wait '[data-testid="commission-about"]' >> "$OUT/nav.txt" 2>&1; sleep 2
+  # ios 47595614757 (oldest iPhone, iOS 18): «missing» 2 s after the go - the contacts block not drawn yet: BOTH waited, a «missing» asked once more
+  nav go /more/commission; node "$NAVJS" wait '[data-testid="commission-about"]' >> "$OUT/nav.txt" 2>&1
+  node "$NAVJS" wait '[data-testid="contacts-section"]' >> "$OUT/nav.txt" 2>&1; sleep 2
+  local _
+  for _ in 1 2; do
   v=$(ask "(() => { const b = Array.from(document.querySelectorAll('[data-testid=commission-about]')).find((x) => x.getClientRects().length > 0); const c = Array.from(document.querySelectorAll('[data-testid=contacts-section]')).find((x) => x.getClientRects().length > 0);
     if (!b || !c) return 'missing'; return (b.compareDocumentPosition(c) & 4 ? 'before' : 'after') + ' | ' + b.textContent.trim(); })()")
+  if [ "$v" != missing ]; then break; fi; sleep 4
+  done
   case "$v" in 'before | '*'inok.info/about/'*) a3 "«Про Комісію» site button (A-195)" PASS "$v";; *) a3 "«Про Комісію» site button (A-195)" FAIL "${v:-no answer}";; esac
   a3 "card social block (A-198)" NOT-PROVABLE "the live export sends social [] for every card on 05.12.2026 - the browser screens prove it on the fixture (card-social)"
 }

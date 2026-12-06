@@ -70,7 +70,7 @@ if [ "$WV" -ge "$FLOOR" ]; then
   # cloud_46 (A-174): the reminder's countdown - posted by the app (a reminder 2 h ahead, its own silent channel, the chronometer), then the
   # reminder gone -> the countdown gone (`tag countdown` 1 -> 0); the shade shot = the review / history frame
   NAV="$(dirname "$0")/emu_nav.mjs"
-  cd1=$(node "$NAV" eval "(async () => { const P = Capacitor.Plugins.InokCountdown; const w = { label: 'НАГАДУВАННЯ · inok.info', in: 'Трансляція почнеться через', started: 'Трансляція почалася — відкрити', open: 'Відкрити', cancel: 'Скасувати', channel: 'Відлік до трансляції' }; return JSON.stringify(await P.sync({ items: [{ id: '3|ringcount1', channel_id: 3, video_id: 'ringcount1', at: Date.now() + 7200000, title: 'Божественна літургія', monastery: 'Свято-Успенська Почаївська Лавра' }], words: w, now: Date.now() })); })()" 2>>"$R" | head -1)
+  cd1=$(node "$NAV" eval "(async () => { const P = Capacitor.Plugins.InokCountdown; const w = { label: 'НАГАДУВАННЯ · inok.info', in: 'Трансляція почнеться через', started: 'Трансляція почалася — відкрити', open: 'Відкрити', cancel: 'Скасувати', channel: 'Відлік до трансляції' }; return JSON.stringify(await P.sync({ items: [{ id: '3|ringcount1', channel_id: 3, video_id: 'ringcount1', at: Date.now() + 7200000, title: 'Божественна літургія', monastery: 'Свято-Успенська Почаївська Лавра' }], words: w, now: Date.now() })); })()" 2>>"$R" | head -1) # eval-raw: only tested for non-empty below
   if [ -n "$cd1" ]; then
     sleep 2; check "countdown posted (A-174)" "$(n '^countdown$')" 1
     adb shell dumpsys notification 2>/dev/null | tr -d '\r' | grep -A3 "channel=countdown\|id=countdown" | head -6 >> "$R"
