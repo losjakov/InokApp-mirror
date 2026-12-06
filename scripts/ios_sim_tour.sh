@@ -228,8 +228,12 @@ a3_walk() {
   guard_crash spot2
   # 2 «назад»: list -> card -> the header arrow -> the list; eparchy -> its map -> arrow -> the eparchy (A-25 #1)
   # (each arrow tapped after the page's transition and its map are over - a tap during the transition is refused, D45)
-  nav go /monasteries; node "$NAVJS" wait '[data-testid^="mrow-"]' >> "$OUT/nav.txt" 2>&1; sleep 2; nav click '[data-testid^="mrow-"]'; sleep 4
-  local c1; c1=$(node "$NAVJS" url); nav click '[data-testid="back"]'; sleep 3; local u1; u1=$(node "$NAVJS" url)
+  nav go /monasteries; node "$NAVJS" wait '[data-testid^="mrow-"]' >> "$OUT/nav.txt" 2>&1; sleep 2   # go-after-tap: the taps before (attest-copy, gallery viewer) open no page; same go green on 08f2391
+  # cloud_48 E22 (release ios 47617483532, newest iPad): the row tap itself was lost to ONE relay timeout (connect 127.0.0.1:8765 ETIMEDOUT),
+  # the card never opened and the arrow judged /home - the spot proves the way back, not the transport: the tap again until the card shows (<= 3)
+  local c1 t; for t in 1 2 3; do nav click '[data-testid^="mrow-"]'; sleep 4; c1=$(node "$NAVJS" url)
+    if [ "${c1#/monasteries/}" != "$c1" ] || [ "${c1#/monasteries?code=}" != "$c1" ]; then break; fi; done
+  nav click '[data-testid="back"]'; sleep 3; local u1; u1=$(node "$NAVJS" url)
   # cloud_41 (NOTE 3 of REVIEW cloud_40): the verdict is read HERE, before the eparchy page - its embedded WebGL mini-map stops a GPU-less
   # simulator answering (relay 504 x N, ios 44075276669 / 44107648718 iOS 16.4 iPad, 44166204628 iOS 26.5 iPad) and the old spot read the
   # width AFTER it (empty = FAIL) although list -> card -> back had already returned to /monasteries. A tablet opens the card in its
