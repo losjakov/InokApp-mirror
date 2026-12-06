@@ -95,5 +95,9 @@
   "ref/DECISIONS_34.md": {
     "max_bytes": 14000,
     "note": "CD S357 05.12.2026: opened for A-198"
+  },
+  "ref/DECISIONS_35.md": {
+    "max_bytes": 14000,
+    "note": "CD S362 06.12.2026: opened for A-205 (DECISIONS_34 closed at 13822 b)"
   }
 }
