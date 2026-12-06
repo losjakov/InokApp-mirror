@@ -282,7 +282,8 @@ a3_walk() {
   # the radio and «OK» in two taps (one script doing both: OK read the choice before the radio had taken it - measured in WebKit)
   ev "(() => { const b = Array.from(document.querySelectorAll('ion-alert .alert-radio-button')); b[b.length - 1].click(); return 'ok'; })()" > /dev/null; sleep 1
   ev "(() => { const ok = document.querySelectorAll('ion-alert .alert-button'); ok[ok.length - 1].click(); return 'ok'; })()" > /dev/null; sleep 2
-  local pm; pm=$(ev "(async () => JSON.parse((await Capacitor.Plugins.Preferences.get({ key: 'settings' })).value || '{}').photos || 'unknown')()")
+  # cloud_48 E23 (ios 47628986359 newest iPhone): ONE relay timeout on this read = «setting=» with the card already waiting -> `ask` (retries empty)
+  local pm; pm=$(ask "(async () => JSON.parse((await Capacitor.Plugins.Preferences.get({ key: 'settings' })).value || '{}').photos || 'unknown')()")
   nav go /monasteries/37; sleep 4; v=$(ev "document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=photo-wait]').length")
   shot "$OUT/a3-photos-manual__$TAG.png"
   [ "$pm" = manual ] && [ "${v:-0}" -gt 0 ] 2>/dev/null && a3 "photo setting «Вручну»" PASS "setting=$pm; the card waits: $v placeholder(s)" || a3 "photo setting «Вручну»" FAIL "setting=$pm; placeholders $v"
@@ -504,8 +505,11 @@ a3_cloud48() {
   # «Теги» (A-193, A-201): 2927 chosen -> the other sections grey, the bar's number; + 2922 -> the result's count line in ONE kind
   nav go /more/tags; node "$NAVJS" wait '[data-testid="tagchip-2927"]' >> "$OUT/nav.txt" 2>&1; sleep 2
   ev "(Array.from(document.querySelectorAll('[data-testid=tagchip-2927]')).find((x) => x.getClientRects().length > 0) || {}).click?.(), 'ok'" > /dev/null; sleep 4
+  # cloud_48 E23 (ios 47628986359 oldest iPhone, iOS 18): the bar read 4 s after the tap said «Показати» without its number yet -> read again (<= 3)
+  local _t; for _t in 1 2 3; do
   v=$(ask "(() => { const pg = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden)')).pop(); if (!pg) return 'no page'; const st = Array.from(pg.querySelectorAll('[data-testid=tags-group-news] [data-state]')).map((e) => e.dataset.state);
     return location.search + ' | news ' + Array.from(new Set(st)).join(',') + ' | ' + ((pg.querySelector('[data-testid=tags-show]') || {}).textContent || 'no bar'); })()")
+  case "$v" in *'| '*[0-9]*) break;; esac; sleep 3; done
   shot "$OUT/a3-tags-picker__$TAG.png"
   case "$v" in *'2927 | news other | '*[0-9]*) a3 "«Теги» picker: the section fixed (A-193)" PASS "$v";; *) a3 "«Теги» picker: the section fixed (A-193)" FAIL "${v:-no answer}";; esac
   nav go '/more/tags/list?t=2927,2922'; node "$NAVJS" wait '[data-testid="tags-result"] [data-testid^="arow-"]' >> "$OUT/nav.txt" 2>&1; sleep 3
@@ -522,11 +526,18 @@ a3_cloud48() {
   # ios 47595614757 (oldest iPhone, iOS 18): «missing» 2 s after the go - the contacts block not drawn yet: BOTH waited, a «missing» asked once more
   nav go /more/commission; node "$NAVJS" wait '[data-testid="commission-about"]' >> "$OUT/nav.txt" 2>&1
   node "$NAVJS" wait '[data-testid="contacts-section"]' >> "$OUT/nav.txt" 2>&1; sleep 2
-  local _
+  local _ k
+  # cloud_48 E23 (ios 47628986359 oldest iPhone): the page's contacts mini-map (WebGL, A-127) stopped the app answering (relay 504 x 3) ->
+  # «no answer» = the app started afresh and the page read once more; a «missing» is asked once more as before
+  for k in 1 2; do
   for _ in 1 2; do
   v=$(ask "(() => { const b = Array.from(document.querySelectorAll('[data-testid=commission-about]')).find((x) => x.getClientRects().length > 0); const c = Array.from(document.querySelectorAll('[data-testid=contacts-section]')).find((x) => x.getClientRects().length > 0);
     if (!b || !c) return 'missing'; return (b.compareDocumentPosition(c) & 4 ? 'before' : 'after') + ' | ' + b.textContent.trim(); })()")
   if [ "$v" != missing ]; then break; fi; sleep 4
+  done
+  if [ -n "$v" ] || [ "$k" = 2 ]; then break; fi
+  launch; nav go /more/commission; node "$NAVJS" wait '[data-testid="commission-about"]' >> "$OUT/nav.txt" 2>&1
+  node "$NAVJS" wait '[data-testid="contacts-section"]' >> "$OUT/nav.txt" 2>&1; sleep 2
   done
   case "$v" in 'before | '*'inok.info/about/'*) a3 "«Про Комісію» site button (A-195)" PASS "$v";; *) a3 "«Про Комісію» site button (A-195)" FAIL "${v:-no answer}";; esac
   a3 "card social block (A-198)" NOT-PROVABLE "the live export sends social [] for every card on 05.12.2026 - the browser screens prove it on the fixture (card-social)"
