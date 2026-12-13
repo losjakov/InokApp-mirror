@@ -24,9 +24,13 @@ export function parseR(r: string | null | undefined): [number, number][] | null 
   return out.length ? out : null;
 }
 export const inRanges = (v: number, rs: [number, number][] | null): boolean => !!rs && rs.some(([a, b]) => v >= a && v <= b);
+/** A-243: what a book is CALLED on the chapter screen (header, line, arrows, reading block) = `names[lang].label` (en: SBL, from the
+ *  site); `long` only for the Scripture list and as the accessible name of every short one - never typed */
+export const bookLabel = (book: BibleBook, lang: Lang): string => book.names[lang].label;
+export const bookLong = (book: BibleBook, lang: Lang): string => book.names[lang].long;
 /** «Мф. 11:28-29» (766: the manifest's label, never typed) */
 export const refLabel = (book: BibleBook, lang: Lang, ch: number, rs?: [number, number][] | null): string =>
-  `${book.names[lang].label} ${ch}${rs ? `:${rs.map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)).join(',')}` : ''}`;
+  `${bookLabel(book, lang)} ${ch}${rs ? `:${rs.map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)).join(',')}` : ''}`;
 
 export const bookBySlug = (m: BibleManifest, slug: string): BibleBook | undefined => m.books.find((b) => b.slug === slug.toLowerCase());
 export const bookByCode = (m: BibleManifest, code: string): BibleBook | undefined => m.books.find((b) => b.code === code);

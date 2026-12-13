@@ -89,6 +89,10 @@ export function ArticlesPage() {
   // A-128: an entry from a home block («Усі»): its own tab («Усі» first) and order while the route carries `?sort=`; a new entry starts over
   const entrySort = canQuery ? entrySortOf(params.get('sort'), sorts) : null;
   const entryMark = (loc.state as { entry?: number } | null)?.entry ?? 0;
+  // cloud_49 T21: «Знайти схожі публікації» of a quote whose publication is gone = this list searching for its title
+  const find = (loc.state as { find?: string; mark?: number } | null)?.find ?? null;
+  const [findDone, setFindDone] = useState('');
+  if (find && canQuery && findDone !== loc.key) { setFindDone(loc.key); setSearching(true); setTyped(find); setQ(find); }
   const [entryView, setEntryView] = useState<{ mark: number; kind: string; sort: ArticleSort } | null>(null);
   const entry = entrySort ? (entryView && entryView.mark === entryMark ? entryView : { mark: entryMark, kind: 'all', sort: entrySort }) : null;
   const kind = entry ? entry.kind : ownKind;

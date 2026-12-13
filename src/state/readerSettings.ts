@@ -21,7 +21,7 @@ export interface ReaderSettings {
   numbers: boolean; stress: boolean; byVerse: boolean; awake: boolean; readingOnly: boolean;
 }
 export const readerDefaults = (lang: Lang): ReaderSettings => ({
-  text: lang, second: null, size: 2, ground: null, civil: false, spacing: 'normal', numbers: true, stress: false, byVerse: true, awake: false, readingOnly: true,
+  text: lang, second: null, size: 2, ground: null, civil: false, spacing: 'normal', numbers: true, stress: false, byVerse: true, awake: true /* A-242: ON until the person turns it off */, readingOnly: true,
 });
 const KEY = 'reader.v1';
 const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);

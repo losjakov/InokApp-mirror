@@ -1,5 +1,5 @@
 import { IonContent, IonIcon, IonItem, IonLabel, IonList, IonPage } from '@ionic/react';
-import { checkmarkCircleOutline, heartOutline, informationCircleOutline, openOutline, peopleOutline, settingsOutline, starOutline } from 'ionicons/icons';
+import { chatboxEllipsesOutline, checkmarkCircleOutline, heartOutline, informationCircleOutline, openOutline, peopleOutline, settingsOutline, starOutline } from 'ionicons/icons';
 import { Fragment } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
@@ -7,12 +7,14 @@ import { SECTIONS_ICON, SECTIONS_PATH, sectionsWords } from '@/components/Sectio
 import { openLink } from '@/native/intents';
 import { SETTINGS_PATH } from '@/app/nav';
 import { useApp } from '@/state/AppContext';
+import { QUOTES_PATH, useQuotes } from '@/state/quotes';
+import { tCount } from '@/i18n';
 
 type Row = { k: string; icon: string; to?: string; ext?: string; title?: string; sub?: string };
 
 /**
  * A-196 (frame 28, replaces A-190's order): «Ще» = «Інші розділи» first, then three groups under level-2 headings - «Моє» (Обрані, Я тут
- * був), «Налаштування» (ONE row -> its own screen), «Про нас» (Про Комісію, Про застосунок, Підтримати ↗). No «Головна» (the logo of every
+ * був, Мої цитати), «Налаштування» (ONE row -> its own screen), «Про нас» (Про Комісію, Про застосунок, Підтримати ↗). No «Головна» (the logo of every
  * screen and Back go home); «Єпархії» / «Літопис» live in «Інші розділи», «Мова» / «Сповіщення» / the theme / photos / incognito / update in
  * «Налаштування» (moved, not copied - src/pages/Settings.tsx).
  */
@@ -20,9 +22,12 @@ export function MorePage() {
   const { t, lang, config } = useApp();
   const navigate = useNavigate();
   const sec = sectionsWords(t, config);
+  const { quotes } = useQuotes();
   const groups: { head: string | null; rows: Row[] }[] = [
     { head: null, rows: [{ k: 'sections', icon: SECTIONS_ICON, to: SECTIONS_PATH, title: sec.title, sub: sec.sub }] },
-    { head: 'more.group_mine', rows: [{ k: 'favourites', icon: starOutline, to: '/more/favourites' }, { k: 'visited', icon: checkmarkCircleOutline, to: '/more/visited' }] },
+    { head: 'more.group_mine', rows: [{ k: 'favourites', icon: starOutline, to: '/more/favourites' }, { k: 'visited', icon: checkmarkCircleOutline, to: '/more/visited' },
+      // cloud_49 T20 (A-233): «Мої цитати» third, with its count
+      { k: 'quotes', icon: chatboxEllipsesOutline, to: QUOTES_PATH, sub: quotes.length ? tCount(t, lang, 'quotes.count', quotes.length) : undefined }] },
     { head: 'more.settings', rows: [{ k: 'settings', icon: settingsOutline, to: SETTINGS_PATH, sub: t('more.settings_sub') }] },
     { head: 'more.group_about', rows: [
       { k: 'commission', icon: peopleOutline, to: '/more/commission' },

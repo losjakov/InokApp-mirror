@@ -5,7 +5,6 @@ import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } f
 import type { HomeBlock } from '@/data/uiConfig';
 import { Link, useNavigate } from 'react-router-dom';
 import { BIBLE_PATH, MAP_NEAR } from '@/app/nav';
-import { SCRIPTURE_1022 } from '@/app/features1022';
 import { WideLink } from '@/components/WideLink';
 import { PageHeader } from '@/components/PageHeader';
 import { useDataRefresh, useRefresh } from '@/components/Refresh';
@@ -139,7 +138,7 @@ export function HomePage() {
             </Link>
           ))}
         </nav>
-        {SCRIPTURE_1022 && <WideLink icon={bookOutline} title={t('scripture.title')} sub={t('scripture.plate_sub')} onClick={() => navigate(BIBLE_PATH)} testId="home-scripture" />}{/* T12 (A-217): ONE plate under the tiles */}
+        {<WideLink icon={bookOutline} title={t('scripture.title')} sub={t('scripture.plate_sub')} onClick={() => navigate(BIBLE_PATH)} testId="home-scripture" />}{/* T12 (A-217): ONE plate under the tiles */}
         <ContinueReading testId="home-continue" mark={mark} />{/* A-141 (3): under the four buttons, only while something is unfinished */}
         <CalendarBlock />
         <IonList className="home__list">

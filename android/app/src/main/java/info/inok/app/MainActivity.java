@@ -36,6 +36,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(InokWidgetsPlugin.class); // local plugin: the home-screen widgets' data (cloud_43, A-153 (2))
         registerPlugin(CountdownPlugin.class); // local plugin: the reminder's countdown notification (cloud_46, A-174)
         registerPlugin(SpeechPlugin.class); // local plugin: read aloud - TextToSpeech + the mediaPlayback service (cloud_49 T14, A-222)
+        registerPlugin(QuotePlugin.class); // local plugin: «В цитати» in the selection menu (cloud_49 T19, A-232 (2))
+        registerPlugin(PdfPlugin.class); // local plugin: «Мої цитати» -> PDF by the system web renderer (cloud_49 T23, A-232 (3))
         registerPlugin(WindowColorsPlugin.class); // local plugin: the window colour under the system bars follows the app theme (cloud_38 NOTE 6)
         super.onCreate(savedInstanceState);
         if (bridge != null) bridge.addWebViewListener(new RenderGuard());
@@ -55,6 +57,12 @@ public class MainActivity extends BridgeActivity {
     }
 
     private String navJs;
+
+    /** cloud_49 T19: the WebView's text-selection menu gets «В цитати» after «Копіювати» (QuotePlugin.wrap); every other action mode as it is */
+    @Override
+    public android.view.ActionMode onWindowStartingActionMode(android.view.ActionMode.Callback callback, int type) {
+        return super.onWindowStartingActionMode(QuotePlugin.wrap(callback), type);
+    }
 
     /** NavOverlap -> the page's --inok-nav-{left,right,bottom}; sent only when it changed (or to a new page). Native log = the proof on a
      *  non-debuggable build (the qa page has no console lines, REF_gotchas_4). */

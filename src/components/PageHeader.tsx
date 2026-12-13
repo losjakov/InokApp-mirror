@@ -16,7 +16,9 @@ import logo from '@/assets/brand/inok.svg?url'; // ONE brand source: the launche
 /** NOTE 4: the smallest size a header title shrinks to so that no word is broken inside (the type scale's secondary size) */
 const TITLE_MIN_PX = 14;
 
-export function PageHeader({ title, end, search, fit, hidden }: { title: string; end?: ReactNode; search?: ReactNode;
+export function PageHeader({ title, name, end, search, fit, hidden }: { title: string; end?: ReactNode; search?: ReactNode;
+  /** A-243: the full name a short title stands for (the toolbar's and the heading's accessible name; `title` = what is shown) */
+  name?: string;
   /** A-97: the title's TEXT is dropped (never cut, never wrapped) where it does not fit beside the buttons - the toolbar keeps its name */
   fit?: boolean;
   /** cloud_49 T8 (757): the reader hides the header while the text is scrolled down (shown again on any scroll up) */
@@ -44,7 +46,7 @@ export function PageHeader({ title, end, search, fit, hidden }: { title: string;
   const atHome = useLocation().pathname === '/home';
   return (
     <IonHeader className={hidden ? 'pghdr--hidden' : undefined} data-hidden={hidden ? '1' : undefined}>
-      <IonToolbar color="primary" className={search ? 'toolbar--search' : undefined} aria-label={title}>
+      <IonToolbar color="primary" className={search ? 'toolbar--search' : undefined} aria-label={name ?? title}>
         {(!atHome || !search) && (
           <IonButtons slot="start">
             {!atHome && <IonButton onClick={goBack} aria-label={t('common.back')} data-testid="back"><IonIcon slot="icon-only" ios={chevronBack} md={arrowBackSharp} aria-hidden="true" /></IonButton>}
@@ -56,7 +58,7 @@ export function PageHeader({ title, end, search, fit, hidden }: { title: string;
           </IonButtons>
         )}
         {/* A-28: a search's own button (filters) sits right BESIDE the field on every width, not at the far end of a tablet's toolbar */}
-        {search ? <div className="toolbar__search">{search}{end && <IonButtons>{end}</IonButtons>}</div> : <h1 ref={h1} className={`toolbar__title${fit ? ' toolbar__title--fit' : ''}`} data-testid="page-title">{title}</h1>}
+        {search ? <div className="toolbar__search">{search}{end && <IonButtons>{end}</IonButtons>}</div> : <h1 ref={h1} className={`toolbar__title${fit ? ' toolbar__title--fit' : ''}`} data-testid="page-title" aria-label={name} title={name}>{title}</h1>}
         {!search && end && <IonButtons slot="end">{end}</IonButtons>}
       </IonToolbar>
     </IonHeader>

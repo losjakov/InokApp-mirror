@@ -1,10 +1,16 @@
 import UIKit
 import Capacitor
+import WebKit
 import UserNotifications
 
 /// cloud_38: the app's own Capacitor bridge (Main.storyboard) - registers the app's local plugins (Capacitor 8 + SPM: a plugin inside the
 /// App target is registered here; the npm plugins come through CapApp-SPM).
 class InokBridgeViewController: CAPBridgeViewController {
+    /// cloud_49 T19: the bridge's web view = our subclass (its selection menu gets «В цитати»; iOS 18.2+ needs the override ON the web view)
+    override open func webView(with frame: CGRect, configuration: WKWebViewConfiguration) -> WKWebView {
+        return InokWebView(frame: frame, configuration: configuration)
+    }
+
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(FcmTopicsPlugin())
         bridge?.registerPluginInstance(AppAttestPlugin()) // cloud_39: App Attest for iOS casts (A-127, R-53)
@@ -13,6 +19,8 @@ class InokBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(InokAppleMapPlugin()) // cloud_46: Apple's map where our WebGL map cannot draw (A-183)
         bridge?.registerPluginInstance(InokCountdownPlugin()) // cloud_46: the reminder's Live Activity (A-173 (C))
         bridge?.registerPluginInstance(InokSpeechPlugin()) // cloud_49 T14: read aloud - buffers -> AVAudioEngine, .playback (A-222, A-225 (2))
+        bridge?.registerPluginInstance(InokQuotePlugin()) // cloud_49 T19: «В цитати» in the selection menu (A-232 (2))
+        bridge?.registerPluginInstance(InokPdfPlugin()) // cloud_49 T23: «Мої цитати» -> PDF (A-232 (3))
         InokNotificationDelegate.install() // cloud_46 (A-171 A6): «Позначити прочитаним» handled natively, all else to Capacitor's router
     }
 }

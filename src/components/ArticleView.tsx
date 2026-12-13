@@ -36,6 +36,10 @@ import { consumedArticles } from '@/native/push';
 import { PILL_MS, useReadingPlace } from './ReadingPlace';
 import { ListenButton, useReadable } from './ReadAloud';
 import { readableBlocks } from '@/state/readAloudText';
+import { quoteNavOf, useArticleQuotes, type QuoteNav } from './articleQuotes';
+import { markRemoved } from '@/data/repo/quotes';
+import { QUOTES_PATH, useQuotes } from '@/state/quotes';
+import { useLocation } from 'react-router-dom';
 import type { ReadDoc } from '@/state/readAloud';
 import { getSaved, refreshSaved } from '@/data/repo/reading';
 
@@ -97,8 +101,14 @@ export function ArticleView({ id }: { id: number }) {
     setDoc(bl.length > 1 ? { key: `a${a.id}`, title: a.title, lang, paras: bl.map((x) => x.text), unit: 'para' } : null);
   }, [a, lang]);
   useReadable(doc, root);
+  useArticleQuotes(a, root); // cloud_49 T19 / T21
+  const qnav = quoteNavOf(useLocation().state);
   if (a === undefined) return <div className="empty"><Busy /></div>;
-  if (!a && fail) return <div className="empty"><NetNotice failure={fail} onRetry={() => { setFail(null); setA(undefined); setAttempt((n) => n + 1); }} testId="article-net" /></div>;
+  if (!a && fail) return (
+    <div className="empty"><NetNotice failure={fail} onRetry={() => { setFail(null); setA(undefined); setAttempt((n) => n + 1); }} testId="article-net" />
+      {qnav && <QuoteMeanwhile nav={qnav} />}</div>
+  );
+  if (!a && qnav) return <QuoteGone nav={qnav} />;
   if (!a) return <div className="empty" data-testid="article-missing">{t('articles.not_found')}</div>;
   const site = () => void openOnSite(a.site_url, lang);
   // R-69: the app's tag screen when the site answers tags (`tags_api`; the config not read yet = the app's screen, as live); an old config = the site's tag page
@@ -152,6 +162,29 @@ function ResumePill({ onStart }: { onStart: () => void }) {
       {/* NOTE 4 (A-154 (3)): the short word on the pill (one line at 360 px), the reader hears the full sentence (WCAG 2.5.3: it holds the word) */}
       <span data-testid="resume-word"><span aria-hidden="true">↺ {t('reading.resumed')}</span><span className="sr-only">{t('reading.resumed_full')}</span></span><span aria-hidden="true">·</span>
       <button type="button" className="resume-pill__btn" onClick={onStart} tabIndex={gone ? -1 : undefined} data-testid="resume-start">{t('reading.from_start')}</button>
+    </div>
+  );
+}
+
+/** cloud_49 T21 (A-232 (5)): offline and no copy - under the network notice, the quote itself («Поки що — ваша цитата:») */
+function QuoteMeanwhile({ nav }: { nav: QuoteNav }) {
+  const { t } = useApp();
+  return <div className="q-meanwhile" data-testid="quote-meanwhile"><p>{t('quotes.meanwhile')}</p><blockquote className="q-quote">{nav.text}</blockquote></div>;
+}
+
+/** cloud_49 T21: the site answered 404 for a quoted publication - said plainly, the quote marked «джерело прибрано з сайту» (list + PDF) */
+function QuoteGone({ nav }: { nav: QuoteNav }) {
+  const { t, db } = useApp();
+  const { reload } = useQuotes();
+  const navigate = useNavigate();
+  useEffect(() => { void markRemoved(db, nav.id).then(reload); }, [db, nav.id, reload]);
+  return (
+    <div className="q-gone" role="status" data-testid="quote-gone">
+      <h2 className="q-gone__h">{t('quotes.gone')}</h2>
+      <p>{t('quotes.gone_text')}</p>
+      <blockquote className="q-quote">{nav.text}</blockquote>
+      <IonButton expand="block" onClick={() => navigate('/articles', { state: { find: nav.place, mark: Date.now() } })} data-testid="quote-similar">{t('quotes.similar')}</IonButton>
+      <IonButton expand="block" fill="outline" onClick={() => navigate(QUOTES_PATH)} data-testid="quote-back">{t('quotes.back')}</IonButton>
     </div>
   );
 }

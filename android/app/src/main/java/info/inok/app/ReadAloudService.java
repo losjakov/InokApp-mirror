@@ -13,7 +13,9 @@ import android.content.pm.ServiceInfo;
 import android.graphics.drawable.Icon;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
+import android.media.AudioFormat;
 import android.media.AudioManager;
+import android.media.AudioTrack;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
@@ -38,6 +40,9 @@ public class ReadAloudService extends Service implements Speech.Listener {
 
     private Speech speech;
     private MediaSession session;
+    /** the voice is played by the TTS engine's process, so the system would route a headset's / the lock screen's media keys to whichever app
+     *  last played audio itself: a silent looped track of OUR uid while reading makes this session the media-button session (emu_readaloud.sh) */
+    private AudioTrack silence;
     private AudioManager audio;
     private AudioFocusRequest focus;
     private boolean pausedByLoss;
@@ -109,6 +114,7 @@ public class ReadAloudService extends Service implements Speech.Listener {
         session.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, speech.title)
             .putString(MediaMetadata.METADATA_KEY_ARTIST, w("app", "Монастирський вісник")).build());
         session.setActive(true);
+        silent(playing);
         Notification.Builder b = new Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_push)
             .setContentTitle(speech.title)
@@ -135,7 +141,23 @@ public class ReadAloudService extends Service implements Speech.Listener {
         }
     }
 
+    private void silent(boolean on) {
+        try {
+            if (on && silence == null) {
+                int rate = 8000; short[] zero = new short[rate];
+                silence = new AudioTrack.Builder()
+                    .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                    .setAudioFormat(new AudioFormat.Builder().setSampleRate(rate).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                    .setBufferSizeInBytes(zero.length * 2).setTransferMode(AudioTrack.MODE_STATIC).build();
+                silence.write(zero, 0, zero.length);
+                silence.setLoopPoints(0, zero.length, -1);
+            }
+            if (silence != null) { if (on) silence.play(); else silence.pause(); }
+        } catch (Exception e) { silence = null; } // never a reason to stop reading
+    }
+
     private void finish() {
+        if (silence != null) { try { silence.stop(); silence.release(); } catch (Exception ignored) { } silence = null; }
         if (noisyOn) { try { unregisterReceiver(noisy); } catch (Exception ignored) { } noisyOn = false; }
         if (audio != null) audio.abandonAudioFocusRequest(focus);
         session.setActive(false);
@@ -148,6 +170,7 @@ public class ReadAloudService extends Service implements Speech.Listener {
     @Override public void onDestroy() {
         speech.removeListener(this);
         if (noisyOn) { try { unregisterReceiver(noisy); } catch (Exception ignored) { } noisyOn = false; }
+        if (silence != null) { try { silence.release(); } catch (Exception ignored) { } silence = null; }
         session.release();
         super.onDestroy();
     }

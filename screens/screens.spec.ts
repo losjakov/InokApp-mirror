@@ -1271,6 +1271,89 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(w).toHaveAttribute('data-ground', 'sepia');
       await expect(w.getByTestId('rv-1')).toBeVisible();
     } },
+  // cloud_49 T18-T23 (add3): «Мої цитати» - verse numbers pick a range (the bar «Мф. 5:3-4 · 2 вірші»), «Додати» -> the toast + ❝ on the verses;
+  // the list (chips, count, search), the card (comment, share sheet with / without comments), «Перейти до місця» flashes the verses
+  { name: 'quotes-pick', only: ['phone-light', 'phone-dark', 'tablet'], path: '/bible/mt/5', ready: async (p: Page) => {
+      const v = onShown(p, 'bible-chapter');
+      await expect(v.getByTestId('rv-3')).toBeVisible({ timeout: 20_000 });
+      await v.getByTestId('rd-n-3').click();
+      await v.getByTestId('rd-n-4').click();
+      const bar = p.getByTestId('qpick');
+      await expect(bar.getByTestId('qpick-head')).toContainText('5:3');
+      await expect(bar.getByTestId('qpick-head')).toContainText('4');
+      for (const id of ['qpick-add', 'qpick-comment', 'qpick-copy', 'qpick-close']) {
+        const b = await bar.getByTestId(id).boundingBox(); expect(b!.height, `${id} 48 dp`).toBeGreaterThanOrEqual(44); }
+    } },
+  { name: 'quotes-added', only: ['phone-light'], path: '/bible/mt/5', ready: async (p: Page) => {
+      const v = onShown(p, 'bible-chapter');
+      await expect(v.getByTestId('rv-3')).toBeVisible({ timeout: 20_000 });
+      await v.getByTestId('rd-n-3').click(); await v.getByTestId('rd-n-4').click();
+      await p.getByTestId('qpick-add').click();
+      const [added] = await words(p, ['quotes.added']);
+      await expect(p.getByTestId('quote-toast')).toContainText(added);
+      await expect(p.getByTestId('qpick')).toHaveCount(0);
+      await expect(v.getByTestId('q-mark-3')).toBeVisible();
+      await v.getByTestId('rd-n-3').click(); await v.getByTestId('rd-n-4').click(); await p.getByTestId('qpick-add').click();
+      const [exists] = await words(p, ['quotes.exists']);
+      await expect(p.getByTestId('quote-toast').last()).toContainText(exists); // the same passage never twice
+    } },
+  { name: 'quotes-list', only: ['phone-light', 'phone-dark', 'tablet'], path: '/bible/mt/5', ready: async (p: Page) => {
+      const v = onShown(p, 'bible-chapter');
+      await expect(v.getByTestId('rv-3')).toBeVisible({ timeout: 20_000 });
+      for (const [a, b] of [[3, 4], [9, 9]]) { await v.getByTestId(`rd-n-${a}`).click(); if (b !== a) await v.getByTestId(`rd-n-${b}`).click();
+        await p.getByTestId('qpick-add').click(); await expect(p.getByTestId('qpick')).toHaveCount(0); }
+      await inAppGo(p, '/more/quotes');
+      const l = onShown(p, 'quotes-list');
+      await expect(l.locator('[data-testid^="qrow-"]')).toHaveCount(2, { timeout: 15_000 });
+      await expect(onShown(p, 'quotes-count')).toContainText('2');
+      await onShown(p, 'quotes-search').locator('input').fill('миротвор');
+      await expect(l.locator('[data-testid^="qrow-"]')).toHaveCount(1);
+      await onShown(p, 'quotes-search').locator('input').fill('');
+      await expect(l.locator('[data-testid^="qrow-"]')).toHaveCount(2);
+    } },
+  { name: 'quote-card', only: ['phone-light', 'phone-dark', 'tablet'], path: '/bible/mt/5', ready: async (p: Page) => {
+      const v = onShown(p, 'bible-chapter');
+      await expect(v.getByTestId('rv-3')).toBeVisible({ timeout: 20_000 });
+      await v.getByTestId('rd-n-9').click(); await p.getByTestId('qpick-comment').click();
+      const c = onShown(p, 'quote-card');
+      await expect(c.getByTestId('quote-text')).toContainText('вони', { timeout: 15_000 });
+      await c.getByTestId('quote-comment-field').locator('textarea').fill('Читати в неділю.');
+      await c.getByTestId('quote-comment-save').click();
+      await expect(c.getByTestId('quote-comments')).toContainText('Читати в неділю.');
+      await c.getByTestId('quote-share').click();
+      const s = p.getByTestId('quote-share-text');
+      await expect(s).toContainText('вони');
+      await expect(s).not.toContainText('Читати в неділю.');
+      await p.getByTestId('quote-share-comments').click();
+      await expect(s).toContainText('Читати в неділю.');
+    } },
+  { name: 'quote-goto', only: ['phone-light'], path: '/bible/mt/5', ready: async (p: Page) => {
+      const v = onShown(p, 'bible-chapter');
+      await expect(v.getByTestId('rv-3')).toBeVisible({ timeout: 20_000 });
+      await v.getByTestId('rd-n-9').click(); await p.getByTestId('qpick-comment').click();
+      const c = onShown(p, 'quote-card');
+      await expect(c.getByTestId('quote-goto')).toBeVisible({ timeout: 15_000 });
+      await c.getByTestId('quote-goto').click();
+      const w = onShown(p, 'bible-chapter');
+      await expect(w.locator('.rv--flash')).not.toHaveCount(0, { timeout: 10_000 });
+      await expect(w.getByTestId('q-pill')).toBeVisible();
+      await expect(w.getByTestId('rv-9')).toBeInViewport();
+    } },
+  { name: 'quotes-empty', only: ['phone-light', 'phone-dark'], path: '/more/quotes', ready: async (p: Page) => {
+      await expect(onShown(p, 'quotes-empty')).toBeVisible({ timeout: 15_000 });
+    } },
+  // an article: the system menu's «В цитати» = the selection event; the hidden per-paragraph button for TalkBack; ❝ marks the paragraph
+  { name: 'quotes-article', only: ['phone-light'], path: '/articles?id=2866', ready: async (p: Page) => {
+      await expect(onShown(p, 'article')).toBeVisible({ timeout: 20_000 });
+      const paras = onShown(p, 'article').locator('.q-para');
+      await expect(paras).not.toHaveCount(0);
+      await selectSentence(p, `${SHOWN} .aview__body p`);
+      await p.evaluate(() => window.dispatchEvent(new Event('inok-quote-selection')));
+      const [added] = await words(p, ['quotes.added']);
+      await expect(p.getByTestId('quote-toast')).toContainText(added);
+      await expect(onShown(p, 'article').locator('[data-testid^="q-mark-a"]')).not.toHaveCount(0);
+      await p.evaluate(() => getSelection()?.removeAllRanges());
+    } },
   // cloud_49 T6 (A-219): the calendar page - «День» (nothing folds; the eye; share = the day's page), «Місяць» (grid + list), «Рік» (tiles,
   // feasts, fasts); «Сьогодні» only off today; the range line outside the store; the standing offline notice for a day never kept
   { name: 'calendar-day', only: ['phone-light', 'phone-dark', 'phone-ru', 'tablet'], path: '/calendar/2026-11-02', before: async (p: Page) => { await p.clock.setFixedTime(new Date('2026-11-02T07:00:00Z')); }, ready: async (p: Page) => {
@@ -4476,12 +4559,12 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(onShown(p, 'more-donate')).toBeVisible({ timeout: 15_000 }); // the config read (the row comes from it)
       const seq = await p.locator(`${SHOWN} [data-testid="more-list"] :is(h2, ion-item)`).evaluateAll((es) => es.map((e) => e.tagName === 'H2' ? `#${e.textContent!.trim()}` : e.getAttribute('data-testid')!.replace('more-', '')));
       const [mine, settingsW, about] = await words(p, ['more.group_mine', 'more.settings', 'more.group_about']);
-      expect(seq).toEqual(['sections', `#${mine}`, 'favourites', 'visited', `#${settingsW}`, 'settings', `#${about}`, 'commission', 'about', 'donate']);
+      expect(seq).toEqual(['sections', `#${mine}`, 'favourites', 'visited', 'quotes', `#${settingsW}`, 'settings', `#${about}`, 'commission', 'about', 'donate']);
       for (const gone of ['home', 'theme', 'photos', 'incognito', 'update', 'language', 'notifications', 'eparchies', 'chronicle', 'contacts']) await expect(p.getByTestId(`more-${gone}`)).toHaveCount(0);
       // the reader hears the group words as level-2 headings; «Інші розділи» = the title + the names of the cards SHOWN (cloud_49 T3, ONE helper with «Головна»)
       await expect(p.locator(SHOWN).getByRole('heading', { level: 2 })).toHaveText([mine, settingsW, about]);
-      const [sec, cal, ep, ch, tg, sub] = await words(p, ['more.sections', 'streams.calendar', 'more.eparchies', 'more.chronicle', 'tags.title', 'more.settings_sub']);
-      await expect(onShown(p, 'more-sections')).toContainText(`${sec}${cal} · ${ep} · ${ch} · ${tg}`);
+      const [sec, sc, cal, ep, ch, tg, sub] = await words(p, ['more.sections', 'scripture.title', 'streams.calendar', 'more.eparchies', 'more.chronicle', 'tags.title', 'more.settings_sub']);
+      await expect(onShown(p, 'more-sections')).toContainText(`${sec}${sc} · ${cal} · ${ep} · ${ch} · ${tg}`); // T12: «Святе Письмо» first
       await expect(onShown(p, 'more-settings')).toContainText(`${settingsW}${sub}`);
       await expect(onShown(p, 'more-donate').locator('ion-icon.more__ext'), '«Підтримати» leaves the app: ↗').toHaveCount(1);
     } },
@@ -5918,7 +6001,7 @@ for (const [profile, cfg] of Object.entries(profiles)) {
         // the page the screen ENDS on (a screen may navigate): a list with its search in the toolbar (two-pane: the list's toolbar)
         const at = new URL(page.url()).pathname.replace(/\/$/, '');
         const isList = at === '/monasteries' || at === '/more/eparchies' || (cfg.viewport.width >= 600 && /^\/(monasteries|more\/eparchies)\//.test(at))
-          || (at === '/articles' && await page.locator(SHOWN).getByTestId('articles-search').count() > 0); // A-97: the search took the toolbar
+          || (at === '/articles' && await page.locator(SHOWN).getByTestId('articles-search').count() > 0) || (/^\/more\/quotes(\/|$)/.test(at) && await page.locator(SHOWN).getByTestId('quotes-search').count() > 0); // A-97 (+ cloud_49 «Мої цитати»): the search took the toolbar
         await expect(page.getByTestId('toolbar-logo').locator('visible=true')).toHaveCount(isList ? 0 : 1);
         // A-25 #6: the back arrow on every screen but «Головна» — one, in the visible header
         await expect(page.getByTestId('back').locator('visible=true')).toHaveCount(at === '/home' ? 0 : 1);

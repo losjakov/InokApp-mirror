@@ -60,6 +60,13 @@ public class InokSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
     private func tell(_ state: String) { notifyListeners("state", data: ["state": state, "index": index]) }
 
     // MARK: the engine
+    /// start the engine and the player only when the player has an output (else AVAudioEngine throws an uncatchable exception)
+    private func startIfLinked() {
+        guard linked != nil else { return }
+        if !engine.isRunning { do { try engine.start() } catch { return } }
+        if playing && !player.isPlaying { player.play() }
+    }
+
     private func say() {
         guard index < paras.count else { return }
         gen += 1; let my = gen
@@ -78,15 +85,16 @@ public class InokSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
                     self.engine.connect(self.player, to: self.engine.mainMixerNode, format: pcm.format)
                     self.linked = pcm.format
                 }
-                if !self.engine.isRunning { try? self.engine.start() }
                 self.scheduled += 1
                 self.player.scheduleBuffer(pcm, completionCallbackType: .dataPlayedBack) { _ in
                     DispatchQueue.main.async { guard my == self.gen else { return }; self.played += 1; self.checkDone(my) }
                 }
-                if self.playing && !self.player.isPlaying { self.player.play() }
+                self.startIfLinked()
             }
         }
-        if playing { if !engine.isRunning { try? engine.start() }; player.play() }
+        // the engine starts only once the player is connected (the first buffer): AVAudioEngine.start() on an empty graph raises an
+        // Objective-C exception («inputNode != nullptr || outputNode != nullptr») that `try?` cannot catch (mirror ios 49128667939)
+        startIfLinked()
         nowPlaying()
         tell(playing ? "playing" : "paused")
     }
@@ -130,8 +138,7 @@ public class InokSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
     private func doResume() {
         guard !playing, !paras.isEmpty else { return }
         activate(); playing = true
-        if !engine.isRunning { try? engine.start() }
-        if scheduled > played || !written { player.play(); nowPlaying(); tell("playing") } else { say() }
+        if scheduled > played || !written { startIfLinked(); nowPlaying(); tell("playing") } else { say() }
     }
     private func doSeek(_ i: Int) { guard !paras.isEmpty else { return }; index = max(0, min(i, paras.count - 1)); playing = true; activate(); say() }
     private func doStop() { playing = false; gen += 1; synth.stopSpeaking(at: .immediate); player.stop(); paras = []; index = 0; tell("stopped"); finish() }

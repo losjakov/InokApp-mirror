@@ -1,8 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { makeT } from '@/i18n';
 import { sectionsWords, shownSections } from '@/components/SectionsLink';
-import { SCRIPTURE_1022 } from '@/app/features1022';
 import type { AppConfig } from '@/data/api/types';
 
 // cloud_49 T3 (A-212 / A-217 (2), A-223): «Інші розділи» - order, no count line, no «НОВЕ», the subtitle derived from the cards shown
@@ -11,20 +10,18 @@ const off = { features: { tags_multi: false } } as unknown as AppConfig;
 const json = (l: string) => JSON.parse(readFileSync(`src/i18n/${l}.json`, 'utf8')) as Record<string, string>;
 
 describe('«Інші розділи» (T3)', () => {
-  it('order: Святе Письмо (flag), Церковний календар, Єпархії УПЦ, Літопис випробувань, Теги (tags_multi)', () => {
+  it('order: Святе Письмо, Церковний календар, Єпархії УПЦ, Літопис випробувань, Теги (tags_multi)', () => {
     const t = makeT('uk');
-    expect(shownSections(t, on, true).map((s) => s.k)).toEqual(['scripture', 'calendar', 'eparchies', 'chronicle', 'tags']);
-    expect(shownSections(t, on, false).map((s) => s.k)).toEqual(['calendar', 'eparchies', 'chronicle', 'tags']);
-    expect(shownSections(t, off, false).map((s) => s.k)).toEqual(['calendar', 'eparchies', 'chronicle']);
-    expect(shownSections(t, null, false).map((s) => s.to)).toEqual(['/calendar', '/more/eparchies', '/articles/chronicle']);
-    expect(SCRIPTURE_1022, 'T12: the reader is built - the flag is on (part 5 deletes it)').toBe(true);
+    expect(shownSections(t, on).map((s) => s.k)).toEqual(['scripture', 'calendar', 'eparchies', 'chronicle', 'tags']);
+    expect(shownSections(t, off).map((s) => s.k)).toEqual(['scripture', 'calendar', 'eparchies', 'chronicle']);
+    expect(shownSections(t, null).map((s) => s.to)).toEqual(['/bible', '/calendar', '/more/eparchies', '/articles/chronicle']);
+    expect(existsSync('src/app/features1022.ts'), 'T25: the 1.0.22 flags were all on - the file is gone').toBe(false);
   });
   it('the subtitle = the names of the cards SHOWN, « · » (derived)', () => {
     const t = makeT('uk');
-    expect(sectionsWords(t, on, false).sub).toBe('Церковний календар · Єпархії УПЦ · Літопис випробувань · Теги');
-    expect(sectionsWords(t, off, false).sub).toBe('Церковний календар · Єпархії УПЦ · Літопис випробувань');
-    expect(sectionsWords(t, on, true).sub.split(' · ')).toHaveLength(5);
-    expect(sectionsWords(makeT('en'), on, true).sub).toBe(shownSections(makeT('en'), on, true).map((s) => s.name).join(' · '));
+    expect(sectionsWords(t, on).sub).toBe('Святе Письмо · Церковний календар · Єпархії УПЦ · Літопис випробувань · Теги');
+    expect(sectionsWords(t, off).sub).toBe('Святе Письмо · Церковний календар · Єпархії УПЦ · Літопис випробувань');
+    expect(sectionsWords(makeT('en'), on).sub).toBe(shownSections(makeT('en'), on).map((s) => s.name).join(' · '));
   });
   it('A-223 strings in three languages; the dropped keys are gone', () => {
     const want: Record<string, [string, string, string, string]> = {

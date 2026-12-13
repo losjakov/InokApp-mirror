@@ -3,7 +3,7 @@
  * pictures and their captions, embedded players, footnote / verse numbers (`sup`), anything hidden from the screen reader, a link whose words
  * are an address (the words of an ordinary link are read), the source line. Whitespace is folded; an empty block is not a paragraph.
  */
-const SKIP = 'figure, figcaption, img, picture, video, audio, iframe, svg, sup, script, style, [aria-hidden="true"], .no-read, .rd-n, .rd-zach, .rd-source';
+const SKIP = 'figure, figcaption, img, picture, video, audio, iframe, svg, sup, script, style, [aria-hidden="true"], .no-read, .rd-n, .rd-zach, .rd-source, .q-mark, .q-para';
 const ADDRESS = /^\s*(https?:\/\/|www\.)\S+\s*$/i;
 
 export function blockText(el: Element): string {

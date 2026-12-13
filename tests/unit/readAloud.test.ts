@@ -50,4 +50,10 @@ describe('T16 test recordings (A-231 (1)) - inputs and the monotonic rule', () =
     expect(readFileSync('ios/App/App/InokSpeechPlugin.swift', 'utf8')).toContain('CAPPluginMethod(name: "record"');
     expect(readFileSync('android/app/src/main/java/info/inok/app/SpeechPlugin.java', 'utf8')).toContain('public void record(');
   });
+  it('iOS: the audio engine starts only with the player connected (mirror ios 49128667939: «Слухати» crashed the app)', () => {
+    const sw = readFileSync('ios/App/App/InokSpeechPlugin.swift', 'utf8');
+    expect(sw).not.toMatch(/try\? (self\.)?engine\.start\(\)/);
+    expect(sw.match(/engine\.start\(\)/g)).toHaveLength(1); // only inside startIfLinked, after `guard linked != nil`
+    expect(sw).toMatch(/guard linked != nil else \{ return \}\n\s+if !engine\.isRunning \{ do \{ try engine\.start\(\) \}/);
+  });
 });

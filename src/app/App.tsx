@@ -53,6 +53,8 @@ import { AboutPage } from '@/pages/About';
 import { TagPage } from '@/pages/TagPage';
 import { ChroniclePage } from '@/pages/Chronicle';
 import { ArticlesPage } from '@/pages/Articles';
+import { QuotesPage } from '@/pages/Quotes';
+import { QuoteHost, QuotesProvider, QUOTES_PATH } from '@/state/quotes';
 
 // MapLibre (~800 kB) loads only when the map opens
 const MapPage = lazy(() => import('@/pages/Map').then((m) => ({ default: m.MapPage })));
@@ -114,6 +116,7 @@ function Tabs() {
     <UpdateOffer />
     <ReviewAsk />
     <NetHost />
+    <QuoteHost />{/* cloud_49 T19: the system selection menu's «В цитати» */}
     <WidgetsHost />
     <SpotlightHost />
     <ReadAloudBar />{/* cloud_49 T15: THE player, above the tab bar (fixed) */}
@@ -131,6 +134,7 @@ function Tabs() {
         <Route path="/more/articles" element={<Navigate to="/articles" replace />} />
         <Route path="/more/favourites" element={<FavouritesPage />} />
         <Route path="/more/visited" element={<VisitedPage />} />
+        <Route path={`${QUOTES_PATH}/:id?`} element={<QuotesPage />} />
         <Route path="/more/language" element={<LanguagePage />} />
         <Route path="/more/notifications" element={<NotificationsPage />} />
         <Route path="/more/commission" element={<CommissionPage />} />
@@ -192,6 +196,7 @@ export function App() {
         <DoorGate fallback={<Splash />}>
           <ReadingProvider>
           <ReadAloudProvider>
+          <QuotesProvider>
           <RemindersProvider>
           <IonReactRouter>
             <IonRouterOutlet>
@@ -199,6 +204,7 @@ export function App() {
             </IonRouterOutlet>
           </IonReactRouter>
           </RemindersProvider>
+          </QuotesProvider>
           </ReadAloudProvider>
           </ReadingProvider>
         </DoorGate>

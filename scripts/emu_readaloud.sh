@@ -45,6 +45,7 @@ if [ "$xy" != none ] && [ -n "$xy" ]; then
   P1=$(session); F1=$(fgs)
   NOVOICE=$(ev "document.querySelector('ion-alert') ? 'alert: ' + document.querySelector('ion-alert').textContent.slice(0, 80) : 'no alert'"); echo "message: $NOVOICE" >> "$L"
   adb shell input keyevent 26; sleep 6; adb shell input keyevent 224; sleep 3; state "locked"; P2=$(session)
+  echo "media button session: $(adb shell dumpsys media_session 2>/dev/null | grep -m1 -iE 'media button session is' | tr -d '\r')" | tee -a "$L"
   adb exec-out screencap -p > "$D/ra_locked.png"
   adb shell uiautomator dump /sdcard/ra.xml > /dev/null 2>&1; adb exec-out cat /sdcard/ra.xml > "$D/ra_locked_ui.xml" 2>/dev/null
   # the notification's buttons = the session's transport controls; media keys reach the same callbacks (MediaSession.Callback)

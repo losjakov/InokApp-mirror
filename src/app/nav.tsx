@@ -25,7 +25,7 @@ export const TABS = { monasteries: '/monasteries', map: '/map', streams: '/strea
 export type TabId = keyof typeof TABS;
 /** owner 02.11.2026: «Поруч → Всі» on «Головна» = the map with «near me» already on — the SAME start as its locate button */
 /** PLAN 7: THE eparchies screen and one eparchy's own page (the phone form; a tablet selects it in the list: `detailHref`) */
-/** cloud_49 (T3/T6, A-217): THE routes of «Церковний календар» and «Святе Письмо» (the reader arrives in part 2, behind features1022) */
+/** cloud_49 (T3/T6, A-217): THE routes of «Церковний календар» and «Святе Письмо» */
 export const CALENDAR_PATH = '/calendar';
 export const BIBLE_PATH = BIBLE_ROOT; // cloud_49 T8: the reader's root - ONE source (src/data/bible/refs.ts)
 export const EPARCHIES_PATH = '/more/eparchies';
@@ -109,6 +109,7 @@ function parentOf(path: string, q: URLSearchParams): string {
   if (path === '/map' && q.get('at')) return '/more/commission'; // PLAN 5: the «Контакти» mini-map's place (cloud_47: a section of «Про Комісію»)
   if (path.startsWith(`${EPARCHIES_PATH}/`) || (path === EPARCHIES_PATH && q.get('id'))) return EPARCHIES_PATH; // PLAN 7 (+ F2: the tablet's `?id=`)
   if (path.startsWith(`${BIBLE_PATH}/`)) return path.split('/').length > 3 ? path.split('/').slice(0, 3).join('/') : BIBLE_PATH; // cloud_49 T8: chapter -> book -> books
+  if (path.startsWith('/more/quotes/') || (path === '/more/quotes' && q.get('id'))) return '/more/quotes'; // cloud_49 T20: a quote's card -> «Мої цитати»
   if (path === '/more' || path.startsWith('/more/')) return '/more';
   if (path.startsWith('/monasteries/') || (path === '/monasteries' && q.get('code'))) return '/monasteries'; // F2: the tablet's `?code=`
   if ((path === '/articles' && q.get('id')) || path.startsWith('/articles/')) return '/articles'; // A-141: «Недочитані»
