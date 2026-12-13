@@ -1,6 +1,6 @@
 import { ApiError, apiBytes, apiJson, MIRROR_BASE, readJson, type FetchOptions } from './api/client';
 import { decodeExport, manifestFile } from './api/exportLoader';
-import type { AppConfig, Article, ArticlesPage, ChronicleSummary, TagFacets, TagIndexItem, TagInfo, Comment, Comments, Directory, LiveStatus, Manifest, MonasteryPhotos, RatingAnswer, ReportAnswer, ViewsAnswer, VoteAnswer, VoteValue } from './api/types';
+import type { AppConfig, Article, CalDay, CalMonth, CalYear, ArticlesPage, TagFacets, TagIndexItem, TagInfo, Comment, Comments, Directory, LiveStatus, Manifest, MonasteryPhotos, RatingAnswer, ReportAnswer, ViewsAnswer, VoteAnswer, VoteValue } from './api/types';
 import type { Lang } from '@/i18n';
 import { isNative } from '@/native/platform';
 import { sortArticles, type ArticleSort } from '@/data/repo/articleOrder';
@@ -51,8 +51,6 @@ export type DataSource = {
   tagIndex(lang: Lang, byName: boolean): Promise<{ items: TagIndexItem[] }>;
   /** R-77: the counts of a choice (THE query: `tagFacetsQuery`); `signal` = the previous one aborted */
   tagFacets(qs: string, signal?: AbortSignal): Promise<TagFacets>;
-  /** R-72: the chronicle's year count («Інші розділи» card) */
-  chronicleSummary(lang: Lang): Promise<ChronicleSummary>;
   /** R-71 (cloud_47): ONE comment to the site's moderation - 202 `{ok, status:'pending'}`; nothing is shown before an administrator approves it */
   comment(id: number, body: CommentBody & CastBody): Promise<{ ok: boolean; status?: string }>;
   /** R-70: the install's own value as the server knows it (0 = none), no-store */
@@ -61,7 +59,9 @@ export type DataSource = {
   vote(id: number, cid: number, body: { value: VoteValue } & CastBody): Promise<VoteAnswer>;
   /** R-32 (A-49): ONE comment to the site's moderation */
   report(id: number, cid: number, body: CastBody): Promise<ReportAnswer>;
-  /** R-38 (A-65): the page's eye - `articles/<id>/views` | `monasteries/<code>/views` (no-store) */
+  /** R-80 (cloud_49 T6): a calendar day / month / year - `qs` = THE request (`calendarQs`); 404 outside the stored range */
+  calendar<T extends CalDay | CalMonth | CalYear>(qs: string): Promise<T>;
+  /** R-38 (A-65): the page's eye - `articles/<id>/views` | `monasteries/<code>/views` | `calendar/<date>/views` (no-store) */
   views(path: string): Promise<ViewsAnswer>;
   /** R-38: ONE view of that page (202, the same whether counted or not) */
   view(path: string, body: { token: string } & CastBody): Promise<ReportAnswer>;
@@ -129,7 +129,7 @@ async function fixtureTagList(f: ArticleFilter, since: string | null | undefined
 
 /** R-77 in fixtures mode (fixtures/tags_multi.json = the live answers of 05.12.2026): the recorded list of the choice, else the pool's items
  *  carrying ALL the ids; the period by THE Kyiv day rule; the order as THE comparator; pages of 4; tags of two kinds -> 400 as the server */
-type TagsMulti = { index: Record<string, { items: TagIndexItem[] }>; facets: Record<string, TagFacets>; lists: Record<string, ArticlesPage>; summary: Record<string, ChronicleSummary> };
+type TagsMulti = { index: Record<string, { items: TagIndexItem[] }>; facets: Record<string, TagFacets>; lists: Record<string, ArticlesPage> };
 const tagsMulti = (q: string) => fx<TagsMulti>(`tags_multi.json?${q}`);
 async function fixtureTagsList(f: ArticleFilter, since: string | null | undefined, lang: Lang): Promise<ArticlesPage> {
   const ids = f.tags ?? [];
@@ -198,8 +198,8 @@ const live: DataSource = {
   tag: (id, lang) => apiJson<TagInfo>(`tags/${id}?lang=${lang}`),
   tagIndex: (lang, byName) => apiJson<{ items: TagIndexItem[] }>(`tags?lang=${lang}${byName ? '&sort=name' : ''}`),
   tagFacets: (qs, signal) => apiJson<TagFacets>(qs, signal ? { signal } : undefined),
-  chronicleSummary: (lang) => apiJson<ChronicleSummary>(`chronicle/summary?lang=${lang}`),
   chronicle: (qs) => apiJson<Chronicle>(qs),
+  calendar: <T extends CalDay | CalMonth | CalYear>(qs: string) => apiJson<T>(qs),
   newsFacets: (lang, f) => apiJson<{ eparchies: PlaceFacet[]; monasteries: PlaceFacet[] }>(`news/facets?lang=${lang}${f.epa != null ? `&epa=${f.epa}` : ''}${f.mon != null ? `&mon=${f.mon}` : ''}`),
   async rate(id, body) {
     try {
@@ -290,7 +290,6 @@ const fixtures: DataSource = {
     if (!base || !list) throw new ApiError(404, 'not_found');
     return { ...base, count: list.items.filter((a) => inPeriod(a.published_at, { start: start || null, end: end || null })).length };
   },
-  async chronicleSummary(lang) { return (await tagsMulti(`summary=${lang}`)).summary[lang]; },
   async tag(id, lang) {
     const t = (await fx<{ tags: Record<string, TagInfo> }>(`tags.json?tag=${id}`)).tags[`${id}|${lang}`];
     if (!t) throw new ApiError(404, 'not_found');
@@ -380,6 +379,16 @@ const fixtures: DataSource = {
     return { views: all[path] ?? null, token: 'fixture.dwell', gi, gn };
   },
   view: async (path) => { await fx<unknown>(`views.json?view=${encodeURIComponent(path)}`); return { ok: true }; },
+  // fixtures/calendar.json: live R-80 answers (13.12.2026); outside the stored range = the server's 404; a day the file lacks = no network
+  async calendar<T extends CalDay | CalMonth | CalYear>(qs: string) {
+    const all = await fx<Record<string, unknown> & { '404': { error: string; message: string } }>(`calendar.json?${qs.replace(/^calendar\//, '')}`);
+    const q = new URLSearchParams(qs.split('?')[1] ?? '');
+    const [kind, key] = qs.startsWith('calendar/day') ? ['day', q.get('date')] : qs.startsWith('calendar/month') ? ['month', q.get('ym')] : ['year', q.get('y')];
+    const hit = all[`${kind}|${key}|${q.get('lang')}`];
+    if (hit) return hit as T;
+    if (String(key) < '2025' || String(key) > '2027-12-31') throw new ApiError(404, all['404'].error, all['404'].message, all['404']);
+    throw new TypeError('Failed to fetch (fixtures: no such day)');
+  },
   // R-53: no browser attests (no App Attest outside an iPhone); the answers keep the contract's shape for a stand-in device
   attestChallenge: async () => ({ challenge: 'fixture-challenge-0123456789abcdefghijklmnopqrstu', expires_in: 300 }),
   attestKey: async () => ({ ok: true }),

@@ -6,9 +6,15 @@ describe('Android Back (owner 01.11: «Ще» back did nothing; the last Back fo
     expect(backAction('/home', '', true)).toEqual({ kind: 'minimize' });
     expect(backAction('/', '', false)).toEqual({ kind: 'minimize' });
   });
-  it('every plain tab root, «Ще» included, returns to home', () => {
-    for (const p of ['/more', '/monasteries', '/map', '/streams', '/articles', '/more/'])
+  it('every plain tab root but «Ще» returns to home (A-25 #6)', () => {
+    for (const p of ['/monasteries', '/map', '/streams', '/articles'])
       expect(backAction(p, '', true)).toEqual({ kind: 'go', to: '/home' });
+  });
+  it('A-216: «Ще» is a menu - Back walks to where it was opened; «Ще» opened first (a link, a push) = home', () => {
+    for (const p of ['/more', '/more/']) {
+      expect(backAction(p, '', true)).toEqual({ kind: 'history' });
+      expect(backAction(p, '', false)).toEqual({ kind: 'go', to: '/home' });
+    }
   });
   it('a detail walks the history, or goes to its parent when opened first (push tap, deep link)', () => {
     expect(backAction('/more/language', '', true)).toEqual({ kind: 'history' });
@@ -63,8 +69,14 @@ describe('the transition table (header arrow = system Back)', () => {
     ['push tap → article (navigated from home)', ['/articles?id=2869'], '/home'],
     ['«Ще» → Контакти', ['/more', '/more/contacts'], '/more'],
     ['tab bar list → tab bar map', ['/monasteries', '/map'], '/home'],
+    ['A-216: an article → «Ще» → Back = the article', ['/articles', '/articles?id=2869', '/more'], '/articles?id=2869'],
+    ['A-216: «Трансляції» → «Ще» → Back = «Трансляції»', ['/streams', '/more'], '/streams'],
   ])('%s', (_name, urls, expected) => {
     expect(from(...(urls as string[])).back()).toBe(expected);
+  });
+  it('A-216: screen → «Ще» → «Про застосунок» → Back → «Ще» → Back → the screen → Back → home (A-25 #6 for that tab)', () => {
+    const h = from('/map', '/more', '/more/about');
+    expect([h.back(), h.back(), h.back(), h.back()]).toEqual(['/more', '/map', '/home', 'minimized']);
   });
   it('photo placeholder → «Ще» photo setting: «Ще» opened FROM the card (OPENED_FROM) - Back = the card (cloud_40 A2: the intent in memory)', () => {
     expect(from('/monasteries/37').push('/more', true).back()).toBe('/monasteries/37');

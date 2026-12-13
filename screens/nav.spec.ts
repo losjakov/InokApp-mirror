@@ -154,6 +154,26 @@ for (const [profile, viewport] of [['phone', { width: 360, height: 780 }], ['tab
     await expect.poll(() => top()).toBe(0);
   });
 
+  // cloud_49 T4 (A-216): «Ще» is a menu - Back (the header arrow = the system Back) returns to the screen «Ще» was opened from, level by level;
+  // «Ще» opened first = «Головна»; the landing screen's own title is the one shown (what the screen reader reads on arrival)
+  test('A-216: screen → «Ще» → «Налаштування» → Back → «Ще» → Back → the screen; «Ще» opened first → «Головна»', async ({ page: p }) => {
+    await p.goto('/streams');
+    await expect(vis(p, 'channels')).toBeVisible({ timeout: 20_000 });
+    await settled(p); await tab(p, 'more');
+    await expect.poll(() => urlOf(p)).toBe('/more');
+    await expect(vis(p, 'more-list')).toBeVisible();
+    await vis(p, 'more-settings').click();
+    await expect.poll(() => urlOf(p)).toBe('/more/settings');
+    await expect(vis(p, 'settings-list')).toBeVisible();
+    await back(p); await expect.poll(() => urlOf(p)).toBe('/more');
+    await back(p); await expect.poll(() => urlOf(p)).toBe('/streams');
+    await settled(p);
+    await expect(onShown(p, 'channels')).toBeVisible();
+    await expect(onShown(p, 'page-title')).toHaveText(/Трансляції|Трансляции|Streams|Broadcasts/);
+    await p.goto('/more'); // opened first (a link / a push): no history behind it
+    await expect(vis(p, 'more-list')).toBeVisible({ timeout: 20_000 });
+    await back(p); await expect.poll(() => urlOf(p)).toBe('/home');
+  });
   test('a top screen keeps its state: the search text survives a tab switch', async ({ page: p }) => {
     await p.goto('/monasteries');
     const input = vis(p, 'search').locator('input');

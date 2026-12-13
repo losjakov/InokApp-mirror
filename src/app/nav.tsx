@@ -24,6 +24,9 @@ export const TABS = { monasteries: '/monasteries', map: '/map', streams: '/strea
 export type TabId = keyof typeof TABS;
 /** owner 02.11.2026: «Поруч → Всі» on «Головна» = the map with «near me» already on — the SAME start as its locate button */
 /** PLAN 7: THE eparchies screen and one eparchy's own page (the phone form; a tablet selects it in the list: `detailHref`) */
+/** cloud_49 (T3/T6, A-217): THE routes of «Церковний календар» and «Святе Письмо» (the reader arrives in part 2, behind features1022) */
+export const CALENDAR_PATH = '/calendar';
+export const BIBLE_PATH = '/bible';
 export const EPARCHIES_PATH = '/more/eparchies';
 export const eparchyPath = (id: number): string => `${EPARCHIES_PATH}/${id}`;
 export const MAP_NEAR = `${TABS.map}?near=1`;
@@ -85,13 +88,15 @@ export const OPENED_FROM = { opened: true } as const;
  * - a DETAIL = a nested path (`/monasteries/37`, `/more/…`) or a tab root opened FOR something (`?id=`, `?code=`, `?eparchy=`,
  *   or `opened` - e.g. «Ще» opened by a photo offer, cloud_40 A2): Back = the previous screen; opened first (push tap, deep link) = its parent.
  * - a plain tab root (reached by the tab bar or a home tile): «Головна» (cloud_06, the platform's start destination).
+ * - A-216 (owner 13.12.2026, Android AND iOS): «Ще» is a MENU - its top screen walks the history back to the screen it was opened from
+ *   (inside «Ще» each level already does); «Ще» opened first (a link, a push) = «Головна». The other four tabs keep the rule above.
  */
 export function backAction(pathname: string, search: string, inApp: boolean, opened = false): BackAction {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/home' || path === '/') return { kind: 'minimize' };
   const q = new URLSearchParams(search);
   const nested = !TAB_ROOTS.has(path);
-  if (!nested && !opened && [...q.keys()].length === 0) return { kind: 'go', to: '/home' };
+  if (!nested && !opened && [...q.keys()].length === 0) return path === TABS.more && inApp ? { kind: 'history' } : { kind: 'go', to: '/home' };
   if (inApp) return { kind: 'history' };
   return { kind: 'go', to: parentOf(path, q) };
 }

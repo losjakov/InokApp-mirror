@@ -11,7 +11,7 @@ import { SITE_URL } from '@/data/api/client';
 import { VERSIONS_URL } from '@/data/links/sitePages';
 import { isIos } from '@/native/platform';
 import { netFailure, type NetFailure } from '@/data/netFailure';
-import { appStoreLinksShown, checkUpdate, immediateUpdate, openAppStoreUrl, openListing, shareApp, storeLinksShown, type UpdateCheck } from '@/native/play';
+import { appShareShown, appStoreLinksShown, checkUpdate, immediateUpdate, openAppStoreUrl, openListing, shareApp, storeLinksShown, type UpdateCheck } from '@/native/play';
 import { useApp } from '@/state/AppContext';
 
 const OWN_TAPS = 7;
@@ -56,8 +56,8 @@ export function AboutPage() {
           {isIos() && <AttestCheck />}{/* cloud_40 (A1 g): App Attest of THIS iPhone / iPad, under the version */}
           {/* A-131 (R-57, R-60): «Поділитися» shares the smart link /app/get/ - on iOS always, on Android by R-41's switch as before;
               «Оцінити» - each platform by ITS OWN pair (Android: store_links -> Play; iOS: app_store_links + app_store_url -> «write a review») */}
-          {(isIos() || storeLinksShown(config)) && (
-            <IonItem button detail={false} onClick={() => void shareApp(t('app.name'), t('about.share_text'))} data-testid="about-share">
+          {appShareShown(config) && (
+            <IonItem button detail={false} onClick={() => void shareApp(t, lang, config)} data-testid="about-share">
               <IonIcon slot="start" icon={shareSocialOutline} aria-hidden="true" /><IonLabel>{t('about.share')}</IonLabel>
             </IonItem>
           )}

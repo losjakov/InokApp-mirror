@@ -147,6 +147,8 @@ export interface AppConfig {
   photo_add_hash?: string | null;
   /** R-57: the App Store page (iOS reads only this pair with `features.app_store_links`) */
   app_store_url?: string | null;
+  /** A-210 (cloud_49): «Поділитися застосунком»'s intro text per language (5 line breaks, «●» bullets); absent = the bundled copy */
+  share_app_text?: Partial<Record<'uk' | 'ru' | 'en', string>> | null;
   /** R-58 (A-132): ONE notice to the versions strictly below `below` (null = none) - read whole by src/state/door.ts */
   notice?: DoorNotice | null;
   /** R-59 (A-132): the two bars per platform (`min` hard, `recommended` soft) - read by src/state/door.ts */
@@ -211,8 +213,6 @@ export interface TagIndexItem { id: number; slug: string; kind: string; name: st
 /** R-77: `tags/facets` - `count` of the choice (+ period), the other tags of the choice's section with the count each would give, the years
  *  (the period ignored) that have items; R-78 (PLANNED): `site_url` = the selection's own page on the site */
 export interface TagFacets { count: number; tags: { id: number; count: number }[]; years: { year: number; count: number }[]; site_url?: string }
-/** R-72: `chronicle/summary` - the year's entries */
-export interface ChronicleSummary { year: number; count: number; last_date: string }
 export interface RatingPrior { mean: number; weight: number }
 export interface ArticlesPage { items: Article[]; next: string | null; rating_prior?: RatingPrior }
 /** R-27: the page's own like / dislike counts of a comment or reply; `mine` = this install's vote (1 like, -1 dislike, 0 none) */
@@ -235,3 +235,23 @@ export const CONTRACT_VERSION = 1;
 /** R-38 (A-65): `GET articles/<id>/views` | `monasteries/<code>/views` - the site's eye (null below 40), the dwell token, the seconds
  *  a view needs with a touch (`gi`) or without one (`gn`). */
 export interface ViewsAnswer { views: number | null; token: string; gi: number; gn: number }
+
+/** R-80 (cloud_49 T6, A-218 / A-219): the calendar store's parts. A text part says the language it is printed in (uk where not translated);
+ *  html = html-lite. `version` = 16 hex of the answer's sha256 - a kept day / month / year is replaced only when it moves. */
+export interface CalText { text: string; lang: string }
+export interface CalHtml { html: string; lang: string }
+export interface CalRange { first: string; last: string }
+export interface CalTarget { book: string; chapter: number; r: string; ranges: number[][]; site_url: string }
+export interface CalReading { label: string[]; ref: string; book: string; spec: string; zachalo: string | null; target: CalTarget | null }
+export interface CalDay {
+  date: string; lang: string; range: CalRange; red: boolean; date_line: CalText; week: CalHtml | null; main: CalText | null; tone: CalText | null;
+  fast: { name: string | null; lang: string; level: number | null; wine: boolean; food: string[] } | null; saints: CalHtml | null;
+  readings: { lang: string; lines: { html: string; items: CalReading[]; note: string | null }[] } | null;
+  source: { text: string; name: string; url: string } | null; site_url: string; version: string;
+}
+export interface CalMonthDay { date: string; red: boolean; main: CalText | null; food: CalText | null; fast_level: number | null; fast_wine: boolean; has_readings: boolean }
+export interface CalMonth { ym: string; lang: string; range: CalRange; days: CalMonthDay[]; site_url: string; version: string }
+export interface CalYear {
+  y: string; lang: string; range: CalRange; pascha: { date: string; text: string; lang: string } | null; feasts: { date: string; text: string; lang: string }[];
+  fasts: { from: string; to: string; name: string; lang: string }[]; red_days: string[]; site_url: string; version: string;
+}

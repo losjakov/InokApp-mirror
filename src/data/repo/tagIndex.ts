@@ -1,5 +1,5 @@
 import type { Db } from '@/data/db/types';
-import type { Article, ArticlesPage, ChronicleSummary, TagFacets, TagIndexItem } from '@/data/api/types';
+import type { Article, ArticlesPage, TagFacets, TagIndexItem } from '@/data/api/types';
 import { dataSource, tagFacetsQuery, type ArticleKind } from '@/data/source';
 import type { Lang } from '@/i18n';
 import { inPeriod, type Period } from '@/data/period';
@@ -13,9 +13,6 @@ import type { ArticleSort } from './articleOrder';
  * of them, so a choice never spans two sections (the API answers 400) - the first chosen chip fixes the section.
  */
 export const TAGS_MAX = 20; // the API's limit of `tags=`
-/** «НОВЕ» on the «Теги» card of «Інші розділи» - THIS version only (A-193): delete the constant (and its use) in the next one */
-export const TAGS_NEW_BADGE = true;
-
 const indexKey = (lang: Lang, byName: boolean) => `tags:index:${lang}${byName ? ':name' : ''}`;
 /** the kept index (shown at once); null = never received */
 export const keptIndex = async (db: Db, lang: Lang, byName: boolean): Promise<TagIndexItem[] | null> =>
@@ -71,14 +68,3 @@ export function shareOf(ids: readonly number[], oneTagUrl: string | null | undef
 export const kindOfChoice = (chosen: readonly Pick<TagIndexItem, 'kind'>[]): ArticleKind =>
   (['publication', 'video', 'news'].includes(chosen[0]?.kind ?? '') ? chosen[0].kind : 'publication') as ArticleKind;
 
-const summaryKey = (lang: Lang) => `chron:summary:${lang}`;
-/** R-72 `chronicle/summary` for the «Інші розділи» card: the server's, kept; offline the kept one; null = never received */
-export async function chronicleSummary(db: Db, lang: Lang, online = true): Promise<ChronicleSummary | null> {
-  if (online) {
-    try {
-      const s = await dataSource().chronicleSummary(lang);
-      if (typeof s?.count === 'number' && typeof s.year === 'number') { await cacheSet(db, summaryKey(lang), s); return s; }
-    } catch { /* the kept one */ }
-  }
-  return (await cacheGet<ChronicleSummary>(db, summaryKey(lang)))?.value ?? null;
-}

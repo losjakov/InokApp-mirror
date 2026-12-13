@@ -1,5 +1,5 @@
 {
- "_note": "R-77 live answers 05.12.2026 (cloud_48, 20 GETs): tags?lang= (+&sort=name) x3, tags/facets (2927; 2927+2922; 2927+2922 in 2021; 2938; none), articles?tags= (2927+2922 uk / en; 2927 uk; bodies dropped), chronicle/summary x3. Keys: index `<lang>|<sort>`, facets `<lang>|<ids>|<start>|<end>`, lists `<ids>|<lang>`.",
+ "_note": "R-77 live answers 05.12.2026 (cloud_48, 20 GETs): tags?lang= (+&sort=name) x3, tags/facets (2927; 2927+2922; 2927+2922 in 2021; 2938; none), articles?tags= (2927+2922 uk / en; 2927 uk; bodies dropped). Keys: index `<lang>|<sort>`, facets `<lang>|<ids>|<start>|<end>`, lists `<ids>|<lang>`.",
  "index": {
   "uk|": {
    "items": [
@@ -6407,23 +6407,6 @@
     }
    ],
    "next": null
-  }
- },
- "summary": {
-  "uk": {
-   "year": 2026,
-   "count": 252,
-   "last_date": "2026-12-04"
-  },
-  "ru": {
-   "year": 2026,
-   "count": 252,
-   "last_date": "2026-12-04"
-  },
-  "en": {
-   "year": 2026,
-   "count": 252,
-   "last_date": "2026-12-04"
   }
  }
 }

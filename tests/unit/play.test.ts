@@ -9,16 +9,20 @@ vi.mock('@capacitor/preferences', () => ({
     set: async ({ key, value }: { key: string; value: string }) => { store.set(key, value); },
   },
 }));
-const shared = vi.hoisted(() => ({ calls: [] as unknown[] }));
-vi.mock('@capacitor/share', () => ({ Share: { share: async (o: unknown) => { shared.calls.push(o); } } }));
+const shared = vi.hoisted(() => ({ calls: [] as unknown[], fail: null as Error | null }));
+vi.mock('@capacitor/share', () => ({ Share: { share: async (o: unknown) => { if (shared.fail) throw shared.fail; shared.calls.push(o); } } }));
+// the platform seam: android / ios as the native shell would say (isNative true for both)
+vi.mock('@capacitor/core', async (orig) => { const m = await orig<typeof import('@capacitor/core')>(); const p = () => (globalThis as { __inokPlatform?: string }).__inokPlatform;
+  return { ...m, Capacitor: { ...m.Capacitor, isNativePlatform: () => !!p(), getPlatform: () => p() ?? 'web' } }; });
 
-import { AVAILABLE, appStoreLinksShown, appStorePageUrl, appStoreReviewUrl, checkUpdate, immediateUpdate, notFromPlay, openListing, playListingUrl, shareApp, storeLinksShown, type PlayUpdateInfo } from '@/native/play';
+import { AVAILABLE, appShareText, appShareUrl, appStoreLinksShown, appStorePageUrl, appStoreReviewUrl, checkUpdate, immediateUpdate, notFromPlay, openListing, playListingUrl, shareApp, storeLinksShown, type PlayUpdateInfo } from '@/native/play';
 import { BANNER_PAUSE_DAYS, decideOffer, FLEXIBLE_STALE_DAYS, startupOffer, UPDATE_CHECK_MS } from '@/state/updateOffer';
 import { versionBelow } from '@/app/version';
+import { composeShare } from '@/native/intents';
 import type { AppConfig } from '@/data/api/types';
 
 const DAY = 86_400_000;
-const g = globalThis as { __inokPlay?: unknown };
+const g = globalThis as { __inokPlay?: unknown; __inokPlatform?: string };
 /** the plugin, mocked: what Play answers + what the app asked of it */
 function mockPlay(info: Partial<PlayUpdateInfo> | Error) {
   const asked: string[] = [];
@@ -36,7 +40,7 @@ const cfg = (over: Omit<Partial<AppConfig>, 'features'> & { features?: Partial<A
   ({ min_app_version: '1.0.0', ...over, features: { comments_write: false, embedded_player: false, ...over.features } }) as AppConfig;
 
 beforeEach(() => { store.clear(); shared.calls.length = 0; });
-afterEach(() => { delete g.__inokPlay; vi.unstubAllGlobals(); });
+afterEach(() => { delete g.__inokPlay; delete g.__inokPlatform; vi.unstubAllGlobals(); });
 
 // A-80 1-3: «Поділитися» + «Оцінити» behind the site's switch (R-41), «Перевірити оновлення» always. Red on 1.0.3: none of it existed.
 describe('A-80: the Play seam', () => {
@@ -50,11 +54,59 @@ describe('A-80: the Play seam', () => {
     expect(playListingUrl(cfg())).toBe('https://play.google.com/store/apps/details?id=info.inok.app');
     expect(playListingUrl(cfg({ store_url: 'https://play.google.com/store/apps/details?id=info.inok.app&hl=uk' }))).toContain('&hl=uk');
   });
-  it('the share payload: one line of text + the smart link /app/get/ (cloud_41, R-60: both platforms, no «Android»)', async () => {
-    vi.stubGlobal('navigator', { share: () => undefined });
-    await shareApp('Монастирський вісник України', 'Монастирський вісник України — застосунок inok.info');
-    expect(shared.calls[0]).toMatchObject({ text: 'Монастирський вісник України — застосунок inok.info', url: 'https://inok.info/app/get/' });
-    for (const l of ['uk', 'ru', 'en']) expect(JSON.parse(readFileSync(`src/i18n/${l}.json`, 'utf8'))['about.share_text']).not.toMatch(/Android/);
+  // cloud_49 (A-210 / A-211, SPEC T2) - red on 1.0.21: the bare /app/get/ in every language, one short line, the link glued by a space
+  describe('«Поділитися застосунком» (A-210)', () => {
+    const t = (k: string) => (k === 'app.name' ? 'Монастирський вісник України' : JSON.parse(readFileSync('src/i18n/uk.json', 'utf8'))[k] as string);
+    const tl = (lang: string) => (k: string) => JSON.parse(readFileSync(`src/i18n/${lang}.json`, 'utf8'))[k] as string;
+    const live = { uk: 'UK config text', ru: 'RU config text', en: 'EN config text' };
+    it('the link in the app\'s language: uk bare, ru / en `?lang=`', () => {
+      expect(appShareUrl('uk')).toBe('https://inok.info/app/get/');
+      expect(appShareUrl('ru')).toBe('https://inok.info/app/get/?lang=ru');
+      expect(appShareUrl('en')).toBe('https://inok.info/app/get/?lang=en');
+    });
+    it('the text: config.share_app_text[lang] when the site gives it, else the bundled copy (absent / empty / no config)', () => {
+      expect(appShareText(cfg({ share_app_text: live }), 'ru', 'B')).toBe('RU config text');
+      expect(appShareText(cfg({ share_app_text: { uk: 'U' } }), 'en', 'B')).toBe('B');
+      expect(appShareText(cfg({ share_app_text: { uk: '  ' } }), 'uk', 'B')).toBe('B');
+      expect(appShareText(null, 'uk', 'B')).toBe('B');
+    });
+    it('the bundled copy = A-210\'s approved texts byte for byte: 6 lines, 4 «●» bullets, names both platforms', () => {
+      for (const l of ['uk', 'ru', 'en']) {
+        const x = tl(l)('about.share_text');
+        expect(x.split('\n'), l).toHaveLength(6);
+        expect(x.match(/\u25cf /g), l).toHaveLength(4);
+        expect(x, l).toMatch(/Android/); expect(x, l).toMatch(/iPhone/);
+        expect(x, l).not.toMatch(/\u2022/); // A-210 amended: «●», never «•»
+      }
+      expect(tl('uk')('about.share_text').startsWith('Друзі, ділюся застосунком «Монастирський вісник України»')).toBe(true);
+    });
+    it('Android: ONE text ending with "\\n" + the link, no separate url (the plugin would glue it with a space)', async () => {
+      g.__inokPlatform = 'android';
+      await shareApp(t, 'ru', cfg({ share_app_text: live }));
+      expect(shared.calls[0]).toEqual({ title: 'Монастирський вісник України', text: 'RU config text\nhttps://inok.info/app/get/?lang=ru', dialogTitle: 'Монастирський вісник України' });
+    });
+    it('iOS / the web: two items - the text and the link', async () => {
+      g.__inokPlatform = 'ios';
+      await shareApp(t, 'en', cfg());
+      expect(shared.calls[0]).toMatchObject({ title: 'Монастирський вісник України', text: tl('uk')('about.share_text'), url: 'https://inok.info/app/get/?lang=en' });
+    });
+    it('composeShare: the one rule', () => {
+      expect(composeShare(true, 'a', 'https://x/')).toEqual({ text: 'a\nhttps://x/' });
+      expect(composeShare(false, 'a', 'https://x/')).toEqual({ text: 'a', url: 'https://x/' });
+    });
+    it('a person\'s cancel is silent (isUserCancel) - nothing copied, no message', async () => {
+      g.__inokPlatform = 'ios'; shared.fail = new Error('Share canceled');
+      await expect(shareApp(t, 'uk', null)).resolves.toBeUndefined();
+      shared.fail = null;
+    });
+    it('ONE condition and ONE call for «Ще -> Про застосунок» and the Home button (ShareFooter app mode, the key about.share)', () => {
+      const about = readFileSync('src/pages/About.tsx', 'utf8'), home = readFileSync('src/pages/Home.tsx', 'utf8'), foot = readFileSync('src/components/ShareFooter.tsx', 'utf8');
+      expect(about).toMatch(/appShareShown\(config\) &&/); expect(about).toMatch(/shareApp\(t, lang, config\)/);
+      expect(home).toMatch(/appShareShown\(config\) && <ShareFooter app \/>/);
+      expect(foot).toMatch(/shareApp\(t, lang, config\)/); expect(foot).toMatch(/t\('about\.share'\)/);
+      // the button is the LAST thing of «Головна»
+      expect(home.slice(home.indexOf('<ShareFooter app />')).split('\n')[1].trim()).toBe('</IonContent>');
+    });
   });
   it('R-57: iOS reads only its own pair; the App Store page falls back to the app\'s id; the review form', () => {
     expect(appStoreLinksShown(cfg({ features: { store_links: true } }))).toBe(false);

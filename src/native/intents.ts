@@ -1,6 +1,6 @@
 import { Browser } from '@capacitor/browser';
 import { Share } from '@capacitor/share';
-import { isIos, isNative } from './platform';
+import { isAndroid, isIos, isNative } from './platform';
 import type { Lang } from '@/i18n';
 import { SITE_HOSTS } from '@/data/api/client';
 import { online } from './network';
@@ -84,14 +84,25 @@ export const onShareFallback = (h: typeof shareSaid): void => { shareSaid = h; }
 
 /** The system share sheet (A-43); `text` = a line before the address (A-80: «Поділитися застосунком»). Never throws (T2): a cancel = nothing;
  *  a real failure = the link copied + «Посилання скопійовано»; the copy refused too = «Не вдалося поділитися». */
-export async function shareUrl(title: string, url: string, text?: string): Promise<void> {
+export const shareUrl = (title: string, url: string, text?: string): Promise<void> => sheet(title, { text, url }, url);
+
+/** cloud_49 (A-210, SPEC T2; T22 reuses it): THE composer of a text WITH its link on its OWN last line. Android: `@capacitor/share` joins
+ *  text + " " + url into one EXTRA_TEXT (SharePlugin.java:119) -> the app writes text + "\n" + url itself and passes no `url`; iOS / the
+ *  web: two items (the text, the address) - the receiving app lays the link out on its own line. */
+export const composeShare = (android: boolean, text: string, url: string): { text: string; url?: string } =>
+  android ? { text: `${text}\n${url}` } : { text, url };
+export const shareTextLink = (title: string, text: string, url: string): Promise<void> => sheet(title, composeShare(isAndroid(), text, url), url);
+
+/** the system sheet; `title` = the sheet's title and the mail subject. Never throws (T2): a cancel = nothing; a real failure = the link
+ *  copied + «Посилання скопійовано»; the copy refused too = «Не вдалося поділитися». */
+async function sheet(title: string, o: { text?: string; url?: string }, link: string): Promise<void> {
   try {
-    if (isNative() || typeof navigator.share === 'function') await Share.share({ title, text, url, dialogTitle: title });
-    else shareSaid?.((await copyText(url)) ? 'copied' : 'failed');
+    if (isNative() || typeof navigator.share === 'function') await Share.share({ title, ...o, dialogTitle: title });
+    else shareSaid?.((await copyText(link)) ? 'copied' : 'failed');
   } catch (e) {
     if (isUserCancel(e)) return;
     console.warn('InokShare: failed', e instanceof Error ? e.message : String(e));
-    shareSaid?.((await copyText(url)) ? 'copied' : 'failed');
+    shareSaid?.((await copyText(link)) ? 'copied' : 'failed');
   }
 }
 

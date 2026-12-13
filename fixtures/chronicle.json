@@ -1,5 +1,5 @@
 {
- "_note": "R-72 live 03.12.2026 (cloud_47): chronicle?lang=uk&sort=desc (2026, 2025) + chronicle/summary; R-73 news/facets?lang=uk; chronicle?hide=2947,2948 and ?start=2026-09-01&end=2026-11-30&epa=27; news/facets?epa=27",
+ "_note": "R-72 live 03.12.2026 (cloud_47): chronicle?lang=uk&sort=desc (2026, 2025); R-73 news/facets?lang=uk; chronicle?hide=2947,2948 and ?start=2026-09-01&end=2026-11-30&epa=27; news/facets?epa=27",
  "2026|uk": {
   "year": 2026,
   "years": [
@@ -1879,11 +1879,6 @@
    ]
   },
   "export_url": "https://inok.info/articles/news/chronicle/2025/?sort=desc"
- },
- "summary|uk": {
-  "year": 2026,
-  "count": 250,
-  "last_date": "2026-11-30"
  },
  "facets|uk": {
   "eparchies": [

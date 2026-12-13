@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { useDataRefresh, useRefresh } from '@/components/Refresh';
 import { checkedLabel } from '@/data/refresh';
 import { StreamRow } from '@/components/StreamRow';
-import { CalendarStrip } from '@/components/CalendarStrip';
+import { CalendarBlock } from '@/components/CalendarBlock';
 import { MonasteryRow } from '@/components/MonasteryRow';
 import { ContinueReading } from '@/components/ContinueReading';
 import { useReturnPlace } from '@/state/returnPlace';
@@ -20,6 +20,8 @@ import { blockRows, cachedBlock, fetchBlock, shownIds, type HomeBlockSort } from
 import type { ArticleSort } from '@/data/repo/articleOrder';
 import { SectionsButton } from '@/components/SectionsLink';
 import { SocialLinks } from '@/components/SocialLinks';
+import { ShareFooter } from '@/components/ShareFooter';
+import { appShareShown } from '@/native/play';
 import { NetNotice } from '@/components/NetNotice';
 import { Busy } from '@/components/Busy';
 import { netFailure, type NetFailure } from '@/data/netFailure';
@@ -136,7 +138,7 @@ export function HomePage() {
           ))}
         </nav>
         <ContinueReading testId="home-continue" mark={mark} />{/* A-141 (3): under the four buttons, only while something is unfinished */}
-        <CalendarStrip />
+        <CalendarBlock />
         <IonList className="home__list">
           {/* A-162 (2) (cloud_44): the order of the blocks from the site's ui-config (a permutation of HOME_BLOCKS; the default = this order) */}
           {ui.home.map((b) => <Fragment key={b}>{homeBlock[b]}</Fragment>)}
@@ -150,6 +152,8 @@ export function HomePage() {
             <IonLabel className="home__quiet" data-testid="home-checked">{lastCheck ? checkedLabel(t, lang, lastCheck) : t('more.update')}</IonLabel>
           </IonItem>
         </IonList>
+        {/* A-211 (cloud_49): «Головна» ends as every screen - the SAME «Поділитися», sharing the APP (where «Ще -> Про застосунок» offers it) */}
+        {appShareShown(config) && <ShareFooter app />}
       </IonContent>
     </IonPage>
   );

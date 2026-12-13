@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { freshDb, serveFixtures } from './helpers';
 import { dataSource, articlesQuery, tagFacetsQuery } from '@/data/source';
 import { customPeriod, inPeriod, kyivDay, periodFromQuery, periodQuery, quickPeriod, yearPeriod } from '@/data/period';
-import { chipCount, chipState, chronicleSummary, fetchFacets, fetchIndex, keptIndex, kindOfChoice, savedTaggedAll, shareOf, taggedPage, TAGS_MAX, TAGS_NEW_BADGE, byName } from '@/data/repo/tagIndex';
+import { chipCount, chipState, fetchFacets, fetchIndex, keptIndex, kindOfChoice, savedTaggedAll, shareOf, taggedPage, TAGS_MAX, byName } from '@/data/repo/tagIndex';
 import { storeArticles } from '@/data/repo/articles';
 import type { Article, TagFacets, TagIndexItem } from '@/data/api/types';
 
@@ -103,10 +103,9 @@ describe('the picker rule of several tags (A-193 (3), A-201 (1))', () => {
     expect(shareOf([2927, 2922], null, { ...fPair, site_url: 'https://inok.info/articles/publications/tags/2927-2922/' })).toBe('https://inok.info/articles/publications/tags/2927-2922/');
     expect(shareOf([], 'x', null)).toBeNull();
   });
-  it('the kind of a choice; the «НОВЕ» badge is ONE constant of this version', () => {
+  it('the kind of a choice', () => {
     expect(kindOfChoice([tag(2963)])).toBe('news');
     expect(kindOfChoice([])).toBe('publication');
-    expect(TAGS_NEW_BADGE).toBe(true);
   });
 });
 
@@ -129,13 +128,5 @@ describe('kept answers and offline (A-193 (5), A-130)', () => {
     expect(both).toEqual(multi.lists['2927,2922|uk'].items.map((a) => a.id).filter((id) => both.includes(id)));
     expect(both.length).toBeGreaterThan(0);
     expect((await savedTaggedAll(db, 'uk', [2927, 2922], { start: '2022-10-15', end: '2022-10-15' })).map((a) => a.id)).toEqual([1800]);
-  });
-  it('chronicle/summary kept; offline = the last value; never received = null', async () => {
-    serveFixtures();
-    const { db } = await freshDb();
-    expect(await chronicleSummary(db, 'uk', false)).toBeNull();
-    expect(await chronicleSummary(db, 'uk')).toEqual({ year: 2026, count: 252, last_date: '2026-12-04' });
-    vi.stubGlobal('fetch', async () => { throw new TypeError('offline'); });
-    expect((await chronicleSummary(db, 'uk'))?.count).toBe(252);
   });
 });

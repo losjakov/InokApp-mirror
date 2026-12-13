@@ -2,7 +2,8 @@ import { AppUpdate } from '@capawesome/capacitor-app-update';
 import type { AppConfig } from '@/data/api/types';
 import { isIos, isNative } from './platform';
 import { APP_VERSION, versionBelow } from '@/app/version';
-import { shareUrl } from './intents';
+import { shareTextLink } from './intents';
+import type { Lang } from '@/i18n';
 
 /**
  * THE Google Play seam (A-80, A-15): the listing's address, «Поділитися» / «Оцінити», the in-app update. ONE plugin -
@@ -102,10 +103,19 @@ export async function openAppStorePage(id?: number): Promise<void> {
 }
 
 /** R-60 (A-131): THE address «Поділитися застосунком» shares on BOTH platforms - the site's smart link (iPhone / iPad -> the App Store while
- *  its switch is on, Android -> Google Play, anything else -> /app/); the share line names no platform. */
+ *  its switch is on, Android -> Google Play, anything else -> /app/). A-210 (cloud_49): in the app's language - ru / en add `?lang=`
+ *  (the site answers /app/get/?lang= with that language's preview), uk bare - as every other share (`siteUrl`). */
 export const APP_SHARE_URL = 'https://inok.info/app/get/';
-/** «Поділитися застосунком»: the system share sheet with one line and the smart link (`@capacitor/share`, A-43's call). */
-export const shareApp = (title: string, line: string): Promise<void> => shareUrl(title, APP_SHARE_URL, line);
+export const appShareUrl = (lang: Lang): string => (lang === 'uk' ? APP_SHARE_URL : `${APP_SHARE_URL}?lang=${lang}`);
+/** A-210: the intro text = the site's `config.share_app_text[lang]` (the last answer kept offline), else the bundled copy `about.share_text`
+ *  (the same approved words; «●» bullets, line breaks) */
+export const appShareText = (c: AppConfig | null | undefined, lang: Lang, bundled: string): string => c?.share_app_text?.[lang]?.trim() || bundled;
+/** A-211: «Поділитися застосунком» is offered where the store can take the person (the «Ще» row and the Home button - ONE condition) */
+export const appShareShown = (c?: AppConfig | null): boolean => isIos() || storeLinksShown(c);
+/** «Поділитися застосунком» (A-210 / A-211): the system sheet - title / mail subject = the app's name, the intro text, the link on its OWN
+ *  last line (shareTextLink). ONE call for «Ще -> Про застосунок» and the Home button. */
+export const shareApp = (t: (k: string) => string, lang: Lang, c: AppConfig | null | undefined): Promise<void> =>
+  shareTextLink(t('app.name'), appShareText(c, lang, t('about.share_text')), appShareUrl(lang));
 
 /** R-57 (A-131): the App Store - iOS reads ONLY this pair (`features.app_store_links` + `app_store_url`); Android reads only R-41's. */
 export const APP_STORE_ID = '6835134380';

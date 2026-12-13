@@ -11,11 +11,12 @@ import { sendCast } from './cast';
  * - a view: sent ONCE per install, page and Kyiv day, with the server's dwell token, after `gi` s with a touch or `gn` s without;
  *   never while «Статистика використання» is off, never from an own device (A-65's hidden mark); a hit never moves the shown number.
  */
-export type ViewTarget = { kind: 'article'; id: number } | { kind: 'monastery'; code: number };
-const key = (t: ViewTarget) => (t.kind === 'article' ? t.id : t.code);
-/** The contract's path of the page - the app never builds the site's page key (R-38). */
-export const viewsPath = (t: ViewTarget): string => (t.kind === 'article' ? `articles/${t.id}/views` : `monasteries/${t.code}/views`);
-/** Contract §3: the view's Play Integrity line `view|article|<id>|<install>` / `view|monastery|<code>|<install>`. */
+export type ViewTarget = { kind: 'article'; id: number } | { kind: 'monastery'; code: number } | { kind: 'calendar'; date: string };
+const key = (t: ViewTarget) => (t.kind === 'article' ? t.id : t.kind === 'monastery' ? t.code : t.date);
+const PLURAL = { article: 'articles', monastery: 'monasteries', calendar: 'calendar' } as const;
+/** The contract's path of the page - the app never builds the site's page key (R-38; R-80: `calendar/<date>/views`, one key for 3 langs). */
+export const viewsPath = (t: ViewTarget): string => `${PLURAL[t.kind]}/${key(t)}/views`;
+/** Contract §3: the view's Play Integrity line `view|article|<id>|<install>` / `view|monastery|<code>|<install>` / `view|calendar|<date>|<install>`. */
 export const viewLine = (t: ViewTarget, install: string): (string | number)[] => ['view', t.kind, key(t), install];
 
 export interface ViewsState { views: number | null; token: string | null; gi: number; gn: number }

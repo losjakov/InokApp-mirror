@@ -19,7 +19,7 @@ type Row = { k: string; icon: string; to?: string; ext?: string; title?: string;
 export function MorePage() {
   const { t, lang, config } = useApp();
   const navigate = useNavigate();
-  const sec = sectionsWords(t);
+  const sec = sectionsWords(t, config);
   const groups: { head: string | null; rows: Row[] }[] = [
     { head: null, rows: [{ k: 'sections', icon: SECTIONS_ICON, to: SECTIONS_PATH, title: sec.title, sub: sec.sub }] },
     { head: 'more.group_mine', rows: [{ k: 'favourites', icon: starOutline, to: '/more/favourites' }, { k: 'visited', icon: checkmarkCircleOutline, to: '/more/visited' }] },

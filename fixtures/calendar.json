@@ -1,0 +1,4601 @@
+{
+ "_note": "R-80 live 13.12.2026 (cloud_49, T6): calendar/day|month|year answers keyed «day|<date>|<lang>», «month|<ym>|<lang>», «year|<y>|<lang>»; «404» = the answer outside the stored range (1990-01-01). A key not here = no network in fixtures mode (the block falls back / the page says offline).",
+ "404": {
+  "error": "not_found",
+  "message": "stored 2025-01-01..2027-12-31"
+ },
+ "day|2026-11-01|uk": {
+  "date": "2026-11-01",
+  "lang": "uk",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "red": true,
+  "date_line": {
+   "text": "1 листопада 2026 р. (19 жовтня ст. ст.), неділя",
+   "lang": "uk"
+  },
+  "week": {
+   "html": "<strong>Неділя 22-га після П’ятидесятниці.</strong>",
+   "lang": "uk"
+  },
+  "main": {
+   "text": "Перенесення мощей прп. Іоанна Рильського",
+   "lang": "uk"
+  },
+  "tone": {
+   "text": "Глас 5",
+   "lang": "uk"
+  },
+  "fast": {
+   "name": "Посту немає",
+   "lang": "uk",
+   "level": 7,
+   "wine": false,
+   "food": []
+  },
+  "saints": {
+   "html": "Прор. від 12-ти Іоїля (800 р. до Р. Х.). Мч. Уара і з ним семи вчителів християнських (близько 307). Блж. Клеопатри (327) і сина її Іоанна (320). Сщмч. Садока, єп. Персидського, і з ним 128-ми мучеників (342). <strong>Перенесення мощей прп. Іоанна Рильського </strong>(1238). Сщмч. Сергія <em>Покровського</em> пресвітера (1937). <strong>Прп. Антонія </strong><strong>(Абашидзе)</strong><strong>, сповідника Печерського, у Ближніх печерах</strong><strong> </strong>(1942). <strong>Прославлення прп. Феофана Рихловського </strong>(2011).",
+   "lang": "uk"
+  },
+  "readings": {
+   "lang": "uk",
+   "lines": [
+    {
+     "html": "На утрені: - Ін. 21:15-25 (зач. 67, Єв. 11-те).",
+     "items": [
+      {
+       "label": [
+        "На утрені"
+       ],
+       "ref": "Ін. 21:15-25",
+       "book": "Jn",
+       "spec": "21:15-25",
+       "zachalo": "зач. 67, Єв. 11-те",
+       "target": {
+        "book": "Jn",
+        "chapter": 21,
+        "r": "15-25",
+        "ranges": [
+         [
+          21,
+          15,
+          21,
+          25
+         ]
+        ],
+        "site_url": "https://inok.info/bible/jn/21/?r=15-25#reading"
+       }
+      }
+     ],
+     "note": null
+    },
+    {
+     "html": "На Літургії: - Апостол: Гал. 6:11-18 (зач. 215).",
+     "items": [
+      {
+       "label": [
+        "На Літургії",
+        "Апостол"
+       ],
+       "ref": "Гал. 6:11-18",
+       "book": "Gal",
+       "spec": "6:11-18",
+       "zachalo": "зач. 215",
+       "target": {
+        "book": "Gal",
+        "chapter": 6,
+        "r": "11-18",
+        "ranges": [
+         [
+          6,
+          11,
+          6,
+          18
+         ]
+        ],
+        "site_url": "https://inok.info/bible/gal/6/?r=11-18#reading"
+       }
+      }
+     ],
+     "note": null
+    },
+    {
+     "html": "Євангеліє: Лк. 8:5-15 (зач. 35 - про сіяча).",
+     "items": [
+      {
+       "label": [
+        "Євангеліє"
+       ],
+       "ref": "Лк. 8:5-15",
+       "book": "Lk",
+       "spec": "8:5-15",
+       "zachalo": "зач. 35 - про сіяча",
+       "target": {
+        "book": "Lk",
+        "chapter": 8,
+        "r": "5-15",
+        "ranges": [
+         [
+          8,
+          5,
+          8,
+          15
+         ]
+        ],
+        "site_url": "https://inok.info/bible/lk/8/?r=5-15#reading"
+       }
+      }
+     ],
+     "note": null
+    }
+   ]
+  },
+  "source": {
+   "text": "Джерело: blagovist.info",
+   "name": "blagovist.info",
+   "url": "https://blagovist.info/"
+  },
+  "site_url": "https://inok.info/calendar/2026-11-01/",
+  "version": "4d429d2aae8904f5"
+ },
+ "day|2026-11-02|en": {
+  "date": "2026-11-02",
+  "lang": "en",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "red": false,
+  "date_line": {
+   "text": "Monday, November 2, 2026 (October 20, Old Style)",
+   "lang": "en"
+  },
+  "week": {
+   "html": "<strong>23rd Week after Pentecost </strong>(ordinary Gospel readings of the 22nd week).",
+   "lang": "en"
+  },
+  "main": {
+   "text": "Finding of the relics of Venerable Grand Duchess Anastasia of the Kyiv Protection Convent",
+   "lang": "en"
+  },
+  "tone": {
+   "text": "Tone 5",
+   "lang": "en"
+  },
+  "fast": {
+   "name": "No fast",
+   "lang": "en",
+   "level": 7,
+   "wine": false,
+   "food": []
+  },
+  "saints": {
+   "html": "Great Martyr Artemius (362). Righteous Child Artemius of Verkola (1545). Hieromartyr Nicholas <em>Lyubomudrov</em>, Presbyter (1918); Hieromartyrs Zosimas <em>Pepenin</em>, John <em>Ganchev</em>, John <em>Rechkin</em>, John <em>Rodionov</em>, Nicholas <em>Figurov</em>, Leonid <em>Nikolsky</em>, John <em>Talyzin</em> and Alexander <em>Orlov</em>, Presbyters, Michael <em>Isaev</em> and Peter <em>Kravets</em>, Deacons and Martyr Paul <em>Bocharov</em> (1937). Venerable Gabriel of Samtavro (1995). <strong>Finding of the relics of Venerable Grand Duchess Anastasia of the Kyiv Protection Convent</strong> (2009).",
+   "lang": "en"
+  },
+  "readings": {
+   "lang": "en",
+   "lines": [
+    {
+     "html": "At the Liturgy: - Epistle: 1 Thessalonians 1:1-5 (§ 262); Great Martyr: 2 Timothy 2:1-10 (§ 292).",
+     "items": [
+      {
+       "label": [
+        "At the Liturgy",
+        "Epistle"
+       ],
+       "ref": "1 Thessalonians 1:1-5",
+       "book": "1Thes",
+       "spec": "1:1-5",
+       "zachalo": "§ 262",
+       "target": {
+        "book": "1Thes",
+        "chapter": 1,
+        "r": "1-5",
+        "ranges": [
+         [
+          1,
+          1,
+          1,
+          5
+         ]
+        ],
+        "site_url": "https://inok.info/bible/1thes/1/?r=1-5&lang=en#reading"
+       }
+      },
+      {
+       "label": [
+        "Great Martyr"
+       ],
+       "ref": "2 Timothy 2:1-10",
+       "book": "2Tim",
+       "spec": "2:1-10",
+       "zachalo": "§ 292",
+       "target": {
+        "book": "2Tim",
+        "chapter": 2,
+        "r": "1-10",
+        "ranges": [
+         [
+          2,
+          1,
+          2,
+          10
+         ]
+        ],
+        "site_url": "https://inok.info/bible/2tim/2/?r=1-10&lang=en#reading"
+       }
+      }
+     ],
+     "note": null
+    },
+    {
+     "html": "Gospel: Luke 9:18-22 (§ 43); Great Martyr: John 15:17-16:2 (§ 52).",
+     "items": [
+      {
+       "label": [
+        "Gospel"
+       ],
+       "ref": "Luke 9:18-22",
+       "book": "Lk",
+       "spec": "9:18-22",
+       "zachalo": "§ 43",
+       "target": {
+        "book": "Lk",
+        "chapter": 9,
+        "r": "18-22",
+        "ranges": [
+         [
+          9,
+          18,
+          9,
+          22
+         ]
+        ],
+        "site_url": "https://inok.info/bible/lk/9/?r=18-22&lang=en#reading"
+       }
+      },
+      {
+       "label": [
+        "Great Martyr"
+       ],
+       "ref": "John 15:17-16:2",
+       "book": "Jn",
+       "spec": "15:17-16:2",
+       "zachalo": "§ 52",
+       "target": {
+        "book": "Jn",
+        "chapter": 15,
+        "r": "17-16:2",
+        "ranges": [
+         [
+          15,
+          17,
+          16,
+          2
+         ]
+        ],
+        "site_url": "https://inok.info/bible/jn/15/?r=17-16:2&lang=en#reading"
+       }
+      }
+     ],
+     "note": null
+    }
+   ]
+  },
+  "source": {
+   "text": "Source: blagovist.info",
+   "name": "blagovist.info",
+   "url": "https://blagovist.info/"
+  },
+  "site_url": "https://inok.info/calendar/2026-11-02/?lang=en",
+  "version": "06b9793272050ae9"
+ },
+ "day|2026-11-02|ru": {
+  "date": "2026-11-02",
+  "lang": "ru",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "red": false,
+  "date_line": {
+   "text": "2 ноября 2026 г. (20 октября ст. ст.), понедельник",
+   "lang": "ru"
+  },
+  "week": {
+   "html": "<strong>Седмица 23-я по Пятидесятнице </strong>(рядовые Евангельские чтения 22-й седмицы).",
+   "lang": "ru"
+  },
+  "main": {
+   "text": "Обретение мощей прп. вел. кн. Анастасии Киево-Покровской",
+   "lang": "ru"
+  },
+  "tone": {
+   "text": "Глас 5",
+   "lang": "ru"
+  },
+  "fast": {
+   "name": "Поста нет",
+   "lang": "ru",
+   "level": 7,
+   "wine": false,
+   "food": []
+  },
+  "saints": {
+   "html": "Вмч. Артемия (362). Прав. отрока Артемия Веркольского (1545). Сщмч. Николая <em>Любомудрова</em> пресвитера (1918); сщмчч. Зосимы <em>Пепенина</em>, Иоанна <em>Ганчева</em>, Иоанна <em>Речкина</em>, Иоанна <em>Родионова</em>, Николая <em>Фигурова</em>, Леонида <em>Никольского</em>, Иоанна <em>Талызина</em> и Александра <em>Орлова</em> пресвитеров, Михаила <em>Исаева</em> и Петра <em>Кравца</em> диаконов и мч. Павла <em>Бочарова</em> (1937). Прп. Гавриила Самтаврийского (1995). <strong>Обретение мощей прп. вел. кн. Анастасии Киево-Покровской</strong> (2009).",
+   "lang": "ru"
+  },
+  "readings": {
+   "lang": "ru",
+   "lines": [
+    {
+     "html": "На Литургии: - Апостол: 1Фес. 1:1-5 (зач. 262); Вмч.: 2Тим. 2:1-10 (зач. 292).",
+     "items": [
+      {
+       "label": [
+        "На Литургии",
+        "Апостол"
+       ],
+       "ref": "1Фес. 1:1-5",
+       "book": "1Thes",
+       "spec": "1:1-5",
+       "zachalo": "зач. 262",
+       "target": {
+        "book": "1Thes",
+        "chapter": 1,
+        "r": "1-5",
+        "ranges": [
+         [
+          1,
+          1,
+          1,
+          5
+         ]
+        ],
+        "site_url": "https://inok.info/bible/1thes/1/?r=1-5&lang=ru#reading"
+       }
+      },
+      {
+       "label": [
+        "Вмч."
+       ],
+       "ref": "2Тим. 2:1-10",
+       "book": "2Tim",
+       "spec": "2:1-10",
+       "zachalo": "зач. 292",
+       "target": {
+        "book": "2Tim",
+        "chapter": 2,
+        "r": "1-10",
+        "ranges": [
+         [
+          2,
+          1,
+          2,
+          10
+         ]
+        ],
+        "site_url": "https://inok.info/bible/2tim/2/?r=1-10&lang=ru#reading"
+       }
+      }
+     ],
+     "note": null
+    },
+    {
+     "html": "Евангелие: Лк. 9:18-22 (зач. 43); Вмч.: Ин. 15:17-16:2 (зач. 52).",
+     "items": [
+      {
+       "label": [
+        "Евангелие"
+       ],
+       "ref": "Лк. 9:18-22",
+       "book": "Lk",
+       "spec": "9:18-22",
+       "zachalo": "зач. 43",
+       "target": {
+        "book": "Lk",
+        "chapter": 9,
+        "r": "18-22",
+        "ranges": [
+         [
+          9,
+          18,
+          9,
+          22
+         ]
+        ],
+        "site_url": "https://inok.info/bible/lk/9/?r=18-22&lang=ru#reading"
+       }
+      },
+      {
+       "label": [
+        "Вмч."
+       ],
+       "ref": "Ин. 15:17-16:2",
+       "book": "Jn",
+       "spec": "15:17-16:2",
+       "zachalo": "зач. 52",
+       "target": {
+        "book": "Jn",
+        "chapter": 15,
+        "r": "17-16:2",
+        "ranges": [
+         [
+          15,
+          17,
+          16,
+          2
+         ]
+        ],
+        "site_url": "https://inok.info/bible/jn/15/?r=17-16:2&lang=ru#reading"
+       }
+      }
+     ],
+     "note": null
+    }
+   ]
+  },
+  "source": {
+   "text": "Источник: blagovist.info",
+   "name": "blagovist.info",
+   "url": "https://blagovist.info/"
+  },
+  "site_url": "https://inok.info/calendar/2026-11-02/?lang=ru",
+  "version": "6ad20104e020a8d7"
+ },
+ "day|2026-11-02|uk": {
+  "date": "2026-11-02",
+  "lang": "uk",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "red": false,
+  "date_line": {
+   "text": "2 листопада 2026 р. (20 жовтня ст. ст.), понеділок",
+   "lang": "uk"
+  },
+  "week": {
+   "html": "<strong>Седмиця 23-тя після П’ятидесятниці </strong>(рядові Євангельські читання 22-ї седмиці).",
+   "lang": "uk"
+  },
+  "main": {
+   "text": "Знайдення мощей прп. вел. кн. Анастасії Києво-Покровської",
+   "lang": "uk"
+  },
+  "tone": {
+   "text": "Глас 5",
+   "lang": "uk"
+  },
+  "fast": {
+   "name": "Посту немає",
+   "lang": "uk",
+   "level": 7,
+   "wine": false,
+   "food": []
+  },
+  "saints": {
+   "html": "Вмч. Артемія (362). Прав. отрока Артемія Веркольського (1545). Сщмч. Миколая <em>Любомудрова</em> пресвітера (1918); сщмчч. Зосими <em>Пепеніна</em>, Іоанна <em>Ганчева</em>, Іоанна <em>Рєчкіна</em>, Іоанна <em>Родіонова</em>, Миколая <em>Фігурова</em>, Леоніда <em>Нікольського</em>, Іоанна <em>Тализіна</em> й Олександра <em>Орлова</em> пресвітерів, Михаїла <em>Ісаєва</em> і Петра <em>Кравця</em> дияконів і мч. Павла <em>Бочарова</em> (1937). Прп. Гавриїла Самтаврійського (1995). <strong>Знайдення мощей прп. вел. кн. Анастасії Києво-Покровської </strong>(2009).",
+   "lang": "uk"
+  },
+  "readings": {
+   "lang": "uk",
+   "lines": [
+    {
+     "html": "На Літургії: - Апостол: 1Сол. 1:1-5 (зач. 262); Вмч.: 2Тим. 2:1-10 (зач. 292).",
+     "items": [
+      {
+       "label": [
+        "На Літургії",
+        "Апостол"
+       ],
+       "ref": "1Сол. 1:1-5",
+       "book": "1Thes",
+       "spec": "1:1-5",
+       "zachalo": "зач. 262",
+       "target": {
+        "book": "1Thes",
+        "chapter": 1,
+        "r": "1-5",
+        "ranges": [
+         [
+          1,
+          1,
+          1,
+          5
+         ]
+        ],
+        "site_url": "https://inok.info/bible/1thes/1/?r=1-5#reading"
+       }
+      },
+      {
+       "label": [
+        "Вмч."
+       ],
+       "ref": "2Тим. 2:1-10",
+       "book": "2Tim",
+       "spec": "2:1-10",
+       "zachalo": "зач. 292",
+       "target": {
+        "book": "2Tim",
+        "chapter": 2,
+        "r": "1-10",
+        "ranges": [
+         [
+          2,
+          1,
+          2,
+          10
+         ]
+        ],
+        "site_url": "https://inok.info/bible/2tim/2/?r=1-10#reading"
+       }
+      }
+     ],
+     "note": null
+    },
+    {
+     "html": "Євангеліє: Лк. 9:18-22 (зач. 43); Вмч.: Ін. 15:17-16:2 (зач. 52).",
+     "items": [
+      {
+       "label": [
+        "Євангеліє"
+       ],
+       "ref": "Лк. 9:18-22",
+       "book": "Lk",
+       "spec": "9:18-22",
+       "zachalo": "зач. 43",
+       "target": {
+        "book": "Lk",
+        "chapter": 9,
+        "r": "18-22",
+        "ranges": [
+         [
+          9,
+          18,
+          9,
+          22
+         ]
+        ],
+        "site_url": "https://inok.info/bible/lk/9/?r=18-22#reading"
+       }
+      },
+      {
+       "label": [
+        "Вмч."
+       ],
+       "ref": "Ін. 15:17-16:2",
+       "book": "Jn",
+       "spec": "15:17-16:2",
+       "zachalo": "зач. 52",
+       "target": {
+        "book": "Jn",
+        "chapter": 15,
+        "r": "17-16:2",
+        "ranges": [
+         [
+          15,
+          17,
+          16,
+          2
+         ]
+        ],
+        "site_url": "https://inok.info/bible/jn/15/?r=17-16:2#reading"
+       }
+      }
+     ],
+     "note": null
+    }
+   ]
+  },
+  "source": {
+   "text": "Джерело: blagovist.info",
+   "name": "blagovist.info",
+   "url": "https://blagovist.info/"
+  },
+  "site_url": "https://inok.info/calendar/2026-11-02/",
+  "version": "ecaaa3c11d27fa12"
+ },
+ "day|2026-11-03|uk": {
+  "date": "2026-11-03",
+  "lang": "uk",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "red": false,
+  "date_line": {
+   "text": "3 листопада 2026 р. (21 жовтня ст. ст.), вівторок",
+   "lang": "uk"
+  },
+  "week": {
+   "html": "<p>Седмиця 23-тя після П’ятидесятниці.</p>",
+   "lang": "uk"
+  },
+  "main": {
+   "text": "Прп. Іларіона, схимника Печерського, в Дальніх печерах",
+   "lang": "uk"
+  },
+  "tone": {
+   "text": "Глас 5",
+   "lang": "uk"
+  },
+  "fast": {
+   "name": "Посту немає",
+   "lang": "uk",
+   "level": 7,
+   "wine": false,
+   "food": []
+  },
+  "saints": {
+   "html": "Прп. Іларіона Великого (371–372). Мчч. Дасія, Гаїя та Зотика (303). <strong>Прп. Іларіона, схимника Печерського, в Дальніх печерах</strong> (XI). Перенесення мощей свт. Іларіона, єп. Меглінського (1206). Прп. Іларіона Псковоєзерського, Гдовського. Прпп. Феофіла та Якова Омуцьких (близько 1412). Сщмчч. Павлина <em>(Крошечкіна)</em>, архієп. Могильовського, Аркадія <em>(Єршова)</em>, єп. Єкатеринбурзького, і з ними Анатолія <em>Левицького</em> та Никандра <em>Чернелевського</em> пресвітерів і мч. Кіпріана <em>Анникова</em> (1937); сщмч. Даміана <em>(Воскресенського)</em>, архієп. Курського (1937); сщмчч. Константина <em>Чекалова</em>, Сергія <em>Смирнова</em>, Василія <em>Нікольського</em>, Феодора <em>Бєляєва</em>, Володимира <em>Введенського</em>, Миколая <em>Раєвського</em>, Іоанна <em>Козирєва</em>, Василія, Олександра <em>Богоявленського</em>, Димитрія <em>Троїцького</em> та Олексія <em>Москвіна</em> пресвітерів, Сергія <em>Казанського</em> та Іоанна <em>Мельницького</em> дияконів, прмчч. Софронія <em>(Несмеянова)</em> і Неофіта <em>(Осипова)</em> (1937), прмц. Пелагії <em>(Тєстової)</em> (1944).",
+   "lang": "uk"
+  },
+  "readings": {
+   "lang": "uk",
+   "lines": [
+    {
+     "html": "На Літургії: - Апостол: 1Сол. 1:6-10 (зач. 263); Прп.: 2Кор. 9:6-11 (зач. 188).",
+     "items": [
+      {
+       "label": [
+        "На Літургії",
+        "Апостол"
+       ],
+       "ref": "1Сол. 1:6-10",
+       "book": "1Thes",
+       "spec": "1:6-10",
+       "zachalo": "зач. 263",
+       "target": {
+        "book": "1Thes",
+        "chapter": 1,
+        "r": "6-10",
+        "ranges": [
+         [
+          1,
+          6,
+          1,
+          10
+         ]
+        ],
+        "site_url": "https://inok.info/bible/1thes/1/?r=6-10#reading"
+       }
+      },
+      {
+       "label": [
+        "Прп."
+       ],
+       "ref": "2Кор. 9:6-11",
+       "book": "2Cor",
+       "spec": "9:6-11",
+       "zachalo": "зач. 188",
+       "target": {
+        "book": "2Cor",
+        "chapter": 9,
+        "r": "6-11",
+        "ranges": [
+         [
+          9,
+          6,
+          9,
+          11
+         ]
+        ],
+        "site_url": "https://inok.info/bible/2cor/9/?r=6-11#reading"
+       }
+      }
+     ],
+     "note": null
+    },
+    {
+     "html": "Євангеліє: Лк. 9:23-27 (зач. 44); Прп.: Лк. 6:17-23 (зач. 24).",
+     "items": [
+      {
+       "label": [
+        "Євангеліє"
+       ],
+       "ref": "Лк. 9:23-27",
+       "book": "Lk",
+       "spec": "9:23-27",
+       "zachalo": "зач. 44",
+       "target": {
+        "book": "Lk",
+        "chapter": 9,
+        "r": "23-27",
+        "ranges": [
+         [
+          9,
+          23,
+          9,
+          27
+         ]
+        ],
+        "site_url": "https://inok.info/bible/lk/9/?r=23-27#reading"
+       }
+      },
+      {
+       "label": [
+        "Прп."
+       ],
+       "ref": "Лк. 6:17-23",
+       "book": "Lk",
+       "spec": "6:17-23",
+       "zachalo": "зач. 24",
+       "target": {
+        "book": "Lk",
+        "chapter": 6,
+        "r": "17-23",
+        "ranges": [
+         [
+          6,
+          17,
+          6,
+          23
+         ]
+        ],
+        "site_url": "https://inok.info/bible/lk/6/?r=17-23#reading"
+       }
+      }
+     ],
+     "note": null
+    }
+   ]
+  },
+  "source": {
+   "text": "Джерело: blagovist.info",
+   "name": "blagovist.info",
+   "url": "https://blagovist.info/"
+  },
+  "site_url": "https://inok.info/calendar/2026-11-03/",
+  "version": "e916a509299785f2"
+ },
+ "day|2026-12-13|en": {
+  "date": "2026-12-13",
+  "lang": "en",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "red": true,
+  "date_line": {
+   "text": "Sunday, December 13, 2026 (November 30, Old Style)",
+   "lang": "en"
+  },
+  "week": {
+   "html": "<strong>28th Sunday after Pentecost.</strong>",
+   "lang": "en"
+  },
+  "main": {
+   "text": "Apostle Andrew the First-Called",
+   "lang": "en"
+  },
+  "tone": {
+   "text": "Tone 3",
+   "lang": "en"
+  },
+  "fast": {
+   "name": "Nativity Fast",
+   "lang": "en",
+   "level": 5,
+   "wine": true,
+   "food": [
+    "Fish, shellfish and oil",
+    "Wine is permitted"
+   ]
+  },
+  "saints": {
+   "html": "<strong>Apostle Andrew the First-Called</strong> (ca. 62). Saint Frumentius, Archbishop of India (Ethiopia) (ca. 380). Hieromartyr John <em>Chestnov</em>, Presbyter (1937). <strong>First finding of the Mala Chernechchyna Image of Christ the Savior “Bread of Life”</strong> (1887).",
+   "lang": "en"
+  },
+  "readings": {
+   "lang": "en",
+   "lines": [
+    {
+     "html": "At Matins: - Luke 24:36-53 (§ 114, Matins Gospel 6).",
+     "items": [
+      {
+       "label": [
+        "At Matins"
+       ],
+       "ref": "Luke 24:36-53",
+       "book": "Lk",
+       "spec": "24:36-53",
+       "zachalo": "§ 114, Matins Gospel 6",
+       "target": {
+        "book": "Lk",
+        "chapter": 24,
+        "r": "36-53",
+        "ranges": [
+         [
+          24,
+          36,
+          24,
+          53
+         ]
+        ],
+        "site_url": "https://inok.info/bible/lk/24/?r=36-53&lang=en#reading"
+       }
+      }
+     ],
+     "note": null
+    },
+    {
+     "html": "At the Liturgy: - Epistle: Colossians 1:12-18 (§ 250); Apostle: 1 Corinthians 4:9-16 (§ 131).",
+     "items": [
+      {
+       "label": [
+        "At the Liturgy",
+        "Epistle"
+       ],
+       "ref": "Colossians 1:12-18",
+       "book": "Col",
+       "spec": "1:12-18",
+       "zachalo": "§ 250",
+       "target": {
+        "book": "Col",
+        "chapter": 1,
+        "r": "12-18",
+        "ranges": [
+         [
+          1,
+          12,
+          1,
+          18
+         ]
+        ],
+        "site_url": "https://inok.info/bible/col/1/?r=12-18&lang=en#reading"
+       }
+      },
+      {
+       "label": [
+        "Apostle"
+       ],
+       "ref": "1 Corinthians 4:9-16",
+       "book": "1Cor",
+       "spec": "4:9-16",
+       "zachalo": "§ 131",
+       "target": {
+        "book": "1Cor",
+        "chapter": 4,
+        "r": "9-16",
+        "ranges": [
+         [
+          4,
+          9,
+          4,
+          16
+         ]
+        ],
+        "site_url": "https://inok.info/bible/1cor/4/?r=9-16&lang=en#reading"
+       }
+      }
+     ],
+     "note": null
+    },
+    {
+     "html": "Gospel: Luke 13:10-17 (§ 71 - on the healing of the bent-over woman); Apostle: John 1:35-51 (§ 4).",
+     "items": [
+      {
+       "label": [
+        "Gospel"
+       ],
+       "ref": "Luke 13:10-17",
+       "book": "Lk",
+       "spec": "13:10-17",
+       "zachalo": "§ 71 - on the healing of the bent-over woman",
+       "target": {
+        "book": "Lk",
+        "chapter": 13,
+        "r": "10-17",
+        "ranges": [
+         [
+          13,
+          10,
+          13,
+          17
+         ]
+        ],
+        "site_url": "https://inok.info/bible/lk/13/?r=10-17&lang=en#reading"
+       }
+      },
+      {
+       "label": [
+        "Apostle"
+       ],
+       "ref": "John 1:35-51",
+       "book": "Jn",
+       "spec": "1:35-51",
+       "zachalo": "§ 4",
+       "target": {
+        "book": "Jn",
+        "chapter": 1,
+        "r": "35-51",
+        "ranges": [
+         [
+          1,
+          35,
+          1,
+          51
+         ]
+        ],
+        "site_url": "https://inok.info/bible/jn/1/?r=35-51&lang=en#reading"
+       }
+      }
+     ],
+     "note": null
+    }
+   ]
+  },
+  "source": {
+   "text": "Source: blagovist.info",
+   "name": "blagovist.info",
+   "url": "https://blagovist.info/"
+  },
+  "site_url": "https://inok.info/calendar/2026-12-13/?lang=en",
+  "version": "b2e6744c241633c7"
+ },
+ "day|2026-12-13|ru": {
+  "date": "2026-12-13",
+  "lang": "ru",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "red": true,
+  "date_line": {
+   "text": "13 декабря 2026 г. (30 ноября ст. ст.), воскресенье",
+   "lang": "ru"
+  },
+  "week": {
+   "html": "<strong>Неделя 28-я по Пятидесятнице.</strong>",
+   "lang": "ru"
+  },
+  "main": {
+   "text": "Апостола Андрея Первозванного",
+   "lang": "ru"
+  },
+  "tone": {
+   "text": "Глас 3",
+   "lang": "ru"
+  },
+  "fast": {
+   "name": "Рождественский пост",
+   "lang": "ru",
+   "level": 5,
+   "wine": true,
+   "food": [
+    "Рыба, морепродукты и растительное масло",
+    "Разрешается вино"
+   ]
+  },
+  "saints": {
+   "html": "<strong>Апостола Андрея Первозванного</strong> (ок. 62). Свт. Фрументия, архиепископа Индийского (Ефиопского) (ок. 380). Сщмч. Иоанна <em>Честнова</em> пресвитера (1937). <strong>Первое обретение Малочернетчинского образа Христа Спасителя «Хлеб Жизни»</strong> (1887).",
+   "lang": "ru"
+  },
+  "readings": {
+   "lang": "ru",
+   "lines": [
+    {
+     "html": "На утрене: - Лк. 24:36-53 (зач. 114, Ев. 6-е).",
+     "items": [
+      {
+       "label": [
+        "На утрене"
+       ],
+       "ref": "Лк. 24:36-53",
+       "book": "Lk",
+       "spec": "24:36-53",
+       "zachalo": "зач. 114, Ев. 6-е",
+       "target": {
+        "book": "Lk",
+        "chapter": 24,
+        "r": "36-53",
+        "ranges": [
+         [
+          24,
+          36,
+          24,
+          53
+         ]
+        ],
+        "site_url": "https://inok.info/bible/lk/24/?r=36-53&lang=ru#reading"
+       }
+      }
+     ],
+     "note": null
+    },
+    {
+     "html": "На Литургии: - Апостол: Кол. 1:12-18 (зач. 250); Ап.: 1Кор. 4:9-16 (зач. 131).",
+     "items": [
+      {
+       "label": [
+        "На Литургии",
+        "Апостол"
+       ],
+       "ref": "Кол. 1:12-18",
+       "book": "Col",
+       "spec": "1:12-18",
+       "zachalo": "зач. 250",
+       "target": {
+        "book": "Col",
+        "chapter": 1,
+        "r": "12-18",
+        "ranges": [
+         [
+          1,
+          12,
+          1,
+          18
+         ]
+        ],
+        "site_url": "https://inok.info/bible/col/1/?r=12-18&lang=ru#reading"
+       }
+      },
+      {
+       "label": [
+        "Ап."
+       ],
+       "ref": "1Кор. 4:9-16",
+       "book": "1Cor",
+       "spec": "4:9-16",
+       "zachalo": "зач. 131",
+       "target": {
+        "book": "1Cor",
+        "chapter": 4,
+        "r": "9-16",
+        "ranges": [
+         [
+          4,
+          9,
+          4,
+          16
+         ]
+        ],
+        "site_url": "https://inok.info/bible/1cor/4/?r=9-16&lang=ru#reading"
+       }
+      }
+     ],
+     "note": null
+    },
+    {
+     "html": "Евангелие: Лк. 13:10-17 (зач. 71 - о исцелении скорченной женщины); Ап.: Ин. 1:35-51 (зач. 4).",
+     "items": [
+      {
+       "label": [
+        "Евангелие"
+       ],
+       "ref": "Лк. 13:10-17",
+       "book": "Lk",
+       "spec": "13:10-17",
+       "zachalo": "зач. 71 - о исцелении скорченной женщины",
+       "target": {
+        "book": "Lk",
+        "chapter": 13,
+        "r": "10-17",
+        "ranges": [
+         [
+          13,
+          10,
+          13,
+          17
+         ]
+        ],
+        "site_url": "https://inok.info/bible/lk/13/?r=10-17&lang=ru#reading"
+       }
+      },
+      {
+       "label": [
+        "Ап."
+       ],
+       "ref": "Ин. 1:35-51",
+       "book": "Jn",
+       "spec": "1:35-51",
+       "zachalo": "зач. 4",
+       "target": {
+        "book": "Jn",
+        "chapter": 1,
+        "r": "35-51",
+        "ranges": [
+         [
+          1,
+          35,
+          1,
+          51
+         ]
+        ],
+        "site_url": "https://inok.info/bible/jn/1/?r=35-51&lang=ru#reading"
+       }
+      }
+     ],
+     "note": null
+    }
+   ]
+  },
+  "source": {
+   "text": "Источник: blagovist.info",
+   "name": "blagovist.info",
+   "url": "https://blagovist.info/"
+  },
+  "site_url": "https://inok.info/calendar/2026-12-13/?lang=ru",
+  "version": "da2587b561579eda"
+ },
+ "day|2026-12-13|uk": {
+  "date": "2026-12-13",
+  "lang": "uk",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "red": true,
+  "date_line": {
+   "text": "13 грудня 2026 р. (30 листопада ст. ст.), неділя",
+   "lang": "uk"
+  },
+  "week": {
+   "html": "<strong>Неділя 28-ма після П’ятидесятниці.</strong>",
+   "lang": "uk"
+  },
+  "main": {
+   "text": "Апостола Андрія Первозванного",
+   "lang": "uk"
+  },
+  "tone": {
+   "text": "Глас 3",
+   "lang": "uk"
+  },
+  "fast": {
+   "name": "Різдвяний піст",
+   "lang": "uk",
+   "level": 5,
+   "wine": true,
+   "food": [
+    "Риба, морепродукти та олія",
+    "Дозволяється вино"
+   ]
+  },
+  "saints": {
+   "html": "<strong>Апостола Андрія Первозванного </strong>(близько 62). Свт. Фрументія, архієп. Індійського (Ефіопського) (близько 380). Сщмч. Іоанна <em>Честнова</em> пресвітера (1937). <strong>Перше знайдення Малочернеччинського образа Христа Спасителя «Хліб Життя» </strong>(1887).",
+   "lang": "uk"
+  },
+  "readings": {
+   "lang": "uk",
+   "lines": [
+    {
+     "html": "На утрені: - Лк. 24:36-53 (зач. 114, Єв. 6-те).",
+     "items": [
+      {
+       "label": [
+        "На утрені"
+       ],
+       "ref": "Лк. 24:36-53",
+       "book": "Lk",
+       "spec": "24:36-53",
+       "zachalo": "зач. 114, Єв. 6-те",
+       "target": {
+        "book": "Lk",
+        "chapter": 24,
+        "r": "36-53",
+        "ranges": [
+         [
+          24,
+          36,
+          24,
+          53
+         ]
+        ],
+        "site_url": "https://inok.info/bible/lk/24/?r=36-53#reading"
+       }
+      }
+     ],
+     "note": null
+    },
+    {
+     "html": "На Літургії: - Апостол: Кол. 1:12-18 (зач. 250); Ап.: 1Кор. 4:9-16 (зач. 131).",
+     "items": [
+      {
+       "label": [
+        "На Літургії",
+        "Апостол"
+       ],
+       "ref": "Кол. 1:12-18",
+       "book": "Col",
+       "spec": "1:12-18",
+       "zachalo": "зач. 250",
+       "target": {
+        "book": "Col",
+        "chapter": 1,
+        "r": "12-18",
+        "ranges": [
+         [
+          1,
+          12,
+          1,
+          18
+         ]
+        ],
+        "site_url": "https://inok.info/bible/col/1/?r=12-18#reading"
+       }
+      },
+      {
+       "label": [
+        "Ап."
+       ],
+       "ref": "1Кор. 4:9-16",
+       "book": "1Cor",
+       "spec": "4:9-16",
+       "zachalo": "зач. 131",
+       "target": {
+        "book": "1Cor",
+        "chapter": 4,
+        "r": "9-16",
+        "ranges": [
+         [
+          4,
+          9,
+          4,
+          16
+         ]
+        ],
+        "site_url": "https://inok.info/bible/1cor/4/?r=9-16#reading"
+       }
+      }
+     ],
+     "note": null
+    },
+    {
+     "html": "Євангеліє: Лк. 13:10-17 (зач. 71 - про зцілення згорбленої жінки); Ап.: Ін. 1:35-51 (зач. 4).",
+     "items": [
+      {
+       "label": [
+        "Євангеліє"
+       ],
+       "ref": "Лк. 13:10-17",
+       "book": "Lk",
+       "spec": "13:10-17",
+       "zachalo": "зач. 71 - про зцілення згорбленої жінки",
+       "target": {
+        "book": "Lk",
+        "chapter": 13,
+        "r": "10-17",
+        "ranges": [
+         [
+          13,
+          10,
+          13,
+          17
+         ]
+        ],
+        "site_url": "https://inok.info/bible/lk/13/?r=10-17#reading"
+       }
+      },
+      {
+       "label": [
+        "Ап."
+       ],
+       "ref": "Ін. 1:35-51",
+       "book": "Jn",
+       "spec": "1:35-51",
+       "zachalo": "зач. 4",
+       "target": {
+        "book": "Jn",
+        "chapter": 1,
+        "r": "35-51",
+        "ranges": [
+         [
+          1,
+          35,
+          1,
+          51
+         ]
+        ],
+        "site_url": "https://inok.info/bible/jn/1/?r=35-51#reading"
+       }
+      }
+     ],
+     "note": null
+    }
+   ]
+  },
+  "source": {
+   "text": "Джерело: blagovist.info",
+   "name": "blagovist.info",
+   "url": "https://blagovist.info/"
+  },
+  "site_url": "https://inok.info/calendar/2026-12-13/",
+  "version": "8f1ac88b83ebc4fd"
+ },
+ "day|2026-12-14|uk": {
+  "date": "2026-12-14",
+  "lang": "uk",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "red": false,
+  "date_line": {
+   "text": "14 грудня 2026 р. (1 грудня ст. ст.), понеділок",
+   "lang": "uk"
+  },
+  "week": {
+   "html": "<strong>Седмиця 29-та після П’ятидесятниці </strong>(рядові Євангельські читання 28-ї седмиці).",
+   "lang": "uk"
+  },
+  "main": {
+   "text": "Прп. Філарета, спов. Звіринецького",
+   "lang": "uk"
+  },
+  "tone": {
+   "text": "Глас 3",
+   "lang": "uk"
+  },
+  "fast": {
+   "name": "Різдвяний піст",
+   "lang": "uk",
+   "level": 3,
+   "wine": false,
+   "food": [
+    "Їжа з олією"
+   ]
+  },
+  "saints": {
+   "html": "Прор. від 12-ти Наума (VII ст. до Р. Х.). Прав. Філарета Милостивого (792). Мч. Ананії Персіянина. <strong>Прп. Філарета, спов. Звіринецького </strong>(близько 1932).",
+   "lang": "uk"
+  },
+  "readings": {
+   "lang": "uk",
+   "lines": [
+    {
+     "html": "На Літургії: - Апостол: Євр. 3:5-11,17-19 (зач. 308).",
+     "items": [
+      {
+       "label": [
+        "На Літургії",
+        "Апостол"
+       ],
+       "ref": "Євр. 3:5-11,17-19",
+       "book": "Hebr",
+       "spec": "3:5-11,17-19",
+       "zachalo": "зач. 308",
+       "target": {
+        "book": "Hebr",
+        "chapter": 3,
+        "r": "5-11,17-19",
+        "ranges": [
+         [
+          3,
+          5,
+          3,
+          11
+         ],
+         [
+          3,
+          17,
+          3,
+          19
+         ]
+        ],
+        "site_url": "https://inok.info/bible/hebr/3/?r=5-11,17-19#reading"
+       }
+      }
+     ],
+     "note": null
+    },
+    {
+     "html": "Євангеліє: Лк. 19:37-44 (зач. 97).",
+     "items": [
+      {
+       "label": [
+        "Євангеліє"
+       ],
+       "ref": "Лк. 19:37-44",
+       "book": "Lk",
+       "spec": "19:37-44",
+       "zachalo": "зач. 97",
+       "target": {
+        "book": "Lk",
+        "chapter": 19,
+        "r": "37-44",
+        "ranges": [
+         [
+          19,
+          37,
+          19,
+          44
+         ]
+        ],
+        "site_url": "https://inok.info/bible/lk/19/?r=37-44#reading"
+       }
+      }
+     ],
+     "note": null
+    }
+   ]
+  },
+  "source": {
+   "text": "Джерело: blagovist.info",
+   "name": "blagovist.info",
+   "url": "https://blagovist.info/"
+  },
+  "site_url": "https://inok.info/calendar/2026-12-14/",
+  "version": "043bd1b6a02c34c0"
+ },
+ "day|2027-01-07|uk": {
+  "date": "2027-01-07",
+  "lang": "uk",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "red": true,
+  "date_line": {
+   "text": "7 січня 2027 р. (25 грудня ст. ст.), четвер",
+   "lang": "uk"
+  },
+  "week": {
+   "html": "<p>Седмиця 32-га після П’ятидесятниці</p>",
+   "lang": "uk"
+  },
+  "main": {
+   "text": "РІЗДВО ГОСПОДА БОГА І СПАСА НАШОГО ІІСУСА ХРИСТА",
+   "lang": "uk"
+  },
+  "tone": {
+   "text": "Глас 6",
+   "lang": "uk"
+  },
+  "fast": {
+   "name": "Святки",
+   "lang": "uk",
+   "level": 7,
+   "wine": false,
+   "food": [
+    "Посту немає"
+   ]
+  },
+  "saints": {
+   "html": "<strong>РІЗДВО ГОСПОДА БОГА І СПАСА НАШОГО ІІСУСА ХРИСТА</strong><strong>. </strong>Літургія свт. Іоанна Златоуста.",
+   "lang": "uk"
+  },
+  "readings": {
+   "lang": "uk",
+   "lines": [
+    {
+     "html": "На утрені: - Мф. 1:18-25 (зач. 2).",
+     "items": [
+      {
+       "label": [
+        "На утрені"
+       ],
+       "ref": "Мф. 1:18-25",
+       "book": "Mt",
+       "spec": "1:18-25",
+       "zachalo": "зач. 2",
+       "target": {
+        "book": "Mt",
+        "chapter": 1,
+        "r": "18-25",
+        "ranges": [
+         [
+          1,
+          18,
+          1,
+          25
+         ]
+        ],
+        "site_url": "https://inok.info/bible/mt/1/?r=18-25#reading"
+       }
+      }
+     ],
+     "note": null
+    },
+    {
+     "html": "На Літургії: - Апостол: Гал. 4:4-7 (зач. 209).",
+     "items": [
+      {
+       "label": [
+        "На Літургії",
+        "Апостол"
+       ],
+       "ref": "Гал. 4:4-7",
+       "book": "Gal",
+       "spec": "4:4-7",
+       "zachalo": "зач. 209",
+       "target": {
+        "book": "Gal",
+        "chapter": 4,
+        "r": "4-7",
+        "ranges": [
+         [
+          4,
+          4,
+          4,
+          7
+         ]
+        ],
+        "site_url": "https://inok.info/bible/gal/4/?r=4-7#reading"
+       }
+      }
+     ],
+     "note": null
+    },
+    {
+     "html": "Євангеліє: Мф. 2:1-12 (зач. 3). Від 25 грудня до 4 січня — Святки (святі дні). Немає посту в середу і п’ятницю.",
+     "items": [
+      {
+       "label": [
+        "Євангеліє"
+       ],
+       "ref": "Мф. 2:1-12",
+       "book": "Mt",
+       "spec": "2:1-12",
+       "zachalo": "зач. 3",
+       "target": {
+        "book": "Mt",
+        "chapter": 2,
+        "r": "1-12",
+        "ranges": [
+         [
+          2,
+          1,
+          2,
+          12
+         ]
+        ],
+        "site_url": "https://inok.info/bible/mt/2/?r=1-12#reading"
+       }
+      }
+     ],
+     "note": "Від 25 грудня до 4 січня — Святки (святі дні). Немає посту в середу і п’ятницю."
+    }
+   ]
+  },
+  "source": {
+   "text": "Джерело: blagovist.info",
+   "name": "blagovist.info",
+   "url": "https://blagovist.info/"
+  },
+  "site_url": "https://inok.info/calendar/2027-01-07/",
+  "version": "7e34627ab8687b85"
+ },
+ "month|2026-11|en": {
+  "ym": "2026-11",
+  "lang": "en",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "days": [
+   {
+    "date": "2026-11-01",
+    "red": true,
+    "main": {
+     "text": "Translation of the relics of Venerable John of Rila",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-02",
+    "red": false,
+    "main": {
+     "text": "Finding of the relics of Venerable Grand Duchess Anastasia of the Kyiv Protection Convent",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-03",
+    "red": false,
+    "main": {
+     "text": "Venerable Hilarion, Schemamonk of the Kyiv Caves, in the Far Caves",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-04",
+    "red": false,
+    "main": {
+     "text": "Celebration in honor of the Kazan Icon of the Mother of God",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Fish, shellfish and oil",
+     "lang": "en"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-05",
+    "red": false,
+    "main": {
+     "text": "Apostle James, the Brother of the Lord according to the flesh",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-06",
+    "red": false,
+    "main": {
+     "text": "Joy of All Who Sorrow” Icon of the Mother of God",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Fish, shellfish and oil",
+     "lang": "en"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-07",
+    "red": false,
+    "main": {
+     "text": "Demetrius Parental Saturday",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-08",
+    "red": true,
+    "main": {
+     "text": "Great Martyr Demetrius of Thessaloniki",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-09",
+    "red": false,
+    "main": {
+     "text": "Venerable Nestor the Chronicler, of the Kyiv Caves, in the Near Caves",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-10",
+    "red": false,
+    "main": {
+     "text": "Great Martyr Paraskevi, called Friday",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-11",
+    "red": false,
+    "main": {
+     "text": "Venerable Abramius, Recluse of the Kyiv Caves, in the Near Caves",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Food with oil",
+     "lang": "en"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-12",
+    "red": false,
+    "main": {
+     "text": "Saint Theodosius Stankevich the Confessor, Presbyter",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-13",
+    "red": false,
+    "main": {
+     "text": "Venerable Spyridon and Nikodemos, Prosphora-bakers of the Kyiv Caves, in the Near Caves",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Food with oil",
+     "lang": "en"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-14",
+    "red": false,
+    "main": {
+     "text": "Hieromartyrs Sergius (Zverev), Archbishop of Yelets and Melitopol, Alexander Shalai and Demetrius Ovechkin, Presbyters, Martyr Elizabeth Samovskaya (1937); Martyr Peter Ignatov",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-15",
+    "red": true,
+    "main": {
+     "text": "24th Sunday after Pentecost",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-16",
+    "red": false,
+    "main": {
+     "text": "Martyrs Akepsimas, Bishop, Joseph, Presbyter, and Aeithalas, Deacon",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-17",
+    "red": false,
+    "main": {
+     "text": "Saint Paul of Tobolsk",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-18",
+    "red": false,
+    "main": {
+     "text": "Icon of the Mother of God “Only Hope of the Helpless”",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Food with oil",
+     "lang": "en"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-19",
+    "red": false,
+    "main": {
+     "text": "Venerable Luke, Steward of the Kyiv Caves, in the Near Caves",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-20",
+    "red": false,
+    "main": {
+     "text": "Hieromartyrs Sergius (Zverev), Archbishop of Yelets, Nicholas Troitsky, Presbyter and Martyr George Yurenev",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Food with oil",
+     "lang": "en"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-21",
+    "red": true,
+    "main": {
+     "text": "Synaxis of the Archangel Michael and the Other Heavenly Bodiless Powers",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-22",
+    "red": true,
+    "main": {
+     "text": "Venerable Onesiphorus of the Kyiv Caves, in the Near Caves",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-23",
+    "red": false,
+    "main": {
+     "text": "Hieromartyrs Procopius (Titov), Archbishop of Kherson, and John Skadovsky, Presbyter",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-24",
+    "red": false,
+    "main": {
+     "text": "Great Martyr Menas",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-25",
+    "red": false,
+    "main": {
+     "text": "Saint Sylvester (Malevansky), Bishop of Kaniv",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Food with oil",
+     "lang": "en"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-26",
+    "red": false,
+    "main": {
+     "text": "Saint John Chrysostom, Archbishop of Constantinople",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-27",
+    "red": false,
+    "main": {
+     "text": "Apostle Philip",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Fish, shellfish and oil. Wine is permitted",
+     "lang": "en"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-28",
+    "red": false,
+    "main": {
+     "text": "Venerable Paisios of Neamt",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Fish, shellfish and oil",
+     "lang": "en"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-29",
+    "red": true,
+    "main": {
+     "text": "Apostle and Evangelist Matthew",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Fish, shellfish and oil. Wine is permitted",
+     "lang": "en"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-30",
+    "red": false,
+    "main": {
+     "text": "Saint Gregory the Wonderworker, Bishop of Neocaesarea",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Food with oil",
+     "lang": "en"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   }
+  ],
+  "site_url": "https://inok.info/calendar/2026-11/?lang=en",
+  "version": "1d34c9d2d500c65b"
+ },
+ "month|2026-11|ru": {
+  "ym": "2026-11",
+  "lang": "ru",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "days": [
+   {
+    "date": "2026-11-01",
+    "red": true,
+    "main": {
+     "text": "Перенесение мощей прп. Иоанна Рыльского",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-02",
+    "red": false,
+    "main": {
+     "text": "Обретение мощей прп. вел. кн. Анастасии Киево-Покровской",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-03",
+    "red": false,
+    "main": {
+     "text": "Прп. Илариона, схимника Печерского, в Дальних пещерах",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-04",
+    "red": false,
+    "main": {
+     "text": "Празднование в честь Казанской иконы Божией Матери",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-05",
+    "red": false,
+    "main": {
+     "text": "Апостола Иакова, брата Господня по плоти",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-06",
+    "red": false,
+    "main": {
+     "text": "Иконы Божией Матери «Всех скорбящих Радость»",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-07",
+    "red": false,
+    "main": {
+     "text": "Димитриевская родительская суббота",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-08",
+    "red": true,
+    "main": {
+     "text": "Вмч. Димитрия Солунского",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-09",
+    "red": false,
+    "main": {
+     "text": "Прп. Нестора Летописца, Печерского, в Ближних пещерах",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-10",
+    "red": false,
+    "main": {
+     "text": "Вмц. Параскевы, нареченной Пятница",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-11",
+    "red": false,
+    "main": {
+     "text": "Прп. Аврамия, затворника Печерского, в Ближних пещерах",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-12",
+    "red": false,
+    "main": {
+     "text": "Св. Феодосия Станкевича исп., пресвитера",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-13",
+    "red": false,
+    "main": {
+     "text": "Прпп. Спиридона и Никодима, просфорников Печерских, в Ближних пещерах",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-14",
+    "red": false,
+    "main": {
+     "text": "Сщмчч. Сергия (Зверева), архиепископа Елецкого и Мелитопольского, Александра Шалая и Димитрия Овечкина пресвитеров, мц. Елисаветы Самовской (1937); мч. Петра Игнатова",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-15",
+    "red": true,
+    "main": {
+     "text": "Неделя 24-я по Пятидесятнице",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-16",
+    "red": false,
+    "main": {
+     "text": "Мчч. Акепсима епископа, Иосифа пресвитера и Аифала диакона",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-17",
+    "red": false,
+    "main": {
+     "text": "Свт. Павла Тобольского",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-18",
+    "red": false,
+    "main": {
+     "text": "Иконы Божией Матери «Беспомощных единая Надежда»",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-19",
+    "red": false,
+    "main": {
+     "text": "Прп. Луки, эконома Печерского, в Ближних пещерах",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-20",
+    "red": false,
+    "main": {
+     "text": "Сщмчч. Сергия (Зверева), архиепископа Елецкого, Николая Троицкого пресвитера и мч. Георгия Юренева",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-21",
+    "red": true,
+    "main": {
+     "text": "Собор Архистратига Михаила и прочих Небесных Сил бесплотных",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-22",
+    "red": true,
+    "main": {
+     "text": "Прп. Онисифора Печерского, в Ближних пещерах",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-23",
+    "red": false,
+    "main": {
+     "text": "Сщмчч. Прокопия (Титова), архиепископа Херсонского, и Иоанна Скадовского пресвитера",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-24",
+    "red": false,
+    "main": {
+     "text": "Вмч. Мины",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-25",
+    "red": false,
+    "main": {
+     "text": "Свт. Сильвестра (Малеванского), епископа Каневского",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-26",
+    "red": false,
+    "main": {
+     "text": "Свт. Иоанна Златоуста, архиепископа Константинопольского",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-27",
+    "red": false,
+    "main": {
+     "text": "Апостола Филиппа",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло. Разрешается вино",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-28",
+    "red": false,
+    "main": {
+     "text": "Прп. Паисия Нямецкого",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-29",
+    "red": true,
+    "main": {
+     "text": "Апостола и евангелиста Матфея",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло. Разрешается вино",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-30",
+    "red": false,
+    "main": {
+     "text": "Свт. Григория чудотворца, епископа Неокесарийского",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   }
+  ],
+  "site_url": "https://inok.info/calendar/2026-11/?lang=ru",
+  "version": "0d4507e89107504e"
+ },
+ "month|2026-11|uk": {
+  "ym": "2026-11",
+  "lang": "uk",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "days": [
+   {
+    "date": "2026-11-01",
+    "red": true,
+    "main": {
+     "text": "Перенесення мощей прп. Іоанна Рильського",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-02",
+    "red": false,
+    "main": {
+     "text": "Знайдення мощей прп. вел. кн. Анастасії Києво-Покровської",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-03",
+    "red": false,
+    "main": {
+     "text": "Прп. Іларіона, схимника Печерського, в Дальніх печерах",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-04",
+    "red": false,
+    "main": {
+     "text": "Святкування на честь Казанської ікони Божої Матері",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-05",
+    "red": false,
+    "main": {
+     "text": "Апостола Якова, брата Господнього по плоті",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-06",
+    "red": false,
+    "main": {
+     "text": "Ікони Божої Матері «Усіх скорботних Радість»",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-07",
+    "red": false,
+    "main": {
+     "text": "Димитріївська батьківська субота",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-08",
+    "red": true,
+    "main": {
+     "text": "Вмч. Димитрія Солунського",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-09",
+    "red": false,
+    "main": {
+     "text": "Прп. Нестора Літописця, Печерського, у Ближніх печерах",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-10",
+    "red": false,
+    "main": {
+     "text": "Вмц. Параскеви, нареченої П’ятниця",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-11",
+    "red": false,
+    "main": {
+     "text": "Прп. Аврамія, затворника Печерського, в Ближніх печерах",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-12",
+    "red": false,
+    "main": {
+     "text": "Св. Феодосія Станкевича спов., пресвітера",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-13",
+    "red": false,
+    "main": {
+     "text": "Прпп. Спиридона і Никодима, просфорників Печерських, у Ближніх печерах",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-14",
+    "red": false,
+    "main": {
+     "text": "Сщмчч. Сергія (Звєрєва), архієп. Єлецького і Мелітопольського, Олександра Шалая і Димитрія Овечкіна пресвітерів, мц. Єлисавети Самовської (1937); мч. Петра Ігнатова",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-15",
+    "red": true,
+    "main": {
+     "text": "Неділя 24-та після П’ятидесятниці",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-16",
+    "red": false,
+    "main": {
+     "text": "Мчч. Акепсима єп., Іосифа пресвітера та Аїфала диякона",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-17",
+    "red": false,
+    "main": {
+     "text": "Свт. Павла Тобольського",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-18",
+    "red": false,
+    "main": {
+     "text": "Ікони Божої Матері «Безпорадних єдина Надія»",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-19",
+    "red": false,
+    "main": {
+     "text": "Прп. Луки, економа Печерського, в Ближніх печерах",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-20",
+    "red": false,
+    "main": {
+     "text": "Сщмчч. Сергія (Звєрєва), архієп. Єлецького, Миколая Троїцького пресвітера і мч. Георгія Юренєва",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-21",
+    "red": true,
+    "main": {
+     "text": "Собор Архістратига Михаїла та інших Небесних Сил безплотних",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-22",
+    "red": true,
+    "main": {
+     "text": "Прп. Онисифора Печерського, в Ближніх печерах",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-23",
+    "red": false,
+    "main": {
+     "text": "Сщмчч. Прокопія (Титова), архієп. Херсонського, та Іоанна Скадовського пресвітера",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-24",
+    "red": false,
+    "main": {
+     "text": "Вмч. Мини",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-25",
+    "red": false,
+    "main": {
+     "text": "Свт. Сильвестра (Малеванського), єп. Канівського",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-26",
+    "red": false,
+    "main": {
+     "text": "Свт. Іоанна Златоуста, архієп. Константинопольського",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-27",
+    "red": false,
+    "main": {
+     "text": "Апостола Филипа",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія. Дозволяється вино",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-28",
+    "red": false,
+    "main": {
+     "text": "Прп. Паїсія Нямецького",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-29",
+    "red": true,
+    "main": {
+     "text": "Апостола і євангеліста Матфея",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія. Дозволяється вино",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-11-30",
+    "red": false,
+    "main": {
+     "text": "Свт. Григорія чудотворця, єп. Неокесарійського",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   }
+  ],
+  "site_url": "https://inok.info/calendar/2026-11/",
+  "version": "7f95ca0f01d34818"
+ },
+ "month|2026-12|ru": {
+  "ym": "2026-12",
+  "lang": "ru",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "days": [
+   {
+    "date": "2026-12-01",
+    "red": false,
+    "main": {
+     "text": "Мч. Платона",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-02",
+    "red": false,
+    "main": {
+     "text": "Прп. Варлаама, игумена Печерского, в Ближних пещерах",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-03",
+    "red": false,
+    "main": {
+     "text": "Предпразднство Введения во храм Пресвятой Богородицы",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-04",
+    "red": true,
+    "main": {
+     "text": "ВВЕДЕНИЕ ВО ХРАМ ПРЕСВЯТОЙ ВЛАДЫЧИЦЫ НАШЕЙ БОГОРОДИЦЫ И ПРИСНОДЕВЫ МАРИИ",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло. Разрешается вино",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-05",
+    "red": false,
+    "main": {
+     "text": "Попразднство Введения",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-06",
+    "red": true,
+    "main": {
+     "text": "Блгв. вел. кн. Александра Невского, в схиме Алексия",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло. Разрешается вино",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-07",
+    "red": false,
+    "main": {
+     "text": "Вмц. Екатерины",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло. Разрешается вино",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-08",
+    "red": false,
+    "main": {
+     "text": "Отдание праздника Введения во храм Пресвятой Богородицы. Сщмчч Климента, папы Римского (101), и Петра, архиепископа Александрийского",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-09",
+    "red": false,
+    "main": {
+     "text": "Освящение церкви вмч. Георгия в Киеве",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-10",
+    "red": false,
+    "main": {
+     "text": "Иконы Божией Матери, именуемой «Знамение». Знамение Пресвятой Богородицы, бывшее в Новгороде Великом в 1170 г",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-11",
+    "red": false,
+    "main": {
+     "text": "Прмч. и исп. Стефана Нового",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-12",
+    "red": false,
+    "main": {
+     "text": "Прп. Нектария Печерского, в Ближних пещерах",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-13",
+    "red": true,
+    "main": {
+     "text": "Апостола Андрея Первозванного",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло. Разрешается вино",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-14",
+    "red": false,
+    "main": {
+     "text": "Прп. Филарета, исп. Зверинецкого",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-15",
+    "red": false,
+    "main": {
+     "text": "Прпп. Афанасия, затворника Печерского, в Ближних пещерах (ок. 1176), и другого Афанасия, затворника Печерского, в Дальних пещерах",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-16",
+    "red": false,
+    "main": {
+     "text": "Прп. Параскевы Топловской",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-17",
+    "red": false,
+    "main": {
+     "text": "Вмц. Варвары и мц. Иулиании",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло. Разрешается вино",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-18",
+    "red": false,
+    "main": {
+     "text": "Прп. Саввы Освященного",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-19",
+    "red": true,
+    "main": {
+     "text": "Святителя Николая, архиепископа Мир Ликийских, чудотворца",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло. Разрешается вино",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-20",
+    "red": true,
+    "main": {
+     "text": "Свт. Амвросия, епископа Медиоланского",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло. Разрешается вино",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-21",
+    "red": false,
+    "main": {
+     "text": "Прп. Патапия",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-22",
+    "red": false,
+    "main": {
+     "text": "Зачатие праведною Анною Пресвятой Богородицы",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-23",
+    "red": false,
+    "main": {
+     "text": "Свт. Иоасафа, епископа Белгородского",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-24",
+    "red": false,
+    "main": {
+     "text": "Прп. Никона Сухого, Печерского, в Ближних пещерах",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-25",
+    "red": false,
+    "main": {
+     "text": "Свт. Спиридона, епископа Тримифунтского, чудотворца",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-26",
+    "red": false,
+    "main": {
+     "text": "Мчч. Евстратия, Авксентия, Евгения, Мардария и Ореста",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-27",
+    "red": true,
+    "main": {
+     "text": "Неделя 30-я по Пятидесятнице, святых праотец",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло. Разрешается вино",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-28",
+    "red": false,
+    "main": {
+     "text": "Прав. Димитрия Горского",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-29",
+    "red": false,
+    "main": {
+     "text": "Прор. от 12-ти Аггея",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-30",
+    "red": false,
+    "main": {
+     "text": "Прор. Даниила и трех отроков: Анании, Азарии и Мисаила",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-31",
+    "red": false,
+    "main": {
+     "text": "Сщмчч Фаддея (Успенского), епископа Владимир-Волынского, архиепископа Тверского, Николая (Клементьева), архиепископа Великоустюжского, Илии Бенеманского, Иоанна Миронского, Владимира Преображенского и Николая Кобранова пресвитеров (1937); сщмч. Сергия Астахова диакона и мц. Веры Трукс",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   }
+  ],
+  "site_url": "https://inok.info/calendar/2026-12/?lang=ru",
+  "version": "d35e9488ee56d487"
+ },
+ "month|2026-12|uk": {
+  "ym": "2026-12",
+  "lang": "uk",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "days": [
+   {
+    "date": "2026-12-01",
+    "red": false,
+    "main": {
+     "text": "Мч. Платона",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-02",
+    "red": false,
+    "main": {
+     "text": "Прп. Варлаама, ігумена Печерського, в Ближніх печерах",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-03",
+    "red": false,
+    "main": {
+     "text": "Передсвято Введення у храм Пресвятої Богородиці",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-04",
+    "red": true,
+    "main": {
+     "text": "ВВЕДЕННЯ У ХРАМ ПРЕСВЯТОЇ ВЛАДИЧИЦІ НАШОЇ БОГОРОДИЦІ І ПРИСНОДІВИ МАРІЇ",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія. Дозволяється вино",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-05",
+    "red": false,
+    "main": {
+     "text": "Післясвято Введення",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-06",
+    "red": true,
+    "main": {
+     "text": "Блгв. вел. кн. Олександра Невського, в схимі Олексія",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія. Дозволяється вино",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-07",
+    "red": false,
+    "main": {
+     "text": "Вмц. Єкатерини",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія. Дозволяється вино",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-08",
+    "red": false,
+    "main": {
+     "text": "Віддання свята Введення у храм Пресвятої Богородиці. Сщмчч. Климента, папи Римського (101), і Петра, архієп. Александрійського",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-09",
+    "red": false,
+    "main": {
+     "text": "Освячення церкви вмч. Георгія в Києві",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-10",
+    "red": false,
+    "main": {
+     "text": "Ікони Божої Матері, йменованої «Знамення». Знамення Пресвятої Богородиці, що було у Новгороді Великому в 1170 р",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-11",
+    "red": false,
+    "main": {
+     "text": "Прмч. і спов. Стефана Нового",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-12",
+    "red": false,
+    "main": {
+     "text": "Прп. Нектарія Печерського, в Ближніх печерах",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-13",
+    "red": true,
+    "main": {
+     "text": "Апостола Андрія Первозванного",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія. Дозволяється вино",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-14",
+    "red": false,
+    "main": {
+     "text": "Прп. Філарета, спов. Звіринецького",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-15",
+    "red": false,
+    "main": {
+     "text": "Прпп. Афанасія, затворника Печерського, в Ближніх печерах (близько 1176), та іншого Афанасія, затворника Печерського, в Дальніх печерах",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-16",
+    "red": false,
+    "main": {
+     "text": "Прп. Параскеви Топловської",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-17",
+    "red": false,
+    "main": {
+     "text": "Вмц. Варвари і мц. Іуліанії",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія. Дозволяється вино",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-18",
+    "red": false,
+    "main": {
+     "text": "Прп. Савви Освященного",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-19",
+    "red": true,
+    "main": {
+     "text": "Святителя Миколая, архієп. Мир Лікійських, чудотворця",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія. Дозволяється вино",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-20",
+    "red": true,
+    "main": {
+     "text": "Свт. Амвросія, єп. Медіоланського",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія. Дозволяється вино",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-21",
+    "red": false,
+    "main": {
+     "text": "Прп. Патапія",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-22",
+    "red": false,
+    "main": {
+     "text": "Зачаття праведною Анною Пресвятої Богородиці",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-23",
+    "red": false,
+    "main": {
+     "text": "Свт. Іоасафа, єп. Бєлгородського",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-24",
+    "red": false,
+    "main": {
+     "text": "Прп. Никона Сухого, Печерського, в Ближніх печерах",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-25",
+    "red": false,
+    "main": {
+     "text": "Свт. Спиридона, єп. Триміфунтського, чудотворця",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-26",
+    "red": false,
+    "main": {
+     "text": "Мчч. Євстратія, Авксентія, Євгенія, Мардарія та Ореста",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-27",
+    "red": true,
+    "main": {
+     "text": "Неділя 30-та після П’ятидесятниці, святих праотців",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія. Дозволяється вино",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-28",
+    "red": false,
+    "main": {
+     "text": "Прав. Димитрія Горського",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-29",
+    "red": false,
+    "main": {
+     "text": "Прор. від 12-ти Агея",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-30",
+    "red": false,
+    "main": {
+     "text": "Прор. Даниїла і трьох отроків: Ананії, Азарії і Мисаїла",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2026-12-31",
+    "red": false,
+    "main": {
+     "text": "Сщмчч. Фадея (Успенського), єп. Володимир-Волинського, архієп. Тверського, Миколая (Климентьєва), архієп. Великоустюзького, Ілії Бенеманського, Іоанна Миронського, Володимира Преображенського і Миколая Кобранова пресвітерів (1937); сщмч. Сергія Астахова диякона і мц. Віри Трукс",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   }
+  ],
+  "site_url": "https://inok.info/calendar/2026-12/",
+  "version": "1e768466d038b7cd"
+ },
+ "month|2027-01|uk": {
+  "ym": "2027-01",
+  "lang": "uk",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "days": [
+   {
+    "date": "2027-01-01",
+    "red": false,
+    "main": {
+     "text": "Прп. Ілії Муромця, Печерського, в Ближніх печерах",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія. Дозволяється вино",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-02",
+    "red": false,
+    "main": {
+     "text": "Передсвято Різдва Христового. Сщмч. Ігнатія Богоносця",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-03",
+    "red": true,
+    "main": {
+     "text": "Свт. Петра, митр. Київського і всієї Русі, чудотворця",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією. Дозволяється вино",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-04",
+    "red": false,
+    "main": {
+     "text": "Вмц. Анастасії Узорішительниці (близько 304). Мчч. Хрисогона, Феодотії, Євода, Євтихіана та інших",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-05",
+    "red": false,
+    "main": {
+     "text": "Мчч. у Криті: Феодула, Саторнина, Євпора, Геласія, Євникіана, Зотика, Помпія, Агафопуса, Василіда та Євареста",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-06",
+    "red": false,
+    "main": {
+     "text": "Навечір’я Різдва Христового",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-07",
+    "red": true,
+    "main": {
+     "text": "РІЗДВО ГОСПОДА БОГА І СПАСА НАШОГО ІІСУСА ХРИСТА",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-08",
+    "red": true,
+    "main": {
+     "text": "Післясвято Різдва Христового. Собор Пресвятої Богородиці",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-09",
+    "red": true,
+    "main": {
+     "text": "Прп. Воніфатія Феофаніївського, Київського",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-10",
+    "red": true,
+    "main": {
+     "text": "Прав. Іосифа Обручника, Давида царя і Якова, брата Господнього",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-11",
+    "red": false,
+    "main": {
+     "text": "Прпп. Марка гробокопателя, Феофіла та Іоанна, Печерських, у Ближніх печерах",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-12",
+    "red": false,
+    "main": {
+     "text": "Мц. Анисії",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-13",
+    "red": false,
+    "main": {
+     "text": "Віддання свята Різдва Христового. Прп. Меланії Римлянині",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-14",
+    "red": true,
+    "main": {
+     "text": "ОБРІЗАННЯ ГОСПОДА БОГА І СПАСА НАШОГО ІІСУСА ХРИСТА",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-15",
+    "red": false,
+    "main": {
+     "text": "Передсвято Богоявлення. Свт. Сильвестра, папи Римського",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-16",
+    "red": false,
+    "main": {
+     "text": "Субота перед Богоявленням",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-17",
+    "red": true,
+    "main": {
+     "text": "Собор 70-ти апостолів:Якова, брата Господнього, Марка та Луки євангелістів, Клеопи, Симеона, Варнави, Іосії (Іосифа, Варсави, Іуста), Фадея, Ананії, первомч. архідиякона Стефана, Филипа, Прохора, Никанора, Тимона, Пармена, Тимофія, Тита, Филимона, Онисима, Єпафраса, Архипа, Сили, Силуана, Крискента, Криспа, Єпенета, Андроника, Стахія, Амплія, Урвана, Наркіса, Апелія, Аристовула, Родіона (Іродіона), Агава, Руфа, Асинкрита, Флегонта, Єрма, Патрова, Єрмія, Ліна, Гаїя, Філолога, Лукія, Іассона, Сосипатра, Олімпа (Олімпана), Тертія, Ераста, Куарта, Євода, Онисифора, Климента, Сосфена, Аполлоса, Тихика, Єпафродита, Карпа, Кодрата, Марка (Іоанна), Зіни, Аристарха, Пуда, Трофима, Марка, Артеми, Акили, Фортуната й Ахаїка; Діонісія Ареопагіта та Симеона Нігера",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-18",
+    "red": false,
+    "main": {
+     "text": "Навечір’я Богоявлення",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-19",
+    "red": true,
+    "main": {
+     "text": "СВЯТЕ БОГОЯВЛЕННЯ. ХРЕЩЕННЯ ГОСПОДА БОГА І СПАСА НАШОГО ІІСУСА ХРИСТА",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-20",
+    "red": true,
+    "main": {
+     "text": "Післясвято Богоявлення. Собор святого славного Пророка, Предтечі і Хрестителя Господнього Іоанна",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Риба, морепродукти та олія. Дозволяється вино",
+     "lang": "uk"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-21",
+    "red": false,
+    "main": {
+     "text": "Прмч. Григорія, чудотворця Печерського, в Ближніх печерах",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-22",
+    "red": false,
+    "main": {
+     "text": "Прп. Іони Київського",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-23",
+    "red": false,
+    "main": {
+     "text": "Свт. Феофана, затворника Вишенського",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-24",
+    "red": true,
+    "main": {
+     "text": "Прп. Феодосія Великого, спільних житій начальника",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-25",
+    "red": false,
+    "main": {
+     "text": "Мц. Татіани і тих, що з нею в Римі постраждали",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-26",
+    "red": false,
+    "main": {
+     "text": "Мчч. Єрмила і Стратоника",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-27",
+    "red": false,
+    "main": {
+     "text": "Віддання свята Богоявлення. Преподобних отців, у Синаї та Раїфі вбитих: Ісаї, Савви, Мойсея та учня його Мойсея, Єремії, Павла, Адама, Сергія, Домна, Прокла, Іпатія, Ісаака, Макарія, Марка, Веніаміна, Євсевія, Ілії та інших з ними",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-28",
+    "red": false,
+    "main": {
+     "text": "Прпп. Павла Фівейського (341) та Іоанна Кущника",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-29",
+    "red": false,
+    "main": {
+     "text": "Поклоніння чесним веригам ап. Петра",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Їжа з олією",
+     "lang": "uk"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-30",
+    "red": false,
+    "main": {
+     "text": "Прп. Антонія Великого",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-31",
+    "red": true,
+    "main": {
+     "text": "Неділя 35-та після П’ятидесятниці",
+     "lang": "uk"
+    },
+    "food": {
+     "text": "Посту немає",
+     "lang": "uk"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   }
+  ],
+  "site_url": "https://inok.info/calendar/2027-01/",
+  "version": "1baa17a36fe874a2"
+ },
+ "year|2026|uk": {
+  "y": "2026",
+  "lang": "uk",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "pascha": {
+   "date": "2026-04-12",
+   "text": "СВІТЛЕ ХРИСТОВЕ ВОСКРЕСІННЯ. ПАСХА",
+   "lang": "uk"
+  },
+  "feasts": [
+   {
+    "date": "2026-01-07",
+    "text": "РІЗДВО ГОСПОДА БОГА І СПАСА НАШОГО ІІСУСА ХРИСТА",
+    "lang": "uk"
+   },
+   {
+    "date": "2026-01-14",
+    "text": "ОБРІЗАННЯ ГОСПОДА БОГА І СПАСА НАШОГО ІІСУСА ХРИСТА",
+    "lang": "uk"
+   },
+   {
+    "date": "2026-01-19",
+    "text": "СВЯТЕ БОГОЯВЛЕННЯ. ХРЕЩЕННЯ ГОСПОДА БОГА І СПАСА НАШОГО ІІСУСА ХРИСТА",
+    "lang": "uk"
+   },
+   {
+    "date": "2026-02-15",
+    "text": "СТРІТЕННЯ ГОСПОДА НАШОГО ІІСУСА ХРИСТА",
+    "lang": "uk"
+   },
+   {
+    "date": "2026-04-05",
+    "text": "ВХІД ГОСПОДНІЙ ДО ЄРУСАЛИМА",
+    "lang": "uk"
+   },
+   {
+    "date": "2026-04-07",
+    "text": "Великий Вівторок. БЛАГОВІЩЕННЯ ПРЕСВЯТОЇ ВЛАДИЧИЦІ НАШОЇ БОГОРОДИЦІ І ПРИСНОДІВИ МАРІЇ",
+    "lang": "uk"
+   },
+   {
+    "date": "2026-05-21",
+    "text": "ВОЗНЕСІННЯ ГОСПОДНЄ",
+    "lang": "uk"
+   },
+   {
+    "date": "2026-05-31",
+    "text": "ДЕНЬ СВЯТОЇ ТРІЙЦІ. П’ЯТИДЕСЯТНИЦЯ",
+    "lang": "uk"
+   },
+   {
+    "date": "2026-06-01",
+    "text": "ДЕНЬ СВЯТОГО ДУХА",
+    "lang": "uk"
+   },
+   {
+    "date": "2026-07-07",
+    "text": "РІЗДВО ЧЕСНОГО СЛАВНОГО ПРОРОКА, ПРЕДТЕЧІ І ХРЕСТИТЕЛЯ ГОСПОДНЬОГО ІОАННА",
+    "lang": "uk"
+   },
+   {
+    "date": "2026-07-12",
+    "text": "СЛАВНИХ І ВСЕХВАЛЬНИХ ПЕРВОВЕРХОВНИХ АПОСТОЛІВ ПЕТРА І ПАВЛА",
+    "lang": "uk"
+   },
+   {
+    "date": "2026-08-19",
+    "text": "ПРЕОБРАЖЕННЯ ГОСПОДА БОГА І СПАСА НАШОГО ІІСУСА ХРИСТА",
+    "lang": "uk"
+   },
+   {
+    "date": "2026-08-28",
+    "text": "УСПІННЯ ПРЕСВЯТОЇ ВЛАДИЧИЦІ НАШОЇ БОГОРОДИЦІ І ПРИСНОДІВИ МАРІЇ",
+    "lang": "uk"
+   },
+   {
+    "date": "2026-09-11",
+    "text": "УСІКНОВІННЯ ЧЕСНОЇ ГЛАВИ СВЯТОГО СЛАВНОГО ПРОРОКА, ПРЕДТЕЧІ І ХРЕСТИТЕЛЯ ГОСПОДНЬОГО ІОАННА",
+    "lang": "uk"
+   },
+   {
+    "date": "2026-09-21",
+    "text": "РІЗДВО ПРЕСВЯТОЇ ВЛАДИЧИЦІ НАШОЇ БОГОРОДИЦІ І ПРИСНОДІВИ МАРІЇ",
+    "lang": "uk"
+   },
+   {
+    "date": "2026-09-27",
+    "text": "ВОЗДВИЖЕННЯ ЧЕСНОГО І ЖИВОТВОРЯЩОГО ХРЕСТА ГОСПОДНЬОГО",
+    "lang": "uk"
+   },
+   {
+    "date": "2026-10-14",
+    "text": "ПОКРОВ ПРЕСВЯТОЇ ВЛАДИЧИЦІ НАШОЇ БОГОРОДИЦІ І ПРИСНОДІВИ МАРІЇ",
+    "lang": "uk"
+   },
+   {
+    "date": "2026-12-04",
+    "text": "ВВЕДЕННЯ У ХРАМ ПРЕСВЯТОЇ ВЛАДИЧИЦІ НАШОЇ БОГОРОДИЦІ І ПРИСНОДІВИ МАРІЇ",
+    "lang": "uk"
+   }
+  ],
+  "fasts": [
+   {
+    "from": "2026-01-01",
+    "to": "2026-01-06",
+    "name": "Різдвяний піст",
+    "lang": "uk"
+   },
+   {
+    "from": "2026-02-23",
+    "to": "2026-04-11",
+    "name": "Великий піст",
+    "lang": "uk"
+   },
+   {
+    "from": "2026-06-08",
+    "to": "2026-07-11",
+    "name": "Петрів піст",
+    "lang": "uk"
+   },
+   {
+    "from": "2026-08-14",
+    "to": "2026-08-27",
+    "name": "Успенський піст",
+    "lang": "uk"
+   },
+   {
+    "from": "2026-11-28",
+    "to": "2026-12-31",
+    "name": "Різдвяний піст",
+    "lang": "uk"
+   }
+  ],
+  "red_days": [
+   "2026-01-04",
+   "2026-01-07",
+   "2026-01-08",
+   "2026-01-09",
+   "2026-01-11",
+   "2026-01-14",
+   "2026-01-18",
+   "2026-01-19",
+   "2026-01-20",
+   "2026-01-25",
+   "2026-02-01",
+   "2026-02-08",
+   "2026-02-12",
+   "2026-02-15",
+   "2026-02-22",
+   "2026-03-01",
+   "2026-03-08",
+   "2026-03-15",
+   "2026-03-22",
+   "2026-03-29",
+   "2026-04-05",
+   "2026-04-07",
+   "2026-04-12",
+   "2026-04-13",
+   "2026-04-14",
+   "2026-04-15",
+   "2026-04-16",
+   "2026-04-17",
+   "2026-04-18",
+   "2026-04-19",
+   "2026-04-26",
+   "2026-05-03",
+   "2026-05-10",
+   "2026-05-17",
+   "2026-05-21",
+   "2026-05-22",
+   "2026-05-24",
+   "2026-05-31",
+   "2026-06-01",
+   "2026-06-07",
+   "2026-06-14",
+   "2026-06-21",
+   "2026-06-28",
+   "2026-07-05",
+   "2026-07-07",
+   "2026-07-12",
+   "2026-07-19",
+   "2026-07-26",
+   "2026-07-28",
+   "2026-08-02",
+   "2026-08-09",
+   "2026-08-16",
+   "2026-08-19",
+   "2026-08-23",
+   "2026-08-28",
+   "2026-08-30",
+   "2026-09-06",
+   "2026-09-11",
+   "2026-09-13",
+   "2026-09-20",
+   "2026-09-21",
+   "2026-09-27",
+   "2026-10-04",
+   "2026-10-09",
+   "2026-10-11",
+   "2026-10-14",
+   "2026-10-18",
+   "2026-10-25",
+   "2026-11-01",
+   "2026-11-08",
+   "2026-11-15",
+   "2026-11-21",
+   "2026-11-22",
+   "2026-11-29",
+   "2026-12-04",
+   "2026-12-06",
+   "2026-12-13",
+   "2026-12-19",
+   "2026-12-20",
+   "2026-12-27"
+  ],
+  "site_url": "https://inok.info/calendar/2026/",
+  "version": "932f4bec7cc33033"
+ }
+}

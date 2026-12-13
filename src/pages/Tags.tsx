@@ -16,7 +16,7 @@ import { useSortSheet } from '@/components/SortSheet';
 import { SplitContent } from '@/components/SplitContent';
 import { TaggedListBody, useTaggedList } from '@/components/TaggedList';
 import { TextSizeButtons } from '@/components/TextSize';
-import { SECTIONS_PATH } from '@/components/SectionsLink';
+import { SECTIONS_PATH, TAGS_LIST_PATH, TAGS_PATH } from '@/components/SectionsLink';
 import type { TagFacets, TagIndexItem } from '@/data/api/types';
 import { ARTICLE_KINDS, type ArticleKind } from '@/data/source';
 import { netFailure, type NetFailure } from '@/data/netFailure';
@@ -30,7 +30,6 @@ import { tCount, type Translate } from '@/i18n';
 import { useReturnPlace } from '@/state/returnPlace';
 import { useWide } from '@/state/useWide';
 import { useApp } from '@/state/AppContext';
-import { TAGS_LIST_PATH, TAGS_PATH } from './Sections';
 
 /** the choice in the URL (`t=<id>,<id>`): one source for the picker, the result and «+ тема» */
 /**

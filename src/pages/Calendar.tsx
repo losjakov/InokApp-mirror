@@ -1,0 +1,236 @@
+import { IonContent, IonIcon, IonLabel, IonPage, IonSegment, IonSegmentButton } from '@ionic/react';
+import { calendarClearOutline } from 'ionicons/icons';
+import { useRef, useState, type ReactNode, type TouchEvent } from 'react';
+import { useParams } from 'react-router-dom';
+import { PageHeader } from '@/components/PageHeader';
+import { ShareFooter } from '@/components/ShareFooter';
+import { NetNotice } from '@/components/NetNotice';
+import { CalBody, CalHeading, CalStep } from '@/components/CalDay';
+import { useCal } from '@/components/useCal';
+import { useViewsEye } from '@/components/ViewsEye';
+import { kyivToday } from '@/data/live/streams';
+import { addDays, addMonths, inRange, monthDays, type CalAnswer, type CalKind } from '@/data/repo/calendar';
+import type { CalRange } from '@/data/api/types';
+import type { Lang } from '@/i18n';
+import { useApp } from '@/state/AppContext';
+
+type View = 'day' | 'month' | 'year';
+/** the route's key: YYYY-MM-DD = the day, YYYY-MM = the month, YYYY = the year; none = today's day */
+export function viewOfKey(key: string | undefined, today: string): { view: View; date: string } {
+  if (key && /^\d{4}-\d{2}-\d{2}$/.test(key)) return { view: 'day', date: key };
+  if (key && /^\d{4}-\d{2}$/.test(key)) return { view: 'month', date: key === today.slice(0, 7) ? today : `${key}-01` };
+  if (key && /^\d{4}$/.test(key)) return { view: 'year', date: key === today.slice(0, 4) ? today : `${key}-01-01` };
+  return { view: 'day', date: today };
+}
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const fmt = (lang: Lang, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang, { ...o, timeZone: 'UTC' });
+const utc = (d: string) => new Date(`${d}T12:00:00Z`);
+export const monthLine = (ym: string, lang: Lang): string => cap(fmt(lang, { month: 'long', year: 'numeric' }).format(utc(`${ym}-01`)));
+/** Monday-first weekday initials of the language */
+export const weekdays = (lang: Lang): string[] => Array.from({ length: 7 }, (_, i) => fmt(lang, { weekday: 'short' }).format(utc(`2024-01-0${i + 1}`)));
+/** the grid's leading blanks: Monday = 0 */
+export const lead = (ym: string): number => (utc(`${ym}-01`).getUTCDay() + 6) % 7;
+
+/**
+ * cloud_49 T6 (A-219 + the «Сьогодні» amendment, A-223 words): the calendar page. «День» = the block's parts unfolded (nothing folds here),
+ * ‹ › + a swipe + the system date picker bounded by the site's range, the day's eye (`calendar/<date>/views`), share = the day's page.
+ * «Місяць» = the grid (red days, today's ring, the chosen day, a fast dot) + the day list. «Рік» = ONLY `calendar/year`: 12 month tiles
+ * (red days) + the great feasts + the fasts. «Сьогодні» only while another day / month / year is shown. Offline: what is kept; else the
+ * standing notice; outside the stored range = «Календар доступний з … по …». No read-aloud on the calendar (A-222 amended).
+ */
+export function CalendarPage() {
+  const { t } = useApp();
+  const { key } = useParams();
+  const today = kyivToday();
+  const [st, setSt] = useState(() => ({ key, ...viewOfKey(key, today) }));
+  if (st.key !== key) setSt({ key, ...viewOfKey(key, today) }); // a link to another day while the page is open (derived state, no effect)
+  const go = (view: View, date: string) => setSt({ key, view, date });
+  return (
+    <IonPage>
+      <PageHeader title={t('streams.calendar')} />
+      <IonContent className="calpage">
+        <div className="calpage__in">
+          <IonSegment value={st.view} onIonChange={(e) => go(e.detail.value as View, st.date)} aria-label={t('calendar.views')} data-testid="cal-views">
+            {(['day', 'month', 'year'] as const).map((v) => <IonSegmentButton key={v} value={v} data-testid={`cal-view-${v}`}><IonLabel>{t(`calendar.${v}`)}</IonLabel></IonSegmentButton>)}
+          </IonSegment>
+          {st.view === 'day' && <DayView date={st.date} today={today} go={go} />}
+          {st.view === 'month' && <MonthView date={st.date} today={today} go={go} />}
+          {st.view === 'year' && <YearView date={st.date} today={today} go={go} />}
+        </div>
+      </IonContent>
+    </IonPage>
+  );
+}
+
+type ViewProps = { date: string; today: string; go: (v: View, d: string) => void };
+
+/** what a part says when it has no data: the offline notice, the range line, or nothing while it is asked */
+function Missing({ got, testId }: { got: CalAnswer<CalKind> | null; testId: string }) {
+  const { t } = useApp();
+  if (got && 'outside' in got) return <p className="calpage__range" data-testid="calendar-range">{t('calendar.range', { first: got.outside.first, last: got.outside.last })}</p>;
+  return <NetNotice failure={got && 'offline' in got ? 'offline' : null} testId={testId} />;
+}
+const rangeOf = (got: CalAnswer<CalKind> | null): CalRange | null => (got && 'data' in got ? got.data.range : got && 'outside' in got ? got.outside : null);
+
+function DayView({ date, today, go }: ViewProps) {
+  const { t, lang } = useApp();
+  const got = useCal('day', date);
+  const day = got && 'data' in got ? got.data : null;
+  const range = rangeOf(got);
+  const root = useRef<HTMLDivElement>(null);
+  const eye = useViewsEye({ kind: 'calendar', date }, root);
+  const step = (n: number) => { const d = addDays(date, n); return inRange(d, range) ? () => go('day', d) : null; };
+  const x0 = useRef<number | null>(null);
+  const swipe = {
+    onTouchStart: (e: TouchEvent) => { x0.current = e.touches[0]?.clientX ?? null; },
+    onTouchEnd: (e: TouchEvent) => {
+      const dx = (e.changedTouches[0]?.clientX ?? 0) - (x0.current ?? 0);
+      if (x0.current != null && Math.abs(dx) > 60) step(dx < 0 ? 1 : -1)?.();
+      x0.current = null;
+    },
+  };
+  return (
+    <div ref={root} className="calpage__day" data-testid="cal-day-view" data-date={date} {...swipe}>
+      <CalStep line={day?.date_line.text ?? fmt(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(utc(date))} red={day?.red}
+        onPrev={step(-1)} onNext={step(1)} prevLabel={t('calendar.prev_day')} nextLabel={t('calendar.next_day')}
+        onToday={date !== today ? () => go('day', today) : null} testId="cal-page-day">
+        <div className="calpage__tools">
+          <DatePick date={date} range={range} onPick={(d) => go('day', d)} />
+          {eye}
+        </div>
+      </CalStep>
+      {day ? <><CalHeading day={day} /><CalBody day={day} /><ShareFooter title={day.date_line.text} url={day.site_url} /></> : <Missing got={got} testId="calendar-offline" />}
+    </div>
+  );
+}
+
+/** the SYSTEM date picker (Android / iOS native) bounded by the site's range: a real date input under the icon (no own picker) */
+function DatePick({ date, range, onPick }: { date: string; range: CalRange | null; onPick: (d: string) => void }) {
+  const { t } = useApp();
+  return (
+    <label className="cal-pick" data-testid="cal-pick">
+      <IonIcon icon={calendarClearOutline} aria-hidden="true" />
+      <span className="cal-pick__word">{t('calendar.pick')}</span>
+      <input type="date" value={date} min={range?.first} max={range?.last} aria-label={t('calendar.pick')}
+        onChange={(e) => { const d = e.target.value; if (/^\d{4}-\d{2}-\d{2}$/.test(d) && inRange(d, range)) onPick(d); }} data-testid="cal-pick-input" />
+    </label>
+  );
+}
+
+function MonthView({ date, today, go }: ViewProps) {
+  const { t, lang } = useApp();
+  const ym = date.slice(0, 7);
+  const got = useCal('month', ym);
+  const month = got && 'data' in got ? got.data : null;
+  const range = rangeOf(got);
+  const step = (n: number) => { const m = addMonths(ym, n); return inRange(m, range) ? () => go('month', m === today.slice(0, 7) ? today : `${m}-01`) : null; };
+  const byDate = new Map(month?.days.map((d) => [d.date, d]) ?? []);
+  const dayWord = fmt(lang, { weekday: 'short' });
+  const long = fmt(lang, { day: 'numeric', month: 'long', weekday: 'long' });
+  return (
+    <div className="calpage__month" data-testid="cal-month-view" data-ym={ym}>
+      <CalStep line={monthLine(ym, lang)} onPrev={step(-1)} onNext={step(1)} prevLabel={t('calendar.prev_month')} nextLabel={t('calendar.next_month')}
+        onToday={ym !== today.slice(0, 7) ? () => go('month', today) : null} testId="cal-page-month" />
+      {month ? (
+        <>
+          <div className="cal-grid" role="grid" aria-label={monthLine(ym, lang)} data-testid="cal-grid">
+            <div role="row" className="cal-grid__row cal-grid__head">{weekdays(lang).map((w, i) => <span role="columnheader" key={i} className={i === 6 ? 'cal--red' : ''}>{w}</span>)}</div>
+            {chunk([...Array<string | null>(lead(ym)).fill(null), ...monthDays(ym)], 7).map((row, r) => (
+              <div role="row" className="cal-grid__row" key={r}>
+                {row.map((d, i) => {
+                  if (!d) return <span role="gridcell" key={i} className="cal-grid__blank" />;
+                  const m = byDate.get(d);
+                  const fast = m?.fast_level != null && m.fast_level < 7;
+                  const cls = ['cal-grid__day', m?.red ? 'cal--red' : '', d === today ? 'cal-grid__day--today' : '', d === date ? 'cal-grid__day--chosen' : ''].filter(Boolean).join(' ');
+                  const said = [long.format(utc(d)), m?.red ? t('calendar.feast') : '', fast ? t('calendar.fast_day') : '', m?.main?.text ?? ''].filter(Boolean).join(', ');
+                  return (
+                    <span role="gridcell" key={i} aria-selected={d === date}>
+                      <button type="button" className={cls} onClick={() => go('day', d)} aria-label={said} aria-current={d === today ? 'date' : undefined} data-testid={`cal-cell-${d}`}>
+                        {Number(d.slice(8))}{fast && <span className="cal-grid__dot" aria-hidden="true" />}
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+          <ul className="cal-list" data-testid="cal-list">
+            {month.days.map((d) => (
+              <li key={d.date}>
+                <button type="button" className={`cal-list__row${d.date === date ? ' cal-list__row--chosen' : ''}`} onClick={() => go('day', d.date)} data-testid={`cal-row-${d.date}`}>
+                  <span className={`cal-list__date${d.red ? ' cal--red' : ''}`} aria-hidden="true"><b>{Number(d.date.slice(8))}</b><small>{dayWord.format(utc(d.date))}</small></span>
+                  <span className="sr-only">{long.format(utc(d.date))}{d.red ? `, ${t('calendar.feast')}` : ''}. </span>
+                  <span className="cal-list__text">
+                    {d.main && <span className={`cal-list__main${d.red ? ' cal--red' : ''}`} lang={d.main.lang}>{d.main.text}</span>}
+                    {d.food && <span className="cal-list__food" lang={d.food.lang}>{d.food.text}</span>}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <ShareFooter title={monthLine(ym, lang)} url={month.site_url} />
+        </>
+      ) : <Missing got={got} testId="calendar-offline" />}
+    </div>
+  );
+}
+const chunk = <T,>(a: T[], n: number): T[][] => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+
+function YearView({ date, today, go }: ViewProps) {
+  const { t, lang } = useApp();
+  const y = date.slice(0, 4);
+  const got = useCal('year', y);
+  const year = got && 'data' in got ? got.data : null;
+  const range = rangeOf(got);
+  const step = (n: number) => { const v = String(Number(y) + n); return inRange(v, range) ? () => go('year', v === today.slice(0, 4) ? today : `${v}-01-01`) : null; };
+  const red = new Set(year?.red_days ?? []);
+  const mName = fmt(lang, { month: 'long' });
+  const dm = fmt(lang, { day: 'numeric', month: 'long' });
+  const feasts = year ? [...(year.pascha ? [year.pascha] : []), ...year.feasts].sort((a, b) => a.date.localeCompare(b.date)) : [];
+  return (
+    <div className="calpage__year" data-testid="cal-year-view" data-y={y}>
+      <CalStep line={y} onPrev={step(-1)} onNext={step(1)} prevLabel={t('calendar.prev_year')} nextLabel={t('calendar.next_year')}
+        onToday={y !== today.slice(0, 4) ? () => go('year', today) : null} testId="cal-page-year" />
+      {year ? (
+        <>
+          <ul className="cal-tiles" data-testid="cal-tiles">
+            {Array.from({ length: 12 }, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`).map((ym) => (
+              <li key={ym}>
+                <button type="button" className={`cal-tile${ym === today.slice(0, 7) ? ' cal-tile--now' : ''}`} onClick={() => go('month', ym === today.slice(0, 7) ? today : `${ym}-01`)} data-testid={`cal-tile-${ym}`}>
+                  <span className="cal-tile__name">{cap(mName.format(utc(`${ym}-01`)))}</span>
+                  <span className="cal-tile__grid" aria-hidden="true">
+                    {[...Array<string | null>(lead(ym)).fill(null), ...monthDays(ym)].map((d, i) => <i key={i} className={d && red.has(d) ? 'cal--red' : undefined}>{d ? Number(d.slice(8)) : ''}</i>)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Rows head={t('calendar.feasts')} testId="cal-feasts">
+            {feasts.map((f) => (
+              <li key={f.date}><button type="button" className="cal-list__row" onClick={() => go('day', f.date)} data-testid={`cal-feast-${f.date}`}>
+                <span className="cal-list__when">{dm.format(utc(f.date))}</span><span className="cal-list__main cal--red" lang={f.lang}>{f.text}</span>
+              </button></li>
+            ))}
+          </Rows>
+          <Rows head={t('calendar.fasts')} testId="cal-fasts">
+            {year.fasts.map((f) => (
+              <li key={f.from} className="cal-list__row cal-list__row--plain" data-testid="cal-fast">
+                <span className="cal-list__when">{dm.format(utc(f.from))} – {dm.format(utc(f.to))}</span><span className="cal-list__main" lang={f.lang}>{f.name}</span>
+              </li>
+            ))}
+          </Rows>
+          <ShareFooter title={y} url={year.site_url} />
+        </>
+      ) : <Missing got={got} testId="calendar-offline" />}
+    </div>
+  );
+}
+
+function Rows({ head, testId, children }: { head: string; testId: string; children: ReactNode }) {
+  return (
+    <section className="cal-sec" data-testid={testId}>
+      <h2 className="cal-sec__h">{head}</h2>
+      <ul className="cal-list">{children}</ul>
+    </section>
+  );
+}

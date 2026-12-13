@@ -497,12 +497,12 @@ a3_cloud48() {
   v=$(ask "Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=settings-list] > ion-item')).map((e) => e.dataset.testid.replace('more-', '')).join(' ')")
   shot "$OUT/a3-settings__$TAG.png"
   case "$v" in 'language theme notifications photos photos-clear incognito update') a3 "«Налаштування» (A-196)" PASS "$v";; *) a3 "«Налаштування» (A-196)" FAIL "${v:-no answer}";; esac
-  # «Інші розділи» (A-196 (2)): three cards, the live numbers (the chronicle's summary, the tag index), «НОВЕ» once
+  # «Інші розділи» (A-196 (2) + cloud_49 T3): four cards (calendar first), live numbers only for eparchies and tags, no chronicle count, no «НОВЕ»
   nav go /more/sections; node "$NAVJS" wait '[data-testid="section-tags-n"]' >> "$OUT/nav.txt" 2>&1; sleep 2
   v=$(ask "(() => { const pg = document.querySelector('.ion-page:not(.ion-page-hidden)'); const n = (k) => ((pg && pg.querySelector('[data-testid=section-' + k + '-n]')) || {}).textContent || '-';
-    return (pg ? pg.querySelectorAll('.section-card').length : 0) + ' cards | ' + n('eparchies') + ' | ' + n('chronicle') + ' | ' + n('tags') + ' | new ' + (pg ? pg.querySelectorAll('[data-testid=section-new]').length : 0); })()")
+    return (pg ? pg.querySelectorAll('.section-card').length : 0) + ' cards | ' + n('eparchies') + ' | ' + n('chronicle') + ' | ' + n('tags') + ' | badges ' + (pg ? pg.querySelectorAll('.section-card__badge').length : 0); })()")
   shot "$OUT/a3-sections__$TAG.png"
-  case "$v" in '3 cards | '[0-9]*' | '[0-9]*' | '[0-9]*' | new 1') a3 "«Інші розділи» live numbers (A-196)" PASS "$v";; *) a3 "«Інші розділи» live numbers (A-196)" FAIL "${v:-no answer}";; esac
+  case "$v" in '4 cards | '[0-9]*' | - | '[0-9]*' | badges 0') a3 "«Інші розділи» live numbers (A-196)" PASS "$v";; *) a3 "«Інші розділи» live numbers (A-196)" FAIL "${v:-no answer}";; esac
   # «Теги» (A-193, A-201): 2927 chosen -> the other sections grey, the bar's number; + 2922 -> the result's count line in ONE kind
   nav go /more/tags; node "$NAVJS" wait '[data-testid="tagchip-2927"]' >> "$OUT/nav.txt" 2>&1; sleep 2
   ev "(Array.from(document.querySelectorAll('[data-testid=tagchip-2927]')).find((x) => x.getClientRects().length > 0) || {}).click?.(), 'ok'" > /dev/null; sleep 4

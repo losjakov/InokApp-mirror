@@ -1048,29 +1048,112 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect.poll(async () => (await homeBlocks(p))['home-popular'], { message: '«Повторити» brings the block' }).toEqual([1892, 1894, 2866, 2865]);
       await expect(live).toHaveText('');
     } },
-  // A-25 #5 (R-24): the calendar in paragraphs as /live/ on a phone — folded 2, unfolded all 5 with their emphasis; at 17:30 Kyiv the
-  // site already shows the next day and the strip says so (the clock is fixed: the fixture's calendar is of 2 Nov)
+  // cloud_49 T6 (A-218): THE calendar block (Home / «Трансляції») on R-80 - its own day = the site's (the fixture's live-status: 2 Nov);
+  // at 17:30 Kyiv the site already shows the next day and the block says so; folded = the date line with ‹ ›, the heading; unfolded = chips,
+  // «Святі дня», «Читання дня» rows >= 48, the source; «Весь календар» always; «Сьогодні» only off its own day
   ...(['calendar-evening', 'calendar-open'] as const).map((name) => ({ name, path: '/home',
     before: async (p: Page) => { await p.clock.setFixedTime(new Date(name === 'calendar-evening' ? '2026-11-01T15:30:00Z' : '2026-11-02T07:00:00Z')); },
     ready: async (p: Page) => {
-      const cal = p.getByTestId('calendar').locator('visible=true');
-      await expect(cal.locator('.cal__body p')).toHaveCount(2);
-      await expect(cal.locator('.cal__body p').first().locator('strong')).toHaveCount(1);
-      await expect(cal.locator('.cal__body u')).toHaveCount(1);
+      const cal = onShown(p, 'calendar');
+      await expect(cal).toHaveAttribute('data-date', '2026-11-02');
+      await expect(cal.getByTestId('cal-day-line')).toHaveText(/^(2 листопада 2026|2 ноября 2026|2 November 2026|November 2, 2026)/, { timeout: 15_000 });
+      await expect(cal.getByTestId('cal-heading')).toBeVisible();
+      await expect(cal.getByTestId('cal-body'), 'folded: no chips, no readings').toHaveCount(0);
+      await expect(cal.getByTestId('cal-day-today')).toHaveCount(0);
       await expect(p.getByTestId('calendar-tomorrow')).toHaveCount(name === 'calendar-evening' ? 1 : 0);
       if (name === 'calendar-evening') await expect(p.getByTestId('calendar-tomorrow')).toContainText(/^(Після 16:00 за київським часом|После 16:00 по киевскому времени|After 4 pm Kyiv time) /); // D59: words, no zone id
+      for (const id of ['cal-day-prev', 'cal-day-next']) { const bb = await cal.getByTestId(id).boundingBox(); expect(bb!.width).toBeGreaterThanOrEqual(44); expect(bb!.height).toBeGreaterThanOrEqual(44); }
+      expect(await cal.getByTestId('cal-day-line').evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), 'block text 17-18').toBeGreaterThanOrEqual(17);
+      await expect(cal.getByTestId('calendar-full')).toHaveText((await words(p, ['calendar.full']))[0]);
       if (name === 'calendar-open') {
-        // D41: THE more button (MoreButton: outline, full width, in .more-btn) — not a bare text link; on «Головна» it folds back
-        const tg = p.getByTestId('calendar-toggle');
+        // D41: THE more button (MoreButton: outline, full width, in .more-btn); on «Головна» it folds back
+        const tg = cal.getByTestId('calendar-toggle');
         expect(await tg.evaluate((b) => [b.tagName, b.getAttribute('fill'), b.getAttribute('expand'), !!b.closest('.more-btn')].join())).toBe('ION-BUTTON,outline,block,true');
-        await expect(tg).toHaveText(/Читати повністю|Читать полностью|Read in full/);
         await tg.click();
-        await expect(cal.locator('.cal__body p')).toHaveCount(5);
-        await expect(cal.locator('.cal__body em')).toHaveCount(1); // the readings, italic
+        await expect(cal.getByTestId('cal-chips').locator('li')).not.toHaveCount(0);
+        await expect(cal.locator('.cal-saints strong')).not.toHaveCount(0); // the source's emphasis
+        const rows = cal.getByTestId('cal-reading');
+        await expect(rows).not.toHaveCount(0);
+        for (const r of await rows.all()) expect((await r.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+        await expect(rows.first()).toHaveAttribute('data-url', /^https:\/\/inok\.info\/bible\/[a-z0-9]+\/\d+\/\?r=/);
         await expect(tg).toHaveText(/Згорнути|Свернуть|Show less/);
-        await expect(tg.locator('button')).toHaveAttribute('aria-expanded', 'true'); // Ionic hands aria-* to its inner native button
+        await expect(tg.locator('button')).toHaveAttribute('aria-expanded', 'true');
+        await cal.getByTestId('cal-day-prev').click(); // another day: «Сьогодні» under the date; back to its own day: gone
+        await expect(cal).toHaveAttribute('data-date', '2026-11-01');
+        await expect(cal.getByTestId('cal-day-today')).toBeVisible();
+        await cal.getByTestId('cal-day-today').click();
+        await expect(cal).toHaveAttribute('data-date', '2026-11-02');
+        await expect(cal.getByTestId('cal-day-today')).toHaveCount(0);
+        await cal.getByTestId('calendar-full').click();
+        await expect(p).toHaveURL(/\/calendar\/2026-11-02$/);
+        await expect(onShown(p, 'cal-day-view')).toHaveAttribute('data-date', '2026-11-02');
       }
     } })),
+  // T6: nothing kept and the site silent = the old `live.status.calendar` text (A-25 #5 paragraphs) + «Весь календар»; never an empty block
+  { name: 'calendar-legacy', only: ['phone-light'], path: '/home', before: async (p: Page) => { await p.route(/fixtures\/calendar\.json/, (r) => r.abort()); }, ready: async (p: Page) => {
+      const cal = onShown(p, 'calendar');
+      await expect(cal).toHaveAttribute('data-legacy', '1', { timeout: 15_000 });
+      await expect(cal.locator('.cal__body p')).toHaveCount(2);
+      await expect(cal.locator('.cal__body u')).toHaveCount(1);
+      await cal.getByTestId('calendar-toggle').click();
+      await expect(cal.locator('.cal__body p')).toHaveCount(5);
+      await expect(cal.getByTestId('calendar-full')).toBeVisible();
+    } },
+  // cloud_49 T6 (A-219): the calendar page - «День» (nothing folds; the eye; share = the day's page), «Місяць» (grid + list), «Рік» (tiles,
+  // feasts, fasts); «Сьогодні» only off today; the range line outside the store; the standing offline notice for a day never kept
+  { name: 'calendar-day', only: ['phone-light', 'phone-dark', 'phone-ru', 'tablet'], path: '/calendar/2026-11-02', before: async (p: Page) => { await p.clock.setFixedTime(new Date('2026-11-02T07:00:00Z')); }, ready: async (p: Page) => {
+      const v = onShown(p, 'cal-day-view');
+      await expect(v.getByTestId('cal-heading')).toBeVisible({ timeout: 15_000 });
+      const [d, m, y] = await words(p, ['calendar.day', 'calendar.month', 'calendar.year']);
+      await expect(onShown(p, 'cal-views').locator('ion-segment-button')).toHaveText([d, m, y]);
+      await expect(v.getByTestId('cal-chips').locator('li')).not.toHaveCount(0); // the page folds nothing (A-219)
+      await expect(v.getByTestId('cal-reading')).not.toHaveCount(0);
+      await expect(v.getByTestId('cal-page-day-today')).toHaveCount(0);
+      await expect(v.getByTestId('views')).toHaveAttribute('data-views', '57'); // the day's eye: calendar/<date>/views
+      await expect(v.getByTestId('share-footer')).toHaveAttribute('data-url', /^https:\/\/inok\.info\/calendar\/2026-11-02\/(\?lang=(ru|en))?$/);
+      await expect(v.getByTestId('cal-pick-input')).toHaveAttribute('min', '2025-01-01');
+      await expect(v.getByTestId('cal-pick-input')).toHaveAttribute('max', '2027-12-31');
+      await v.getByTestId('cal-page-day-next').click();
+      await expect(onShown(p, 'cal-day-view')).toHaveAttribute('data-date', '2026-11-03');
+      await expect(onShown(p, 'cal-page-day-today')).toBeVisible(); // (ru / en: 3 Nov is not in the fixtures - the offline notice under it)
+      await onShown(p, 'cal-page-day-today').click();
+      await expect(onShown(p, 'cal-day-view')).toHaveAttribute('data-date', '2026-11-02');
+    } },
+  { name: 'calendar-month', only: ['phone-light', 'phone-dark', 'tablet'], path: '/calendar/2026-11', before: async (p: Page) => { await p.clock.setFixedTime(new Date('2026-11-02T07:00:00Z')); }, ready: async (p: Page) => {
+      const v = onShown(p, 'cal-month-view');
+      await expect(v.locator('.cal-grid__day')).toHaveCount(30, { timeout: 15_000 });
+      await expect(v.locator('.cal-grid__day--today')).toHaveCount(1);
+      await expect(v.getByTestId('cal-cell-2026-11-02')).toHaveClass(/cal-grid__day--today/);
+      await expect(v.locator('.cal-grid__day.cal--red')).not.toHaveCount(0);
+      await expect(v.locator('.cal-grid__dot')).not.toHaveCount(0);
+      await expect(v.getByTestId('cal-cell-2026-11-02')).toHaveAccessibleName(/2/);
+      await expect(v.locator('[data-testid^="cal-row-"]')).toHaveCount(30);
+      for (const c of (await v.locator('.cal-grid__day').all()).slice(0, 3)) expect((await c.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(v.getByTestId('cal-page-month-today')).toHaveCount(0);
+      await v.getByTestId('cal-row-2026-11-21').click();
+      await expect(onShown(p, 'cal-day-view')).toHaveAttribute('data-date', '2026-11-21');
+      await onShown(p, 'cal-view-month').click();
+      await expect(onShown(p, 'cal-month-view')).toBeVisible();
+    } },
+  { name: 'calendar-year', only: ['phone-light', 'phone-dark', 'tablet'], path: '/calendar/2026', before: async (p: Page) => { await p.clock.setFixedTime(new Date('2026-11-02T07:00:00Z')); }, ready: async (p: Page) => {
+      const v = onShown(p, 'cal-year-view');
+      await expect(v.locator('[data-testid^="cal-tile-"]')).toHaveCount(12, { timeout: 15_000 });
+      await expect(v.locator('[data-testid^="cal-feast-"]')).toHaveCount(19); // 18 feasts + Pascha (calendar/year 2026)
+      await expect(v.getByTestId('cal-fast')).toHaveCount(5);
+      await expect(v.getByTestId('cal-page-year-today')).toHaveCount(0);
+      await v.getByTestId('cal-tile-2026-11').click();
+      await expect(onShown(p, 'cal-month-view')).toHaveAttribute('data-ym', '2026-11');
+      await onShown(p, 'cal-view-year').click(); // the shot = the year view
+      await expect(onShown(p, 'cal-tiles')).toBeVisible();
+    } },
+  { name: 'calendar-range', only: ['phone-light'], path: '/calendar/1990-01-01', ready: async (p: Page) => {
+      await expect(onShown(p, 'calendar-range')).toHaveText(/2025-01-01.*2027-12-31/, { timeout: 15_000 });
+      await expect(onShown(p, 'cal-page-day-prev')).toBeDisabled();
+    } },
+  { name: 'calendar-offline', only: ['phone-light'], path: '/calendar/2026-11-20', ready: async (p: Page) => {
+      await expect(onShown(p, 'calendar-offline')).toHaveAttribute('data-failure', 'offline', { timeout: 15_000 });
+      await expect(onShown(p, 'calendar-offline')).toContainText((await words(p, ['net.offline']))[0]);
+    } },
   { name: 'home-live-more', path: '/home', before: livePlus2, ready: async (p) => {
       await expect(p.getByTestId('home-live')).toContainText('(5)');
       const rows = () => p.locator('ion-item[data-testid^="home-live-"]:not([data-testid="home-live-more"])');
@@ -1321,11 +1404,13 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
     ['contacts', '/more/commission?at=contacts', 'contacts-minimap'],
     // cloud_48 (A-196 / A-193): the new screens at 200 % - also nothing wider than its box (a chip, a card, a wide button) and no sideways page
     ['settings', '/more/settings', 'settings-list'], ['sections', '/more/sections', 'section-chronicle'], ['tags', '/more/tags?t=2927', 'tagchip-2927'],
-    ['tags-result', '/more/tags/list?t=2927,2922', 'tagres-count'], ['card-social', '/monasteries/159', 'card-social']] as const).map(([tag, path, id]) => ({
+    ['tags-result', '/more/tags/list?t=2927,2922', 'tagres-count'], ['card-social', '/monasteries/159', 'card-social'],
+    // cloud_49 T6: the calendar page's three views at 200 %
+    ['calendar-day', '/calendar/2026-11-02', 'cal-heading'], ['calendar-month', '/calendar/2026-11', 'cal-grid'], ['calendar-year', '/calendar/2026', 'cal-tiles']] as const).map(([tag, path, id]) => ({
     name: `font200-${tag}`, path, font: 200, only: ['phone-light', 'phone-dark'], ready: async (p: Page) => {
       await expect(p.getByTestId(id).locator('visible=true').first()).toBeAttached({ timeout: 15_000 });
-      if (['settings', 'sections', 'tags', 'tags-result', 'card-social'].includes(tag)) {
-        const cut = await p.locator(`${SHOWN} :is(.tagchip, .section-card, .wide-link, .social__lbtn, ion-item, .tags__bar-in)`).evaluateAll((es) => es
+      if (['settings', 'sections', 'tags', 'tags-result', 'card-social', 'calendar-day', 'calendar-month', 'calendar-year'].includes(tag)) {
+        const cut = await p.locator(`${SHOWN} :is(.tagchip, .section-card, .wide-link, .social__lbtn, ion-item, .tags__bar-in, .cal-reading, .cal-list__row, .cal-tile, .cal-step)`).evaluateAll((es) => es
           .filter((e) => (e as HTMLElement).scrollWidth > (e as HTMLElement).clientWidth + 1 || e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.getAttribute('data-testid') ?? e.className));
         expect(cut, '200 %: every chip / card / button inside its box and the screen').toEqual([]);
         expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways page').toBe(true);
@@ -2461,8 +2546,8 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       expect(await selectStyles(p, ['.info--tap .info__value', '.actions__btn'])).toEqual(['none', 'none']);
     } },
   { name: 'select-calendar', only: ['phone-light'], path: '/streams', before: mobileMode, ready: async (p) => {
-      await expect(onShown(p, 'calendar')).toBeVisible();
-      expect(await selectStyles(p, ['.cal__body'])).toEqual(['text']);
+      await expect(onShown(p, 'calendar').getByTestId('cal-heading')).toBeVisible({ timeout: 15_000 });
+      expect(await selectStyles(p, ['.cal-heading'])).toEqual(['text']); // T6: the block's heading (and the saints, unfolded) stay selectable
       await p.goto('/monasteries'); await expect(p.locator('[data-testid^="mrow-"]').first()).toBeVisible({ timeout: 20_000 });
       expect(await selectStyles(p, ['.mrow']), 'a list row keeps A-142 (the held finger = the quick sheet)').toEqual(['none']);
     } },
@@ -4145,10 +4230,10 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       const [mine, settingsW, about] = await words(p, ['more.group_mine', 'more.settings', 'more.group_about']);
       expect(seq).toEqual(['sections', `#${mine}`, 'favourites', 'visited', `#${settingsW}`, 'settings', `#${about}`, 'commission', 'about', 'donate']);
       for (const gone of ['home', 'theme', 'photos', 'incognito', 'update', 'language', 'notifications', 'eparchies', 'chronicle', 'contacts']) await expect(p.getByTestId(`more-${gone}`)).toHaveCount(0);
-      // the reader hears the group words as level-2 headings; «Інші розділи» = the title + the three sections' names (ONE helper with «Головна»)
+      // the reader hears the group words as level-2 headings; «Інші розділи» = the title + the names of the cards SHOWN (cloud_49 T3, ONE helper with «Головна»)
       await expect(p.locator(SHOWN).getByRole('heading', { level: 2 })).toHaveText([mine, settingsW, about]);
-      const [sec, ep, ch, tg, sub] = await words(p, ['more.sections', 'more.eparchies', 'more.chronicle', 'tags.title', 'more.settings_sub']);
-      await expect(onShown(p, 'more-sections')).toContainText(`${sec}${ep} · ${ch} · ${tg}`);
+      const [sec, cal, ep, ch, tg, sub] = await words(p, ['more.sections', 'streams.calendar', 'more.eparchies', 'more.chronicle', 'tags.title', 'more.settings_sub']);
+      await expect(onShown(p, 'more-sections')).toContainText(`${sec}${cal} · ${ep} · ${ch} · ${tg}`);
       await expect(onShown(p, 'more-settings')).toContainText(`${settingsW}${sub}`);
       await expect(onShown(p, 'more-donate').locator('ion-icon.more__ext'), '«Підтримати» leaves the app: ↗').toHaveCount(1);
     } },
@@ -4339,9 +4424,10 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await onShown(p, 'about-update').click();
       await expect(onShown(p, 'about-update-note')).toHaveText(/(остання|последняя|the latest) .*1\.0\.\d+/);
       const a = (await asked(p)).filter((x) => x !== 'info'); // the start-up check asks Play too (A-80 ADDENDUM 1)
-      // cloud_41 (A-131, R-60): the smart link on both platforms, no «Android» in the line
-      expect(a[0]).toMatch(/^share .*"text":"(Монастирський|Монастырский|Monastic)[^"]*inok\.info[^"]*","url":"https:\/\/inok\.info\/app\/get\/"/);
-      expect(a[0]).not.toMatch(/Android/);
+      // cloud_49 T2 (A-210): the approved text (config, else the bundled copy) and the smart link apart, in the person's language (`?lang=`)
+      const lang = await p.evaluate(() => document.documentElement.lang);
+      const [name, text] = await words(p, ['app.name', 'about.share_text']);
+      expect(a[0]).toBe(`share ${JSON.stringify({ title: name, text, url: `https://inok.info/app/get/${lang === 'uk' ? '' : `?lang=${lang}`}` })}`);
       expect(a.slice(1)).toEqual(['store {"androidPackageName":"info.inok.app","androidStorePackageName":"com.android.vending"}']);
     } },
   // cloud_36 (B2) + cloud_41 (A-131, R-57 / R-60): the iPhone (the web plays it: `inok.platform` = ios) - the Play listing is never offered:
@@ -5290,22 +5376,23 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
   { name: 'sections', only: ['phone-light', 'phone-dark', 'phone-ru', 'tablet'], path: '/more', ready: async (p) => {
       await onShown(p, 'more-sections').click(); // «Ще → Інші розділи»
       await expect(p).toHaveURL(/\/more\/sections$/);
-      await expect(p.locator(`${SHOWN} .section-card`)).toHaveCount(3, { timeout: 15_000 }); // «Теги» once the config names R-77
+      await expect(p.locator(`${SHOWN} .section-card`)).toHaveCount(4, { timeout: 15_000 }); // «Теги» once the config names R-77
       const keys = await p.locator(`${SHOWN} .section-card`).evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')));
-      expect(keys).toEqual(['section-eparchies', 'section-chronicle', 'section-tags']);
+      // cloud_49 T3: Церковний календар, Єпархії УПЦ, Літопис випробувань, Теги (Святе Письмо behind features1022 until part 2)
+      expect(keys).toEqual(['section-calendar', 'section-eparchies', 'section-chronicle', 'section-tags']);
       const lang = await p.evaluate(() => document.documentElement.lang);
-      // the live numbers: the eparchies FROM THE PHONE'S DB, the chronicle's year summary, the tag index's length; «НОВЕ» on «Теги» only
+      // the live numbers: the eparchies FROM THE PHONE'S DB, the tag index's length; no chronicle count, no «НОВЕ» (A-212)
       await expect(onShown(p, 'section-eparchies-n')).toHaveText(/^\d+ /);
-      await expect(onShown(p, 'section-chronicle-n')).toContainText('252', { timeout: 15_000 });
-      await expect(onShown(p, 'section-chronicle-n')).toContainText('2026');
       await expect(onShown(p, 'section-tags-n')).toContainText('57', { timeout: 15_000 });
-      if (lang === 'uk') { await expect(onShown(p, 'section-chronicle-n')).toHaveText('252 записи за 2026 рік'); await expect(onShown(p, 'section-tags-n')).toHaveText('57 тем'); }
-      await expect(p.locator(SHOWN).getByTestId('section-new')).toHaveCount(1);
-      await expect(onShown(p, 'section-tags').getByTestId('section-new')).toHaveText((await words(p, ['sections.new']))[0]);
+      if (lang === 'uk') await expect(onShown(p, 'section-tags-n')).toHaveText('57 тем');
+      await expect(p.locator(SHOWN).getByTestId('section-chronicle-n')).toHaveCount(0);
+      await expect(p.locator(SHOWN).getByTestId('section-calendar-n')).toHaveCount(0);
+      const [cal, calText] = await words(p, ['streams.calendar', 'sections.calendar_text']);
+      await expect(onShown(p, 'section-calendar')).toContainText(`${cal}. ${calText}`);
       await expect(onShown(p, 'page-title')).toHaveText((await words(p, ['more.sections']))[0]);
     } },
   { name: 'sections-open', only: ['phone-light'], path: '/more/sections', ready: async (p) => {
-      for (const [k, url, mark] of [['eparchies', /\/more\/eparchies$/, 'eparchy-search'], ['chronicle', /\/articles\/chronicle$/, 'chron-stats'], ['tags', /\/more\/tags$/, 'tags-picker']] as const) {
+      for (const [k, url, mark] of [['calendar', /\/calendar$/, 'cal-views'], ['eparchies', /\/more\/eparchies$/, 'eparchy-search'], ['chronicle', /\/articles\/chronicle$/, 'chron-stats'], ['tags', /\/more\/tags$/, 'tags-picker']] as const) {
         await onShown(p, `section-${k}`).click();
         await expect(p).toHaveURL(url);
         await expect(onShown(p, mark)).toBeVisible({ timeout: 15_000 });
@@ -5313,22 +5400,20 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
         await expect(p).toHaveURL(/\/more\/sections$/);
       }
     } },
-  // A-130: offline the numbers are the KEPT ones (the summary and the index were read once); never read = the card without a number
+  // A-130: offline the numbers are the KEPT ones (the index was read once); never read = the card without a number
   { name: 'sections-offline', only: ['phone-light'], path: '/more', ready: async (p) => {
       await onShown(p, 'more-sections').click();
       await expect(onShown(p, 'section-tags-n')).toContainText('57', { timeout: 15_000 });
       await settled(p); await systemBack(p); await expect(p).toHaveURL(/\/more$/);
       await p.context().setOffline(true);
       await onShown(p, 'more-sections').click(); // the screen opened again: the numbers read anew - from what is kept
-      await expect(onShown(p, 'section-chronicle-n')).toContainText('252', { timeout: 15_000 });
-      await expect(onShown(p, 'section-tags-n')).toContainText('57');
+      await expect(onShown(p, 'section-tags-n')).toContainText('57', { timeout: 15_000 });
       await expect(onShown(p, 'section-eparchies-n')).toHaveText(/^\d+ /);
     } },
   // R-77 absent (`features.tags_multi` not true): no «Теги» card, its routes lead to «Інші розділи»
   { name: 'sections-no-tags', only: ['phone-light'], path: '/more/sections', before: async (p) => { await p.addInitScript(() => { (window as any).__inokConfig = { features: { comments_write: false, embedded_player: false, articles_query: true, articles_sort_v2: true } }; }); }, ready: async (p) => {
       await expect(onShown(p, 'section-chronicle')).toBeVisible();
       await expect(p.getByTestId('section-tags')).toHaveCount(0);
-      await expect(p.getByTestId('section-new')).toHaveCount(0);
       await p.goto('/more/tags/list?t=2927');
       await expect(p).toHaveURL(/\/more\/sections$/, { timeout: 15_000 });
     } },
@@ -5345,6 +5430,12 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(onShown(p, 'tags-show')).toHaveText(/ 23 /, { timeout: 15_000 });
       const states = async (k: string) => pk.locator(`[data-testid="tags-group-${k}"] [data-testid^="tagchip-"]`).evaluateAll((es) => es.map((e) => e.getAttribute('data-state')));
       expect(new Set(await states('news')), 'the other sections grey').toEqual(new Set(['other']));
+      // REVIEW cloud_48 D1: an inactive chip is muted IN ITS THEME (dark = a dark pill, not a light one); the reader hears it disabled
+      const off = pk.locator('[data-testid="tags-group-news"] [data-state="other"]').first();
+      const lum = await off.evaluate((e) => { const m = getComputedStyle(e).backgroundColor.match(/\d+/g)!.map(Number); return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; });
+      const dark = await p.evaluate(() => document.documentElement.classList.contains('ion-palette-dark'));
+      expect(dark ? lum < 0.25 : lum > 0.85, `inactive chip background in ${dark ? 'dark' : 'light'}: ${lum.toFixed(2)}`).toBe(true);
+      await expect(off).toHaveAttribute('aria-disabled', 'true');
       await pk.getByTestId('tags-more-publication').click(); // unfolded: every chip of the section
       await pk.getByTestId('tagchip-2922').click();
       await expect(onShown(p, 'tags-show')).toHaveText(/ 13 /, { timeout: 15_000 });
@@ -5461,10 +5552,29 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(btn).toBeVisible({ timeout: 15_000 });
       const before = await btn.evaluate((b) => { const s = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid="social"]'); return !!s && !!(b.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING); });
       expect(before, 'the button before the social row').toBe(true);
-      await expect(btn).toContainText((await words(p, ['more.sections']))[0]);
+      const [sec, cal, ep, ch, tg] = await words(p, ['more.sections', 'streams.calendar', 'more.eparchies', 'more.chronicle', 'tags.title']);
+      await expect(btn).toContainText(`${sec}. ${cal} · ${ep} · ${ch} · ${tg}`); // cloud_49 T3: the subtitle of the cards shown, as on «Ще»
       await btn.click(); await expect(p).toHaveURL(/\/more\/sections$/);
       await settled(p); await systemBack(p); await expect(p).toHaveURL(/\/home$/);
       await onShown(p, 'home-sections').scrollIntoViewIfNeeded();
+    } },
+  // cloud_49 T2 (A-211): «Головна» ends with THE ShareFooter in its app mode - the last block, after «Ми в мережах»; the same share as «Про застосунок»
+  { name: 'home-share', only: ['phone-light', 'phone-dark', 'tablet'], path: '/home', before: withPlay({ updateAvailability: 1, currentVersionName: '1.0.4' }, STORE_ON), ready: async (p) => {
+      const b = onShown(p, 'share-app');
+      await expect(b).toBeVisible({ timeout: 15_000 });
+      const last = await p.evaluate(() => { const c = document.querySelector('.ion-page:not(.ion-page-hidden) ion-content'); const kids = c ? [...c.children].filter((e) => !(e as HTMLElement).slot) : []; return kids.at(-1)?.getAttribute('data-testid'); });
+      expect(last, 'the last block of «Головна»').toBe('share-app');
+      await expect(b).toHaveText((await words(p, ['about.share']))[0]);
+      await p.evaluate(() => { (navigator as unknown as { share: (o: object) => Promise<void> }).share = async (o) => { (window as unknown as { __asked: string[] }).__asked.push(`share ${JSON.stringify(o)}`); }; });
+      await b.getByRole('button').click();
+      const [name, text] = await words(p, ['app.name', 'about.share_text']);
+      expect((await asked(p)).filter((x) => x.startsWith('share '))).toEqual([`share ${JSON.stringify({ title: name, text, url: 'https://inok.info/app/get/' })}`]);
+      await b.scrollIntoViewIfNeeded();
+    } },
+  // A-211 + R-60: no store row (Android without `store_links`) = no share block on «Головна» either (ONE condition with «Про застосунок»)
+  { name: 'home-share-off', only: ['phone-light'], path: '/home', ready: async (p) => {
+      await expect(onShown(p, 'home-sections')).toBeVisible({ timeout: 15_000 });
+      await expect(p.locator(SHOWN).getByTestId('share-app')).toHaveCount(0);
     } },
   // A-195 (frame 31): «Детальніше про Комісію на сайті» before «Контакти» - THE external opener, the site's page in the person's language
   { name: 'commission-about', only: ['phone-light', 'phone-ru'], path: '/more/commission', before: recordOpens, ready: async (p) => {
