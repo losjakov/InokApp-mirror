@@ -5568,7 +5568,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await p.evaluate(() => { (navigator as unknown as { share: (o: object) => Promise<void> }).share = async (o) => { (window as unknown as { __asked: string[] }).__asked.push(`share ${JSON.stringify(o)}`); }; });
       await b.getByRole('button').click();
       const [name, text] = await words(p, ['app.name', 'about.share_text']);
-      expect((await asked(p)).filter((x) => x.startsWith('share '))).toEqual([`share ${JSON.stringify({ title: name, text, url: 'https://inok.info/app/get/' })}`]);
+      await expect.poll(async () => (await asked(p)).filter((x) => x.startsWith('share ')), { message: 'the share sheet asked once' }).toEqual([`share ${JSON.stringify({ title: name, text, url: 'https://inok.info/app/get/' })}`]);
       await b.scrollIntoViewIfNeeded();
     } },
   // A-211 + R-60: no store row (Android without `store_links`) = no share block on «Головна» either (ONE condition with «Про застосунок»)
