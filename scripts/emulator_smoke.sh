@@ -369,10 +369,10 @@ if [ "$WV" -ge "$FLOOR" ]; then
   tab monasteries; nav click '[data-testid^="mrow-"]'; sleep 4; CARD=$(nav url)
   nav click '[data-testid="show-on-map"]'; sleep 8; nav click '[data-testid="back"]'; sleep 4; navis "^$CARD\$" card-map-back
   tab map; navis '^/map$' map-top; tab monasteries; navis '^/monasteries$' list-top
-  # 3. eparchy → a house card (another tab) → «Ще» = the menu, its Back = «Головна»
+  # 3. eparchy → a house card (another tab) → «Ще» = the menu, its Back = the screen it was opened from (A-216, cloud_49 T4)
   tab more; nav click '[data-testid="more-sections"]'; sleep 3; nav click '[data-testid="section-eparchies"]'; sleep 3; nav click '[data-testid^="erow-"]'; sleep 4
-  nav click '[data-testid="eparchy-houses"] [data-testid^="mrow-"]'; sleep 4; navis '^/monasteries/[0-9]+$' eparchy-card
-  tab more; navis '^/more$' card-more; adb shell input keyevent 4; sleep 3; navis '^/home$' more-back-home
+  nav click '[data-testid="eparchy-houses"] [data-testid^="mrow-"]'; sleep 4; navis '^/monasteries/[0-9]+$' eparchy-card; CARD2=$(nav url)
+  tab more; navis '^/more$' card-more; adb shell input keyevent 4; sleep 3; navis "^$CARD2\$" more-back-opener
   # 4. an article → the ACTIVE tab «Статті» = the list
   tab articles; nav click '[data-testid^="arow-"]'; sleep 4; navis '^/articles\?id=' article; tab articles; navis '^/articles$' articles-top
   # an uncaught page error during these jumps (an unmount cleanup that throws takes React's tree down) fails the scenario too
@@ -477,9 +477,10 @@ if [ "$WV" -ge "$FLOOR" ]; then
   # cloud_48 T8 (A-197 (2)), NOT gating: card 140's SHOWN cover hashed in the page = the export's `cover_large.sha256` (THE check coverSha)
   nav go '/monasteries/140'; sleep 10; shot "$OUT/t8_card140.png" # go-after-tap: the viewer's taps open a modal, no route (as the go to card 242 above)
   echo "t8 card 140 cover: $(node "$ROOT/scripts/emu_nav.mjs" check coverSha 2>/dev/null || echo 'none: no answer')" | tee "$OUT/t8.txt"
-  # owner 01.11 (after cloud_05): system Back on «Ще» did nothing. Now: tab root → «Головна»; Back on «Головна» folds the app
+  # owner 01.11 (after cloud_05): system Back on «Ще» did nothing. Now (A-216): «Ще» → the opener; Back on «Головна» folds the app
   adb shell input tap 288 615; sleep 3; adb shell input keyevent 4; sleep 3
   shot "$OUT/back_from_more.png"
+  nav go '/home'; sleep 4; navis '^/home$' home-before-fold # A-216: «Ще» Back = the opener (card 140), so «Головна» first; go-after-tap: the taps above are a tab and a system Back (3 s settled), the go to card 140 at :478 already follows line 473
   adb shell input keyevent 4; sleep 3
   FG=$(adb shell dumpsys activity activities 2>/dev/null | grep -E "topResumedActivity|mResumedActivity" | head -1 || true)
   echo "after Back on home: $FG" | tee "$OUT/back.txt"

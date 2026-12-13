@@ -5460,7 +5460,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await pk.getByTestId('tags-search').locator('input').fill('');
       // the section segment: one group; «А–Я»: the language's alphabet
       await pk.getByTestId('tags-sec-video').click();
-      expect(await pk.locator('[data-testid^="tags-group-"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')))).toEqual(['tags-group-video']);
+      await expect.poll(() => pk.locator('[data-testid^="tags-group-"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')))).toEqual(['tags-group-video']); // poll: the segment re-renders after the tap (cloud_49 CI race)
       await pk.getByTestId('tags-sec-publication').click();
       await pk.getByTestId('tags-az').click();
       await expect(pk.getByTestId('tags-az')).toHaveAttribute('aria-pressed', 'true');

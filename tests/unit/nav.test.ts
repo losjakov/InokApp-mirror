@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { backAction, OPENED_FROM, TABS, tabOf, tabTap, type TabId } from '@/app/nav';
 
@@ -117,3 +118,13 @@ describe('the bottom tabs (A-27)', () => {
     }
   });
 });
+
+describe('the device script follows the Back rule (cloud_49 RUN 2: emulator_smoke.sh still expected «Ще» Back = /home)', () => {
+  it('A-216 on the emulator: «Ще» Back = the opener, and «Головна» is reached before the folding Back', () => {
+    const sh = readFileSync('scripts/emulator_smoke.sh', 'utf8');
+    expect(sh).not.toMatch(/more-back-home/);
+    expect(sh).toMatch(/navis "\^\$CARD2\\\$" more-back-opener/);
+    expect(sh).toMatch(/back_from_more\.png"\n\s*nav go '\/home'/);
+  });
+});
+
