@@ -23,7 +23,15 @@ mark() { ev "(() => { const e = Array.from(document.querySelectorAll('[data-test
 tapmark() { ev "(() => { const e = Array.from(document.querySelectorAll('[data-testid=$1]')).find((x) => !x.closest('.ion-page-hidden') && x.getClientRects().length > 0); if (!e) return 'none'; e.click(); return 'tapped'; })()" >> "$L"; }
 card37() {
   adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/.MainActivity" > /dev/null; sleep 8
-  node "$NAV" go /monasteries/37 >> "$L" 2>&1; node "$NAV" wait '[data-testid=visited]' >> "$L" 2>&1 || true; sleep 2
+  # cloud_49 RUN 1 (API 34): after `pm clear` + restore the first start rebuilds the directory DB - a `go` before the start route has run is
+  # replaced by «Головна» (E17's cause). Wait for «Головна» first, then go + wait, at most 3 times.
+  node "$NAV" wait '[data-testid=tiles]' >> "$L" 2>&1 || true
+  for _ in 1 2 3; do
+    node "$NAV" go /monasteries/37 >> "$L" 2>&1
+    if node "$NAV" wait '[data-testid=visited]' >> "$L" 2>&1; then break; fi
+    sleep 5
+  done
+  sleep 2
 }
 
 # (1) the star and the mark

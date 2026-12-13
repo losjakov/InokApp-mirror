@@ -78,12 +78,12 @@ def tar_names(data):
 
 
 def tar_verdict(names, rules):
-    """files of the backup that are NOT one of the included names (Android's tar puts them under apps/<pkg>/{db,sp,f}/ + _manifest)"""
+    """files of the backup that are NOT one of the included names (Android's tar puts them under apps/<pkg>/{db,sp,f}/ + _manifest, + _meta on API 34)"""
     short = {'db': 'databases', 'sp': 'shared_prefs', 'f': 'files', 'r': ''}
     bad = []
     for n in names:
         p = n.split('/')
-        if len(p) >= 3 and p[0] == 'apps' and p[-1] != '_manifest':
+        if len(p) >= 3 and p[0] == 'apps' and p[-1] not in ('_manifest', '_meta'):  # Backup Manager's own entries (API 34 adds _meta)
             rel = f"{short.get(p[2], p[2])}/{'/'.join(p[3:])}"
             if rel not in rules:
                 bad.append(n)
@@ -107,7 +107,7 @@ def self_test():
     assert check(rules, listing(ls.replace('inok_userSQLite.db', 'inok_user.db'))) == ['databases/inok_userSQLite.db']
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode='w') as t:
-        for n in ['apps/info.inok.app/_manifest', 'apps/info.inok.app/db/inok_userSQLite.db', 'apps/info.inok.app/sp/CapacitorStorage.xml']:
+        for n in ['apps/info.inok.app/_manifest', 'apps/info.inok.app/_meta', 'apps/info.inok.app/db/inok_userSQLite.db', 'apps/info.inok.app/sp/CapacitorStorage.xml']:
             ti = tarfile.TarInfo(n); ti.size = 1; t.addfile(ti, io.BytesIO(b'x'))
     assert tar_verdict(tar_names(buf.getvalue()), rules) == []
     assert tar_verdict(['apps/info.inok.app/db/inokSQLite.db'], rules) == ['apps/info.inok.app/db/inokSQLite.db']
