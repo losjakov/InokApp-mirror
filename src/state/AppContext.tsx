@@ -3,6 +3,7 @@ import { cameForeground, wentBackground } from './sortClock';
 import type { Db } from '@/data/db/types';
 import { openDb } from '@/data/db';
 import { ensureSchema, getMeta, type FtsMode } from '@/data/db/schema';
+import { markNoBackup } from '@/native/noBackup';
 import { countMonasteries, getDictionary, listFavourites, toggleFavourite } from '@/data/repo/monasteries';
 import { listVisited, toggleVisited, visitedCount } from '@/data/repo/visited';
 import { loadUiConfig, UI_DEFAULTS, type UiConfig } from '@/data/uiConfig';
@@ -180,6 +181,7 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
       const d = await openDb();
       const mode = await ensureSchema(d);
       bootLog(`schema fts=${mode}`);
+      void markNoBackup(d.file); // cloud_49 (T1): iOS - the directory db and the photo folders out of the iCloud backup
       if (cancelled) return;
       setSettingsState(s);
       setDb(d);

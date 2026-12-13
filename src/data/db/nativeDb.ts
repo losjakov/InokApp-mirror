@@ -1,5 +1,6 @@
 import { CapacitorSQLite, SQLiteConnection, type SQLiteDBConnection } from '@capacitor-community/sqlite';
 import type { Db, Row, SqlValue } from './types';
+import { USER_DB } from './schema';
 
 const DB_NAME = 'inok';
 
@@ -13,8 +14,12 @@ export async function openNativeDb(): Promise<Db> {
       ? await sqlite.retrieveConnection(DB_NAME, false)
       : await sqlite.createConnection(DB_NAME, false, 'no-encryption', 1, false);
   await conn.open();
+  const userAttached = await attachUser(conn);
+  const file = await conn.getUrl().then((u) => decodeURIComponent((u.url ?? '').replace(/^file:\/\//, '')) || undefined, () => undefined);
   let inTx = false;
   return {
+    userAttached,
+    file,
     async exec(sql) {
       await conn.execute(sql, !inTx);
     },
@@ -43,4 +48,26 @@ export async function openNativeDb(): Promise<Db> {
       await sqlite.closeConnection(DB_NAME, false);
     },
   };
+}
+
+/** cloud_49 (A-232 (1), T1): «inok_user» = the file beside «inok» named as the plugin names its own (`<name>SQLite.db`: Android
+ *  databases/, iOS Library/CapacitorDatabase/), so the backup rules can name it. ATTACH cannot run inside a transaction -> execute(.., false).
+ *  Already attached (a second open of the same connection) = fine. A refusal is logged and the own tables stay in «inok». */
+export const userDbFile = (mainUrl: string): string =>
+  decodeURIComponent(mainUrl.replace(/^file:\/\//, '')).replace(/inokSQLite\.db$/, `${USER_DB}SQLite.db`);
+
+async function attachUser(conn: SQLiteDBConnection): Promise<boolean> {
+  try {
+    const list = await conn.query('PRAGMA database_list');
+    if ((list.values ?? []).some((r: { name?: string }) => r.name === USER_DB)) return true;
+    const url = (await conn.getUrl()).url ?? '';
+    const file = userDbFile(url);
+    if (!file.endsWith(`${USER_DB}SQLite.db`)) throw new Error(`unexpected database url ${url}`);
+    await conn.execute(`ATTACH DATABASE '${file.replace(/'/g, "''")}' AS ${USER_DB}`, false);
+    console.info(`InokBoot: user store attached ${USER_DB}SQLite.db`);
+    return true;
+  } catch (e) {
+    console.warn(`InokBoot: user store attach refused: ${String(e).slice(0, 160)}`);
+    return false;
+  }
 }

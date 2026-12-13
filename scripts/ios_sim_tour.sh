@@ -447,6 +447,7 @@ a3_walk() {
   a3_cloud46   # 1.0.19's own spots - after every older one (E8: a new spot goes last)
   a3_cloud47   # 1.0.20's own spots - last again
   a3_cloud48   # 1.0.21's own spots - last again
+  a3_cloud49   # 1.0.22 part 1's own spots - last again
 }
 
 # ---- cloud_47 (1.0.20, A-138: every item re-checked on the iPhone's engine): the computed «back» light (A-187), the collapsed tag block
@@ -541,6 +542,65 @@ a3_cloud48() {
   done
   case "$v" in 'before | '*'inok.info/about/'*) a3 "«Про Комісію» site button (A-195)" PASS "$v";; *) a3 "«Про Комісію» site button (A-195)" FAIL "${v:-no answer}";; esac
   a3 "card social block (A-198)" NOT-PROVABLE "the live export sends social [] for every card on 05.12.2026 - the browser screens prove it on the fixture (card-social)"
+}
+
+# ---- cloud_49 (1.0.22 part 1, A-138): T1 the iCloud backup flag read back by the native side (getResourceValues)
+a3_cloud49() {
+  local v
+  guard_crash spot49
+  launch; answer_offers
+  v=$(ask "(() => { const r = window.__inokNoBackup; return r ? 'set ' + r.set.join(' ') + ' | absent ' + r.absent.join(' ') : 'none'; })()")
+  case "$v" in *'inokSQLite.db=true'*) a3 "T1 «inok» + photos out of the iCloud backup (A-232 (1))" PASS "$v";;
+    *) a3 "T1 «inok» + photos out of the iCloud backup (A-232 (1))" FAIL "${v:-no answer}";; esac
+}
+
+# ---- cloud_49 T7 (InokSite 773 (4), A-220 (6)) - PROOF ONLY, run on the v1.0.21 BUILD (ios.yml job `t7`): once the site's AASA lists
+# /bible/ and /calendar/, every installed iPhone version receives those links. The system's hand-over is played through the bundle's own
+# `inok-url-open` (the SAME deliver() as `appUrlOpen`, src/native/appLinks.ts of v1.0.21) - (a) the app running on Home, (b) a COLD start:
+# the expression is queued at the relay BEFORE the launch, so the first poll of the new process hands the address over before any screen
+# listens (the early path). Judged: one hand-over, NO further `appUrlOpen` from the system while the in-app browser shows the site (no
+# loop), the in-app browser loaded the page (`browserPageLoaded`), no crash, the app on its screen after the browser closes.
+T7_SET="(() => { const w = window, P = Capacitor.Plugins; w.__t7 = { handed: 0, system: 0, loaded: 0, closed: 0, t0: Date.now() };
+  P.App.addListener('appUrlOpen', () => { w.__t7.system++; }); P.Browser.addListener('browserPageLoaded', () => { w.__t7.loaded++; });
+  P.Browser.addListener('browserFinished', () => { w.__t7.closed++; });
+  w.__t7.handed++; w.dispatchEvent(new CustomEvent('inok-url-open', { detail: 'T7URL' }));"
+T7_STATE="(() => { const t = window.__t7 || {}; return 'handed=' + t.handed + ' system=' + t.system + ' loaded=' + t.loaded + ' closed=' + t.closed + ' | ' + location.pathname + ' | crash ' + (document.querySelector('[data-testid=crash]') ? 'YES' : 'no'); })()"
+t7_judge() { # spot answer-during after-close
+  case "$2" in 'handed=1 system=0 loaded='[1-9]*' | '*' | crash no') ;; *) a3 "$1" FAIL "during: ${2:-no answer} | after: ${3:-no answer}"; return;; esac
+  case "$3" in *' | crash no') a3 "$1" PASS "during: $2 | after close: $3";; *) a3 "$1" FAIL "during: $2 | after: ${3:-no answer}";; esac
+}
+t7_proof() {
+  local url k d a vid
+  mkdir -p "$OUT/T7"
+  echo "build under test: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist") ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")) on iOS $RTV $TAG" | tee -a "$OUT/T7/t7.txt"
+  for url in https://inok.info/bible/mt/5/ https://inok.info/calendar/2027-01-07/; do
+    k=$(echo "$url" | cut -d/ -f4)
+    # (a) the running app, on Home
+    launch; answer_offers; nav go /; sleep 3
+    vid="$OUT/T7/$k-running__$TAG.mp4"; xcrun simctl io "$U" recordVideo --codec=h264 --force "$vid" > /dev/null 2>&1 & local rec=$!
+    sleep 2; ev "${T7_SET/T7URL/$url} return 'sent'; })()" >> "$OUT/T7/t7.txt"
+    sleep 4; shot "$OUT/T7/$k-running-4s__$TAG.png"; sleep 8; shot "$OUT/T7/$k-running-12s__$TAG.png"
+    d=$(ask "$T7_STATE")
+    ev "Capacitor.Plugins.Browser.close().then(() => 'closed').catch(() => 'none')" > /dev/null; sleep 4
+    a=$(ask "$T7_STATE"); shot "$OUT/T7/$k-running-closed__$TAG.png"
+    kill -INT "$rec" 2>/dev/null; wait "$rec" 2>/dev/null
+    echo "running $url | during: $d | after close: $a" >> "$OUT/T7/t7.txt"
+    t7_judge "T7 $k link, app running (v1.0.21)" "$d" "$a"
+    # (b) the cold start: the hand-over queued before the process exists
+    xcrun simctl terminate "$U" "$BUNDLE" > /dev/null 2>&1 || true; sleep 2
+    vid="$OUT/T7/$k-cold__$TAG.mp4"; xcrun simctl io "$U" recordVideo --codec=h264 --force "$vid" > /dev/null 2>&1 & rec=$!
+    node "$NAVJS" eval "${T7_SET/T7URL/$url} return new Promise((ok) => setTimeout(() => ok('cold sent'), 50)); })()" >> "$OUT/T7/t7.txt" 2>&1 &
+    local q=$!; sleep 1
+    launch; wait "$q" 2>/dev/null
+    sleep 10; shot "$OUT/T7/$k-cold-12s__$TAG.png"
+    d=$(ask "$T7_STATE")
+    ev "Capacitor.Plugins.Browser.close().then(() => 'closed').catch(() => 'none')" > /dev/null; sleep 4
+    a=$(ask "$T7_STATE"); shot "$OUT/T7/$k-cold-closed__$TAG.png"
+    kill -INT "$rec" 2>/dev/null; wait "$rec" 2>/dev/null
+    echo "cold $url | during: $d | after close: $a" >> "$OUT/T7/t7.txt"
+    t7_judge "T7 $k link, cold start (v1.0.21)" "$d" "$a"
+  done
+  grep -a 'InokBoot\|Browser\|appUrlOpen' "$OUT/${TAG}_console.txt" | tail -60 > "$OUT/T7/console_tail.txt" || true
 }
 
 # ---- cloud_46 (1.0.19): A-170 selection styles in WKWebView; A-183 Apple's map where our WebGL map cannot draw (the flag set by the ring)
@@ -751,7 +811,7 @@ for kind in $KINDS; do
   # A-144 (cloud_43): a fresh simulator = an empty database -> the directory built into the app is imported first (no network wait)
   if grep -aq 'InokBoot: bundled export .* imported' "$OUT/${TAG}_console.txt"; then a3 "bundled directory (A-144)" PASS "$(grep -a 'InokBoot: bundled export' "$OUT/${TAG}_console.txt" | head -1 | sed 's/.*InokBoot: //')"
   else a3 "bundled directory (A-144)" FAIL "no «bundled export … imported» in ${TAG}_console.txt"; RC=1; fi
-  case "$MODE" in walk|both) a3_walk;; esac
+  case "$MODE" in walk|both) a3_walk;; t7) t7_proof;; esac
   case "$MODE" in appstore|both)
     case "$kind" in iPhone) appstore phone iphone;; iPhone63) appstore phone iphone63;; *) appstore tablet ipad;; esac || { echo "App Store set STOPPED ($TAG): $(grep -E 'FAIL' "$OUT/nav.txt" | tail -1)" | tee -a "$OUT/demo.txt"; RC=1; };;
   esac

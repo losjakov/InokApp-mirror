@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { isNative } from './platform';
+import { markNoBackup } from './noBackup';
 import { netState } from './network';
 import { decide, type PhotoMode, type Wait } from '@/data/photos/policy';
 import { CLEAR_DIR, KEEP_DIR, LEGACY_DIR, dirFor, legacyKept, memPhotoStore, photoName, type MemPhotoStore, type PhotoStore } from '@/data/photos/store';
@@ -11,7 +12,9 @@ const dirReady = new Map<string, Promise<void>>();
 const ensureDir = (dir: string): Promise<void> => {
   let p = dirReady.get(dir);
   if (!p) {
-    p = Filesystem.mkdir({ path: dir, directory: Directory.Data, recursive: true }).then(() => undefined, () => undefined); // exists already
+    // cloud_49 (T1): iOS marks the (new) folder «do not back up» once it exists - a folder made again after «Очистити» is marked again
+    p = Filesystem.mkdir({ path: dir, directory: Directory.Data, recursive: true }).then(() => undefined, () => undefined) // exists already
+      .then(() => markNoBackup(undefined, [dir])).then(() => undefined);
     dirReady.set(dir, p);
   }
   return p;

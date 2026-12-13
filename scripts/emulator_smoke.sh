@@ -501,7 +501,9 @@ if [ "$WV" -ge "$FLOOR" ]; then
   # A-168 (2) (cloud_44): the Play phone frame «02-widgets» - the REAL home screen with the three widgets the launcher placed (API 34 only)
   WSTORE=n/a; case "$API" in 34-default*) bash "$ROOT/scripts/emu_store_widgets.sh" "$OUT" || true; WSTORE="$(tail -1 "$OUT/store/widgets_store.txt" 2>/dev/null || true)";; esac
   offline_first
-  echo "FULL offline=[$OFFLINE] widgets=[$WIDGETS] livetap=[$LIVETAP] select=[$SELECT] wstore=[$WSTORE] webview=$WV calendar=$CAL $(grep '^monasteries|' "$OUT/db_meta.txt") covers=$COVERS map_ink=$MAP_INK push=$PUSH avatars=$AVATARS articles=$ARTICLES back=$BACK nav=$NAV analytics=$ANALYTICS ask=[$ASK] links=[$LINKS] filter=[$FILTER] store=[$STORE] r8=[$R8] native=[$NATIVE] e2e=[$E2E] a11y=[$A11Y] notify=[$NOTIFY] quick=[$QUICK]" | tee "$OUT/result.txt"
+  # cloud_49 (A-232 (1), T1): the own database in the system backup, < 25 MB, restored (LAST: it clears the app; scripts/emu_backup.sh)
+  bash "$ROOT/scripts/emu_backup.sh" "$OUT" || true; BACKUP="$(tail -1 "$OUT/backup.txt" 2>/dev/null | sed 's/^backup //' || true)"
+  echo "FULL backup=[$BACKUP] offline=[$OFFLINE] widgets=[$WIDGETS] livetap=[$LIVETAP] select=[$SELECT] wstore=[$WSTORE] webview=$WV calendar=$CAL $(grep '^monasteries|' "$OUT/db_meta.txt") covers=$COVERS map_ink=$MAP_INK push=$PUSH avatars=$AVATARS articles=$ARTICLES back=$BACK nav=$NAV analytics=$ANALYTICS ask=[$ASK] links=[$LINKS] filter=[$FILTER] store=[$STORE] r8=[$R8] native=[$NATIVE] e2e=[$E2E] a11y=[$A11Y] notify=[$NOTIFY] quick=[$QUICK]" | tee "$OUT/result.txt"
 else
   sleep 20
   shot "$OUT/home.png"

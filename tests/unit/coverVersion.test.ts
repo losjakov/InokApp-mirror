@@ -75,7 +75,7 @@ describe('schema 14: the import keeps the covers\' sha256 and the social pages; 
     expect(cols).toEqual(expect.arrayContaining(['cover_sha256', 'cover_large_sha256', 'social_json']));
     expect(await count()).toBe(before);
     expect(await getMeta(db, 'export_version')).toBeNull();
-    expect(SCHEMA_VERSION).toBe(14);
+    expect(SCHEMA_VERSION).toBe(15); // cloud_49: 15 moved the own tables (userStore.test)
   });
 });
 

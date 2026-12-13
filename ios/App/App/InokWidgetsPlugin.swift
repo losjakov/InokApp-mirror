@@ -13,7 +13,8 @@ public class InokWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "InokWidgetsPlugin"
     public let jsName = "InokWidgets"
     public let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise), CAPPluginMethod(name: "snapshot", returnType: CAPPluginReturnPromise),
-                                                   CAPPluginMethod(name: "index", returnType: CAPPluginReturnPromise)]
+                                                   CAPPluginMethod(name: "index", returnType: CAPPluginReturnPromise),
+                                                   CAPPluginMethod(name: "noBackup", returnType: CAPPluginReturnPromise)]
 
     @objc func set(_ call: CAPPluginCall) {
         guard let json = call.getString("json"), !json.isEmpty else { call.reject("json required"); return }
@@ -110,5 +111,33 @@ public class InokWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
                 if let e = e { call.reject(e.localizedDescription) } else { call.resolve(["n": list.count]) }
             }
         }
+    }
+
+    /// cloud_49 (A-232 (1), SPEC T1): `noBackup({paths})` - each EXISTING file / folder of the app's own container gets
+    /// `isExcludedFromBackup` (iCloud backup and a new iPhone's copy skip it; a folder's flag covers its contents). The JS side
+    /// (src/native/noBackup.ts) names the directory database «inok» + its side files and the photo folders; «inok_user» is never named.
+    /// The answer reads the flag BACK (`resourceValues`) - the ring prints it. A path outside the app's home is refused.
+    @objc func noBackup(_ call: CAPPluginCall) {
+        let fm = FileManager.default
+        let home = URL(fileURLWithPath: NSHomeDirectory()).resolvingSymlinksInPath().path // /var vs /private/var on a device
+        var set: [String] = []
+        var absent: [String] = []
+        for p in call.getArray("paths", String.self) ?? [] {
+            let raw = p.hasPrefix("file://") ? (URL(string: p)?.path ?? p) : p
+            let path = URL(fileURLWithPath: raw).resolvingSymlinksInPath().path
+            guard path.hasPrefix(home), fm.fileExists(atPath: path) else { absent.append((path as NSString).lastPathComponent); continue }
+            var url = URL(fileURLWithPath: path)
+            var v = URLResourceValues()
+            v.isExcludedFromBackup = true
+            do {
+                try url.setResourceValues(v)
+                let back = try url.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup ?? false
+                set.append("\((path as NSString).lastPathComponent)=\(back)")
+            } catch {
+                absent.append((path as NSString).lastPathComponent)
+            }
+        }
+        print("InokNoBackup: set [\(set.joined(separator: " "))] absent [\(absent.joined(separator: " "))]")
+        call.resolve(["set": set, "absent": absent])
     }
 }

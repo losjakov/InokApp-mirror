@@ -77,6 +77,50 @@ jobs:
       - uses: ./.github/actions/ios-sim-run
         with: { runtime: '${{ matrix.runtime }}', device: '${{ matrix.device }}', task: '${{ matrix.task }}' }
 
+  # cloud_49 T7 (InokSite 773 (4), A-220 (6)) - PROOF ONLY, outside the A-124 lock (never in `testflight`'s needs): the v1.0.21 BUILD (the
+  # mirror's own snapshot of the release commit, found by its message) on the newest simulator; /bible/ and /calendar/ links handed over
+  # as the system will once the site's AASA lists them -> the in-app browser, no loop (scripts/ios_sim_tour.sh `t7`). Runs on a snapshot
+  # whose subject carries «[t7]»; the evidence = the artifact ios-t7 (copied to reports/cloud_49/evidence/T7/).
+  t7:
+    if: ${{ !github.event.repository.private && contains(github.event.head_commit.message, '[t7]') }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 300 }
+      - name: The v1.0.21 tree (the snapshot named after the v1.0.21 release commit) beside this one
+        run: |
+          SHA=$(git log --format='%H %s' | grep -m1 ': release: v1.0.21$' | cut -d' ' -f1)
+          [ -n "$SHA" ] || { echo "::error::no snapshot «release: v1.0.21» in the last 300 commits"; exit 1; }
+          git worktree add "$RUNNER_TEMP/v1021" "$SHA" && echo "OLD=$RUNNER_TEMP/v1021" >> "$GITHUB_ENV"
+          echo "T7 build under test: snapshot $SHA ($(git log -1 --format=%s "$SHA"))" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - name: v1.0.21 simulator bundle (its own scripts, the remote hand in) + this tree's relay / tour
+        run: |
+          npm ci
+          cd "$OLD" && npm ci && node scripts/bundle_export.mjs && VITE_SIM_DRIVER=1 npm run build && npx cap sync ios
+          /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' ios/App/App/Info.plist 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' ios/App/App/Info.plist
+          read -r V C < <(python3 -I scripts/app_version.py package.json); echo "V=$V" >> "$GITHUB_ENV"; echo "C=$C" >> "$GITHUB_ENV"; echo "v1.0.21 tree: $V ($C)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Build v1.0.21 for the simulator (Debug, not signed)
+        run: |
+          set -o pipefail
+          cd "$OLD"
+          xcodebuild -project "$PROJECT" -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO MARKETING_VERSION="$V" CURRENT_PROJECT_VERSION="$C" ENABLE_DEBUG_DYLIB=NO build > "$RUNNER_TEMP/sim-build.log" 2>&1 \
+            || { grep -E 'error:' "$RUNNER_TEMP/sim-build.log" | head -40; tail -60 "$RUNNER_TEMP/sim-build.log"; exit 1; }
+      - name: T7 - the links on the v1.0.21 build (running + cold)
+        run: |
+          set +e
+          O=ios-out/t7
+          bash scripts/ios_sim_tour.sh "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app" "$O" newest iphone t7; rc=$?
+          { echo "### T7 (exit $rc)"; echo '```'; cat "$O/T7/t7.txt" "$O/a3.txt" 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: ios-t7, path: ios-out/, retention-days: 30, if-no-files-found: ignore }
+
   # the Release archive WITHOUT signing (green whenever the code builds) + the size of the app
   archive:
     if: ${{ !github.event.repository.private }}

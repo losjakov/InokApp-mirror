@@ -1,6 +1,6 @@
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 14; // 2: channel.sort; 3: R-10 card fields; 4: channel sort per language + place (R-13); 5: channel avatar (R-16);
+export const SCHEMA_VERSION = 15; // 15 (cloud_49, A-232 (1) / T1): the person's own tables move to the attached «inok_user» (USER_TABLES); 2: channel.sort; 3: R-10 card fields; 4: channel sort per language + place (R-13); 5: channel avatar (R-16);
 // 6: canonical units (R-11); 7: the address in the search (A-23 #4: FTS column + norm_all; a re-import fills it);
 // 8: the head's birth date (R-22) + the «Контакти» block (R-21, table `contacts`) + the eparchy page (R-15, PLAN 7)
 // 9: the eparchy's own site (R-23, A-25 #4); 13 (cloud_47, R-68): the eparchy's monasteries page + social pages;
@@ -57,29 +57,66 @@ CREATE INDEX IF NOT EXISTS ix_monastery_type ON monastery(type);
 CREATE INDEX IF NOT EXISTS ix_monastery_geo ON monastery(lat, lon);
 `;
 
-/** cloud_42: `saved_article` / `reading` (A-141) = the person's saved articles (the item's JSON whole) and the reading places of the last 50,
- *  LOCAL, beside «Обрані», never touched by an import or a reset (KEPT_TABLES). NO «;» inside a `--` line of this SQL: the native plugin cuts
- *  the text at «;» + end of line, and a chunk that is only a comment = «Execute: not an error (code 0)» (emulator 44615766139: the start
+/** The directory side of «inok» (re-downloadable, excluded from the system backup). NO «;» inside a `--` line of this SQL: the native plugin
+ *  cuts the text at «;» + end of line, and a chunk that is only a comment = «Execute: not an error (code 0)» (emulator 44615766139: the start
  *  crashed after the first import) - unit `schemaDdl` pins it. */
 const DDL = `
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
 ${directoryDdl()}
 ${MONASTERY_INDEXES}
-CREATE TABLE IF NOT EXISTS favourite(code INTEGER PRIMARY KEY, added_at INTEGER NOT NULL);
--- cloud_41 (A-133 «Я тут був»): the person's own marks, beside «Обрані», LOCAL only, never touched by an import or a reset (A-132)
-CREATE TABLE IF NOT EXISTS visited(code INTEGER PRIMARY KEY, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS cache(key TEXT PRIMARY KEY, json TEXT NOT NULL, fetched_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS article(id INTEGER NOT NULL, lang TEXT NOT NULL, kind TEXT, published_at TEXT, json TEXT NOT NULL,
   fetched_at INTEGER NOT NULL, PRIMARY KEY(id, lang));
 CREATE INDEX IF NOT EXISTS ix_article_date ON article(lang, published_at);
-CREATE TABLE IF NOT EXISTS article_rating(id INTEGER PRIMARY KEY, value INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS comment_hidden(id INTEGER PRIMARY KEY, hidden_at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS saved_article(id INTEGER PRIMARY KEY, lang TEXT NOT NULL, json TEXT NOT NULL, saved_at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS reading(id INTEGER PRIMARY KEY, kind TEXT NOT NULL, snap TEXT NOT NULL, anchor INTEGER NOT NULL DEFAULT 0,
+`;
+
+/** cloud_49 (A-232 (1), SPEC T1): the person's OWN data = its own small database «inok_user», ATTACHED to the «inok» connection under
+ *  this name, so every query keeps its unqualified table names (SQLite looks in main, then the attached database). Only this file goes
+ *  into the system backup (android/app/src/main/res/xml/backup_*.xml; iOS: the other files carry «do not back up»). Kept by an import and
+ *  by A-132's reset. «Обрані» (cloud_01), «Я тут був» (cloud_41, A-133), the saved articles and the reading places (cloud_42, A-141), the
+ *  person's own ratings and hidden comments. (T18 adds the quotes here.) */
+export const USER_DB = 'inok_user';
+export const USER_TABLES = ['favourite', 'visited', 'saved_article', 'reading', 'article_rating', 'comment_hidden'] as const;
+
+export const userDdl = (schema: string): string => `
+CREATE TABLE IF NOT EXISTS ${schema}favourite(code INTEGER PRIMARY KEY, added_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS ${schema}visited(code INTEGER PRIMARY KEY, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS ${schema}article_rating(id INTEGER PRIMARY KEY, value INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS ${schema}comment_hidden(id INTEGER PRIMARY KEY, hidden_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS ${schema}saved_article(id INTEGER PRIMARY KEY, lang TEXT NOT NULL, json TEXT NOT NULL, saved_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS ${schema}reading(id INTEGER PRIMARY KEY, kind TEXT NOT NULL, snap TEXT NOT NULL, anchor INTEGER NOT NULL DEFAULT 0,
   frac REAL NOT NULL DEFAULT 0, pct INTEGER NOT NULL DEFAULT 0, started INTEGER NOT NULL DEFAULT 0, finished INTEGER NOT NULL DEFAULT 0,
   dismissed INTEGER NOT NULL DEFAULT 0, opened_at INTEGER NOT NULL);
 `;
+
+export interface MoveResult { table: string; old: number; copied: number; missing: number; dropped: boolean }
+
+/** v1.0.21 -> 1.0.22: each own table still in «inok» is copied into «inok_user» (INSERT OR IGNORE on its primary key - a re-run after a
+ *  crash never doubles a row), then VERIFIED (every old row's key present in the new table), and only then dropped from «inok». A
+ *  failed check keeps the old table (it still answers the queries: main is searched first) and the next start tries again. */
+export async function moveUserTables(db: Db): Promise<MoveResult[]> {
+  const inMain = new Set((await db.query<{ name: string }>("SELECT name FROM main.sqlite_master WHERE type = 'table'")).map((r) => r.name));
+  const out: MoveResult[] = [];
+  for (const t of USER_TABLES) {
+    if (!inMain.has(t)) continue;
+    const info = await db.query<{ name: string; pk: number }>(`PRAGMA main.table_info(${t})`);
+    const have = new Set((await db.query<{ name: string }>(`PRAGMA ${USER_DB}.table_info(${t})`)).map((c) => c.name));
+    const cols = info.map((c) => c.name).filter((c) => have.has(c)).join(', ');
+    const keys = info.filter((c) => c.pk > 0).map((c) => c.name);
+    await db.transaction(async () => {
+      await db.run(`INSERT OR IGNORE INTO ${USER_DB}.${t}(${cols}) SELECT ${cols} FROM main.${t}`);
+    });
+    const n = async (sql: string) => Number((await db.query<{ n: number }>(sql))[0]?.n ?? 0);
+    const old = await n(`SELECT COUNT(*) AS n FROM main.${t}`);
+    const copied = await n(`SELECT COUNT(*) AS n FROM ${USER_DB}.${t}`);
+    const missing = await n(`SELECT COUNT(*) AS n FROM main.${t} a WHERE NOT EXISTS (SELECT 1 FROM ${USER_DB}.${t} b WHERE ${keys.map((k) => `b.${k} = a.${k}`).join(' AND ')})`);
+    const dropped = missing === 0 && copied >= old;
+    if (dropped) await db.exec(`DROP TABLE main.${t}`);
+    out.push({ table: t, old, copied, missing, dropped });
+  }
+  return out;
+}
 
 const FTS_COLUMNS = 'code UNINDEXED, name, town, eparchy, oblast, head, address';
 
@@ -150,9 +187,23 @@ async function migrate(db: Db): Promise<void> {
   await setMeta(db, 'schema_version', String(SCHEMA_VERSION));
 }
 
+/** The own tables: in «inok_user» when the adapter attached it (moving v1.0.21's tables over), else in «inok» as before 1.0.22 (an
+ *  ATTACH refused by the device = nothing lost, the app works as 1.0.21 did; the boot line says which). */
+async function ensureUserStore(db: Db): Promise<void> {
+  if (!db.userAttached) {
+    await db.exec(userDdl(''));
+    console.info('InokBoot: user store in inok (attach refused)');
+    return;
+  }
+  await db.exec(userDdl(`${USER_DB}.`));
+  const moved = await moveUserTables(db);
+  if (moved.length) console.info(`InokBoot: user store moved ${moved.map((m) => `${m.table}=${m.old}/${m.copied}${m.dropped ? '' : ' KEPT'}`).join(' ')}`);
+}
+
 /** Creates the schema if absent and records the FTS mode once (`meta.fts`). Idempotent. */
 export async function ensureSchema(db: Db): Promise<FtsMode> {
   await db.exec(DDL);
+  await ensureUserStore(db);
   let mode = (await getMeta(db, 'fts')) as FtsMode | null;
   if (!mode) {
     mode = await detectFts(db);

@@ -19,7 +19,7 @@ import subprocess
 import sys
 
 DEVICE = ['scripts/emulator_smoke.sh', 'scripts/emu_store.sh', 'scripts/store_lib.sh', 'scripts/ios_sim_tour.sh', 'scripts/emu_links.sh',
-          'scripts/emu_select.sh', 'scripts/emu_notify.sh', 'scripts/emu_integrity.sh']
+          'scripts/emu_select.sh', 'scripts/emu_notify.sh', 'scripts/emu_integrity.sh', 'scripts/emu_backup.sh']
 USERS = ['scripts/*.sh', 'scripts/*.mjs', 'screens/*.ts', '.github/workflows/*.yml']
 EVAL_CAPTURE = re.compile(r'\$\(\s*node\s+"?\$[\w{}/"]*(?:emu_nav\.mjs|NAV|NAVJS)"?\s+eval\b')
 STRIP = re.compile(r'#eval: |s/\^eval: //')
