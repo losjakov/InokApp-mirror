@@ -56,4 +56,11 @@ describe('T16 test recordings (A-231 (1)) - inputs and the monotonic rule', () =
     expect(sw.match(/engine\.start\(\)/g)).toHaveLength(1); // only inside startIfLinked, after `guard linked != nil`
     expect(sw).toMatch(/guard linked != nil else \{ return \}\n\s+if !engine\.isRunning \{ do \{ try engine\.start\(\) \}/);
   });
+  it('Android: the media keys are handled by the session itself (RUN CARD 5: routed to us, not acted on)', () => {
+    const j = readFileSync('android/app/src/main/java/info/inok/app/ReadAloudService.java', 'utf8');
+    expect(j).toContain('public boolean onMediaButtonEvent(Intent i)');
+    for (const k of ['KEYCODE_MEDIA_PAUSE', 'KEYCODE_MEDIA_PLAY', 'KEYCODE_MEDIA_PLAY_PAUSE', 'KEYCODE_HEADSETHOOK', 'KEYCODE_MEDIA_NEXT']) expect(j).toContain(`KeyEvent.${k}`);
+    expect(j).toContain('silent(playing)'); // the own-uid track that makes this session the media-button session
+  });
 });
+

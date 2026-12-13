@@ -19,6 +19,7 @@ import android.media.AudioTrack;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
+import android.view.KeyEvent;
 import android.os.Build;
 import android.os.IBinder;
 
@@ -65,6 +66,22 @@ public class ReadAloudService extends Service implements Speech.Listener {
             @Override public void onSkipToNext() { speech.seek(speech.index + 1); }
             @Override public void onSkipToPrevious() { speech.seek(speech.index - 1); }
             @Override public void onStop() { speech.stop(); }
+            /** the keys themselves (a headset, the lock screen, `cmd media_session dispatch`): handled here, not left to the default
+             *  routing (RUN CARD 5: the session WAS the media-button session, yet the default handler did not pause) */
+            @Override public boolean onMediaButtonEvent(Intent i) {
+                KeyEvent k = i == null ? null : i.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+                if (k == null || k.getAction() != KeyEvent.ACTION_DOWN || k.getRepeatCount() > 0) return super.onMediaButtonEvent(i);
+                switch (k.getKeyCode()) {
+                    case KeyEvent.KEYCODE_MEDIA_PAUSE: speech.pause(); return true;
+                    case KeyEvent.KEYCODE_MEDIA_PLAY: if (gainFocus()) speech.resume(); return true;
+                    case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: case KeyEvent.KEYCODE_HEADSETHOOK:
+                        if (speech.playing) speech.pause(); else if (gainFocus()) speech.resume(); return true;
+                    case KeyEvent.KEYCODE_MEDIA_NEXT: speech.seek(speech.index + 1); return true;
+                    case KeyEvent.KEYCODE_MEDIA_PREVIOUS: speech.seek(speech.index - 1); return true;
+                    case KeyEvent.KEYCODE_MEDIA_STOP: speech.stop(); return true;
+                    default: return super.onMediaButtonEvent(i);
+                }
+            }
         });
         Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (open != null) session.setSessionActivity(PendingIntent.getActivity(this, 1, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
