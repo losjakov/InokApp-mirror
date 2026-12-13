@@ -38,7 +38,9 @@ export async function axeScreen(page: Page, name: string, profile: string): Prom
     const b = e.getBoundingClientRect();
     const bar = document.querySelector('ion-tab-bar')?.getBoundingClientRect();
     const head = document.querySelector('.ion-page:not(.ion-page-hidden) ion-header')?.getBoundingClientRect();
-    return (!!bar && b.bottom > bar.top + 0.5 && b.top < bar.bottom) || (!!head && b.top < head.bottom - 0.5 && b.bottom > head.top);
+    // cloud_49 part 2 (the Home plate moved the blocks 90 px): axe's spacing test draws a 24 px circle round the target - a target whose edge
+    // is within 12 px of the fixed bar meets the bar's own targets there; the same edge case (full-size once scrolled), judged by geometry
+    return (!!bar && b.bottom > bar.top - 12 && b.top < bar.bottom) || (!!head && b.top < head.bottom + 12 && b.bottom > head.top);
   }), r.violations.filter((v) => v.id === 'target-size').flatMap((v) => v.nodes.map((n) => String(n.target[0])))));
   const obscured = (n: { any: { data?: unknown }[]; target: unknown[] }) => n.any.some((c) => /obscured/i.test(JSON.stringify(c.data ?? ''))) || cut.has(String(n.target[0]));
   const all: A11yHit[] = r.violations.map((v) => ({ rule: v.id, impact: v.impact ?? null, help: v.help,

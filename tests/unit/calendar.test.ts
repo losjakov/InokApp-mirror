@@ -4,6 +4,7 @@ import { freshDb, serveFixtures } from './helpers';
 import { addDays, addMonths, calendarQs, inRange, keptCal, loadCal, monthDays, prefetchCalendar, rangeOf404 } from '@/data/repo/calendar';
 import { ApiError } from '@/data/api/client';
 import { linkTarget } from '@/data/links/router';
+import { biblePath } from '@/app/linkRoute';
 import { dataSource } from '@/data/source';
 import { viewsPath, viewLine } from '@/data/repo/views';
 import { dayChips } from '@/components/CalDay';
@@ -114,6 +115,13 @@ describe('the page, the links, the eye', () => {
     expect(linkTarget('https://inok.info/calendar/2026-12/')).toEqual({ kind: 'calendar', key: '2026-12' });
     expect(linkTarget('https://inok.info/calendar/2026/')).toEqual({ kind: 'calendar', key: '2026' });
     expect(linkTarget('https://inok.info/calendar/')).toEqual({ kind: 'calendar', key: null });
+    // cloud_49 T11 (A-220 (6)): the reader's pages, the reading and the text kept for the route
+    expect(linkTarget('https://inok.info/bible/')).toEqual({ kind: 'bible', slug: null, ch: null, r: null, lang: null });
+    expect(linkTarget('https://inok.info/bible/mt/')).toEqual({ kind: 'bible', slug: 'mt', ch: null, r: null, lang: null });
+    expect(linkTarget('https://inok.info/bible/jn/21/?r=15-25#reading')).toEqual({ kind: 'bible', slug: 'jn', ch: 21, r: '15-25', lang: null });
+    expect(biblePath({ slug: 'jn', ch: 21, r: '15-25', lang: 'ru' })).toBe('/bible/jn/21?r=15-25&lang=ru');
+    expect(biblePath({ slug: 'mt', ch: null, r: null, lang: null })).toBe('/bible/mt');
+    expect(biblePath({ slug: null, ch: null, r: null, lang: null })).toBe('/bible');
     expect(linkTarget('https://inok.info/calendar/x/')).toBeNull();
   });
   it('the day\'s eye = calendar/<date>/views, the Integrity line view|calendar|<date>|<install>', () => {

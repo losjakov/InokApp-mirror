@@ -17,7 +17,7 @@ describe('the appstore job\'s live 04 / 05 step', () => {
   it('takes the bundled live export (one fetch, one source); no curl of its own', () => {
     expect(step).toMatch(/cp public\/bundled\/manifest\.json fixtures\/manifest\.json && cp public\/bundled\/directory_v1\.json\.gz\.bin fixtures\/directory_v1\.json\.gz/);
     expect(step).not.toMatch(/curl /);
-    expect(readFileSync('.github/actions/ios-setup/action.yml', 'utf8')).toMatch(/node scripts\/bundle_export\.mjs && npm run build/);
+    expect(readFileSync('.github/actions/ios-setup/action.yml', 'utf8')).toMatch(/node scripts\/bundle_export\.mjs && node scripts\/bundle_bible\.mjs && npm run build/);
   });
   it('writes why it skipped', () => expect(step).toMatch(/SKIPPED - no bundled live export in this job/));
 });

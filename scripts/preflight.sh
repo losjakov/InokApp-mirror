@@ -12,7 +12,7 @@ step lint;      npm run -s lint
 step typecheck; npm run -s typecheck
 step unit;      npm test --silent 2>&1 | grep -E '^ +(Test Files|Tests) '
 step workflows; SHELLCHECK_OPTS='-S warning' actionlint .github/workflows/*.yml
-step ci;        python3 -I scripts/backup_rules.py --self-test; python3 -I scripts/ci_infra.py --self-test; python3 -I scripts/db_read.py --self-test; python3 -I scripts/a11y_report.py --self-test; python3 -I scripts/a11y_dump.py --self-test   # A-87 / A-88: the INFRA / CODE rule, the stdlib DB reads
+step ci;        python3 -I scripts/backup_rules.py --self-test; python3 -I scripts/ci_infra.py --self-test; python3 -I scripts/db_read.py --self-test; python3 -I scripts/a11y_report.py --self-test; python3 -I scripts/a11y_dump.py --self-test; python3 -I scripts/bible_fonts.py --self-test; python3 -I scripts/bible_fonts.py check fixtures   # A-87 / A-88: the INFRA / CODE rule, the stdlib DB reads
 step java;      bash scripts/java_unit.sh; python3 -I scripts/dex_check.py --self-test; python3 -I scripts/release_check.py --self-test; python3 -I scripts/r8_stats.py --self-test
 step shell;     for f in scripts/*.sh; do bash -n "$f"; done; shellcheck -S warning scripts/*.sh
 step bash32;    python3 -I scripts/bash32_check.py --self-test; python3 -I scripts/bash32_check.py   # B3 (cloud_39): what macOS runs, read as bash 3.2

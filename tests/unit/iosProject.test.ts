@@ -212,7 +212,7 @@ describe('ios.yml (A-118): the mirror only, never a pull request, no secret prin
     expect(pbx.match(/InokShared\.swift in Sources/g)).toHaveLength(6); // 3 build files (app, widgets, NSE) x (object + phase line)
     expect(read('ios/App/InokNotifications/Info.plist')).toContain('com.apple.usernotifications.service');
     expect(read('ios/App/InokWidgets/Info.plist')).toContain('com.apple.widgetkit-extension');
-    expect(plistArray(info, 'UIBackgroundModes')).toEqual(['remote-notification']);
+    expect(plistArray(info, 'UIBackgroundModes')).toEqual(['remote-notification', 'audio']) // cloud_49 T14: read aloud on a locked screen (A-225 (2));
     // the NSE delivers the ORIGINAL content on every path (P5 of the pre-mortem)
     const nse = read('ios/App/InokNotifications/NotificationService.swift');
     expect(nse).toMatch(/h\(c\) \/\/ the very content that arrived/);

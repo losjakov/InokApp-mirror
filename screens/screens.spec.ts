@@ -953,7 +953,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
   // NOTE 1 of REVIEW cloud_39: the phone frames (2400) ended on the social block - the «Перевірено…» line IS drawn on a phone (it is the
   // home's last row, under the social block); the frame is now tall enough to hold it and the check below says it is IN the frame
   // A-189 (cloud_47, T3): 3 + TWO news in each block, the news in date / week order; «Популярне» skips all 5 of «Нове» (RED on 1.0.19: 7 rows)
-  { name: 'home-blocks', path: '/home', tall: 2650, ready: async (p) => {
+  { name: 'home-blocks', path: '/home', tall: 2900, ready: async (p) => {
       await expect(onShown(p, 'home-popular')).toBeVisible({ timeout: 15_000 });
       await expect(p.locator('[data-testid^="arow-"]')).toHaveCount(9, { timeout: 15_000 });
       expect(await homeBlocks(p)).toEqual({ 'home-new': [2869, 2868, 2738, 2871, 2870], 'home-popular': [1892, 1894, 2866, 2865] });
@@ -1098,6 +1098,178 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await cal.getByTestId('calendar-toggle').click();
       await expect(cal.locator('.cal__body p')).toHaveCount(5);
       await expect(cal.getByTestId('calendar-full')).toBeVisible();
+    } },
+  // cloud_49 T8 (A-220): the reader - the books (3 groups, 27 books, the counts), a book (tiles + «Про книгу»), a chapter (zachala, numbers, the
+  // pinned line, «Джерело» under the last verse of uk), a reading `?r=` (the block + only the reading / the whole chapter marked), a second text
+  // (< 600 px: under the verse, ONLY a line on the left - no ground, A-240; >= 600 px: two columns), cs in Monomakh / grc in Gentium (T10), the
+  // panel (every control of the site, the sample under A− / A+), every choice kept after a reload (his 06:25 word); offline = all from the bundle
+  { name: 'bible-books', only: ['phone-light', 'phone-dark', 'tablet'], path: '/bible', ready: async (p: Page) => {
+      const v = onShown(p, 'bible-books');
+      await expect(v.getByTestId('bible-group-gospel')).toBeVisible({ timeout: 15_000 });
+      await expect(v.locator('.bible__book')).toHaveCount(27);
+      await expect(v.getByTestId('bible-group-gospel').locator('.bible__book')).toHaveCount(4);
+      await expect(v.getByTestId('bible-book-mt')).toContainText('28');
+    } },
+  { name: 'bible-book', only: ['phone-light', 'phone-dark', 'tablet'], path: '/bible/mt', ready: async (p: Page) => {
+      const v = onShown(p, 'bible-book');
+      await expect(v.locator('.bible__tile')).toHaveCount(28, { timeout: 15_000 });
+      await expect(v.getByTestId('bible-about').locator('p').first()).toBeVisible();
+    } },
+  { name: 'bible-chapter', only: ['phone-light', 'phone-dark', 'tablet'], path: '/bible/mt/5', ready: async (p: Page) => {
+      const v = onShown(p, 'bible-chapter');
+      await expect(v.getByTestId('rv-1')).toBeVisible({ timeout: 20_000 });
+      await expect(v.getByTestId('rd-line')).toContainText('Мф. 5');
+      await expect(v.locator('.rv')).toHaveCount(48);
+      await expect(v.getByTestId('rd-zach-14')).toBeVisible();
+      await expect(v.getByTestId('rv-3').locator('.rd-n')).toHaveText('3');
+      await expect(v.getByTestId('rd-source-uk')).toHaveText('Джерело: blagovist.info');
+      await expect(v.getByTestId('share-footer')).toHaveAttribute('data-url', /^https:\/\/inok\.info\/bible\/mt\/5\/$/);
+      await expect(v.getByTestId('rd-reading')).toHaveCount(0);
+    } },
+  { name: 'bible-reading', only: ['phone-light', 'phone-dark'], path: '/bible/mt/11?r=28-30', ready: async (p: Page) => {
+      const v = onShown(p, 'bible-chapter');
+      await expect(v.getByTestId('rd-reading')).toContainText('Мф. 11:28-30', { timeout: 20_000 });
+      await expect(v.locator('.rv')).toHaveCount(3); // «Тільки читання» = the default
+      await v.getByTestId('rd-reading-whole').click();
+      await expect(v.locator('.rv')).toHaveCount(30);
+      await expect(v.locator('.rv--hl')).toHaveCount(3);
+      await expect(v.getByTestId('rv-28')).toBeInViewport(); // scrolled to the reading
+      await v.getByTestId('rd-reading-only').click();
+      await expect(v.locator('.rv')).toHaveCount(3);
+    } },
+  ...(['phone-light', 'tablet'] as const).map((prof) => ({
+    name: 'bible-second', only: [prof], path: '/bible/mt/5',
+    before: async (p: Page) => { await p.addInitScript(() => localStorage.setItem('CapacitorStorage.reader.v1', JSON.stringify({ text: 'uk', second: 'grc' }))); },
+    ready: async (p: Page) => {
+      const v = onShown(p, 'bible-chapter');
+      await expect(v.getByTestId('rv2-3')).toBeVisible({ timeout: 20_000 });
+      await expect(v.getByTestId('rv2-3')).toHaveAttribute('lang', 'grc');
+      const look = await v.getByTestId('rv2-3').evaluate((e) => { const c = getComputedStyle(e); return { line: c.borderLeftWidth, bg: c.backgroundColor, font: c.fontFamily }; });
+      const row = await v.getByTestId('rv-3').evaluate((e) => { const a = e.querySelector('.rv__a')!.getBoundingClientRect(), b = e.querySelector('.rv__b')!.getBoundingClientRect(); return { beside: Math.abs(a.top - b.top) < 2, under: b.top >= a.bottom - 1 }; });
+      expect(look.bg, 'A-240: the second text has NO ground of its own').toBe('rgba(0, 0, 0, 0)');
+      expect(look.font, 'T10: grc in Gentium').toContain('InokGentium');
+      if (prof === 'tablet') expect(row.beside, '>= 600 px: two columns').toBe(true);
+      else { expect(row.under, '< 600 px: under the verse').toBe(true); expect(look.line, 'only the line on the left').toBe('2px'); }
+      expect(await p.evaluate(() => document.fonts.check('16px InokGentium', 'μακάριοι')), 'the face is loaded').toBe(true);
+    } })),
+  // T11: a reading row of the calendar lands in the reader at that reading (the block, the verses of `?r=`)
+  { name: 'bible-from-calendar', only: ['phone-light'], path: '/calendar/2026-11-02', before: async (p: Page) => { await p.clock.setFixedTime(new Date('2026-11-02T07:00:00Z')); }, ready: async (p: Page) => {
+      const row = onShown(p, 'cal-day-view').getByTestId('cal-reading').first();
+      await expect(row).toBeVisible({ timeout: 15_000 });
+      const url = new URL((await row.getAttribute('data-url'))!);
+      const [, , slug, ch] = url.pathname.split('/');
+      await row.click();
+      await expect(p).toHaveURL(new RegExp(`/bible/${slug}/${ch}\\?r=${url.searchParams.get('r')}`));
+      const v = onShown(p, 'bible-chapter');
+      await expect(v.getByTestId('rd-reading')).toBeVisible({ timeout: 20_000 });
+      const [a, z] = url.searchParams.get('r')!.split('-').map(Number);
+      await expect(v.locator('.rv')).toHaveCount(z - a + 1);
+    } },
+  // cloud_49 T14 / T15 (A-222, A-226 (3)): read aloud through THE player (the browser's engine replaced by a scripted one: each paragraph
+  // «ends» after 700 ms; `__said` = what was given to the voice). Start / the bar / the highlight / pause / skip / speed kept / manual scroll
+  // -> «↓ До місця читання» / stop; a chapter reads by verse; cs / grc never offer it; no voice of the language = the message + settings
+  ...([['ra-article', '/articles?id=2869', true], ['ra-chapter', '/bible/mt/5', true], ['ra-cs', '/bible/mt/5', true], ['ra-novoice', '/articles?id=2869', false]] as const).map(([name, path, voices]) => ({
+    name, path, only: ['phone-light', 'phone-dark', 'tablet'].filter((x) => name === 'ra-article' || name === 'ra-chapter' || x === 'phone-light'),
+    before: async (p: Page) => {
+      await p.addInitScript((v) => {
+        const w = window as any; w.__said = [];
+        class U { text: string; lang = ''; rate = 1; voice: unknown = null; onend: null | (() => void) = null; constructor(t: string) { this.text = t; } }
+        w.SpeechSynthesisUtterance = U;
+        let timer = 0;
+        Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+          getVoices: () => (v ? [{ lang: 'uk-UA' }, { lang: 'ru-RU' }, { lang: 'en-GB' }] : []),
+          speak(u: U) { w.__said.push(u.text); clearTimeout(timer); timer = window.setTimeout(() => u.onend?.(), 700); },
+          cancel() { clearTimeout(timer); }, addEventListener() { /* voices are there at once */ } } });
+      }, voices);
+      if (name === 'ra-cs') await p.addInitScript(() => localStorage.setItem('CapacitorStorage.reader.v1', JSON.stringify({ text: 'cs' })));
+    },
+    ready: async (p: Page) => {
+      if (name === 'ra-cs') {
+        await expect(onShown(p, 'bible-chapter').getByTestId('rv-3')).toBeVisible({ timeout: 20_000 });
+        await expect(onShown(p, 'ra-listen')).toHaveCount(0); // A-222 / A-229: never on cs / grc
+        await expect(onShown(p, 'ra-speaker')).toHaveCount(0);
+        return;
+      }
+      const listen = onShown(p, 'ra-listen');
+      await expect(listen).toBeVisible({ timeout: 20_000 });
+      await expect(onShown(p, 'ra-speaker')).toBeVisible();
+      if (name === 'ra-novoice') {
+        await listen.click();
+        await expect(p.locator('ion-alert')).toContainText('На телефоні немає голосу для української мови');
+        await expect(p.locator('ion-alert button', { hasText: 'Відкрити налаштування' })).toBeVisible();
+        await expect(p.getByTestId('ra-bar')).toHaveCount(0);
+        return;
+      }
+      const chapter = name === 'ra-chapter';
+      await expect(listen).toHaveText(chapter ? /Слухати главу/ : /Слухати · ~\d+ хв/);
+      if (!chapter) await expect(onShown(p, 'ra-hint')).toBeVisible();
+      await listen.click();
+      const bar = p.getByTestId('ra-bar');
+      await expect(bar).toBeVisible();
+      await expect(p.getByTestId('ra-line')).toContainText(chapter ? 'стих 1 з 48' : 'абзац 1 з');
+      await expect(listen).toHaveText(chapter ? 'Пауза · стих 1' : 'Пауза · абзац 1');
+      await expect(onShown(p, chapter ? 'rv-1' : 'article').locator('xpath=self::*[contains(@class,"ra-hl")] | .//*[contains(@class,"ra-hl")]').first()).toBeVisible();
+      await expect(bar).toHaveAttribute('data-index', '1', { timeout: 5000 }); // the next paragraph by itself
+      const said = await p.evaluate(() => (window as any).__said as string[]);
+      expect(said.length).toBeGreaterThanOrEqual(2);
+      expect(said.join(' '), 'the reading filter: no verse numbers / zachalo labels / source line read').not.toMatch(/Зач\.|Джерело/);
+      await p.getByTestId('ra-next').click();
+      await expect(bar).toHaveAttribute('data-index', /^[23]$/);
+      await p.getByTestId('ra-toggle').click();
+      await expect(bar).toHaveAttribute('data-state', 'paused');
+      await p.getByTestId('ra-speed').click();
+      await expect(p.getByTestId('ra-speed')).toHaveText('1,25×');
+      expect(await p.evaluate(() => localStorage.getItem('CapacitorStorage.read_aloud.rate'))).toBe('1.25');
+      await p.getByTestId('ra-toggle').click();
+      await expect(bar).toHaveAttribute('data-state', 'playing');
+      await p.locator(`${SHOWN} ion-content`).first().dispatchEvent('wheel', { deltaY: 300 });
+      await expect(p.getByTestId('ra-back')).toHaveText('↓ До місця читання');
+      await p.getByTestId('ra-toggle').click(); // hold still for the frame
+      await p.waitForTimeout(300);
+      await p.getByTestId('ra-back').click();
+      await expect(p.getByTestId('ra-back')).toHaveCount(0);
+      if (chapter && p.viewportSize()!.width < 600) { // the article frames keep the paused player in the picture
+        await p.getByTestId('ra-stop').click();
+        await expect(bar).toHaveCount(0);
+      }
+    } })),
+  { name: 'bible-cs', only: ['phone-light'], path: '/bible/mt/5',
+    before: async (p: Page) => { await p.addInitScript(() => localStorage.setItem('CapacitorStorage.reader.v1', JSON.stringify({ text: 'cs' }))); },
+    ready: async (p: Page) => {
+      const v = onShown(p, 'bible-chapter');
+      await expect(v.getByTestId('rv-3')).toBeVisible({ timeout: 20_000 });
+      await expect(v.getByTestId('rd-text')).toHaveAttribute('lang', 'cu-Cyrs');
+      expect(await v.getByTestId('rv-3').evaluate((e) => getComputedStyle(e).fontFamily)).toContain('InokMonomakh');
+      await expect(v.getByTestId('rd-source-cs')).toBeVisible();
+    } },
+  { name: 'bible-panel', only: ['phone-light', 'phone-dark', 'tablet'], path: '/bible/mt/5', ready: async (p: Page) => {
+      const v = onShown(p, 'bible-chapter');
+      await expect(v.getByTestId('rv-1')).toBeVisible({ timeout: 20_000 });
+      await v.getByTestId('rd-settings').click();
+      const panel = p.getByTestId('reader-panel');
+      await expect(panel.getByTestId('rp-text').getByRole('radio')).toHaveCount(5);
+      await expect(panel.getByTestId('rp-second').getByRole('radio')).toHaveCount(5); // «немає» + the 4 others
+      await expect(panel.getByTestId('rp-sample')).toHaveAttribute('aria-hidden', 'true');
+      await expect(panel.getByTestId('rp-letters')).toHaveCount(0); // only while cs is shown
+      await expect(panel.getByTestId('rp-byverse')).toHaveAttribute('aria-checked', 'true').catch(async () => expect(await panel.getByTestId('rp-byverse').evaluate((e) => (e as HTMLIonToggleElement).checked)).toBe(true));
+      await p.waitForTimeout(400);
+    } },
+  { name: 'bible-kept', only: ['phone-light'], path: '/bible/mt/5', ready: async (p: Page) => {
+      const v = onShown(p, 'bible-chapter');
+      await expect(v.getByTestId('rv-1')).toBeVisible({ timeout: 20_000 });
+      await v.getByTestId('rd-settings').click();
+      const panel = p.getByTestId('reader-panel');
+      await panel.getByTestId('rp-text-cs').click();
+      await panel.getByTestId('rp-letters-civil').click();
+      await panel.getByTestId('rp-ground-sepia').click();
+      await panel.getByTestId('rp-bigger').click();
+      await panel.getByTestId('rp-done').click();
+      await expect(v).toHaveAttribute('data-text', 'csg');
+      await p.reload();
+      const w = onShown(p, 'bible-chapter');
+      await expect(w).toHaveAttribute('data-text', 'csg', { timeout: 20_000 });
+      await expect(w).toHaveAttribute('data-ground', 'sepia');
+      await expect(w.getByTestId('rv-1')).toBeVisible();
     } },
   // cloud_49 T6 (A-219): the calendar page - «День» (nothing folds; the eye; share = the day's page), «Місяць» (grid + list), «Рік» (tiles,
   // feasts, fasts); «Сьогодні» only off today; the range line outside the store; the standing offline notice for a day never kept
@@ -3321,6 +3493,82 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(p.locator('ion-modal[data-testid="news-eparchy"]')).toBeHidden();
       await expect(onShown(p, 'articles').locator('[data-testid^="arow-"]').first()).toBeVisible();
     } },
+  // cloud_49 T5 (A-213 / A-214): «Теги розділу» at the end of «Новини» - collapsed; open = the three theme groups in the site order, each heading
+  // «<theme> · N новин ›» opens «Новини» with «Тема: <name> ✕» + the count; ✕ clears it; «Поділитися» = the theme's site page
+  { name: 'section-tags-news', only: ['phone-light', 'phone-dark', 'tablet'], path: '/articles', ready: async (p) => {
+      await entryKind(p, 'publication');
+      await onShown(p, 'kind-tab-news').click();
+      await entryKind(p, 'news');
+      await expect(onShown(p, 'articles').locator('[data-testid="arow-2870"]')).toBeVisible({ timeout: 15_000 });
+      const fold = onShown(p, 'section-tags');
+      await fold.scrollIntoViewIfNeeded();
+      await expect(onShown(p, 'section-tags-head')).toHaveAttribute('aria-expanded', 'false');
+      await onShown(p, 'section-tags-head').click();
+      expect(await p.locator(`${SHOWN} [data-testid^="section-tags-group-"]`).evaluateAll((es) => es.map((e) => e.getAttribute('data-testid'))))
+        .toEqual(['section-tags-group-events', 'section-tags-group-challenges', 'section-tags-group-people']);
+      await expect(onShown(p, 'section-tags-ghead-challenges')).toHaveText(/^Випробування · 373 новини$/);
+      const order = await fold.locator('[data-testid="section-tags-group-events"] .tagfold__n').allTextContents();
+      expect(order.map(Number), 'chips by count').toEqual([...order.map(Number)].sort((a, b) => b - a));
+      // the share row stays LAST (A-43)
+      expect(await p.evaluate(() => { const pg = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid="section-tags"]')!; return !!pg.nextElementSibling?.matches('.share-footer, [data-testid="share-footer"]') || !!pg.nextElementSibling; })).toBe(true);
+      await onShown(p, 'section-tags-ghead-challenges').click();
+      await expect(onShown(p, 'news-theme-chip')).toContainText('Тема: Випробування');
+      await expect(onShown(p, 'news-theme-chip')).toContainText('373');
+      await expect(onShown(p, 'articles').locator('[data-testid^="arow-"]').first()).toBeVisible({ timeout: 15_000 });
+      await expect(onShown(p, 'news-theme-clear')).toHaveAttribute('aria-label', 'Прибрати тему: Випробування');
+    } },
+  { name: 'section-tags-clear', only: ['phone-light'], path: '/articles', ready: async (p) => {
+      await entryKind(p, 'publication');
+      await onShown(p, 'kind-tab-news').click();
+      await entryKind(p, 'news');
+      await expect(onShown(p, 'articles').locator('[data-testid="arow-2870"]')).toBeVisible({ timeout: 15_000 });
+      await onShown(p, 'section-tags').scrollIntoViewIfNeeded();
+      await onShown(p, 'section-tags-head').click();
+      await onShown(p, 'section-tags-ghead-people').click();
+      await expect(onShown(p, 'news-theme-chip')).toContainText('Тема: Люди');
+      await onShown(p, 'news-theme-clear').click();
+      await expect(onShown(p, 'news-theme')).toHaveCount(0);
+      // «Статті» = the section's tags as chips with counts (no groups); «Усі» = ONE row «Усі теги ›» -> «Теги»
+      await onShown(p, 'kind-tab-publication').click();
+      await entryKind(p, 'publication');
+      await expect(onShown(p, 'section-tags-head')).toHaveAttribute('aria-expanded', 'false'); // a new tab: collapsed again (never remembered)
+      await onShown(p, 'section-tags').scrollIntoViewIfNeeded();
+      await onShown(p, 'section-tags-head').click();
+      await expect(p.locator(`${SHOWN} [data-testid^="section-tags-group-"]`)).toHaveCount(0);
+      await expect(p.locator(`${SHOWN} [data-testid^="section-tags-chip-"]`).first()).toBeVisible();
+      await toAll(p);
+      await expect(onShown(p, 'section-tags')).toHaveCount(0);
+      await expect(onShown(p, 'all-tags')).toHaveText('Усі теги ›');
+      await onShown(p, 'all-tags').click();
+      await expect(p).toHaveURL(/\/more\/tags$/);
+    } },
+  // A-214: a news item - its tags, a divider, the grey theme chip(s) (derived); a tap = «Новини» + «Тема: … ✕»
+  { name: 'article-theme', only: ['phone-light', 'phone-dark', 'tablet'], path: '/articles?id=2871', ready: async (p) => {
+      await onShown(p, 'article-tags').scrollIntoViewIfNeeded();
+      await onShown(p, 'article-tags-head').click();
+      await expect(onShown(p, 'article-tags-chip-theme-events')).toHaveText('Події');
+      await expect(onShown(p, 'article-tags-chip-theme-people')).toHaveText('Люди');
+      await expect(onShown(p, 'article-tags').locator('.tagfold__hr')).toHaveCount(1);
+    } },
+  { name: 'article-theme-open', only: ['phone-light'], path: '/articles?id=2870', ready: async (p) => {
+      await onShown(p, 'article-tags').scrollIntoViewIfNeeded();
+      await onShown(p, 'article-tags-head').click();
+      await onShown(p, 'article-tags-chip-theme-challenges').click();
+      await expect(onShown(p, 'news-theme-chip')).toContainText('Тема: Випробування', { timeout: 15_000 });
+      await entryKind(p, 'news');
+    } },
+  // A-130: offline the theme list = the kept news carrying the theme; the fold = the kept index
+  { name: 'section-tags-offline', only: ['phone-light'], path: '/articles', ready: async (p) => {
+      await entryKind(p, 'publication');
+      await onShown(p, 'kind-tab-news').click();
+      await expect(onShown(p, 'articles').locator('[data-testid="arow-2870"]')).toBeVisible({ timeout: 15_000 }); // the news list seen online
+      await p.context().setOffline(true);
+      await onShown(p, 'section-tags').scrollIntoViewIfNeeded();
+      await onShown(p, 'section-tags-head').click();
+      await onShown(p, 'section-tags-ghead-challenges').click();
+      await expect(onShown(p, 'news-theme-chip')).toContainText('Тема: Випробування');
+      await expect(onShown(p, 'articles').locator('[data-testid="arow-2870"]')).toBeVisible({ timeout: 15_000 });
+    } },
   // A-64 / A-67: THE soft notification question (one component, two uses); the browser plays the phone's permission (`inok.push`)
   { name: 'ask-articles', path: '/articles?id=2869', before: pushPerm('prompt'), ready: async (p) => {
       const d = await softAsk(p, 'articles');
@@ -5106,8 +5354,9 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
         for (let i = 0; i < 3 && !/\/home$/.test(p.url()); i++) { await settled(p); await onShown(p, 'back').click(); await p.waitForTimeout(300); }
         await expect(p).toHaveURL(/\/home$/);
         await expect(onShown(p, 'home-continue')).toBeVisible();
-        const g = await p.locator(SHOWN).evaluate((pg) => { const t = pg.querySelector('[data-testid="tiles"]')!.getBoundingClientRect(); const c = pg.querySelector('[data-testid="home-continue"]')!.getBoundingClientRect(); return c.top - t.bottom; });
-        expect(g, 'under the four buttons').toBeGreaterThanOrEqual(0);
+        // cloud_49 T12 (A-217): the «Святе Письмо» plate stands right under the tiles; the continue card right under it
+        const g = await p.locator(SHOWN).evaluate((pg) => { const t = (pg.querySelector('[data-testid="home-scripture"]') ?? pg.querySelector('[data-testid="tiles"]'))!.getBoundingClientRect(); const c = pg.querySelector('[data-testid="home-continue"]')!.getBoundingClientRect(); return c.top - t.bottom; });
+        expect(g, 'under the four buttons and the plate').toBeGreaterThanOrEqual(0);
         expect(g).toBeLessThan(40);
         return;
       }
@@ -5376,10 +5625,10 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
   { name: 'sections', only: ['phone-light', 'phone-dark', 'phone-ru', 'tablet'], path: '/more', ready: async (p) => {
       await onShown(p, 'more-sections').click(); // «Ще → Інші розділи»
       await expect(p).toHaveURL(/\/more\/sections$/);
-      await expect(p.locator(`${SHOWN} .section-card`)).toHaveCount(4, { timeout: 15_000 }); // «Теги» once the config names R-77
+      await expect(p.locator(`${SHOWN} .section-card`)).toHaveCount(5, { timeout: 15_000 }); // «Теги» once the config names R-77
       const keys = await p.locator(`${SHOWN} .section-card`).evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')));
-      // cloud_49 T3: Церковний календар, Єпархії УПЦ, Літопис випробувань, Теги (Святе Письмо behind features1022 until part 2)
-      expect(keys).toEqual(['section-calendar', 'section-eparchies', 'section-chronicle', 'section-tags']);
+      // cloud_49 T3 + T12: Святе Письмо (first, the flag on since part 2), Церковний календар, Єпархії УПЦ, Літопис випробувань, Теги
+      expect(keys).toEqual(['section-scripture', 'section-calendar', 'section-eparchies', 'section-chronicle', 'section-tags']);
       const lang = await p.evaluate(() => document.documentElement.lang);
       // the live numbers: the eparchies FROM THE PHONE'S DB, the tag index's length; no chronicle count, no «НОВЕ» (A-212)
       await expect(onShown(p, 'section-eparchies-n')).toHaveText(/^\d+ /);
@@ -5418,6 +5667,16 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(p).toHaveURL(/\/more\/sections$/, { timeout: 15_000 });
     } },
   // frame 22: the picker; the first chip fixes the section, the zero chips grey, the bar's number = the facets' count
+  // A-215 (cloud_49 T5): the news tags grouped Події · Випробування · Люди (plain headings; the chips stay toggles)
+  { name: 'tags-themes', only: ['phone-light', 'phone-dark', 'tablet'], path: '/more/tags', ready: async (p) => {
+      const pk = onShown(p, 'tags-picker');
+      await expect(pk.locator('[data-testid^="tags-sub-news:"]').first()).toBeVisible({ timeout: 15_000 });
+      expect(await pk.locator('[data-testid^="tags-sub-news:"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid'))))
+        .toEqual(['tags-sub-news:events', 'tags-sub-news:challenges', 'tags-sub-news:people']);
+      expect(await pk.locator('.tags__subhead').allTextContents()).toEqual(['Події', 'Випробування', 'Люди']);
+      await pk.getByTestId('tags-sec-news').click();
+      await expect(pk.locator('[data-testid="tags-sub-news:challenges"] [data-testid^="tagchip-"]')).toHaveCount(10);
+    } },
   { name: 'tags-picker', only: ['phone-light', 'phone-dark', 'tablet'], path: '/more/tags', ready: async (p) => {
       const pk = onShown(p, 'tags-picker');
       await expect(pk.getByTestId('tagchip-2927')).toBeVisible({ timeout: 15_000 });
@@ -5552,8 +5811,8 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(btn).toBeVisible({ timeout: 15_000 });
       const before = await btn.evaluate((b) => { const s = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid="social"]'); return !!s && !!(b.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING); });
       expect(before, 'the button before the social row').toBe(true);
-      const [sec, cal, ep, ch, tg] = await words(p, ['more.sections', 'streams.calendar', 'more.eparchies', 'more.chronicle', 'tags.title']);
-      await expect(btn).toContainText(`${sec}. ${cal} · ${ep} · ${ch} · ${tg}`); // cloud_49 T3: the subtitle of the cards shown, as on «Ще»
+      const [sec, sc, cal, ep, ch, tg] = await words(p, ['more.sections', 'scripture.title', 'streams.calendar', 'more.eparchies', 'more.chronicle', 'tags.title']);
+      await expect(btn).toContainText(`${sec}. ${sc} · ${cal} · ${ep} · ${ch} · ${tg}`); // cloud_49 T3 / A-223: the five names of the cards shown, as on «Ще»
       await btn.click(); await expect(p).toHaveURL(/\/more\/sections$/);
       await settled(p); await systemBack(p); await expect(p).toHaveURL(/\/home$/);
       await onShown(p, 'home-sections').scrollIntoViewIfNeeded();

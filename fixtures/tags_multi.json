@@ -8,105 +8,120 @@
      "slug": "bishops",
      "kind": "news",
      "name": "Архієреї",
-     "count": 385
+     "count": 385,
+     "theme": "people"
     },
     {
      "id": 2963,
      "slug": "persecution",
      "kind": "news",
      "name": "Переслідування УПЦ",
-     "count": 325
+     "count": 325,
+     "theme": "challenges"
     },
     {
      "id": 2962,
      "slug": "divine-services",
      "kind": "news",
      "name": "Богослужіння",
-     "count": 320
+     "count": 320,
+     "theme": "events"
     },
     {
      "id": 2947,
      "slug": "court-cases",
      "kind": "news",
      "name": "Судові справи",
-     "count": 305
+     "count": 305,
+     "theme": "challenges"
     },
     {
      "id": 2950,
      "slug": "property",
      "kind": "news",
      "name": "Майно обителей",
-     "count": 208
+     "count": 208,
+     "theme": "challenges"
     },
     {
      "id": 2942,
      "slug": "patronal-feast",
      "kind": "news",
      "name": "Престольне свято",
-     "count": 107
+     "count": 107,
+     "theme": "events"
     },
     {
      "id": 3088,
      "slug": "shrines",
      "kind": "news",
      "name": "Святині",
-     "count": 82
+     "count": 82,
+     "theme": "events"
     },
     {
      "id": 2953,
      "slug": "primate",
      "kind": "news",
      "name": "Предстоятель",
-     "count": 74
+     "count": 74,
+     "theme": "people"
     },
     {
      "id": 2941,
      "slug": "tonsure",
      "kind": "news",
      "name": "Постриг",
-     "count": 66
+     "count": 66,
+     "theme": "events"
     },
     {
      "id": 3251,
      "slug": "ordinations",
      "kind": "news",
      "name": "Хіротонії та наречення",
-     "count": 56
+     "count": 56,
+     "theme": "events"
     },
     {
      "id": 2948,
      "slug": "dess",
      "kind": "news",
      "name": "ДЕСС",
-     "count": 42
+     "count": 42,
+     "theme": "challenges"
     },
     {
      "id": 2949,
      "slug": "criminal-cases",
      "kind": "news",
      "name": "Кримінальні справи",
-     "count": 41
+     "count": 41,
+     "theme": "challenges"
     },
     {
      "id": 2956,
      "slug": "kyiv-metropolis",
      "kind": "news",
      "name": "Київська Митрополія",
-     "count": 38
+     "count": 38,
+     "theme": "people"
     },
     {
      "id": 2945,
      "slug": "saints",
      "kind": "news",
      "name": "Прославлення святих",
-     "count": 35
+     "count": 35,
+     "theme": "events"
     },
     {
      "id": 2954,
      "slug": "metropolitan-arseniy",
      "kind": "news",
      "name": "Митрополит Арсеній",
-     "count": 24
+     "count": 24,
+     "theme": "people"
     },
     {
      "id": 2927,
@@ -120,7 +135,8 @@
      "slug": "in-memoriam",
      "kind": "news",
      "name": "Пам’яті спочилих",
-     "count": 22
+     "count": 22,
+     "theme": "events"
     },
     {
      "id": 2922,
@@ -141,28 +157,32 @@
      "slug": "church-awards",
      "kind": "news",
      "name": "Церковні нагороди",
-     "count": 18
+     "count": 18,
+     "theme": "events"
     },
     {
      "id": 2943,
      "slug": "consecration",
      "kind": "news",
      "name": "Освячення храму",
-     "count": 17
+     "count": 17,
+     "theme": "events"
     },
     {
      "id": 3255,
      "slug": "abbots",
      "kind": "news",
      "name": "Намісники та ігумені",
-     "count": 17
+     "count": 17,
+     "theme": "people"
     },
     {
      "id": 2944,
      "slug": "anniversary",
      "kind": "news",
      "name": "Ювілей обителі",
-     "count": 16
+     "count": 16,
+     "theme": "events"
     },
     {
      "id": 2989,
@@ -190,14 +210,16 @@
      "slug": "shelling",
      "kind": "news",
      "name": "Обстріли та руйнування",
-     "count": 11
+     "count": 11,
+     "theme": "challenges"
     },
     {
      "id": 2964,
      "slug": "ocu-actions",
      "kind": "news",
      "name": "Дії «ПЦУ»",
-     "count": 11
+     "count": 11,
+     "theme": "challenges"
     },
     {
      "id": 2924,
@@ -232,7 +254,8 @@
      "slug": "metropolitan-longin",
      "kind": "news",
      "name": "Митрополит Лонгин",
-     "count": 7
+     "count": 7,
+     "theme": "people"
     },
     {
      "id": 2926,
@@ -253,14 +276,16 @@
      "slug": "fires",
      "kind": "news",
      "name": "Пожежі",
-     "count": 6
+     "count": 6,
+     "theme": "challenges"
     },
     {
      "id": 3396,
      "slug": "metropolitan-feodosiy",
      "kind": "news",
      "name": "Митрополит Феодосій",
-     "count": 6
+     "count": 6,
+     "theme": "people"
     },
     {
      "id": 2923,
@@ -302,21 +327,24 @@
      "slug": "tcc-mobilisation",
      "kind": "news",
      "name": "ТЦК і мобілізація",
-     "count": 4
+     "count": 4,
+     "theme": "challenges"
     },
     {
      "id": 2965,
      "slug": "international-voice",
      "kind": "news",
      "name": "Міжнародний голос",
-     "count": 4
+     "count": 4,
+     "theme": "challenges"
     },
     {
      "id": 3258,
      "slug": "metropolitan-pavel",
      "kind": "news",
      "name": "Митрополит Павел",
-     "count": 4
+     "count": 4,
+     "theme": "people"
     },
     {
      "id": 2966,
@@ -337,14 +365,16 @@
      "slug": "local-churches",
      "kind": "news",
      "name": "Візити Помісних Церков",
-     "count": 3
+     "count": 3,
+     "theme": "events"
     },
     {
      "id": 3280,
      "slug": "heritage",
      "kind": "news",
      "name": "Видання та спадщина обителей",
-     "count": 3
+     "count": 3,
+     "theme": "events"
     },
     {
      "id": 2928,
@@ -372,7 +402,8 @@
      "slug": "metropolitan-antoniy",
      "kind": "news",
      "name": "Митрополит Антоній",
-     "count": 2
+     "count": 2,
+     "theme": "people"
     },
     {
      "id": 2967,
@@ -400,7 +431,28 @@
      "slug": "social-service",
      "kind": "news",
      "name": "Соціальне служіння",
-     "count": 1
+     "count": 1,
+     "theme": "events"
+    }
+   ],
+   "themes": [
+    {
+     "code": "events",
+     "name": "Події",
+     "count": 383,
+     "site_url": "https://inok.info/articles/news/theme/events/"
+    },
+    {
+     "code": "challenges",
+     "name": "Випробування",
+     "count": 373,
+     "site_url": "https://inok.info/articles/news/theme/challenges/"
+    },
+    {
+     "code": "people",
+     "name": "Люди",
+     "count": 425,
+     "site_url": "https://inok.info/articles/news/theme/people/"
     }
    ]
   },
@@ -411,7 +463,8 @@
      "slug": "bishops",
      "kind": "news",
      "name": "Архієреї",
-     "count": 385
+     "count": 385,
+     "theme": "people"
     },
     {
      "id": 2935,
@@ -425,14 +478,16 @@
      "slug": "divine-services",
      "kind": "news",
      "name": "Богослужіння",
-     "count": 320
+     "count": 320,
+     "theme": "events"
     },
     {
      "id": 3280,
      "slug": "heritage",
      "kind": "news",
      "name": "Видання та спадщина обителей",
-     "count": 3
+     "count": 3,
+     "theme": "events"
     },
     {
      "id": 2989,
@@ -446,7 +501,8 @@
      "slug": "local-churches",
      "kind": "news",
      "name": "Візити Помісних Церков",
-     "count": 3
+     "count": 3,
+     "theme": "events"
     },
     {
      "id": 2968,
@@ -460,14 +516,16 @@
      "slug": "dess",
      "kind": "news",
      "name": "ДЕСС",
-     "count": 42
+     "count": 42,
+     "theme": "challenges"
     },
     {
      "id": 2964,
      "slug": "ocu-actions",
      "kind": "news",
      "name": "Дії «ПЦУ»",
-     "count": 11
+     "count": 11,
+     "theme": "challenges"
     },
     {
      "id": 2939,
@@ -523,42 +581,48 @@
      "slug": "kyiv-metropolis",
      "kind": "news",
      "name": "Київська Митрополія",
-     "count": 38
+     "count": 38,
+     "theme": "people"
     },
     {
      "id": 2949,
      "slug": "criminal-cases",
      "kind": "news",
      "name": "Кримінальні справи",
-     "count": 41
+     "count": 41,
+     "theme": "challenges"
     },
     {
      "id": 2950,
      "slug": "property",
      "kind": "news",
      "name": "Майно обителей",
-     "count": 208
+     "count": 208,
+     "theme": "challenges"
     },
     {
      "id": 3422,
      "slug": "metropolitan-antoniy",
      "kind": "news",
      "name": "Митрополит Антоній",
-     "count": 2
+     "count": 2,
+     "theme": "people"
     },
     {
      "id": 2954,
      "slug": "metropolitan-arseniy",
      "kind": "news",
      "name": "Митрополит Арсеній",
-     "count": 24
+     "count": 24,
+     "theme": "people"
     },
     {
      "id": 2955,
      "slug": "metropolitan-longin",
      "kind": "news",
      "name": "Митрополит Лонгин",
-     "count": 7
+     "count": 7,
+     "theme": "people"
     },
     {
      "id": 2936,
@@ -572,21 +636,24 @@
      "slug": "metropolitan-pavel",
      "kind": "news",
      "name": "Митрополит Павел",
-     "count": 4
+     "count": 4,
+     "theme": "people"
     },
     {
      "id": 3396,
      "slug": "metropolitan-feodosiy",
      "kind": "news",
      "name": "Митрополит Феодосій",
-     "count": 6
+     "count": 6,
+     "theme": "people"
     },
     {
      "id": 2965,
      "slug": "international-voice",
      "kind": "news",
      "name": "Міжнародний голос",
-     "count": 4
+     "count": 4,
+     "theme": "challenges"
     },
     {
      "id": 2928,
@@ -600,21 +667,24 @@
      "slug": "abbots",
      "kind": "news",
      "name": "Намісники та ігумені",
-     "count": 17
+     "count": 17,
+     "theme": "people"
     },
     {
      "id": 2951,
      "slug": "shelling",
      "kind": "news",
      "name": "Обстріли та руйнування",
-     "count": 11
+     "count": 11,
+     "theme": "challenges"
     },
     {
      "id": 2943,
      "slug": "consecration",
      "kind": "news",
      "name": "Освячення храму",
-     "count": 17
+     "count": 17,
+     "theme": "events"
     },
     {
      "id": 2938,
@@ -635,14 +705,16 @@
      "slug": "in-memoriam",
      "kind": "news",
      "name": "Пам’яті спочилих",
-     "count": 22
+     "count": 22,
+     "theme": "events"
     },
     {
      "id": 2963,
      "slug": "persecution",
      "kind": "news",
      "name": "Переслідування УПЦ",
-     "count": 325
+     "count": 325,
+     "theme": "challenges"
     },
     {
      "id": 2966,
@@ -656,7 +728,8 @@
      "slug": "fires",
      "kind": "news",
      "name": "Пожежі",
-     "count": 6
+     "count": 6,
+     "theme": "challenges"
     },
     {
      "id": 2934,
@@ -670,28 +743,32 @@
      "slug": "tonsure",
      "kind": "news",
      "name": "Постриг",
-     "count": 66
+     "count": 66,
+     "theme": "events"
     },
     {
      "id": 2953,
      "slug": "primate",
      "kind": "news",
      "name": "Предстоятель",
-     "count": 74
+     "count": 74,
+     "theme": "people"
     },
     {
      "id": 2942,
      "slug": "patronal-feast",
      "kind": "news",
      "name": "Престольне свято",
-     "count": 107
+     "count": 107,
+     "theme": "events"
     },
     {
      "id": 2945,
      "slug": "saints",
      "kind": "news",
      "name": "Прославлення святих",
-     "count": 35
+     "count": 35,
+     "theme": "events"
     },
     {
      "id": 2931,
@@ -705,7 +782,8 @@
      "slug": "shrines",
      "kind": "news",
      "name": "Святині",
-     "count": 82
+     "count": 82,
+     "theme": "events"
     },
     {
      "id": 2929,
@@ -726,7 +804,8 @@
      "slug": "social-service",
      "kind": "news",
      "name": "Соціальне служіння",
-     "count": 1
+     "count": 1,
+     "theme": "events"
     },
     {
      "id": 2969,
@@ -740,7 +819,8 @@
      "slug": "court-cases",
      "kind": "news",
      "name": "Судові справи",
-     "count": 305
+     "count": 305,
+     "theme": "challenges"
     },
     {
      "id": 2937,
@@ -761,14 +841,16 @@
      "slug": "tcc-mobilisation",
      "kind": "news",
      "name": "ТЦК і мобілізація",
-     "count": 4
+     "count": 4,
+     "theme": "challenges"
     },
     {
      "id": 3251,
      "slug": "ordinations",
      "kind": "news",
      "name": "Хіротонії та наречення",
-     "count": 56
+     "count": 56,
+     "theme": "events"
     },
     {
      "id": 2932,
@@ -782,7 +864,8 @@
      "slug": "church-awards",
      "kind": "news",
      "name": "Церковні нагороди",
-     "count": 18
+     "count": 18,
+     "theme": "events"
     },
     {
      "id": 2927,
@@ -803,7 +886,28 @@
      "slug": "anniversary",
      "kind": "news",
      "name": "Ювілей обителі",
-     "count": 16
+     "count": 16,
+     "theme": "events"
+    }
+   ],
+   "themes": [
+    {
+     "code": "events",
+     "name": "Події",
+     "count": 383,
+     "site_url": "https://inok.info/articles/news/theme/events/"
+    },
+    {
+     "code": "challenges",
+     "name": "Випробування",
+     "count": 373,
+     "site_url": "https://inok.info/articles/news/theme/challenges/"
+    },
+    {
+     "code": "people",
+     "name": "Люди",
+     "count": 425,
+     "site_url": "https://inok.info/articles/news/theme/people/"
     }
    ]
   },
@@ -814,105 +918,120 @@
      "slug": "bishops",
      "kind": "news",
      "name": "Архиереи",
-     "count": 385
+     "count": 385,
+     "theme": "people"
     },
     {
      "id": 2963,
      "slug": "persecution",
      "kind": "news",
      "name": "Преследования УПЦ",
-     "count": 325
+     "count": 325,
+     "theme": "challenges"
     },
     {
      "id": 2962,
      "slug": "divine-services",
      "kind": "news",
      "name": "Богослужения",
-     "count": 320
+     "count": 320,
+     "theme": "events"
     },
     {
      "id": 2947,
      "slug": "court-cases",
      "kind": "news",
      "name": "Судебные дела",
-     "count": 305
+     "count": 305,
+     "theme": "challenges"
     },
     {
      "id": 2950,
      "slug": "property",
      "kind": "news",
      "name": "Имущество обителей",
-     "count": 208
+     "count": 208,
+     "theme": "challenges"
     },
     {
      "id": 2942,
      "slug": "patronal-feast",
      "kind": "news",
      "name": "Престольный праздник",
-     "count": 107
+     "count": 107,
+     "theme": "events"
     },
     {
      "id": 3088,
      "slug": "shrines",
      "kind": "news",
      "name": "Святыни",
-     "count": 82
+     "count": 82,
+     "theme": "events"
     },
     {
      "id": 2953,
      "slug": "primate",
      "kind": "news",
      "name": "Предстоятель",
-     "count": 74
+     "count": 74,
+     "theme": "people"
     },
     {
      "id": 2941,
      "slug": "tonsure",
      "kind": "news",
      "name": "Постриг",
-     "count": 66
+     "count": 66,
+     "theme": "events"
     },
     {
      "id": 3251,
      "slug": "ordinations",
      "kind": "news",
      "name": "Хиротонии и наречения",
-     "count": 56
+     "count": 56,
+     "theme": "events"
     },
     {
      "id": 2948,
      "slug": "dess",
      "kind": "news",
      "name": "ДЭСС",
-     "count": 42
+     "count": 42,
+     "theme": "challenges"
     },
     {
      "id": 2949,
      "slug": "criminal-cases",
      "kind": "news",
      "name": "Уголовные дела",
-     "count": 41
+     "count": 41,
+     "theme": "challenges"
     },
     {
      "id": 2956,
      "slug": "kyiv-metropolis",
      "kind": "news",
      "name": "Киевская Митрополия",
-     "count": 38
+     "count": 38,
+     "theme": "people"
     },
     {
      "id": 2945,
      "slug": "saints",
      "kind": "news",
      "name": "Прославление святых",
-     "count": 35
+     "count": 35,
+     "theme": "events"
     },
     {
      "id": 2954,
      "slug": "metropolitan-arseniy",
      "kind": "news",
      "name": "Митрополит Арсений",
-     "count": 24
+     "count": 24,
+     "theme": "people"
     },
     {
      "id": 2927,
@@ -926,7 +1045,8 @@
      "slug": "in-memoriam",
      "kind": "news",
      "name": "Памяти почивших",
-     "count": 22
+     "count": 22,
+     "theme": "events"
     },
     {
      "id": 2922,
@@ -947,28 +1067,32 @@
      "slug": "church-awards",
      "kind": "news",
      "name": "Церковные награды",
-     "count": 18
+     "count": 18,
+     "theme": "events"
     },
     {
      "id": 2943,
      "slug": "consecration",
      "kind": "news",
      "name": "Освящение храма",
-     "count": 17
+     "count": 17,
+     "theme": "events"
     },
     {
      "id": 3255,
      "slug": "abbots",
      "kind": "news",
      "name": "Наместники и игумении",
-     "count": 17
+     "count": 17,
+     "theme": "people"
     },
     {
      "id": 2944,
      "slug": "anniversary",
      "kind": "news",
      "name": "Юбилей обители",
-     "count": 16
+     "count": 16,
+     "theme": "events"
     },
     {
      "id": 2989,
@@ -996,14 +1120,16 @@
      "slug": "shelling",
      "kind": "news",
      "name": "Обстрелы и разрушения",
-     "count": 11
+     "count": 11,
+     "theme": "challenges"
     },
     {
      "id": 2964,
      "slug": "ocu-actions",
      "kind": "news",
      "name": "Действия «ПЦУ»",
-     "count": 11
+     "count": 11,
+     "theme": "challenges"
     },
     {
      "id": 2924,
@@ -1038,7 +1164,8 @@
      "slug": "metropolitan-longin",
      "kind": "news",
      "name": "Митрополит Лонгин",
-     "count": 7
+     "count": 7,
+     "theme": "people"
     },
     {
      "id": 2926,
@@ -1059,14 +1186,16 @@
      "slug": "fires",
      "kind": "news",
      "name": "Пожары",
-     "count": 6
+     "count": 6,
+     "theme": "challenges"
     },
     {
      "id": 3396,
      "slug": "metropolitan-feodosiy",
      "kind": "news",
      "name": "Митрополит Феодосий",
-     "count": 6
+     "count": 6,
+     "theme": "people"
     },
     {
      "id": 2923,
@@ -1108,21 +1237,24 @@
      "slug": "tcc-mobilisation",
      "kind": "news",
      "name": "ТЦК и мобилизация",
-     "count": 4
+     "count": 4,
+     "theme": "challenges"
     },
     {
      "id": 2965,
      "slug": "international-voice",
      "kind": "news",
      "name": "Международный голос",
-     "count": 4
+     "count": 4,
+     "theme": "challenges"
     },
     {
      "id": 3258,
      "slug": "metropolitan-pavel",
      "kind": "news",
      "name": "Митрополит Павел",
-     "count": 4
+     "count": 4,
+     "theme": "people"
     },
     {
      "id": 2966,
@@ -1143,14 +1275,16 @@
      "slug": "local-churches",
      "kind": "news",
      "name": "Визиты Поместных Церквей",
-     "count": 3
+     "count": 3,
+     "theme": "events"
     },
     {
      "id": 3280,
      "slug": "heritage",
      "kind": "news",
      "name": "Издания и наследие обителей",
-     "count": 3
+     "count": 3,
+     "theme": "events"
     },
     {
      "id": 2928,
@@ -1178,7 +1312,8 @@
      "slug": "metropolitan-antoniy",
      "kind": "news",
      "name": "Митрополит Антоний",
-     "count": 2
+     "count": 2,
+     "theme": "people"
     },
     {
      "id": 2968,
@@ -1206,7 +1341,28 @@
      "slug": "social-service",
      "kind": "news",
      "name": "Социальное служение",
-     "count": 1
+     "count": 1,
+     "theme": "events"
+    }
+   ],
+   "themes": [
+    {
+     "code": "events",
+     "name": "События",
+     "count": 383,
+     "site_url": "https://inok.info/articles/news/theme/events/?lang=ru"
+    },
+    {
+     "code": "challenges",
+     "name": "Испытания",
+     "count": 373,
+     "site_url": "https://inok.info/articles/news/theme/challenges/?lang=ru"
+    },
+    {
+     "code": "people",
+     "name": "Люди",
+     "count": 425,
+     "site_url": "https://inok.info/articles/news/theme/people/?lang=ru"
     }
    ]
   },
@@ -1217,7 +1373,8 @@
      "slug": "bishops",
      "kind": "news",
      "name": "Архиереи",
-     "count": 385
+     "count": 385,
+     "theme": "people"
     },
     {
      "id": 2935,
@@ -1238,14 +1395,16 @@
      "slug": "divine-services",
      "kind": "news",
      "name": "Богослужения",
-     "count": 320
+     "count": 320,
+     "theme": "events"
     },
     {
      "id": 3253,
      "slug": "local-churches",
      "kind": "news",
      "name": "Визиты Поместных Церквей",
-     "count": 3
+     "count": 3,
+     "theme": "events"
     },
     {
      "id": 2968,
@@ -1266,7 +1425,8 @@
      "slug": "ocu-actions",
      "kind": "news",
      "name": "Действия «ПЦУ»",
-     "count": 11
+     "count": 11,
+     "theme": "challenges"
     },
     {
      "id": 2939,
@@ -1287,7 +1447,8 @@
      "slug": "dess",
      "kind": "news",
      "name": "ДЭСС",
-     "count": 42
+     "count": 42,
+     "theme": "challenges"
     },
     {
      "id": 2924,
@@ -1315,14 +1476,16 @@
      "slug": "heritage",
      "kind": "news",
      "name": "Издания и наследие обителей",
-     "count": 3
+     "count": 3,
+     "theme": "events"
     },
     {
      "id": 2950,
      "slug": "property",
      "kind": "news",
      "name": "Имущество обителей",
-     "count": 208
+     "count": 208,
+     "theme": "challenges"
     },
     {
      "id": 2922,
@@ -1350,35 +1513,40 @@
      "slug": "kyiv-metropolis",
      "kind": "news",
      "name": "Киевская Митрополия",
-     "count": 38
+     "count": 38,
+     "theme": "people"
     },
     {
      "id": 2965,
      "slug": "international-voice",
      "kind": "news",
      "name": "Международный голос",
-     "count": 4
+     "count": 4,
+     "theme": "challenges"
     },
     {
      "id": 3422,
      "slug": "metropolitan-antoniy",
      "kind": "news",
      "name": "Митрополит Антоний",
-     "count": 2
+     "count": 2,
+     "theme": "people"
     },
     {
      "id": 2954,
      "slug": "metropolitan-arseniy",
      "kind": "news",
      "name": "Митрополит Арсений",
-     "count": 24
+     "count": 24,
+     "theme": "people"
     },
     {
      "id": 2955,
      "slug": "metropolitan-longin",
      "kind": "news",
      "name": "Митрополит Лонгин",
-     "count": 7
+     "count": 7,
+     "theme": "people"
     },
     {
      "id": 2936,
@@ -1392,14 +1560,16 @@
      "slug": "metropolitan-pavel",
      "kind": "news",
      "name": "Митрополит Павел",
-     "count": 4
+     "count": 4,
+     "theme": "people"
     },
     {
      "id": 3396,
      "slug": "metropolitan-feodosiy",
      "kind": "news",
      "name": "Митрополит Феодосий",
-     "count": 6
+     "count": 6,
+     "theme": "people"
     },
     {
      "id": 2928,
@@ -1427,7 +1597,8 @@
      "slug": "abbots",
      "kind": "news",
      "name": "Наместники и игумении",
-     "count": 17
+     "count": 17,
+     "theme": "people"
     },
     {
      "id": 2966,
@@ -1441,14 +1612,16 @@
      "slug": "shelling",
      "kind": "news",
      "name": "Обстрелы и разрушения",
-     "count": 11
+     "count": 11,
+     "theme": "challenges"
     },
     {
      "id": 2943,
      "slug": "consecration",
      "kind": "news",
      "name": "Освящение храма",
-     "count": 17
+     "count": 17,
+     "theme": "events"
     },
     {
      "id": 2938,
@@ -1469,14 +1642,16 @@
      "slug": "in-memoriam",
      "kind": "news",
      "name": "Памяти почивших",
-     "count": 22
+     "count": 22,
+     "theme": "events"
     },
     {
      "id": 2952,
      "slug": "fires",
      "kind": "news",
      "name": "Пожары",
-     "count": 6
+     "count": 6,
+     "theme": "challenges"
     },
     {
      "id": 2934,
@@ -1490,35 +1665,40 @@
      "slug": "tonsure",
      "kind": "news",
      "name": "Постриг",
-     "count": 66
+     "count": 66,
+     "theme": "events"
     },
     {
      "id": 2953,
      "slug": "primate",
      "kind": "news",
      "name": "Предстоятель",
-     "count": 74
+     "count": 74,
+     "theme": "people"
     },
     {
      "id": 2963,
      "slug": "persecution",
      "kind": "news",
      "name": "Преследования УПЦ",
-     "count": 325
+     "count": 325,
+     "theme": "challenges"
     },
     {
      "id": 2942,
      "slug": "patronal-feast",
      "kind": "news",
      "name": "Престольный праздник",
-     "count": 107
+     "count": 107,
+     "theme": "events"
     },
     {
      "id": 2945,
      "slug": "saints",
      "kind": "news",
      "name": "Прославление святых",
-     "count": 35
+     "count": 35,
+     "theme": "events"
     },
     {
      "id": 2929,
@@ -1532,7 +1712,8 @@
      "slug": "shrines",
      "kind": "news",
      "name": "Святыни",
-     "count": 82
+     "count": 82,
+     "theme": "events"
     },
     {
      "id": 2931,
@@ -1553,14 +1734,16 @@
      "slug": "social-service",
      "kind": "news",
      "name": "Социальное служение",
-     "count": 1
+     "count": 1,
+     "theme": "events"
     },
     {
      "id": 2947,
      "slug": "court-cases",
      "kind": "news",
      "name": "Судебные дела",
-     "count": 305
+     "count": 305,
+     "theme": "challenges"
     },
     {
      "id": 2937,
@@ -1574,21 +1757,24 @@
      "slug": "tcc-mobilisation",
      "kind": "news",
      "name": "ТЦК и мобилизация",
-     "count": 4
+     "count": 4,
+     "theme": "challenges"
     },
     {
      "id": 2949,
      "slug": "criminal-cases",
      "kind": "news",
      "name": "Уголовные дела",
-     "count": 41
+     "count": 41,
+     "theme": "challenges"
     },
     {
      "id": 3251,
      "slug": "ordinations",
      "kind": "news",
      "name": "Хиротонии и наречения",
-     "count": 56
+     "count": 56,
+     "theme": "events"
     },
     {
      "id": 2932,
@@ -1602,14 +1788,36 @@
      "slug": "church-awards",
      "kind": "news",
      "name": "Церковные награды",
-     "count": 18
+     "count": 18,
+     "theme": "events"
     },
     {
      "id": 2944,
      "slug": "anniversary",
      "kind": "news",
      "name": "Юбилей обители",
-     "count": 16
+     "count": 16,
+     "theme": "events"
+    }
+   ],
+   "themes": [
+    {
+     "code": "events",
+     "name": "События",
+     "count": 383,
+     "site_url": "https://inok.info/articles/news/theme/events/?lang=ru"
+    },
+    {
+     "code": "challenges",
+     "name": "Испытания",
+     "count": 373,
+     "site_url": "https://inok.info/articles/news/theme/challenges/?lang=ru"
+    },
+    {
+     "code": "people",
+     "name": "Люди",
+     "count": 425,
+     "site_url": "https://inok.info/articles/news/theme/people/?lang=ru"
     }
    ]
   },
@@ -1620,105 +1828,120 @@
      "slug": "bishops",
      "kind": "news",
      "name": "Bishops",
-     "count": 385
+     "count": 385,
+     "theme": "people"
     },
     {
      "id": 2963,
      "slug": "persecution",
      "kind": "news",
      "name": "Persecution of the UOC",
-     "count": 325
+     "count": 325,
+     "theme": "challenges"
     },
     {
      "id": 2962,
      "slug": "divine-services",
      "kind": "news",
      "name": "Divine services",
-     "count": 320
+     "count": 320,
+     "theme": "events"
     },
     {
      "id": 2947,
      "slug": "court-cases",
      "kind": "news",
      "name": "Court cases",
-     "count": 305
+     "count": 305,
+     "theme": "challenges"
     },
     {
      "id": 2950,
      "slug": "property",
      "kind": "news",
      "name": "Monastery property",
-     "count": 208
+     "count": 208,
+     "theme": "challenges"
     },
     {
      "id": 2942,
      "slug": "patronal-feast",
      "kind": "news",
      "name": "Patronal feast",
-     "count": 107
+     "count": 107,
+     "theme": "events"
     },
     {
      "id": 3088,
      "slug": "shrines",
      "kind": "news",
      "name": "Shrines",
-     "count": 82
+     "count": 82,
+     "theme": "events"
     },
     {
      "id": 2953,
      "slug": "primate",
      "kind": "news",
      "name": "The Primate",
-     "count": 74
+     "count": 74,
+     "theme": "people"
     },
     {
      "id": 2941,
      "slug": "tonsure",
      "kind": "news",
      "name": "Monastic tonsure",
-     "count": 66
+     "count": 66,
+     "theme": "events"
     },
     {
      "id": 3251,
      "slug": "ordinations",
      "kind": "news",
      "name": "Ordinations and nominations",
-     "count": 56
+     "count": 56,
+     "theme": "events"
     },
     {
      "id": 2948,
      "slug": "dess",
      "kind": "news",
      "name": "State Service for Ethnopolicy",
-     "count": 42
+     "count": 42,
+     "theme": "challenges"
     },
     {
      "id": 2949,
      "slug": "criminal-cases",
      "kind": "news",
      "name": "Criminal cases",
-     "count": 41
+     "count": 41,
+     "theme": "challenges"
     },
     {
      "id": 2956,
      "slug": "kyiv-metropolis",
      "kind": "news",
      "name": "Kyiv Metropolis",
-     "count": 38
+     "count": 38,
+     "theme": "people"
     },
     {
      "id": 2945,
      "slug": "saints",
      "kind": "news",
      "name": "Glorification of saints",
-     "count": 35
+     "count": 35,
+     "theme": "events"
     },
     {
      "id": 2954,
      "slug": "metropolitan-arseniy",
      "kind": "news",
      "name": "Metropolitan Arseniy",
-     "count": 24
+     "count": 24,
+     "theme": "people"
     },
     {
      "id": 2927,
@@ -1732,7 +1955,8 @@
      "slug": "in-memoriam",
      "kind": "news",
      "name": "In memoriam",
-     "count": 22
+     "count": 22,
+     "theme": "events"
     },
     {
      "id": 2922,
@@ -1753,28 +1977,32 @@
      "slug": "church-awards",
      "kind": "news",
      "name": "Church awards",
-     "count": 18
+     "count": 18,
+     "theme": "events"
     },
     {
      "id": 2943,
      "slug": "consecration",
      "kind": "news",
      "name": "Consecration of churches",
-     "count": 17
+     "count": 17,
+     "theme": "events"
     },
     {
      "id": 3255,
      "slug": "abbots",
      "kind": "news",
      "name": "Abbots and abbesses",
-     "count": 17
+     "count": 17,
+     "theme": "people"
     },
     {
      "id": 2944,
      "slug": "anniversary",
      "kind": "news",
      "name": "Monastery anniversaries",
-     "count": 16
+     "count": 16,
+     "theme": "events"
     },
     {
      "id": 2989,
@@ -1802,14 +2030,16 @@
      "slug": "shelling",
      "kind": "news",
      "name": "Shelling and damage",
-     "count": 11
+     "count": 11,
+     "theme": "challenges"
     },
     {
      "id": 2964,
      "slug": "ocu-actions",
      "kind": "news",
      "name": "Actions of the “OCU”",
-     "count": 11
+     "count": 11,
+     "theme": "challenges"
     },
     {
      "id": 2924,
@@ -1844,7 +2074,8 @@
      "slug": "metropolitan-longin",
      "kind": "news",
      "name": "Metropolitan Longin",
-     "count": 7
+     "count": 7,
+     "theme": "people"
     },
     {
      "id": 2926,
@@ -1865,14 +2096,16 @@
      "slug": "fires",
      "kind": "news",
      "name": "Fires",
-     "count": 6
+     "count": 6,
+     "theme": "challenges"
     },
     {
      "id": 3396,
      "slug": "metropolitan-feodosiy",
      "kind": "news",
      "name": "Metropolitan Feodosii",
-     "count": 6
+     "count": 6,
+     "theme": "people"
     },
     {
      "id": 2923,
@@ -1914,21 +2147,24 @@
      "slug": "tcc-mobilisation",
      "kind": "news",
      "name": "Recruitment centres and mobilisation",
-     "count": 4
+     "count": 4,
+     "theme": "challenges"
     },
     {
      "id": 2965,
      "slug": "international-voice",
      "kind": "news",
      "name": "International voice",
-     "count": 4
+     "count": 4,
+     "theme": "challenges"
     },
     {
      "id": 3258,
      "slug": "metropolitan-pavel",
      "kind": "news",
      "name": "Metropolitan Pavel",
-     "count": 4
+     "count": 4,
+     "theme": "people"
     },
     {
      "id": 2966,
@@ -1949,14 +2185,16 @@
      "slug": "local-churches",
      "kind": "news",
      "name": "Visits of Local Churches",
-     "count": 3
+     "count": 3,
+     "theme": "events"
     },
     {
      "id": 3280,
      "slug": "heritage",
      "kind": "news",
      "name": "Publications and heritage of monasteries",
-     "count": 3
+     "count": 3,
+     "theme": "events"
     },
     {
      "id": 2928,
@@ -1984,7 +2222,8 @@
      "slug": "metropolitan-antoniy",
      "kind": "news",
      "name": "Metropolitan Antonii",
-     "count": 2
+     "count": 2,
+     "theme": "people"
     },
     {
      "id": 2967,
@@ -2012,7 +2251,28 @@
      "slug": "social-service",
      "kind": "news",
      "name": "Social service",
-     "count": 1
+     "count": 1,
+     "theme": "events"
+    }
+   ],
+   "themes": [
+    {
+     "code": "events",
+     "name": "Events",
+     "count": 383,
+     "site_url": "https://inok.info/articles/news/theme/events/?lang=en"
+    },
+    {
+     "code": "challenges",
+     "name": "Challenges",
+     "count": 373,
+     "site_url": "https://inok.info/articles/news/theme/challenges/?lang=en"
+    },
+    {
+     "code": "people",
+     "name": "People",
+     "count": 425,
+     "site_url": "https://inok.info/articles/news/theme/people/?lang=en"
     }
    ]
   },
@@ -2030,14 +2290,16 @@
      "slug": "abbots",
      "kind": "news",
      "name": "Abbots and abbesses",
-     "count": 17
+     "count": 17,
+     "theme": "people"
     },
     {
      "id": 2964,
      "slug": "ocu-actions",
      "kind": "news",
      "name": "Actions of the “OCU”",
-     "count": 11
+     "count": 11,
+     "theme": "challenges"
     },
     {
      "id": 2923,
@@ -2051,14 +2313,16 @@
      "slug": "bishops",
      "kind": "news",
      "name": "Bishops",
-     "count": 385
+     "count": 385,
+     "theme": "people"
     },
     {
      "id": 3252,
      "slug": "church-awards",
      "kind": "news",
      "name": "Church awards",
-     "count": 18
+     "count": 18,
+     "theme": "events"
     },
     {
      "id": 2929,
@@ -2072,28 +2336,32 @@
      "slug": "consecration",
      "kind": "news",
      "name": "Consecration of churches",
-     "count": 17
+     "count": 17,
+     "theme": "events"
     },
     {
      "id": 2947,
      "slug": "court-cases",
      "kind": "news",
      "name": "Court cases",
-     "count": 305
+     "count": 305,
+     "theme": "challenges"
     },
     {
      "id": 2949,
      "slug": "criminal-cases",
      "kind": "news",
      "name": "Criminal cases",
-     "count": 41
+     "count": 41,
+     "theme": "challenges"
     },
     {
      "id": 2962,
      "slug": "divine-services",
      "kind": "news",
      "name": "Divine services",
-     "count": 320
+     "count": 320,
+     "theme": "events"
     },
     {
      "id": 2939,
@@ -2107,7 +2375,8 @@
      "slug": "fires",
      "kind": "news",
      "name": "Fires",
-     "count": 6
+     "count": 6,
+     "theme": "challenges"
     },
     {
      "id": 2926,
@@ -2121,7 +2390,8 @@
      "slug": "saints",
      "kind": "news",
      "name": "Glorification of saints",
-     "count": 35
+     "count": 35,
+     "theme": "events"
     },
     {
      "id": 2935,
@@ -2149,14 +2419,16 @@
      "slug": "in-memoriam",
      "kind": "news",
      "name": "In memoriam",
-     "count": 22
+     "count": 22,
+     "theme": "events"
     },
     {
      "id": 2965,
      "slug": "international-voice",
      "kind": "news",
      "name": "International voice",
-     "count": 4
+     "count": 4,
+     "theme": "challenges"
     },
     {
      "id": 2922,
@@ -2170,7 +2442,8 @@
      "slug": "kyiv-metropolis",
      "kind": "news",
      "name": "Kyiv Metropolis",
-     "count": 38
+     "count": 38,
+     "theme": "people"
     },
     {
      "id": 2924,
@@ -2198,28 +2471,32 @@
      "slug": "metropolitan-antoniy",
      "kind": "news",
      "name": "Metropolitan Antonii",
-     "count": 2
+     "count": 2,
+     "theme": "people"
     },
     {
      "id": 2954,
      "slug": "metropolitan-arseniy",
      "kind": "news",
      "name": "Metropolitan Arseniy",
-     "count": 24
+     "count": 24,
+     "theme": "people"
     },
     {
      "id": 3396,
      "slug": "metropolitan-feodosiy",
      "kind": "news",
      "name": "Metropolitan Feodosii",
-     "count": 6
+     "count": 6,
+     "theme": "people"
     },
     {
      "id": 2955,
      "slug": "metropolitan-longin",
      "kind": "news",
      "name": "Metropolitan Longin",
-     "count": 7
+     "count": 7,
+     "theme": "people"
     },
     {
      "id": 2936,
@@ -2233,21 +2510,24 @@
      "slug": "metropolitan-pavel",
      "kind": "news",
      "name": "Metropolitan Pavel",
-     "count": 4
+     "count": 4,
+     "theme": "people"
     },
     {
      "id": 2944,
      "slug": "anniversary",
      "kind": "news",
      "name": "Monastery anniversaries",
-     "count": 16
+     "count": 16,
+     "theme": "events"
     },
     {
      "id": 2950,
      "slug": "property",
      "kind": "news",
      "name": "Monastery property",
-     "count": 208
+     "count": 208,
+     "theme": "challenges"
     },
     {
      "id": 2927,
@@ -2268,7 +2548,8 @@
      "slug": "tonsure",
      "kind": "news",
      "name": "Monastic tonsure",
-     "count": 66
+     "count": 66,
+     "theme": "events"
     },
     {
      "id": 2934,
@@ -2282,21 +2563,24 @@
      "slug": "ordinations",
      "kind": "news",
      "name": "Ordinations and nominations",
-     "count": 56
+     "count": 56,
+     "theme": "events"
     },
     {
      "id": 2942,
      "slug": "patronal-feast",
      "kind": "news",
      "name": "Patronal feast",
-     "count": 107
+     "count": 107,
+     "theme": "events"
     },
     {
      "id": 2963,
      "slug": "persecution",
      "kind": "news",
      "name": "Persecution of the UOC",
-     "count": 325
+     "count": 325,
+     "theme": "challenges"
     },
     {
      "id": 2988,
@@ -2331,14 +2615,16 @@
      "slug": "heritage",
      "kind": "news",
      "name": "Publications and heritage of monasteries",
-     "count": 3
+     "count": 3,
+     "theme": "events"
     },
     {
      "id": 3259,
      "slug": "tcc-mobilisation",
      "kind": "news",
      "name": "Recruitment centres and mobilisation",
-     "count": 4
+     "count": 4,
+     "theme": "challenges"
     },
     {
      "id": 2937,
@@ -2352,21 +2638,24 @@
      "slug": "shelling",
      "kind": "news",
      "name": "Shelling and damage",
-     "count": 11
+     "count": 11,
+     "theme": "challenges"
     },
     {
      "id": 3088,
      "slug": "shrines",
      "kind": "news",
      "name": "Shrines",
-     "count": 82
+     "count": 82,
+     "theme": "events"
     },
     {
      "id": 3254,
      "slug": "social-service",
      "kind": "news",
      "name": "Social service",
-     "count": 1
+     "count": 1,
+     "theme": "events"
     },
     {
      "id": 2930,
@@ -2380,14 +2669,16 @@
      "slug": "dess",
      "kind": "news",
      "name": "State Service for Ethnopolicy",
-     "count": 42
+     "count": 42,
+     "theme": "challenges"
     },
     {
      "id": 2953,
      "slug": "primate",
      "kind": "news",
      "name": "The Primate",
-     "count": 74
+     "count": 74,
+     "theme": "people"
     },
     {
      "id": 2933,
@@ -2408,7 +2699,8 @@
      "slug": "local-churches",
      "kind": "news",
      "name": "Visits of Local Churches",
-     "count": 3
+     "count": 3,
+     "theme": "events"
     },
     {
      "id": 2968,
@@ -2416,6 +2708,26 @@
      "kind": "publication",
      "name": "Vladyka Jonah",
      "count": 1
+    }
+   ],
+   "themes": [
+    {
+     "code": "events",
+     "name": "Events",
+     "count": 383,
+     "site_url": "https://inok.info/articles/news/theme/events/?lang=en"
+    },
+    {
+     "code": "challenges",
+     "name": "Challenges",
+     "count": 373,
+     "site_url": "https://inok.info/articles/news/theme/challenges/?lang=en"
+    },
+    {
+     "code": "people",
+     "name": "People",
+     "count": 425,
+     "site_url": "https://inok.info/articles/news/theme/people/?lang=en"
     }
    ]
   }

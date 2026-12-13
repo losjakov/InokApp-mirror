@@ -1,0 +1,91 @@
+/* cloud_49 T8 / T10 - the reader (src/pages/Bible*.tsx, src/components/bible/). OLD FLOOR (A-47): no :has(), no inert, no overscroll-behavior. */
+@font-face { font-family: 'InokGentium'; src: url('../assets/fonts/gentium-grc.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'InokMonomakh'; src: url('../assets/fonts/monomakh-cs.ttf') format('truetype'); font-display: swap; }
+[lang='grc'] { font-family: 'InokGentium', serif; }
+[lang='cu-Cyrs'] { font-family: 'InokMonomakh', serif; }
+
+/* books / a book */
+.bible { padding-bottom: 8px; }
+.bible__wait { display: flex; justify-content: center; padding: 48px 0; }
+.bible__gh { margin: 18px 16px 6px; font-size: var(--inok-type-secondary); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ion-color-primary); }
+.bible__books { list-style: none; margin: 0; padding: 0; }
+.bible__book { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 16px; color: var(--ion-text-color); text-decoration: none;
+  border-bottom: 1px solid var(--ion-color-step-150, var(--ion-background-color-step-150, #d7dadc)); }
+.bible__book:focus-visible, .bible__book:focus { outline: 2px solid var(--ion-color-primary); outline-offset: -2px; }
+.bible__bname { flex: 1 1 auto; font-size: var(--inok-type-title); line-height: 1.3; }
+.bible__bn { flex: none; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
+.bible__chev { flex: none; color: var(--ion-color-medium); }
+.bible__cicon { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 10px; font-size: 26px;
+  color: var(--ion-color-primary); background: var(--inok-cover-bg); }
+.bible__csub { color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
+.bible__tiles { list-style: none; margin: 0; padding: 0 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px; }
+.bible__tile { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 10px; font-size: var(--inok-type-title);
+  color: var(--ion-color-primary); background: var(--inok-tile-bg); border: 1px solid var(--inok-tile-border, rgba(13,92,122,.25)); text-decoration: none; }
+.bible__about { margin: 0 16px; line-height: 1.5; }
+.bible__about p { margin: 0 0 10px; }
+@media (min-width: 600px) { .bible { max-width: 760px; margin: 0 auto; } }
+
+/* the chapter: the ground (the site's three; A-238 lines) */
+.rd--white { --rd-bg: #ffffff; --rd-ink: #1d2428; --rd-muted: #5f6b73; --rd-outline: #8b969d; --rd-hair: #e3e8eb; --rd-hl: #eef4f8; --rd-accent: #0d5c7a; }
+.rd--sepia { --rd-bg: #f5edda; --rd-ink: #3b2f1e; --rd-muted: #6b5a3f; --rd-outline: #968260; --rd-hair: #e6dbc2; --rd-hl: #ece0c3; --rd-accent: #7a4f12; }
+.rd--dark  { --rd-bg: #17191b; --rd-ink: #dfe3e6; --rd-muted: #a5adb3; --rd-outline: #5d666d; --rd-hair: #2c3135; --rd-hl: #22303a; --rd-accent: #8cc8e0; }
+.rd-page { --background: var(--rd-bg); color: var(--rd-ink); }
+.rd-line { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 4px; padding: 4px 8px; min-height: 52px;
+  background: var(--rd-bg); border-bottom: 1px solid var(--rd-hair); box-sizing: border-box; }
+.rd-line button { font: inherit; color: var(--rd-ink); background: none; border: 0; }
+.rd-round { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border-radius: 50%;
+  border: 1px solid var(--rd-hair) !important; font-size: 20px; }
+.rd-round:disabled { opacity: 0.35; }
+.rd-label { flex: 1 1 auto; min-height: 44px; font-size: var(--inok-type-title) !important; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.rd-set { display: inline-flex; align-items: center; gap: 4px; min-width: 48px; min-height: 44px; padding: 0 8px !important; font-size: 18px !important; }
+.rd-set span { font-size: var(--inok-type-title); font-weight: 600; }
+.rd-line button:focus-visible, .rd-line button:focus { outline: 2px solid var(--rd-accent); outline-offset: 1px; }
+.rd { padding: 60px 16px 4px; }
+.rd__in { max-width: 760px; margin: 0 auto; line-height: 1.6; }
+.rd--loose { line-height: 1.95; }
+.rd--cols { max-width: 1100px; }
+.rd-meta { display: flex; justify-content: flex-end; min-height: 4px; color: var(--rd-muted); font-size: var(--inok-type-secondary); }
+.rd-meta .views { color: var(--rd-muted); }
+.rd-text p, .rd-para { margin: 0 0 0.45em; }
+.rv { scroll-margin-top: 64px; border-radius: 4px; }
+.rv--hl { background: var(--rd-hl); box-shadow: -6px 0 0 var(--rd-hl), 6px 0 0 var(--rd-hl); }
+.rd-n { font-size: 0.62em; color: var(--rd-muted); margin-right: 3px; vertical-align: super; line-height: 0; font-family: system-ui, sans-serif; }
+.rd-zach { display: block; margin: 0.8em 0 0.2em; color: var(--rd-muted); font-size: var(--inok-type-caption); font-family: system-ui, sans-serif; letter-spacing: 0.04em; text-transform: uppercase; }
+.rd-head { display: block; margin: 0.6em 0 0.2em; font-weight: 600; font-size: 0.92em; }
+.rd-add { font-style: italic; }
+.rd-nd { font-variant: small-caps; }
+.rd-supplied { color: var(--rd-muted); font-style: italic; font-size: 0.85em; }
+/* a second text (A-237 / A-240): narrow = under the verse, only the site's line on the left, NO ground; wide = two columns */
+.rd-row .rv__a { margin: 0; }
+.rd-row .rv__b { margin: 0.25em 0 0.7em; padding-left: 10px; border-left: 2px solid var(--rd-outline); }
+.rd-row { border-bottom: 1px solid var(--rd-hair); padding-bottom: 0.2em; margin-bottom: 0.4em; }
+.rd--cols .rd-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.rd--cols .rd-row .rv__b { margin: 0; padding-left: 12px; }
+.rd-reading { margin: 4px 0 12px; padding: 10px 12px; border-left: 3px solid var(--rd-accent); background: var(--rd-hl); border-radius: 6px; }
+.rd-reading__h { margin: 0 0 8px; font-weight: 600; font-size: var(--inok-type-title); font-family: system-ui, sans-serif; }
+.rd-reading__sw { display: flex; flex-wrap: wrap; gap: 8px; }
+.rd-source { margin: 14px 0 0; font-size: var(--inok-type-secondary); font-family: system-ui, sans-serif; }
+.rd-source a { color: var(--rd-accent); display: inline-flex; align-items: center; min-height: 44px; }
+.rd-arrows { display: flex; gap: 12px; justify-content: space-between; max-width: 760px; margin: 18px auto 4px; }
+.rd-arrows ion-button { flex: 1 1 0; min-height: 48px; --color: var(--rd-accent); --border-color: var(--rd-hair); }
+.rd-page .share-footer ion-button { --color: var(--rd-accent); --border-color: var(--rd-hair); }
+.pghdr--hidden { display: none; }
+
+/* the panel (FormSheet) */
+.rpanel { display: flex; flex-direction: column; gap: 6px; }
+.rpanel__row { padding: 4px 0; }
+.rpanel__label { display: block; margin: 4px 0 6px; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
+.rpanel__choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.rpanel__pill { min-height: 44px; padding: 6px 14px; border-radius: 22px; font: inherit; font-size: var(--inok-type-secondary); color: var(--ion-text-color);
+  background: transparent; border: 1px solid var(--ion-color-step-300, var(--ion-background-color-step-300, #b3b8bc)); }
+.rpanel__pill--on { color: var(--ion-color-primary-contrast, #fff); background: var(--ion-color-primary); border-color: var(--ion-color-primary); font-weight: 600; }
+.rpanel__pill:focus-visible, .rpanel__pill:focus { outline: 2px solid var(--ion-color-primary); outline-offset: 2px; }
+.rpanel__size { display: flex; gap: 12px; }
+.rpanel__size ion-button { flex: 1 1 0; min-height: 48px; font-size: 1.1rem; }
+.rpanel__sample { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--rd-bg); color: var(--rd-ink); line-height: 1.6;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; border: 1px solid var(--rd-hair); }
+.rpanel__sample.rd--loose { line-height: 1.95; }
+.rpanel__toggle { min-height: 48px; }
+.rpanel__about summary { min-height: 44px; display: flex; align-items: center; color: var(--ion-color-primary); cursor: pointer; }
+.rpanel__about ul { margin: 0; padding-left: 18px; font-size: var(--inok-type-secondary); line-height: 1.45; }
+.rpanel__fonts { margin: 8px 0 0; font-size: var(--inok-type-caption); color: var(--ion-color-medium); }

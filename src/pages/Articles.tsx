@@ -1,4 +1,4 @@
-import { IonButton, IonContent, IonIcon, IonLabel, IonList, IonPage, IonSegment, IonSegmentButton } from '@ionic/react';
+import { IonButton, IonChip, IonContent, IonIcon, IonLabel, IonList, IonPage, IonSegment, IonSegmentButton } from '@ionic/react';
 import { SearchField } from '@/components/SearchField';
 import { chevronForward, closeCircle, documentTextOutline, searchOutline, star, swapVerticalOutline } from 'ionicons/icons';
 import { ChipButton } from '@/components/ChipButton';
@@ -13,11 +13,13 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { MoreButton } from '@/components/MoreButton';
 import { TextSizeButtons } from '@/components/TextSize';
 import { PageHeader } from '@/components/PageHeader';
+import { SpeakerButton } from '@/components/ReadAloud';
 import { useRefresh } from '@/components/Refresh';
 import { ArticleRow } from '@/components/ArticleRow';
 import { ArticleView } from '@/components/ArticleView';
 import type { Article } from '@/data/api/types';
-import { fetchKind, fetchOlder, fetchQuery, keptPrior, listArticles, localQuery, mergePage, nextCursor, queryText } from '@/data/repo/articles';
+import { fetchKind, fetchOlder, fetchQuery, keptPrior, listArticles, localQuery, mergePage, nextCursor, ofTheme, queryText } from '@/data/repo/articles';
+import { SectionTags, useTagThemes } from '@/components/SectionTags';
 import type { ArticleKind } from '@/data/source';
 import { articleSorts, type ArticleSort } from '@/data/repo/articleOrder';
 import { ARTICLE_KINDS } from '@/native/push';
@@ -46,6 +48,8 @@ let sessionSort: ArticleSort = 'published';
 /** R-73 (cloud_47, T11): the «Новини» place filters - element ids the request sends - kept while the app runs, as the order (A-97) */
 let sessionPlace: { epa: number | null; mon: number | null } = { epa: null, mon: null };
 const keepPlace = (v: typeof sessionPlace) => { sessionPlace = v; };
+/** R-79 (cloud_49 T5, A-214): the «Новини» theme filter («Тема: <name> ✕»), kept while the app runs as the place filters */
+let sessionTheme: string | null = null;
 /** A-97: the server is asked ~400 ms after typing stops (one request per pause, never per letter; R-44 allows 240 per 10 min) */
 export const QUERY_DEBOUNCE_MS = 400;
 
@@ -101,16 +105,28 @@ export function ArticlesPage() {
   const [place, setPlaceS] = useState(sessionPlace);
   const setPlace = (v: typeof place) => { keepPlace(v); setPlaceS(v); };
   const placeOn = filtersOn && net && (place.epa != null || place.mon != null);
+  const [theme, setThemeS] = useState<string | null>(sessionTheme);
+  const setTheme = (v: string | null) => { sessionTheme = v; setThemeS(v); };
+  const themeOn = kind === 'news' && theme != null;
+  const { themes } = useTagThemes();
+  const themeInfo = themeOn ? themes?.find((x) => x.code === theme) ?? null : null;
   const [placeSheet, setPlaceSheet] = useState<'eparchy' | 'monastery' | null>(null);
   const [places, setPlaces] = useState<{ eparchy: Place[]; monastery: Place[] }>({ eparchy: [], monastery: [] });
   useEffect(() => {
     if (!filtersOn || !net) return;
     let on = true;
-    void dataSource().newsFacets(lang, place).then((f) => Promise.all([namedPlaces(db, lang, dict, 'eparchy', f.eparchies), namedPlaces(db, lang, dict, 'monastery', f.monasteries)]))
+    void dataSource().newsFacets(lang, { ...place, theme: themeOn ? theme : null }).then((f) => Promise.all([namedPlaces(db, lang, dict, 'eparchy', f.eparchies), namedPlaces(db, lang, dict, 'monastery', f.monasteries)]))
       .then(([e, m]) => { if (on) setPlaces({ eparchy: e, monastery: m }); }, () => undefined);
     return () => { on = false; };
-  }, [filtersOn, net, lang, place, db, dict]);
+  }, [filtersOn, net, lang, place, db, dict, themeOn, theme]);
   const listSort: ArticleSort = newsByDate ? 'published' : sort;
+  // A-214: the theme chip's count - the theme's own, or (with a place) that place's row of the theme's facets; unknown = no number
+  const themeCount = !themeInfo ? null : placeOn ? (place.mon != null ? places.monastery.find((p) => p.id === place.mon)?.count : places.eparchy.find((p) => p.id === place.epa)?.count) ?? null : themeInfo.count;
+  /** A-213: a theme heading of «Теги розділу» -> «Новини» with the theme chip, from the top of the list */
+  const openTheme = (code: string) => {
+    setKind('news'); setTheme(code);
+    (document.activeElement?.closest('ion-content') as HTMLIonContentElement | null)?.scrollToTop(0);
+  };
   const [items, setItems] = useState<Article[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
@@ -137,8 +153,8 @@ export function ArticlesPage() {
   const searchbar = useRef<HTMLIonSearchbarElement>(null);
   useEffect(() => { const h = window.setTimeout(() => setQ(queryText(typed)), typed ? QUERY_DEBOUNCE_MS : 0); return () => window.clearTimeout(h); }, [typed]);
   useEffect(() => { if (searching) window.setTimeout(() => void searchbar.current?.setFocus(), 150); }, [searching]);
-  const active = canQuery && (q !== '' || listSort !== 'published' || placeOn);
-  const qKey = `${lang}|${kind}|${q}|${listSort}${placeOn ? `|e${place.epa ?? ''}m${place.mon ?? ''}` : ''}`;
+  const active = themeOn || (canQuery && (q !== '' || listSort !== 'published' || placeOn));
+  const qKey = `${lang}|${kind}|${q}|${listSort}${placeOn ? `|e${place.epa ?? ''}m${place.mon ?? ''}` : ''}${themeOn ? `|t${theme}` : ''}`;
   const [found, setFound] = useState<{ key: string; items: Article[]; next: string | null; local: boolean } | null>(null);
   const fv = active && found?.key === qKey ? found : null; // another list's answer is never shown; its cursor never reused (R-44: 400)
   useEffect(() => {
@@ -150,28 +166,31 @@ export function ArticlesPage() {
       return () => { on = false; };
     }
     const k = kind === 'all' ? null : (kind as ArticleKind);
-    fetchQuery(db, lang, k, q, listSort, null, c.signal, placeOn ? place : undefined)
+    fetchQuery(db, lang, k, q, listSort, null, c.signal, placeOn ? place : undefined, themeOn ? theme : null)
       .then((p) => { if (on) setFound({ key: qKey, items: p.items, next: p.next, local: false }); })
       .catch(async () => { // offline (or refused): the saved 30 of this tab, filtered and ordered here, with the note
         if (!on) return;
-        const [base, prior] = await Promise.all([listArticles(db, lang, k), keptPrior(db, lang)]); // A-179: the last C received (none = the old rule)
-        if (on) setFound({ key: qKey, items: localQuery(base, q, listSort, prior), next: null, local: true });
+        const [kept, prior] = await Promise.all([listArticles(db, lang, k), keptPrior(db, lang)]); // A-179: the last C received (none = the old rule)
+        // cloud_49 T5: + the tab's list already on the screen (a theme chosen offline filters what the person saw)
+        const shownTab = server && server.kind === kind ? server.items.filter((a) => !kept.some((b) => b.id === a.id)) : [];
+        const base = [...kept, ...shownTab];
+        if (on) setFound({ key: qKey, items: localQuery(ofTheme(base, themeOn ? theme : null), q, listSort, prior), next: null, local: true });
       });
     return () => { on = false; c.abort(); };
-  }, [active, qKey, db, lang, kind, q, listSort, savedList]); // eslint-disable-line react-hooks/exhaustive-deps -- `place` is inside qKey
+  }, [active, qKey, db, lang, kind, q, listSort, savedList]); // eslint-disable-line react-hooks/exhaustive-deps -- `place` / `theme` are inside qKey
   const sortSheet = useSortSheet();
   const openSort = () => sortSheet({ sorts, news: kind === 'news', sort, onPick: setSort });
   const closeSearch = () => { setSearching(false); setTyped(''); setQ(''); };
   // A-138 (amendment): a site section link (`/articles/publications|video|news/`) = its kind tab as if just opened: no search, the default
   // order (A-97: the order is kept only while the app runs), no home-block entry, the top of the list
-  useListEntry((e) => { closeSearch(); sessionSort = 'published'; setSortS('published'); setEntryView(null); setOwnKind(e.kind ?? ENTRY_KIND); setPlace({ epa: null, mon: null }); });
+  useListEntry((e) => { closeSearch(); sessionSort = 'published'; setSortS('published'); setEntryView(null); setOwnKind(e.kind ?? ENTRY_KIND); setPlace({ epa: null, mon: null }); setTheme(e.theme ?? null); });
   const tab = server && server.kind === kind ? server : null;
   const loadMore = async () => {
     setMore(true);
     setMoreFail(null);
     try {
       if (fv) {
-        if (fv.next) { const p = await fetchQuery(db, lang, kind === 'all' ? null : (kind as ArticleKind), q, listSort, fv.next, undefined, placeOn ? place : undefined); setFound((cur) => (cur?.key === fv.key ? { ...cur, items: mergePage(cur.items, p.items), next: p.next } : cur)); }
+        if (fv.next) { const p = await fetchQuery(db, lang, kind === 'all' ? null : (kind as ArticleKind), q, listSort, fv.next, undefined, placeOn ? place : undefined, themeOn ? theme : null); setFound((cur) => (cur?.key === fv.key ? { ...cur, items: mergePage(cur.items, p.items), next: p.next } : cur)); }
         return;
       }
       if (tab) {
@@ -210,6 +229,18 @@ export function ArticlesPage() {
           <IonIcon icon={chevronForward} aria-hidden="true" className="chron-card__chev" />
         </button>
       )}
+      {themeOn && (
+        <div className="news-places" data-testid="news-theme">
+          <span className="chron__chipwrap">
+            <IonChip color="primary" className="chron__chip" data-testid="news-theme-chip">
+              {t('tags.theme_filter', { name: themeInfo?.name ?? theme })}{themeCount != null && <><span className="sr-only">, </span><span className="tagfold__n">{themeCount}</span></>}
+            </IonChip>
+            <ChipButton className="chron__x" onClick={() => setTheme(null)} aria-label={t('tags.remove', { name: themeInfo?.name ?? theme })} data-testid="news-theme-clear">
+              <IonIcon icon={closeCircle} aria-hidden="true" />
+            </ChipButton>
+          </span>
+        </div>
+      )}
       {filtersOn && (
         <div className="news-places" data-testid="news-places">
           {(['eparchy', 'monastery'] as const).map((k) => {
@@ -243,13 +274,14 @@ export function ArticlesPage() {
         <MoreButton label={t('articles.more')} busy={more} onClick={loadMore} testId="articles-more" />
       )}
       <NetNotice failure={moreFailNow} onRetry={() => void loadMore()} testId="articles-more-net" />
-      {shown && <ShareFooter title={t('articles.title')} url={sitePageUrl('/articles', lang, kind === SAVED ? 'all' : (kind as ArticleKind | 'all'))} />}
+      {kind !== SAVED && !(fv && (q !== '' || placeOn)) && <SectionTags key={kind} kind={kind} onTheme={openTheme} />}
+      {shown && <ShareFooter title={t('articles.title')} url={themeInfo ? themeInfo.site_url : sitePageUrl('/articles', lang, kind === SAVED ? 'all' : (kind as ArticleKind | 'all'))} />}
     </>
   );
   if (id != null && !wide)
     return (
       <IonPage>
-        <PageHeader title={t('articles.title')} fit end={<><TextSizeButtons /><ArticleStar id={id} /></>} />
+        <PageHeader title={t('articles.title')} fit end={<><SpeakerButton docKey={`a${id}`} /><TextSizeButtons /><ArticleStar id={id} /></>} />
         <IonContent><ArticleView key={id} id={id} /></IonContent>
       </IonPage>
     );
@@ -266,7 +298,7 @@ export function ArticlesPage() {
           onIonInput={(e) => setTyped(e.detail.value ?? '')} onIonClear={closeSearch} data-testid="articles-search" />} />
     : <PageHeader title={t('articles.title')} fit end={<>
         {canQuery && <IonButton onClick={() => setSearching(true)} aria-label={t('articles.search_open')} data-testid="search-open"><IonIcon slot="icon-only" icon={searchOutline} aria-hidden="true" /></IonButton>}
-        {sortBtn}{refresh.button}{wide && id != null && <><TextSizeButtons /><ArticleStar id={id} /></>}</>} />;
+        {sortBtn}{refresh.button}{wide && id != null && <><SpeakerButton docKey={`a${id}`} /><TextSizeButtons /><ArticleStar id={id} /></>}</>} />;
   return (
     <IonPage>
       {header}

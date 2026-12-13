@@ -38,13 +38,16 @@ describe('Android manifest - the phone name (A-69) and the permissions (N5)', ()
     expect([...f.matchAll(/android:scheme="([^"]+)"/g)].map((m) => m[1])).toEqual(['https']);
     expect([...f.matchAll(/android:host="([^"]+)"/g)].map((m) => m[1])).toEqual(['inok.info']);
     const prefixes = [...f.matchAll(/android:pathPrefix="([^"]+)"/g)].map((m) => m[1]);
-    expect(prefixes).toEqual([...Object.values(ARTICLE_SECTIONS).map((x) => `/${x}`), '/monasteries/', '/dioceses/', '/live/', '/objects/monasteries/']); // one source: the router's sections
+    expect(prefixes).toEqual([...Object.values(ARTICLE_SECTIONS).map((x) => `/${x}`), '/monasteries/', '/dioceses/', '/live/', '/bible/', '/calendar/', '/objects/monasteries/']); // one source: the router's sections
     expect(f).not.toMatch(/android:pathPattern=/); // A-166: the legacy pathPattern lives in the alias (API 26-30 only)
     // T4 (cloud_43): the umbrella /articles/ is ONE exact path (not a prefix) and opens «Публікації» «Усі»
     expect([...f.matchAll(/android:path="([^"]+)"/g)].map((m) => m[1])).toEqual(['/articles/']);
     expect(linkTarget('https://inok.info/articles/')).toEqual({ kind: 'list', list: 'all' });
     // each prefix: its item form AND (A-138) its bare list open in the app - nothing the filter lets in by its bare prefix lands in the browser
     for (const p of prefixes) {
+      // cloud_49 T11: the reader and the calendar - the bare page and the item form open in the app (never the browser)
+      if (p === '/bible/') { expect(linkTarget(`https://inok.info${p}`)?.kind).toBe('bible'); expect(linkTarget(`https://inok.info${p}mt/5/`)).toMatchObject({ kind: 'bible', ch: 5 }); continue; }
+      if (p === '/calendar/') { expect(linkTarget(`https://inok.info${p}`)?.kind).toBe('calendar'); expect(linkTarget(`https://inok.info${p}2027-01-07/`)?.kind).toBe('calendar'); continue; }
       if (p === '/objects/monasteries/') { expect(linkTarget(`https://inok.info${p}1832/`)?.kind, p).toBe('card'); continue; } // A-166: the legacy card form only
       if (p !== '/live/') expect(linkTarget(`https://inok.info${p}1832/`), p).not.toBeNull(); // /live/ has no item form in the app (A-143 (5))
       expect(linkTarget(`https://inok.info${p}`)?.kind, p).toBe('list');

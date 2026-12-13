@@ -12,6 +12,8 @@ import '@ionic/react/css/text-alignment.css';
 import '@ionic/react/css/palettes/dark.class.css';
 import './theme/variables.css';
 import './theme/app.css';
+import './theme/bible.css';
+import './theme/readaloud.css';
 import { App } from './app/App';
 import { applyTheme } from './state/theme';
 import { applyTextScale } from './state/textScale';

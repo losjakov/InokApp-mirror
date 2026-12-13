@@ -311,8 +311,12 @@ export const queryText = (q: string): string => { const s = q.trim().replace(/\s
 /** R-44 / A-97: ONE page of a found / sorted list (the feed or a kind; `next` serves only THIS list); `signal` cancels it (a newer query).
  *  R-48 (P8): its `views_week` and `rating` go into the saved copies of its items, so a later OFFLINE sort orders them by the same numbers. */
 export const fetchQuery = (db: Db, lang: Lang, kind: ArticleKind | null, q: string, sort: ArticleSort, cursor: string | null, signal?: AbortSignal,
-  place?: { epa: number | null; mon: number | null }): Promise<ArticlesPage> =>
-  queryPage(db, lang, { ...(kind ? { kind } : {}), ...(q ? { q } : {}), sort, ...(place?.epa != null ? { epa: place.epa } : {}), ...(place?.mon != null ? { mon: place.mon } : {}) }, cursor, signal);
+  place?: { epa: number | null; mon: number | null }, theme?: string | null): Promise<ArticlesPage> =>
+  queryPage(db, lang, { ...(kind ? { kind } : {}), ...(q ? { q } : {}), sort, ...(place?.epa != null ? { epa: place.epa } : {}), ...(place?.mon != null ? { mon: place.mon } : {}),
+    ...(theme ? { theme } : {}) }, cursor, signal);
+/** R-79 (cloud_49 T5, A-214): offline, a theme's list = the kept items whose tags carry the theme (derived, as the site) */
+export const ofTheme = <T extends Pick<Article, 'tags'>>(items: T[], theme: string | null | undefined): T[] =>
+  (theme ? items.filter((a) => Array.isArray(a.tags) && a.tags.some((t) => t?.theme === theme)) : items);
 /** THE sorted / found page of the app (the «Публікації» list and the home's blocks - A-15). */
 export async function queryPage(db: Db, lang: Lang, f: ArticleFilter, cursor: string | null, signal?: AbortSignal): Promise<ArticlesPage> {
   const page = remember(parseArticles(await dataSource().articles(lang, cursor, f, signal)));

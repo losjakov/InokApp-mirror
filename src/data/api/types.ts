@@ -203,13 +203,15 @@ export interface Article {
   tags?: TagRef[];
 }
 /** R-66: a tag as an item carries it (`id` = what the app asks with; a slug is unique within a kind only) */
-export interface TagRef { id: number; slug: string; name: string }
+export interface TagRef { id: number; slug: string; name: string; /** R-79: a news tag's theme code (events | challenges | people) or null */ theme?: string | null }
+/** R-79 (cloud_49 T5): a news theme of the `tags` answer (site order Події · Випробування · Люди; count > 0 only) */
+export interface NewsTheme { code: string; name: string; count: number; site_url: string }
 /** R-69 `GET tags/<id>?lang=`: the tag page's head - the intro (htmlLite), the count, «Пов'язані теми» (tags of a kind, or the site's specials) */
 export type TagRelated = { type: 'tag'; id: number; slug: string; kind: string; name: string } | { type: 'special'; key: 'chronicle' | 'catalogue' | 'live' | string; name: string };
 export interface TagInfo { id: number; slug: string; kind: string; name: string; intro: string | null; count: number; related: TagRelated[]; site_url: string }
 /** R-64 (A-179): the server's prior of the rating order - C = the site mean of all ratings (4 decimals), m = its weight (5) */
 /** R-77 (cloud_48): one entry of the tag index (`GET tags?lang=[&sort=name]`) - the site's tag of ONE section with its item count */
-export interface TagIndexItem { id: number; slug: string; kind: string; name: string; count: number }
+export interface TagIndexItem { id: number; slug: string; kind: string; name: string; count: number; theme?: string | null }
 /** R-77: `tags/facets` - `count` of the choice (+ period), the other tags of the choice's section with the count each would give, the years
  *  (the period ignored) that have items; R-78 (PLANNED): `site_url` = the selection's own page on the site */
 export interface TagFacets { count: number; tags: { id: number; count: number }[]; years: { year: number; count: number }[]; site_url?: string }

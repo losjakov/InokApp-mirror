@@ -150,17 +150,20 @@
       {
        "id": 2943,
        "slug": "consecration",
-       "name": "Освячення храму"
+       "name": "Освячення храму",
+       "theme": "events"
       },
       {
        "id": 2962,
        "slug": "divine-services",
-       "name": "Богослужіння"
+       "name": "Богослужіння",
+       "theme": "events"
       },
       {
        "id": 3579,
        "slug": "bishops",
-       "name": "Архієреї"
+       "name": "Архієреї",
+       "theme": "people"
       }
      ],
      "body": null
@@ -186,17 +189,20 @@
       {
        "id": 2943,
        "slug": "consecration",
-       "name": "Освячення храму"
+       "name": "Освячення храму",
+       "theme": "events"
       },
       {
        "id": 2962,
        "slug": "divine-services",
-       "name": "Богослужіння"
+       "name": "Богослужіння",
+       "theme": "events"
       },
       {
        "id": 3579,
        "slug": "bishops",
-       "name": "Архієреї"
+       "name": "Архієреї",
+       "theme": "people"
       }
      ],
      "body": null
@@ -222,17 +228,20 @@
       {
        "id": 2943,
        "slug": "consecration",
-       "name": "Освячення храму"
+       "name": "Освячення храму",
+       "theme": "events"
       },
       {
        "id": 2962,
        "slug": "divine-services",
-       "name": "Богослужіння"
+       "name": "Богослужіння",
+       "theme": "events"
       },
       {
        "id": 3579,
        "slug": "bishops",
-       "name": "Архієреї"
+       "name": "Архієреї",
+       "theme": "people"
       }
      ],
      "body": null
@@ -369,22 +378,26 @@
       {
        "id": 2942,
        "slug": "patronal-feast",
-       "name": "Престольне свято"
+       "name": "Престольне свято",
+       "theme": "events"
       },
       {
        "id": 3088,
        "slug": "shrines",
-       "name": "Святині"
+       "name": "Святині",
+       "theme": "events"
       },
       {
        "id": 2962,
        "slug": "divine-services",
-       "name": "Богослужіння"
+       "name": "Богослужіння",
+       "theme": "events"
       },
       {
        "id": 3579,
        "slug": "bishops",
-       "name": "Архієреї"
+       "name": "Архієреї",
+       "theme": "people"
       }
      ],
      "body": null
@@ -410,22 +423,26 @@
       {
        "id": 2942,
        "slug": "patronal-feast",
-       "name": "Престольне свято"
+       "name": "Престольне свято",
+       "theme": "events"
       },
       {
        "id": 2945,
        "slug": "saints",
-       "name": "Прославлення святих"
+       "name": "Прославлення святих",
+       "theme": "events"
       },
       {
        "id": 3088,
        "slug": "shrines",
-       "name": "Святині"
+       "name": "Святині",
+       "theme": "events"
       },
       {
        "id": 2962,
        "slug": "divine-services",
-       "name": "Богослужіння"
+       "name": "Богослужіння",
+       "theme": "events"
       }
      ],
      "body": null
@@ -451,17 +468,20 @@
       {
        "id": 2942,
        "slug": "patronal-feast",
-       "name": "Престольне свято"
+       "name": "Престольне свято",
+       "theme": "events"
       },
       {
        "id": 2962,
        "slug": "divine-services",
-       "name": "Богослужіння"
+       "name": "Богослужіння",
+       "theme": "events"
       },
       {
        "id": 3579,
        "slug": "bishops",
-       "name": "Архієреї"
+       "name": "Архієреї",
+       "theme": "people"
       }
      ],
      "body": null
@@ -487,17 +507,20 @@
       {
        "id": 2947,
        "slug": "court-cases",
-       "name": "Судові справи"
+       "name": "Судові справи",
+       "theme": "challenges"
       },
       {
        "id": 2948,
        "slug": "dess",
-       "name": "ДЕСС"
+       "name": "ДЕСС",
+       "theme": "challenges"
       },
       {
        "id": 2963,
        "slug": "persecution",
-       "name": "Переслідування УПЦ"
+       "name": "Переслідування УПЦ",
+       "theme": "challenges"
       }
      ],
      "body": null

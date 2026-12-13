@@ -16,9 +16,11 @@ import logo from '@/assets/brand/inok.svg?url'; // ONE brand source: the launche
 /** NOTE 4: the smallest size a header title shrinks to so that no word is broken inside (the type scale's secondary size) */
 const TITLE_MIN_PX = 14;
 
-export function PageHeader({ title, end, search, fit }: { title: string; end?: ReactNode; search?: ReactNode;
+export function PageHeader({ title, end, search, fit, hidden }: { title: string; end?: ReactNode; search?: ReactNode;
   /** A-97: the title's TEXT is dropped (never cut, never wrapped) where it does not fit beside the buttons - the toolbar keeps its name */
-  fit?: boolean }) {
+  fit?: boolean;
+  /** cloud_49 T8 (757): the reader hides the header while the text is scrolled down (shown again on any scroll up) */
+  hidden?: boolean }) {
   const { t } = useT();
   const h1 = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
@@ -41,7 +43,7 @@ export function PageHeader({ title, end, search, fit }: { title: string; end?: R
   const goBack = useGoBack();
   const atHome = useLocation().pathname === '/home';
   return (
-    <IonHeader>
+    <IonHeader className={hidden ? 'pghdr--hidden' : undefined} data-hidden={hidden ? '1' : undefined}>
       <IonToolbar color="primary" className={search ? 'toolbar--search' : undefined} aria-label={title}>
         {(!atHome || !search) && (
           <IonButtons slot="start">

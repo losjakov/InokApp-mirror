@@ -99,7 +99,7 @@ jobs:
       - name: v1.0.21 simulator bundle (its own scripts, the remote hand in) + this tree's relay / tour
         run: |
           npm ci
-          cd "$OLD" && npm ci && node scripts/bundle_export.mjs && VITE_SIM_DRIVER=1 npm run build && npx cap sync ios
+          cd "$OLD" && npm ci && node scripts/bundle_export.mjs && node scripts/bundle_bible.mjs && VITE_SIM_DRIVER=1 npm run build && npx cap sync ios
           /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' ios/App/App/Info.plist 2>/dev/null || true
           /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' ios/App/App/Info.plist
           read -r V C < <(python3 -I scripts/app_version.py package.json); echo "V=$V" >> "$GITHUB_ENV"; echo "C=$C" >> "$GITHUB_ENV"; echo "v1.0.21 tree: $V ($C)" | tee -a "$GITHUB_STEP_SUMMARY"

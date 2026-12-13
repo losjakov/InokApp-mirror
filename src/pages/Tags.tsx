@@ -22,13 +22,14 @@ import { ARTICLE_KINDS, type ArticleKind } from '@/data/source';
 import { netFailure, type NetFailure } from '@/data/netFailure';
 import { ALL_TIME, customPeriod, dotted, periodFromQuery, periodQuery, quickPeriod, yearPeriod, type Period } from '@/data/period';
 import { articleSorts, type ArticleSort } from '@/data/repo/articleOrder';
-import { byName, chipCount, chipState, fetchFacets, fetchIndex, keptIndex, kindOfChoice, savedTaggedAll, shareOf, taggedPage, TAGS_MAX, type ChipState } from '@/data/repo/tagIndex';
+import { byName, byTheme, chipCount, chipState, fetchFacets, fetchIndex, keptIndex, kindOfChoice, savedTaggedAll, shareOf, taggedPage, TAGS_MAX, type ChipState } from '@/data/repo/tagIndex';
 import { cachedTag, fetchTag } from '@/data/repo/tags';
 import { normalize } from '@/data/search/normalize';
 import { shareUrl } from '@/native/intents';
 import { tCount, type Translate } from '@/i18n';
 import { useReturnPlace } from '@/state/returnPlace';
 import { useWide } from '@/state/useWide';
+import { useTagThemes } from '@/components/SectionTags';
 import { useApp } from '@/state/AppContext';
 
 /** the choice in the URL (`t=<id>,<id>`): one source for the picker, the result and «+ тема» */
@@ -104,6 +105,7 @@ export function TagsPage() {
   const popular = useTagIndex(false);
   const alpha = useTagIndex(az);
   const facets = useFacets(ids, ALL_TIME);
+  const { themes } = useTagThemes();
   if (config && config.features.tags_multi !== true) return <Navigate to={SECTIONS_PATH} replace />;
   const all = popular.list;
   const shownList = (az ? alpha.list : all) ?? all;
@@ -114,12 +116,19 @@ export function TagsPage() {
     else if (st === 'free') setIds([...ids, tag.id]);
   };
   const nq = normalize(q).trim();
+  // A-215 (cloud_49 T5): the news tags grouped Події · Випробування · Люди (site order; a tag without a theme last, no heading); inside a
+  // group the chosen order and the «ще N ›» fold as before
+  const foldOf = (key: string, items: TagIndexItem[]) => {
+    const fold = section === 'all' && !nq && items.length > FOLD_OVER && !unfolded.has(key);
+    const visible = fold ? items.filter((x, i) => i < FOLD_SHOW || ids.includes(x.id)) : items;
+    return { key, items: visible, hidden: items.length - visible.length };
+  };
   const groups = (section === 'all' ? GROUP_ORDER : [section]).map((k) => {
     const items = (shownList ?? []).filter((x) => x.kind === k && (!nq || normalize(x.name).includes(nq)));
-    const fold = section === 'all' && !nq && items.length > FOLD_OVER && !unfolded.has(k);
-    const visible = fold ? items.filter((x, i) => i < FOLD_SHOW || ids.includes(x.id)) : items;
-    return { k, items: visible, hidden: items.length - visible.length };
-  }).filter((g) => g.items.length > 0);
+    const subs = k === 'news' ? byTheme(items, themes).map((g) => ({ name: g.theme?.name ?? null, ...foldOf(`news:${g.theme?.code ?? 'none'}`, g.items) }))
+      : [{ name: null, ...foldOf(k, items) }];
+    return { k, subs, n: items.length };
+  }).filter((g) => g.n > 0);
   const n = ids.length && facets ? facets.count : null;
   const chip = (tag: TagIndexItem) => {
     const st = chipState(tag, chosen, facets);
@@ -158,10 +167,15 @@ export function TagsPage() {
             : groups.map((g) => (
               <section key={g.k} className="tags__group" aria-labelledby={`tg-${g.k}`} data-testid={`tags-group-${g.k}`}>
                 <h2 id={`tg-${g.k}`} className="tags__head">{kindWord(t, g.k)}</h2>
-                <div className="tags__chips">
-                  {g.items.map(chip)}
-                  {g.hidden > 0 && <button type="button" className="tagchip tagchip--more" onClick={() => setUnfolded(new Set([...unfolded, g.k]))} data-testid={`tags-more-${g.k}`}>{t('tags.more_n', { n: g.hidden })}</button>}
-                </div>
+                {g.subs.map((sg) => (
+                  <div key={sg.key} className="tags__sub" data-testid={`tags-sub-${sg.key}`}>
+                    {sg.name && <h3 className="tags__subhead">{sg.name}</h3>}
+                    <div className="tags__chips">
+                      {sg.items.map(chip)}
+                      {sg.hidden > 0 && <button type="button" className="tagchip tagchip--more" onClick={() => setUnfolded(new Set([...unfolded, sg.key]))} data-testid={`tags-more-${sg.key}`}>{t('tags.more_n', { n: sg.hidden })}</button>}
+                    </div>
+                  </div>
+                ))}
               </section>
             ))}
         </div>

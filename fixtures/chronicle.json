@@ -2729,17 +2729,20 @@
      {
       "id": 2947,
       "slug": "court-cases",
-      "name": "Судові справи"
+      "name": "Судові справи",
+      "theme": "challenges"
      },
      {
       "id": 2948,
       "slug": "dess",
-      "name": "ДЕСС"
+      "name": "ДЕСС",
+      "theme": "challenges"
      },
      {
       "id": 2963,
       "slug": "persecution",
-      "name": "Переслідування УПЦ"
+      "name": "Переслідування УПЦ",
+      "theme": "challenges"
      }
     ],
     "body": null
@@ -2765,12 +2768,14 @@
      {
       "id": 2951,
       "slug": "shelling",
-      "name": "Обстріли та руйнування"
+      "name": "Обстріли та руйнування",
+      "theme": "challenges"
      },
      {
       "id": 2952,
       "slug": "fires",
-      "name": "Пожежі"
+      "name": "Пожежі",
+      "theme": "challenges"
      }
     ],
     "body": null
@@ -2796,17 +2801,20 @@
      {
       "id": 2947,
       "slug": "court-cases",
-      "name": "Судові справи"
+      "name": "Судові справи",
+      "theme": "challenges"
      },
      {
       "id": 2963,
       "slug": "persecution",
-      "name": "Переслідування УПЦ"
+      "name": "Переслідування УПЦ",
+      "theme": "challenges"
      },
      {
       "id": 2956,
       "slug": "kyiv-metropolis",
-      "name": "Київська Митрополія"
+      "name": "Київська Митрополія",
+      "theme": "people"
      }
     ],
     "body": null
@@ -2832,22 +2840,26 @@
      {
       "id": 2947,
       "slug": "court-cases",
-      "name": "Судові справи"
+      "name": "Судові справи",
+      "theme": "challenges"
      },
      {
       "id": 2948,
       "slug": "dess",
-      "name": "ДЕСС"
+      "name": "ДЕСС",
+      "theme": "challenges"
      },
      {
       "id": 2963,
       "slug": "persecution",
-      "name": "Переслідування УПЦ"
+      "name": "Переслідування УПЦ",
+      "theme": "challenges"
      },
      {
       "id": 2956,
       "slug": "kyiv-metropolis",
-      "name": "Київська Митрополія"
+      "name": "Київська Митрополія",
+      "theme": "people"
      }
     ],
     "body": null

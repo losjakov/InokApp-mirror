@@ -497,12 +497,12 @@ a3_cloud48() {
   v=$(ask "Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=settings-list] > ion-item')).map((e) => e.dataset.testid.replace('more-', '')).join(' ')")
   shot "$OUT/a3-settings__$TAG.png"
   case "$v" in 'language theme notifications photos photos-clear incognito update') a3 "«Налаштування» (A-196)" PASS "$v";; *) a3 "«Налаштування» (A-196)" FAIL "${v:-no answer}";; esac
-  # «Інші розділи» (A-196 (2) + cloud_49 T3): four cards (calendar first), live numbers only for eparchies and tags, no chronicle count, no «НОВЕ»
+  # «Інші розділи» (A-196 (2) + cloud_49 T3): five cards («Святе Письмо» first, cloud_49 T12; then calendar), live numbers only for eparchies and tags, no chronicle count, no «НОВЕ»
   nav go /more/sections; node "$NAVJS" wait '[data-testid="section-tags-n"]' >> "$OUT/nav.txt" 2>&1; sleep 2
   v=$(ask "(() => { const pg = document.querySelector('.ion-page:not(.ion-page-hidden)'); const n = (k) => ((pg && pg.querySelector('[data-testid=section-' + k + '-n]')) || {}).textContent || '-';
     return (pg ? pg.querySelectorAll('.section-card').length : 0) + ' cards | ' + n('eparchies') + ' | ' + n('chronicle') + ' | ' + n('tags') + ' | badges ' + (pg ? pg.querySelectorAll('.section-card__badge').length : 0); })()")
   shot "$OUT/a3-sections__$TAG.png"
-  case "$v" in '4 cards | '[0-9]*' | - | '[0-9]*' | badges 0') a3 "«Інші розділи» live numbers (A-196)" PASS "$v";; *) a3 "«Інші розділи» live numbers (A-196)" FAIL "${v:-no answer}";; esac
+  case "$v" in '5 cards | '[0-9]*' | - | '[0-9]*' | badges 0') a3 "«Інші розділи» live numbers (A-196)" PASS "$v";; *) a3 "«Інші розділи» live numbers (A-196)" FAIL "${v:-no answer}";; esac
   # «Теги» (A-193, A-201): 2927 chosen -> the other sections grey, the bar's number; + 2922 -> the result's count line in ONE kind
   nav go /more/tags; node "$NAVJS" wait '[data-testid="tagchip-2927"]' >> "$OUT/nav.txt" 2>&1; sleep 2
   ev "(Array.from(document.querySelectorAll('[data-testid=tagchip-2927]')).find((x) => x.getClientRects().length > 0) || {}).click?.(), 'ok'" > /dev/null; sleep 4
@@ -552,6 +552,40 @@ a3_cloud49() {
   v=$(ask "(() => { const r = window.__inokNoBackup; return r ? 'set ' + r.set.join(' ') + ' | absent ' + r.absent.join(' ') : 'none'; })()")
   case "$v" in *'inokSQLite.db=true'*) a3 "T1 «inok» + photos out of the iCloud backup (A-232 (1))" PASS "$v";;
     *) a3 "T1 «inok» + photos out of the iCloud backup (A-232 (1))" FAIL "${v:-no answer}";; esac
+  a3_cloud49_ra
+}
+
+# ---- cloud_49 part 3 (T14 / T15 / T16, A-222 / A-225 (2) / A-231 (1)): read aloud through the app's OWN engine (buffers -> AVAudioEngine):
+# a publication -> «Слухати» -> the native `state` event says playing (the player's data-state) -> «Пауза» = paused -> ✕; the locked screen,
+# Now Playing and the remote are the system's (NOT-PROVABLE here - the owner's iPhone, PHONE_TEST_BACKLOG). The newest iPhone also makes the
+# T16 TEST recordings (scripts/tts_1022_inputs.json) -> tts_research-<device>/ (an artifact for CD; nothing published).
+a3_cloud49_ra() {
+  local uk en v p s
+  uk=$(ask "Capacitor.Plugins.InokSpeech.hasVoice({ lang: 'uk' }).then((r) => String(r.ok))"); en=$(ask "Capacitor.Plugins.InokSpeech.hasVoice({ lang: 'en' }).then((r) => String(r.ok))")
+  if [ "$uk" != true ]; then a3 "read aloud: «Слухати» plays (T14 / T15)" NOT-PROVABLE "no Ukrainian voice in this simulator (uk=$uk en=$en) - the app's message path is proven by Playwright ra-novoice"
+  else
+    node "$NAVJS" go "/articles?id=$ART" >> "$OUT/nav.txt" 2>&1; node "$NAVJS" wait '[data-testid="ra-listen"]' >> "$OUT/nav.txt" 2>&1
+    node "$NAVJS" click '[data-testid="ra-listen"]' >> "$OUT/nav.txt" 2>&1; sleep 6
+    v=$(ask "(() => { const b = document.querySelector('[data-testid=ra-bar]'); return b ? b.dataset.state + '#' + b.dataset.index : 'no bar'; })()")
+    shot "$OUT/a3-readaloud__$TAG.png"
+    node "$NAVJS" click '[data-testid="ra-toggle"]' >> "$OUT/nav.txt" 2>&1; sleep 2
+    p=$(ask "(document.querySelector('[data-testid=ra-bar]') || { dataset: {} }).dataset.state || 'no bar'")
+    node "$NAVJS" click '[data-testid="ra-stop"]' >> "$OUT/nav.txt" 2>&1; sleep 2
+    s=$(ask "document.querySelector('[data-testid=ra-bar]') ? 'bar' : 'gone'")
+    case "$v|$p|$s" in playing#*'|paused|gone') a3 "read aloud: «Слухати» plays (T14 / T15)" PASS "after «Слухати» $v; «Пауза» $p; ✕ $s";;
+      *) a3 "read aloud: «Слухати» plays (T14 / T15)" FAIL "after «Слухати» $v; «Пауза» $p; ✕ $s";; esac
+  fi
+  a3 "read aloud with the screen locked / Now Playing / a call / headphones out" NOT-PROVABLE "the simulator cannot lock or ring - the owner's iPhone (TestFlight)"
+  if [ "$WHICH" = newest ] && [ "$TAG" = iphone ]; then
+    local n js r wc
+    for n in csg_marks csg_plain grc_mono; do
+      js=$(python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); i=[x for x in d['items'] if x['name']==sys.argv[2]][0]; print('Capacitor.Plugins.InokSpeech.record(' + json.dumps({'text': i['text'], 'tag': i['tag'], 'name': 'ios_' + i['name']}, ensure_ascii=False) + ').then((r) => JSON.stringify(r))')" "$ROOT/scripts/tts_1022_inputs.json" "$n")
+      r=$(ev "$js"); echo "t16 $n: $r" | tee -a "$OUT/tts_research.txt"
+    done
+    wc="$(xcrun simctl get_app_container "$U" "$BUNDLE" data 2>/dev/null || true)"
+    if [ -n "$wc" ] && [ -d "$wc/Library/Caches/tts_research" ]; then mkdir -p "$OUT/tts_research-$TAG"; cp "$wc"/Library/Caches/tts_research/* "$OUT/tts_research-$TAG/" 2>/dev/null || true; fi
+    echo "t16 files: $(ls "$OUT/tts_research-$TAG" 2>/dev/null | tr '\n' ' ')" | tee -a "$OUT/tts_research.txt"
+  fi
 }
 
 # ---- cloud_49 T7 (InokSite 773 (4), A-220 (6)) - PROOF ONLY, run on the v1.0.21 BUILD (ios.yml job `t7`): once the site's AASA lists

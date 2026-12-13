@@ -18,7 +18,7 @@ describe('markNoBackup', () => {
     const r = await markNoBackup(DB);
     expect(calls).toHaveLength(1);
     expect(calls[0].paths).toEqual([DB, `${DB}-journal`, `${DB}-wal`, `${DB}-shm`,
-      '/var/mobile/X/Documents/kept', '/var/mobile/X/Documents/photos', '/var/mobile/X/Documents/covers']);
+      '/var/mobile/X/Documents/kept', '/var/mobile/X/Documents/photos', '/var/mobile/X/Documents/covers', '/var/mobile/X/Documents/scripture']);
     expect(calls[0].paths.some((p) => p.includes('inok_user'))).toBe(false);
     expect(r?.set).toContain('inokSQLite.db=true');
   });

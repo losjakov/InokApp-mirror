@@ -61,6 +61,6 @@ describe('the native sides (static)', () => {
     expect(j).toMatch(/\.setTimeoutAfter\(Math\.max\(1000L, at \+ AFTER_MS - now\)\)/);
     expect(j).toMatch(/Manifest\.permission\.POST_NOTIFICATIONS/);
     expect(read('android/app/src/main/java/info/inok/app/MainActivity.java')).toMatch(/registerPlugin\(CountdownPlugin\.class\)/);
-    expect(read('android/app/src/main/AndroidManifest.xml')).not.toMatch(/SCHEDULE_EXACT_ALARM" \/>|FOREGROUND_SERVICE" \/>/);
+    expect(read('android/app/src/main/AndroidManifest.xml')).not.toMatch(/SCHEDULE_EXACT_ALARM" \/>/); // cloud_49 T14: FOREGROUND_SERVICE = the read-aloud service's
   });
 });

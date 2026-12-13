@@ -1,6 +1,7 @@
 import { IonContent, IonIcon, IonLabel, IonPage, IonSegment, IonSegmentButton } from '@ionic/react';
 import { calendarClearOutline } from 'ionicons/icons';
-import { useRef, useState, type ReactNode, type TouchEvent } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import { useSwipe } from '@/components/useSwipe';
 import { useParams } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { ShareFooter } from '@/components/ShareFooter';
@@ -80,15 +81,7 @@ function DayView({ date, today, go }: ViewProps) {
   const root = useRef<HTMLDivElement>(null);
   const eye = useViewsEye({ kind: 'calendar', date }, root);
   const step = (n: number) => { const d = addDays(date, n); return inRange(d, range) ? () => go('day', d) : null; };
-  const x0 = useRef<number | null>(null);
-  const swipe = {
-    onTouchStart: (e: TouchEvent) => { x0.current = e.touches[0]?.clientX ?? null; },
-    onTouchEnd: (e: TouchEvent) => {
-      const dx = (e.changedTouches[0]?.clientX ?? 0) - (x0.current ?? 0);
-      if (x0.current != null && Math.abs(dx) > 60) step(dx < 0 ? 1 : -1)?.();
-      x0.current = null;
-    },
-  };
+  const swipe = useSwipe((d) => step(d)?.());
   return (
     <div ref={root} className="calpage__day" data-testid="cal-day-view" data-date={date} {...swipe}>
       <CalStep line={day?.date_line.text ?? fmt(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(utc(date))} red={day?.red}

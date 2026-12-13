@@ -1,3 +1,4 @@
+import { BIBLE_ROOT, bookPath } from '@/data/bible/refs';
 import { CALENDAR_PATH } from './nav';
 import { linkTarget, type SiteList } from '@/data/links/router';
 import { getMonastery } from '@/data/repo/monasteries';
@@ -10,7 +11,7 @@ import { tagIdOf } from '@/data/repo/tags';
 /** A-138: the mark a site LIST link puts on its screen's entry: the list resets (filters, search, order, its kind tab) as if just opened -
  *  also when that screen was already open with filters. `reset` = a fresh number per link (a new link = a new reset; Back to the same entry
  *  resets nothing again); `kind` = the article tab of an article section link. */
-export type ListEntry = { reset: number; kind?: ArticleKind | 'all' };
+export type ListEntry = { reset: number; kind?: ArticleKind | 'all'; /** R-79 (cloud_49 T5): a news theme's page / chip */ theme?: string };
 /** A-166 (cloud_44): a GALLERY link's mark on the card's entry - the card opens its gallery on top once per mark (a fresh number per link;
  *  Back to the same entry opens nothing again) by the SAME path as its «Фотогалерея» button */
 export type CardEntry = { gallery: number };
@@ -20,6 +21,15 @@ export type LinkRoute = { to: string; entry?: ListEntry | CardEntry;
 
 /** cloud_47: THE routes of the tag screen (inside the «Публікації» tab) and of «Літопис випробувань» */
 export const tagPath = (id: number): string => `/articles/tag/${id}`;
+/** cloud_49 T11: the reader's route of a site link: /bible, /bible/<slug>, /bible/<slug>/<ch>[?r=][&lang=] (the site's own forms) */
+export const biblePath = (b: { slug: string | null; ch: number | null; r: string | null; lang: string | null }): string => {
+  if (!b.slug) return BIBLE_ROOT;
+  if (!b.ch) return bookPath(b.slug);
+  const q = new URLSearchParams();
+  if (b.r) q.set('r', b.r);
+  if (b.lang) q.set('lang', b.lang);
+  return `${BIBLE_ROOT}/${b.slug}/${b.ch}${q.toString() ? `?${q}` : ''}`;
+};
 /** cloud_49 T6: the calendar page on a day (YYYY-MM-DD), month (YYYY-MM) or year (YYYY); none = today */
 export const calendarPath = (key?: string | null): string => (key ? `${CALENDAR_PATH}/${key}` : CALENDAR_PATH);
 export const CHRONICLE_PATH = '/articles/chronicle'; // inside the «Публікації» tab (board 08)
@@ -43,7 +53,9 @@ export async function linkRoute(db: Db, href: string, now: () => number = Date.n
   // cloud_47 (T5): a tag page = the app's tag screen when its slug is known (the id is what the API takes; a slug alone = 404) - else the browser
   if (to?.kind === 'tag') { const id = await tagIdOf(db, to.of, to.slug); return id != null ? { to: tagPath(id) } : null; }
   if (to?.kind === 'chronicle') return { to: CHRONICLE_PATH }; // T10: the app's «Літопис випробувань»
+  if (to?.kind === 'theme') return { to: '/articles', entry: { reset: now(), kind: 'news', theme: to.code } }; // cloud_49 T5 (A-214)
   if (to?.kind === 'calendar') return { to: calendarPath(to.key) }; // cloud_49 T6 (A-219): the app's calendar page on that day / month / year
+  if (to?.kind === 'bible') return { to: biblePath(to) }; // cloud_49 T11 (A-220 (6)): the reader at the book / chapter / reading
   if (to?.kind === 'about') return { to: to.contacts ? CONTACTS_PATH : '/more/commission' }; // T13: «Про Комісію» (its «Контакти»)
   if (to?.kind === 'list') {
     const kind = to.list === 'monasteries' || to.list === 'eparchies' || to.list === 'streams' ? undefined : to.list;

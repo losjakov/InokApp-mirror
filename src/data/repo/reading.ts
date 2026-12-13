@@ -24,7 +24,7 @@ type PlaceRow = Omit<Place, 'snap' | 'started' | 'finished' | 'dismissed'> & { s
 const toPlace = (r: PlaceRow): Place => ({ ...r, snap: JSON.parse(r.snap) as Snap, started: !!r.started, finished: !!r.finished, dismissed: !!r.dismissed });
 
 /** A-141 (4): a video item keeps no place and never shows in «continue» */
-export const keepsPlace = (kind: string): boolean => kind !== 'video';
+export const keepsPlace = (kind: string): boolean => kind !== 'video' && kind !== 'bible'; // cloud_49 T13: the reader's own place (src/data/bible/place.ts)
 
 export async function listPlaces(db: Db): Promise<Place[]> {
   return (await db.query<PlaceRow>('SELECT id, kind, snap, anchor, frac, pct, started, finished, dismissed, opened_at FROM reading ORDER BY opened_at DESC, id DESC')).map(toPlace);
@@ -39,7 +39,7 @@ export async function noteOpened(db: Db, a: Article, now: number = Date.now()): 
   if (!keepsPlace(a.kind)) return;
   await db.run(`INSERT INTO reading(id, kind, snap, opened_at) VALUES (?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, snap = excluded.snap, opened_at = excluded.opened_at, dismissed = 0`, [a.id, a.kind, JSON.stringify(snapOf(a)), now]);
-  await db.run(`DELETE FROM reading WHERE id NOT IN (SELECT id FROM reading ORDER BY opened_at DESC, id DESC LIMIT ${PLACES_KEPT})`);
+  await db.run(`DELETE FROM reading WHERE id > 0 AND id NOT IN (SELECT id FROM reading WHERE id > 0 ORDER BY opened_at DESC, id DESC LIMIT ${PLACES_KEPT})`);
 }
 
 /** The reader moved: the anchor, the per cent of the text, and the two marks (a mark once set is only cleared by the person, `setFinished`). */

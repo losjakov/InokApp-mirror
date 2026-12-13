@@ -42,6 +42,9 @@ jobs:
         run: |
           # A-144 (cloud_43): the LIVE directory INTO the app (site, else the GitHub mirror; sha checked) - no good export = this build is RED
           bash scripts/ci_step.sh "bundled export" net -- node scripts/bundle_export.mjs
+          # cloud_49 T9/T10: the New Testament INTO the app (sha checked) + the reader's faces cover every character of it - else RED
+          bash scripts/ci_step.sh "bundled bible" net -- node scripts/bundle_bible.mjs
+          python3 -I scripts/bible_fonts.py check public/bundled/bible
           npm run build
           # cloud_21 (5г): measured on the BUILT bundle - PUSH_TEST_MARK (src/native/push.ts) exists only where the `test` branch survived
           if grep -lq 'InokPush-test-topic-on' dist/assets/*.js; then has=1; else has=0; fi

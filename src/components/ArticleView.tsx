@@ -17,6 +17,8 @@ import { netFailure, type NetFailure } from '@/data/netFailure';
 import { CommentsBlock } from './CommentsBlock';
 import { openLink, openOnSite, siteUrl } from '@/native/intents';
 import { TagFold } from './TagFold';
+import { useTagThemes } from './SectionTags';
+import { itemThemes } from '@/data/repo/tagIndex';
 import { tagRefs } from '@/data/repo/tags';
 import { tagPath } from '@/app/linkRoute';
 import { SITE_URL } from '@/data/api/client';
@@ -32,6 +34,9 @@ import { RatingLine } from './RatingLine';
 import { useApp } from '@/state/AppContext';
 import { consumedArticles } from '@/native/push';
 import { PILL_MS, useReadingPlace } from './ReadingPlace';
+import { ListenButton, useReadable } from './ReadAloud';
+import { readableBlocks } from '@/state/readAloudText';
+import type { ReadDoc } from '@/state/readAloud';
 import { getSaved, refreshSaved } from '@/data/repo/reading';
 
 /** R-29 (D52): a read's fresh numbers onto the shown article (stars, votes, «Коментарі · N»). */
@@ -43,6 +48,7 @@ const fresh = (r: CommentsRead) => (cur: Article | null | undefined) => (cur ? w
 export function ArticleView({ id }: { id: number }) {
   const { db, t, lang, articlesVersion, settings, config } = useApp();
   const navigate = useNavigate();
+  const { themes } = useTagThemes(); // A-214: the names of the item's themes (the kept `tags` answer)
   const [a, setA] = useState<Article | null | undefined>(undefined);
   const [mine, setMine] = useState<number | null>(null);
   const [comments, setComments] = useState<Comments | null>(null);
@@ -83,6 +89,14 @@ export function ArticleView({ id }: { id: number }) {
   }, [db, id, lang, articlesVersion, attempt]);
   // A-141 (2): the place (hooks before any early return)
   const place = useReadingPlace(a, root, settings.articleScale);
+  // cloud_49 T14 / T15: the text offered to «Слухати» (the title + the lead + the body after the reading filter; the language = the text's)
+  const [doc, setDoc] = useState<ReadDoc | null>(null);
+  useEffect(() => {
+    if (!a || !root.current) { setDoc(null); return; }
+    const bl = readableBlocks(root.current, 'h1.card__title, .aview__lead > *, .aview__body > *');
+    setDoc(bl.length > 1 ? { key: `a${a.id}`, title: a.title, lang, paras: bl.map((x) => x.text), unit: 'para' } : null);
+  }, [a, lang]);
+  useReadable(doc, root);
   if (a === undefined) return <div className="empty"><Busy /></div>;
   if (!a && fail) return <div className="empty"><NetNotice failure={fail} onRetry={() => { setFail(null); setA(undefined); setAttempt((n) => n + 1); }} testId="article-net" /></div>;
   if (!a) return <div className="empty" data-testid="article-missing">{t('articles.not_found')}</div>;
@@ -103,12 +117,16 @@ export function ArticleView({ id }: { id: number }) {
       <MetaLine className="card__sub" groups={[t(`kind1.${a.kind}`), longDate(a.published_at, lang), eye]} stickyLast />
       <LoadAllPhotos />
       {video && <VideoButton video={video} />}
+      <ListenButton doc={doc} />{/* T15: at the start of the text */}
       {/* A-40: the lead (анонс) after the date and before the text, one block as on the site; the body alone below it */}
       {lead && <HtmlLite html={lead} className="aview__lead selectable" photoKey={`a${a.id}`} />}
       {a.body && <HtmlLite html={a.body} className="history aview__body selectable" photoKey={`a${a.id}`} />}
       {readOnSite(a) && <IonButton fill="outline" expand="block" onClick={site} data-testid="read-site">{t('articles.read_site')}</IonButton>}
       {/* cloud_47 (T5, boards 01 / 04): the item's tags - THE collapsed block, after the text and before the rating; a chip = the tag screen */}
-      <TagFold label={t('tags.title')} items={tagRefs(a).map((g) => ({ key: String(g.id), label: g.name, onOpen: () => openTag(g) }))} testId="article-tags" />
+      {/* A-214 (cloud_49 T5): a news item's theme chip(s) after its tags and a divider, grey, derived; a tap = «Новини» with «Тема: … ✕» */}
+      <TagFold label={t('tags.title')} items={tagRefs(a).map((g) => ({ key: String(g.id), label: g.name, onOpen: () => openTag(g) }))} testId="article-tags"
+        extra={a.kind === 'news' ? itemThemes(tagRefs(a), themes).map((th) => ({ key: `theme-${th.code}`, label: th.name, theme: true,
+          onOpen: () => navigate('/articles', { state: { reset: Date.now(), kind: 'news', theme: th.code } }) })) : []} />
       {a.kind !== 'news' && <RatingLine a={a} mine={mine} setMine={setMine} onRating={(rating) => setA((cur) => (cur ? { ...cur, rating } : cur))} />}
       {a.kind !== 'news' && <ReadAlso a={a} />}{/* A-130 (1): after the stars, before the comments */}
       {a.kind !== 'news' && <CommentsBlock key={comments ? 'read' : commentsFail ? 'failed' : 'none'} a={a} initial={comments} failure={commentsFail} onRead={(r) => setA(fresh(r))} />}

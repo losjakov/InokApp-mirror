@@ -1,0 +1,155 @@
+package info.inok.app;
+
+import android.content.Context;
+import android.media.AudioAttributes;
+import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * cloud_49 T14 (A-222, A-225 (2)): THE read-aloud engine of the app process - ONE TextToSpeech, the paragraphs the app gave (already filtered),
+ * the position, the speed and the play / pause state. The plugin (SpeechPlugin) and the media service (ReadAloudService: the notification, the
+ * MediaSession, audio focus, headphones) both drive it; every change is told to both (`Listener`). A text is read ONLY in its own language's
+ * voice (never another language's - `hasVoice`).
+ */
+final class Speech implements TextToSpeech.OnInitListener {
+    interface Listener { void onState(String state, int index); }
+
+    private static Speech one;
+    static synchronized Speech get(Context ctx) { if (one == null) one = new Speech(ctx.getApplicationContext()); return one; }
+
+    private final Context ctx;
+    private final TextToSpeech tts;
+    private boolean ready;
+    private boolean failed;
+    private final List<Runnable> pending = new ArrayList<>();
+    private final List<Listener> listeners = new ArrayList<>();
+
+    String[] paras = new String[0];
+    int index;
+    String lang = "uk";
+    float rate = 1f;
+    String title = "";
+    boolean playing;
+    /** a new utterance generation: a stale «done» of a stopped / replaced paragraph never advances */
+    private int gen;
+    /** the words of the notification (the app's language): channel, app, play, pause, prev, next, stop */
+    final Bundle words = new Bundle();
+
+    private Speech(Context ctx) {
+        this.ctx = ctx;
+        tts = new TextToSpeech(ctx, this);
+        tts.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            @Override public void onStart(String id) { }
+            @Override public void onDone(String id) { if (!recorded(id)) advance(id); }
+            @Override public void onError(String id) { if (!recorded(id)) advance(id); }
+        });
+    }
+
+    @Override public void onInit(int status) {
+        List<Runnable> run;
+        synchronized (this) { ready = status == TextToSpeech.SUCCESS; failed = !ready; run = new ArrayList<>(pending); pending.clear(); }
+        for (Runnable r : run) r.run();
+    }
+    /** runs `r` once the engine answered its start (at once when it already did) */
+    void whenReady(Runnable r) { synchronized (this) { if (!ready && !failed) { pending.add(r); return; } } r.run(); }
+
+    void addListener(Listener l) { synchronized (listeners) { if (!listeners.contains(l)) listeners.add(l); } }
+    void removeListener(Listener l) { synchronized (listeners) { listeners.remove(l); } }
+    private void tell(String state) {
+        List<Listener> ls; synchronized (listeners) { ls = new ArrayList<>(listeners); }
+        for (Listener l : ls) l.onState(state, index);
+    }
+
+    static Locale localeOf(String lang) { return "en".equals(lang) ? Locale.UK : new Locale(lang, "uk".equals(lang) ? "UA" : "RU"); }
+
+    /** a voice of the language on the device: the engine says the language is available AND a voice of it exists */
+    boolean hasVoice(String lang) {
+        if (!ready) return false;
+        Locale loc = localeOf(lang);
+        int a = tts.isLanguageAvailable(loc);
+        if (a < TextToSpeech.LANG_AVAILABLE) return false;
+        try {
+            Set<Voice> vs = tts.getVoices();
+            if (vs == null) return true;
+            for (Voice v : vs) if (v.getLocale() != null && lang.equals(v.getLocale().getLanguage())) return true;
+            return false;
+        } catch (Exception e) { return true; }
+    }
+
+    void setRate(float r) { rate = r; if (ready) tts.setSpeechRate(r); if (playing) say(); }
+
+    synchronized void start(String[] ps, int at, String lg, float r, String t) {
+        paras = ps; lang = lg; rate = r; title = t;
+        index = Math.max(0, Math.min(at, ps.length - 1));
+        playing = true;
+        say();
+    }
+    synchronized void pause() { if (!playing) return; playing = false; gen++; if (ready) tts.stop(); tell("paused"); }
+    synchronized void resume() { if (playing || paras.length == 0) return; playing = true; say(); }
+    synchronized void seek(int i) { index = Math.max(0, Math.min(i, paras.length - 1)); playing = true; say(); }
+    synchronized void stop() { playing = false; gen++; if (ready) tts.stop(); paras = new String[0]; index = 0; tell("stopped"); }
+
+    private void say() {
+        final int my = ++gen;
+        whenReady(() -> {
+            synchronized (Speech.this) {
+                if (my != gen || !playing || paras.length == 0) return;
+                tts.setLanguage(localeOf(lang));
+                tts.setSpeechRate(rate);
+                tts.speak(paras[index], TextToSpeech.QUEUE_FLUSH, null, my + ":" + index);
+            }
+            tell("playing");
+        });
+    }
+
+    /** T16 (A-231 (1)) - TEST recordings only (the device scripts; no screen offers it): one text in a BCP-47 voice into a WAV file */
+    private final Map<String, Runnable> recs = new HashMap<>();
+    private boolean recorded(String id) {
+        if (!id.startsWith("rec|")) return false;
+        Runnable r; synchronized (recs) { r = recs.remove(id); }
+        if (r != null) r.run();
+        return true;
+    }
+    void record(String text, String tag, File out, Runnable done) {
+        whenReady(() -> {
+            String id = "rec|" + out.getName();
+            synchronized (recs) { recs.put(id, done); }
+            int r;
+            synchronized (Speech.this) {
+                if (!ready) r = TextToSpeech.ERROR;
+                else { tts.setLanguage(Locale.forLanguageTag(tag)); tts.setSpeechRate(1f); r = tts.synthesizeToFile(text, null, out, id); }
+            }
+            if (r != TextToSpeech.SUCCESS) recorded(id);
+        });
+    }
+    /** the engine, its version and the voice a tag gets - written next to the recordings */
+    String describe(String tag) {
+        if (!ready) return "engine not ready";
+        Locale loc = Locale.forLanguageTag(tag);
+        String eng = tts.getDefaultEngine(), ver = "?";
+        try { ver = ctx.getPackageManager().getPackageInfo(eng, 0).versionName; } catch (Exception ignored) { }
+        String voice = "?";
+        try { Voice v = tts.getVoice(); if (v != null) voice = v.getName(); } catch (Exception ignored) { }
+        return eng + " " + ver + " | available(" + tag + ")=" + tts.isLanguageAvailable(loc) + " | voice " + voice;
+    }
+
+    private void advance(String id) {
+        synchronized (this) {
+            int sep = id.indexOf(':');
+            if (sep < 0 || Integer.parseInt(id.substring(0, sep)) != gen || !playing) return;
+            if (index + 1 < paras.length) { index++; say(); return; }
+            playing = false; gen++;
+        }
+        tell("ended");
+    }
+}

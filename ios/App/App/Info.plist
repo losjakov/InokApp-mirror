@@ -126,6 +126,7 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
+		<string>audio</string>
 	</array>
 	<!-- cloud_43 (T9): a widget's tap opens the app with inokapp://tab/<id> (THE router, src/app/quickActions.ts) -->
 	<key>CFBundleURLTypes</key>

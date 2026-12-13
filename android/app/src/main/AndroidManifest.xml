@@ -51,6 +51,9 @@
                 <data android:pathPrefix="/monasteries/" />
                 <data android:pathPrefix="/dioceses/" />
                 <data android:pathPrefix="/live/" />
+                <!-- cloud_49 T11 (A-220 (6)): the reader /bible/... (books, a book, a chapter, ?r= a reading) and the calendar /calendar/... -->
+                <data android:pathPrefix="/bible/" />
+                <data android:pathPrefix="/calendar/" />
                 <!-- T4 (cloud_43): the site's «Публікації» umbrella - the EXACT path (other /articles/... stay in the browser) -->
                 <data android:path="/articles/" />
                 <!-- A-166 (cloud_44): the site's SHORT card / gallery links /<id>, /<id>/g, /<uk|ru|en>/<id>[/g] (digits only, Android 12+ = API 31:
@@ -156,6 +159,8 @@
         </receiver>
 
         <!-- stage 3 push: data messages become notifications in the app's language; priority 1 wins over the plugin's service -->
+        <!-- cloud_49 T14: «Слухати» - TextToSpeech in a mediaPlayback foreground service with a MediaSession notification (ReadAloudService.java) -->
+        <service android:name=".ReadAloudService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <service android:name=".InokMessagingService" android:exported="false">
             <intent-filter android:priority="1">
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
@@ -207,7 +212,8 @@
          allowWhileIdle) - the owner's «без лишних разрешений»: no exact-alarm permission in the merged manifest (build.yml greps it) -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:node="remove" />
-    <!-- T9 (cloud_43): androidx.work declares FOREGROUND_SERVICE for its SystemForegroundService; WidgetWorker never runs in the foreground
-         (no setForeground) - the owner's «без лишних разрешений»: removed (build 44907976662 listed it) -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <!-- cloud_49 T14 (A-222, A-225 (2)): read aloud plays in a foreground service of type mediaPlayback (the media notification, the lock
+         screen); T9 (cloud_43) had removed WorkManager's FOREGROUND_SERVICE - now our own service needs it (WidgetWorker still never uses it) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 </manifest>

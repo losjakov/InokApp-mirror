@@ -17,7 +17,7 @@ describe('«Інші розділи» (T3)', () => {
     expect(shownSections(t, on, false).map((s) => s.k)).toEqual(['calendar', 'eparchies', 'chronicle', 'tags']);
     expect(shownSections(t, off, false).map((s) => s.k)).toEqual(['calendar', 'eparchies', 'chronicle']);
     expect(shownSections(t, null, false).map((s) => s.to)).toEqual(['/calendar', '/more/eparchies', '/articles/chronicle']);
-    expect(SCRIPTURE_1022, 'the reader lands in part 2').toBe(false);
+    expect(SCRIPTURE_1022, 'T12: the reader is built - the flag is on (part 5 deletes it)').toBe(true);
   });
   it('the subtitle = the names of the cards SHOWN, « · » (derived)', () => {
     const t = makeT('uk');

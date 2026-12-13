@@ -64,17 +64,20 @@
     {
      "id": 2943,
      "slug": "consecration",
-     "name": "Освячення храму"
+     "name": "Освячення храму",
+     "theme": "events"
     },
     {
      "id": 2962,
      "slug": "divine-services",
-     "name": "Богослужіння"
+     "name": "Богослужіння",
+     "theme": "events"
     },
     {
      "id": 3579,
      "slug": "bishops",
-     "name": "Архієреї"
+     "name": "Архієреї",
+     "theme": "people"
     }
    ]
   },
@@ -104,7 +107,8 @@
     {
      "id": 2947,
      "slug": "court-cases",
-     "name": "Судові справи"
+     "name": "Судові справи",
+     "theme": "challenges"
     }
    ]
   },

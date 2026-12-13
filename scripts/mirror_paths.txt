@@ -8,6 +8,8 @@ ios/
 tests/
 screens/
 fixtures/
+fonts/
+public/licenses/
 scripts/
 .github/
 store/release_notes/

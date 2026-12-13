@@ -1,0 +1,23 @@
+/* cloud_49 T15 - read aloud (src/components/ReadAloud.tsx): the start button, the highlight, THE player above the tab bar, «↓ До місця читання» */
+.ra-listen-box { margin: 8px 0 12px; }
+.ra-listen { --border-radius: 22px; min-height: 44px; margin: 0; text-transform: none; font-weight: 600; }
+.ra-hint { margin: 6px 0 0; font-size: var(--inok-type-secondary); color: var(--ion-color-medium); }
+.ra-hl { background: rgba(var(--ion-color-primary-rgb, 13, 92, 122), 0.12); box-shadow: -6px 0 0 rgba(var(--ion-color-primary-rgb, 13, 92, 122), 0.12), 6px 0 0 rgba(var(--ion-color-primary-rgb, 13, 92, 122), 0.12); border-radius: 4px; }
+.rd-page .ra-hl { background: var(--rd-hl); box-shadow: -6px 0 0 var(--rd-hl), 6px 0 0 var(--rd-hl); outline: 1px solid var(--rd-outline); }
+.ra-bar { position: fixed; left: 0; right: 0; bottom: calc(56px + var(--ion-safe-area-bottom, 0px)); z-index: 30; box-sizing: border-box;
+  padding: 0 12px 4px; background: var(--ion-tab-bar-background, var(--ion-background-color, #fff)); color: var(--ion-text-color);
+  border-top: 1px solid var(--ion-color-step-150, var(--ion-background-color-step-150, #d7dadc)); box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08); }
+.ra-bar__progress { height: 3px; margin: 0 -12px 4px; background: var(--ion-color-step-150, var(--ion-background-color-step-150, #e3e6e9)); }
+.ra-bar__progress span { display: block; height: 100%; background: var(--ion-color-primary); }
+.ra-bar__line { margin: 0; font-size: var(--inok-type-secondary); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ra-bar__ctl { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.ra-btn, .ra-speed { min-width: 44px; min-height: 44px; border: 0; border-radius: 22px; background: none; color: var(--ion-text-color); font: inherit; font-size: 22px;
+  display: inline-flex; align-items: center; justify-content: center; }
+.ra-btn:disabled { opacity: 0.35; }
+.ra-btn--main { min-width: 52px; min-height: 52px; color: var(--ion-color-primary-contrast, #fff); background: var(--ion-color-primary); font-size: 26px; }
+.ra-speed { padding: 0 10px; font-size: var(--inok-type-secondary); font-weight: 700; border: 1px solid var(--ion-color-step-300, var(--ion-background-color-step-300, #b3b8bc)); }
+.ra-btn:focus-visible, .ra-btn:focus, .ra-speed:focus-visible, .ra-speed:focus, .ra-back:focus-visible, .ra-back:focus { outline: 2px solid var(--ion-color-primary); outline-offset: 2px; }
+.ra-back { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 8px); min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px;
+  background: var(--ion-color-primary); color: var(--ion-color-primary-contrast, #fff); font: inherit; font-weight: 600; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); white-space: nowrap; }
+body.ra-on ion-content { --padding-bottom: 112px; }
+@media (min-width: 600px) { .ra-bar { left: 50%; right: auto; width: 600px; transform: translateX(-50%); border-radius: 14px 14px 0 0; } }

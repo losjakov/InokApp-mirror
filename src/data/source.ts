@@ -1,6 +1,8 @@
 import { ApiError, apiBytes, apiJson, MIRROR_BASE, readJson, type FetchOptions } from './api/client';
 import { decodeExport, manifestFile } from './api/exportLoader';
-import type { AppConfig, Article, CalDay, CalMonth, CalYear, ArticlesPage, TagFacets, TagIndexItem, TagInfo, Comment, Comments, Directory, LiveStatus, Manifest, MonasteryPhotos, RatingAnswer, ReportAnswer, ViewsAnswer, VoteAnswer, VoteValue } from './api/types';
+import type { BibleManifest, ChapterAnswer, Pack, TextKey } from './bible/types';
+import { ungzip } from 'pako';
+import type { AppConfig, Article, CalDay, CalMonth, CalYear, ArticlesPage, TagFacets, TagIndexItem, TagInfo, NewsTheme, Comment, Comments, Directory, LiveStatus, Manifest, MonasteryPhotos, RatingAnswer, ReportAnswer, ViewsAnswer, VoteAnswer, VoteValue } from './api/types';
 import type { Lang } from '@/i18n';
 import { isNative } from '@/native/platform';
 import { sortArticles, type ArticleSort } from '@/data/repo/articleOrder';
@@ -44,11 +46,17 @@ export type DataSource = {
   /** R-72 (cloud_47): «Літопис випробувань» - `qs` = THE request (chronicle.ts `chronicleQs`) */
   chronicle(qs: string): Promise<Chronicle>;
   /** R-73 (cloud_47): the news place facets (the counts under the OTHER place filter) */
-  newsFacets(lang: Lang, f: { epa?: number | null; mon?: number | null }): Promise<{ eparchies: PlaceFacet[]; monasteries: PlaceFacet[] }>;
+  newsFacets(lang: Lang, f: { epa?: number | null; mon?: number | null; theme?: string | null }): Promise<{ eparchies: PlaceFacet[]; monasteries: PlaceFacet[] }>;
   /** R-69 (cloud_47): the tag page's head; 404 = an unknown / inactive tag */
   tag(id: number, lang: Lang): Promise<TagInfo>;
   /** R-77 (cloud_48): the tag index of a language (default order = count descending; `name` = the language's alphabet) */
-  tagIndex(lang: Lang, byName: boolean): Promise<{ items: TagIndexItem[] }>;
+  /** R-81 (cloud_49 T9): a file the build put INTO the app (scripts/bundle_bible.mjs): the manifest (JSON text) or a pack (gz bytes) */
+  bibleBundled(name: 'manifest' | TextKey | 'intro'): Promise<Uint8Array>;
+  /** R-81: the live manifest (asked at most once per 6 h), one chapter (a correction), a whole pack (more than 40 changed chapters) */
+  bibleManifest(): Promise<BibleManifest>;
+  bibleChapter(text: TextKey, book: string, ch: number): Promise<ChapterAnswer>;
+  biblePack(text: TextKey): Promise<Uint8Array>;
+  tagIndex(lang: Lang, byName: boolean): Promise<{ items: TagIndexItem[]; themes?: NewsTheme[] }>;
   /** R-77: the counts of a choice (THE query: `tagFacetsQuery`); `signal` = the previous one aborted */
   tagFacets(qs: string, signal?: AbortSignal): Promise<TagFacets>;
   /** R-71 (cloud_47): ONE comment to the site's moderation - 202 `{ok, status:'pending'}`; nothing is shown before an administrator approves it */
@@ -84,14 +92,19 @@ export const ARTICLE_KINDS: ArticleKind[] = ['publication', 'video', 'news'];
 export interface ArticleFilter { monastery?: number; kind?: ArticleKind; limit?: number; q?: string; sort?: ArticleSort;
   /** R-69 (cloud_47): the tag page's list (never with `kind` / `monastery`: 400); R-73: the news place filters (element ids) */
   tag?: number; epa?: number; mon?: number;
+  /** R-79 (cloud_49 T5): a news theme's list (kind news implied; with epa / mon; never with tag / tags) */
+  theme?: string;
   /** R-77 (cloud_48): items carrying ALL these ids (ONE section - two sections answer 400); `start` / `end` = the Kyiv day, both included */
   tags?: number[]; start?: string | null; end?: string | null }
 /** Contract §3: the ONE query string of `GET articles` (feed page 30; a card block 5 — R-17). Without q / sort = byte for byte 1.0.5's. */
 export const articlesQuery = (lang: Lang, since?: string | null, f?: ArticleFilter): string =>
   `articles?lang=${lang}${f?.monastery != null ? `&monastery=${f.monastery}` : ''}${f?.kind ? `&kind=${f.kind}` : ''}&limit=${f?.limit ?? (f?.monastery != null ? RELATED_PAGE : ARTICLES_PAGE)}${since ? `&since=${encodeURIComponent(since)}` : ''}`
   + `${f?.q ? `&q=${encodeURIComponent(f.q)}` : ''}${f?.sort && f.sort !== 'published' ? `&sort=${f.sort}` : ''}`
-  + `${f?.tag != null ? `&tag=${f.tag}` : ''}${f?.epa != null ? `&epa=${f.epa}` : ''}${f?.mon != null ? `&mon=${f.mon}` : ''}`
+  + `${f?.theme ? `&theme=${f.theme}` : ''}${f?.tag != null ? `&tag=${f.tag}` : ''}${f?.epa != null ? `&epa=${f.epa}` : ''}${f?.mon != null ? `&mon=${f.mon}` : ''}`
   + `${f?.tags?.length ? `&tags=${f.tags.join(',')}` : ''}${f?.start ? `&start=${f.start}` : ''}${f?.end ? `&end=${f.end}` : ''}`;
+/** R-73 / R-79: THE query of `news/facets` (the place rows; + `theme` = that theme page's rows) */
+export const newsFacetsQuery = (lang: Lang, f: { epa?: number | null; mon?: number | null; theme?: string | null }): string =>
+  `news/facets?lang=${lang}${f.theme ? `&theme=${f.theme}` : ''}${f.epa != null ? `&epa=${f.epa}` : ''}${f.mon != null ? `&mon=${f.mon}` : ''}`;
 /** R-77: THE query of `tags/facets` (no ids = every tag; the period optional) */
 export const tagFacetsQuery = (lang: Lang, ids: number[], start?: string | null, end?: string | null): string =>
   `tags/facets?lang=${lang}${ids.length ? `&tags=${ids.join(',')}` : ''}${start ? `&start=${start}` : ''}${end ? `&end=${end}` : ''}`;
@@ -129,7 +142,7 @@ async function fixtureTagList(f: ArticleFilter, since: string | null | undefined
 
 /** R-77 in fixtures mode (fixtures/tags_multi.json = the live answers of 05.12.2026): the recorded list of the choice, else the pool's items
  *  carrying ALL the ids; the period by THE Kyiv day rule; the order as THE comparator; pages of 4; tags of two kinds -> 400 as the server */
-type TagsMulti = { index: Record<string, { items: TagIndexItem[] }>; facets: Record<string, TagFacets>; lists: Record<string, ArticlesPage> };
+type TagsMulti = { index: Record<string, { items: TagIndexItem[]; themes?: NewsTheme[] }>; facets: Record<string, TagFacets>; lists: Record<string, ArticlesPage> };
 const tagsMulti = (q: string) => fx<TagsMulti>(`tags_multi.json?${q}`);
 async function fixtureTagsList(f: ArticleFilter, since: string | null | undefined, lang: Lang): Promise<ArticlesPage> {
   const ids = f.tags ?? [];
@@ -155,6 +168,13 @@ const post = (body: object): FetchOptions => ({ method: 'POST', body, ...('asser
  *  http patch leaves relative addresses alone). Absent (a build without the step, the browser ring) = null; a bad sha = an error. */
 /** Android's asset packer unpacks `*.gz` assets and drops the suffix - the bundled gzip carries `.bin` (scripts/bundle_export.mjs) */
 export const BUNDLED_SUFFIX = '.bin';
+/** R-81 (cloud_49 T9): one file of the app itself (relative = the APK / the app bundle), its bytes; absent = an error (the build carries the
+ *  Scripture always - scripts/bundle_bible.mjs is a build step of every platform) */
+async function bundledFile(path: string): Promise<Uint8Array> {
+  const r = await fetch(path);
+  if (!r.ok) throw new ApiError(r.status, `http_${r.status}`);
+  return new Uint8Array(await r.arrayBuffer());
+}
 async function bundledPair(prefix: string): Promise<{ man: Manifest; dir: Directory } | null> {
   const r = await fetch(`${prefix}bundled/manifest.json`).catch(() => null);
   if (!r || !r.ok) return null;
@@ -178,6 +198,10 @@ const live: DataSource = {
     return decodeExport(await apiBytes(`${MIRROR_BASE}${f.name}`), f.sha256);
   },
   bundled: () => bundledPair(''),
+  bibleBundled: (name) => bundledFile(name === 'manifest' ? 'bundled/bible/manifest.json' : `bundled/bible/${name}.json.gz${BUNDLED_SUFFIX}`),
+  bibleManifest: () => apiJson<BibleManifest>('bible/manifest'),
+  bibleChapter: (text, book, ch) => apiJson<ChapterAnswer>(`bible/chapter?text=${text}&book=${book}&ch=${ch}`),
+  biblePack: (text) => apiBytes(`bible/pack?text=${text}`),
   config: () => apiJson<AppConfig>('config'),
   uiConfig: () => apiJson<unknown>('ui-config'),
   liveStatus: () => apiJson<LiveStatus>('live-status'),
@@ -200,7 +224,7 @@ const live: DataSource = {
   tagFacets: (qs, signal) => apiJson<TagFacets>(qs, signal ? { signal } : undefined),
   chronicle: (qs) => apiJson<Chronicle>(qs),
   calendar: <T extends CalDay | CalMonth | CalYear>(qs: string) => apiJson<T>(qs),
-  newsFacets: (lang, f) => apiJson<{ eparchies: PlaceFacet[]; monasteries: PlaceFacet[] }>(`news/facets?lang=${lang}${f.epa != null ? `&epa=${f.epa}` : ''}${f.mon != null ? `&mon=${f.mon}` : ''}`),
+  newsFacets: (lang, f) => apiJson<{ eparchies: PlaceFacet[]; monasteries: PlaceFacet[] }>(newsFacetsQuery(lang, f)),
   async rate(id, body) {
     try {
       return await apiJson<RatingAnswer>(`articles/${id}/rating`, post(body));
@@ -242,6 +266,18 @@ const fixtures: DataSource = {
     return decodeExport(new Uint8Array(await r.arrayBuffer()), manifestFile(m).sha256);
   },
   bundled: () => bundledPair('/'),
+  // R-81 (cloud_49 T9): the live answers of 13.12.2026 (scripts/bundle_bible.mjs --fixtures): the bundled copy AND the server's are the same files
+  bibleBundled: (name) => bundledFile(name === 'manifest' ? '/fixtures/bible_manifest.json' : `/fixtures/bible_${name}.json.gz`),
+  bibleManifest: () => fx<BibleManifest>('bible_manifest.json'),
+  async bibleChapter(text, book, ch) {
+    const pack = JSON.parse(ungzip(await bundledFile(`/fixtures/bible_${text}.json.gz`), { to: 'string' })) as Pack;
+    const c = pack.books[book]?.[String(ch)];
+    if (!c) throw new ApiError(404, 'not_found');
+    const m = await fx<BibleManifest>('bible_manifest.json');
+    const slug = m.books.find((b) => b.code === book)?.slug ?? book.toLowerCase();
+    return { ...c, text, book, chapter: ch, hash: m.texts.find((t) => t.key === text)?.chapters[`${book}.${ch}`] ?? '', site_url: `https://inok.info/bible/${slug}/${ch}/` };
+  },
+  biblePack: (text) => bundledFile(`/fixtures/bible_${text}.json.gz`),
   config: async () => ({
     contract_version: 1,
     min_app_version: '0.0.0',
@@ -297,6 +333,11 @@ const fixtures: DataSource = {
   },
   async articles(lang, since, f) {
     if (f?.tag != null) return fixtureTagList(f, since, lang); // R-69 (`tags.json?list=` lets a screen count / refuse it)
+    if (f?.theme) { // R-79 (cloud_49 T5): the feed's news whose tags carry the theme (fixtures: the live theme codes on the recorded tags)
+      if (since) return { items: [], next: null };
+      const all = await fx<ArticlesPage>(`articles.json?theme=${f.theme}`);
+      return { items: all.items.filter((a) => a.kind === 'news' && a.tags?.some((t) => t.theme === f.theme)), next: null };
+    }
     if (f?.tags?.length) return fixtureTagsList(f, since, lang); // R-77 (`tags_multi.json?list=` lets a screen count / refuse it)
     if (f?.epa != null || f?.mon != null) { // R-73: the live news page of eparchy element 27; any other place = its pool news that ... none here
       const all = await fx<Record<string, ArticlesPage>>(`chronicle.json?news=${f.epa ?? ''}|${f.mon ?? ''}`);

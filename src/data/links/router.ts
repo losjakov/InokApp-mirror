@@ -52,7 +52,8 @@ const listOf = (pathname: string): SiteList | null => {
 /** What a site link names IN the app: a house's card, an article, an eparchy's page or a list screen; null = nothing of the app (the browser). */
 export type LinkTarget = { kind: 'card'; code: number; gallery: boolean } | { kind: 'article'; id: number } | { kind: 'eparchy'; id: number } | { kind: 'list'; list: SiteList }
   | { kind: 'tag'; of: ArticleKind; slug: string } | { kind: 'chronicle' } | { kind: 'about'; contacts: boolean }
-  | { kind: 'calendar'; key: string | null };
+  | { kind: 'calendar'; key: string | null } | { kind: 'theme'; code: string }
+  | { kind: 'bible'; slug: string | null; ch: number | null; r: string | null; lang: string | null };
 /** cloud_47 (T13): the site's «Про Комісію» `/about/` and its contacts `/about/contacts/` = the app's commission screen */
 const ABOUT_LINK = /^\/(?:(?:uk|ru|en)\/)?about\/(contacts\/?)?$/;
 /** cloud_47 (T5, R-66): a tag page `/<l>/articles/<publications|video|news>/tag/<slug>/` (the slug unique within its kind only) */
@@ -60,6 +61,10 @@ const TAG_LINK = new RegExp(`^/(?:(?:uk|ru|en)/)?(${Object.values(ARTICLE_SECTIO
 const KIND_OF: Record<string, ArticleKind> = Object.fromEntries((Object.entries(ARTICLE_SECTIONS) as [ArticleKind, string][]).map(([k, path]) => [path.replace(/\/$/, ''), k]));
 /** cloud_47 (T10, R-72): the site's «Літопис випробувань» page */
 const CHRONICLE_LINK = /^\/(?:(?:uk|ru|en)\/)?articles\/news\/chronicle\/?$/;
+/** R-79 (cloud_49 T5): a news theme page `/articles/news/theme/<code>/` = «Новини» with the theme chip */
+const THEME_LINK = /^\/(?:(?:uk|ru|en)\/)?articles\/news\/theme\/([a-z]+)\/?$/;
+/** R-81 (cloud_49 T11, A-220 (6)): the site's reader - the books, a book, a chapter (`?r=` the reading, `?lang=` the text) */
+const BIBLE_LINK = /^\/(?:(?:uk|ru|en)\/)?bible\/(?:([a-z0-9]+)\/(?:(\d{1,3})\/?)?)?$/;
 /** R-80 (cloud_49 T6, A-219): the site's calendar pages - the day, the month, the year, the bare page (today) */
 const CALENDAR_LINK = /^\/(?:(?:uk|ru|en)\/)?calendar\/(?:(\d{4}(?:-\d{2}(?:-\d{2})?)?)\/?)?$/;
 
@@ -86,8 +91,12 @@ export function linkTarget(href: string): LinkTarget | null {
   const tag = TAG_LINK.exec(u.pathname);
   if (tag) return { kind: 'tag', of: KIND_OF[tag[1].toLowerCase()], slug: tag[2].toLowerCase() };
   if (CHRONICLE_LINK.test(u.pathname)) return { kind: 'chronicle' };
+  const theme = THEME_LINK.exec(u.pathname);
+  if (theme) return { kind: 'theme', code: theme[1] };
   const cal = CALENDAR_LINK.exec(u.pathname);
   if (cal) return { kind: 'calendar', key: cal[1] ?? null };
+  const bible = BIBLE_LINK.exec(u.pathname.toLowerCase());
+  if (bible) return { kind: 'bible', slug: bible[1] ?? null, ch: bible[2] ? Number(bible[2]) : null, r: u.searchParams.get('r'), lang: u.searchParams.get('lang') };
   const about = ABOUT_LINK.exec(u.pathname);
   if (about) return { kind: 'about', contacts: !!about[1] };
   const list = listOf(u.pathname);

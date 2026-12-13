@@ -16,7 +16,9 @@ import { churchOutline } from '@/components/icons';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useFitTabLabels } from './tabLabels';
 import { routeForPush } from '@/data/live/pushRoute';
-import { CALENDAR_PATH, EPARCHIES_PATH, SETTINGS_PATH, TabButton, useHardwareBack } from './nav';
+import { BibleBookPage, BiblePage } from '@/pages/Bible';
+import { BibleChapterPage } from '@/pages/BibleChapter';
+import { BIBLE_PATH, CALENDAR_PATH, EPARCHIES_PATH, SETTINGS_PATH, TabButton, useHardwareBack } from './nav';
 import { StartRoute, useAppLinks } from './links';
 import { streamsPlay } from './streamsPlay';
 import { openVideo } from '@/native/intents';
@@ -29,6 +31,8 @@ import { StreamsPage } from '@/pages/Streams';
 import { MorePage } from '@/pages/More';
 import { FavouritesPage, UnfinishedPage, VisitedPage } from '@/pages/Favourites';
 import { ReadingProvider } from '@/state/reading';
+import { ReadAloudProvider } from '@/state/readAloud';
+import { ReadAloudBar } from '@/components/ReadAloud';
 import { RemindersProvider } from '@/state/reminders';
 import { WidgetsHost } from '@/components/WidgetsHost';
 import { SpotlightHost } from '@/components/SpotlightHost';
@@ -112,6 +116,7 @@ function Tabs() {
     <NetHost />
     <WidgetsHost />
     <SpotlightHost />
+    <ReadAloudBar />{/* cloud_49 T15: THE player, above the tab bar (fixed) */}
     <IonTabs>
       <IonRouterOutlet>
         <Route path="/home" element={<HomePage />} />
@@ -135,6 +140,9 @@ function Tabs() {
         <Route path={SETTINGS_PATH} element={<SettingsPage />} />
         <Route path={SECTIONS_PATH} element={<SectionsPage />} />
         <Route path={`${CALENDAR_PATH}/:key?`} element={<CalendarPage />} />
+        <Route path={BIBLE_PATH} element={<BiblePage />} />
+        <Route path={`${BIBLE_PATH}/:slug`} element={<BibleBookPage />} />
+        <Route path={`${BIBLE_PATH}/:slug/:ch`} element={<BibleChapterPage />} />
         <Route path={TAGS_PATH} element={<TagsPage />} />
         <Route path={TAGS_LIST_PATH} element={<TagsResultPage />} />
         <Route path="/" element={<StartRoute />} />
@@ -183,6 +191,7 @@ export function App() {
         {/* A-132: the reserve door renders INSTEAD of the app (never over it) - a hard door leaves no router to reach behind it */}
         <DoorGate fallback={<Splash />}>
           <ReadingProvider>
+          <ReadAloudProvider>
           <RemindersProvider>
           <IonReactRouter>
             <IonRouterOutlet>
@@ -190,6 +199,7 @@ export function App() {
             </IonRouterOutlet>
           </IonReactRouter>
           </RemindersProvider>
+          </ReadAloudProvider>
           </ReadingProvider>
         </DoorGate>
       </AppProvider>

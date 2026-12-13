@@ -12,6 +12,7 @@ class InokBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(InokWidgetsPlugin()) // cloud_43: the home-screen widgets' data (A-153 (2))
         bridge?.registerPluginInstance(InokAppleMapPlugin()) // cloud_46: Apple's map where our WebGL map cannot draw (A-183)
         bridge?.registerPluginInstance(InokCountdownPlugin()) // cloud_46: the reminder's Live Activity (A-173 (C))
+        bridge?.registerPluginInstance(InokSpeechPlugin()) // cloud_49 T14: read aloud - buffers -> AVAudioEngine, .playback (A-222, A-225 (2))
         InokNotificationDelegate.install() // cloud_46 (A-171 A6): «Позначити прочитаним» handled natively, all else to Capacitor's router
     }
 }

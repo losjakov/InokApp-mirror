@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { BIBLE_ROOT } from '@/data/bible/refs';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { IonTabButton, NavContext } from '@ionic/react';
 import { App } from '@capacitor/app';
@@ -26,7 +27,7 @@ export type TabId = keyof typeof TABS;
 /** PLAN 7: THE eparchies screen and one eparchy's own page (the phone form; a tablet selects it in the list: `detailHref`) */
 /** cloud_49 (T3/T6, A-217): THE routes of «Церковний календар» and «Святе Письмо» (the reader arrives in part 2, behind features1022) */
 export const CALENDAR_PATH = '/calendar';
-export const BIBLE_PATH = '/bible';
+export const BIBLE_PATH = BIBLE_ROOT; // cloud_49 T8: the reader's root - ONE source (src/data/bible/refs.ts)
 export const EPARCHIES_PATH = '/more/eparchies';
 export const eparchyPath = (id: number): string => `${EPARCHIES_PATH}/${id}`;
 export const MAP_NEAR = `${TABS.map}?near=1`;
@@ -107,6 +108,7 @@ function parentOf(path: string, q: URLSearchParams): string {
   if (path === '/map' && q.get('code')) return `/monasteries/${q.get('code')}`;
   if (path === '/map' && q.get('at')) return '/more/commission'; // PLAN 5: the «Контакти» mini-map's place (cloud_47: a section of «Про Комісію»)
   if (path.startsWith(`${EPARCHIES_PATH}/`) || (path === EPARCHIES_PATH && q.get('id'))) return EPARCHIES_PATH; // PLAN 7 (+ F2: the tablet's `?id=`)
+  if (path.startsWith(`${BIBLE_PATH}/`)) return path.split('/').length > 3 ? path.split('/').slice(0, 3).join('/') : BIBLE_PATH; // cloud_49 T8: chapter -> book -> books
   if (path === '/more' || path.startsWith('/more/')) return '/more';
   if (path.startsWith('/monasteries/') || (path === '/monasteries' && q.get('code'))) return '/monasteries'; // F2: the tablet's `?code=`
   if ((path === '/articles' && q.get('id')) || path.startsWith('/articles/')) return '/articles'; // A-141: «Недочитані»
@@ -155,8 +157,8 @@ export function useListEntry(apply: (e: ListEntry) => void): void {
   useEffect(() => {
     if (mark == null || mark === seen.current) return;
     seen.current = mark;
-    latest.current({ reset: mark, kind: e?.kind });
-  }, [mark, e?.kind]);
+    latest.current({ reset: mark, kind: e?.kind, ...(e?.theme ? { theme: e.theme } : {}) });
+  }, [mark, e?.kind, e?.theme]);
 }
 
 /**

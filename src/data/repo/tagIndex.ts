@@ -1,5 +1,5 @@
 import type { Db } from '@/data/db/types';
-import type { Article, ArticlesPage, TagFacets, TagIndexItem } from '@/data/api/types';
+import type { Article, ArticlesPage, NewsTheme, TagFacets, TagIndexItem, TagRef } from '@/data/api/types';
 import { dataSource, tagFacetsQuery, type ArticleKind } from '@/data/source';
 import type { Lang } from '@/i18n';
 import { inPeriod, type Period } from '@/data/period';
@@ -19,10 +19,31 @@ export const keptIndex = async (db: Db, lang: Lang, byName: boolean): Promise<Ta
   (await cacheGet<TagIndexItem[]>(db, indexKey(lang, byName)))?.value ?? null;
 /** the server's index, kept per language and order */
 export async function fetchIndex(db: Db, lang: Lang, byName: boolean): Promise<TagIndexItem[]> {
-  const items = (await dataSource().tagIndex(lang, byName)).items.filter((t) => t && typeof t.id === 'number' && !!t.name);
+  const ans = await dataSource().tagIndex(lang, byName);
+  const items = ans.items.filter((t) => t && typeof t.id === 'number' && !!t.name);
   await cacheSet(db, indexKey(lang, byName), items);
+  const themes = validThemes(ans.themes);
+  if (themes) await cacheSet(db, themesKey(lang), themes); // R-79: kept beside the index (an old server without `themes` keeps the last ones)
   return items;
 }
+
+/** R-79 (cloud_49 T5, A-213 ... A-215): the news themes (site order), kept per language from the `tags` answer; null = never received */
+const themesKey = (lang: Lang) => `tags:themes:${lang}`;
+const validThemes = (v: unknown): NewsTheme[] | null => (Array.isArray(v)
+  ? v.filter((x): x is NewsTheme => !!x && typeof x.code === 'string' && typeof x.name === 'string' && typeof x.count === 'number' && x.count > 0 && typeof x.site_url === 'string')
+  : null);
+export const keptThemes = async (db: Db, lang: Lang): Promise<NewsTheme[] | null> => (await cacheGet<NewsTheme[]>(db, themesKey(lang)))?.value ?? null;
+/** A-215 / A-213: news tags grouped by theme in the site's order (each group keeps the given order); a tag without a known theme = the last
+ *  group, `theme` null (printed without a heading); empty groups dropped */
+export function byTheme<T extends { theme?: string | null }>(items: readonly T[], themes: readonly NewsTheme[] | null): { theme: NewsTheme | null; items: T[] }[] {
+  const known = themes ?? [];
+  const groups: { theme: NewsTheme | null; items: T[] }[] = known.map((th) => ({ theme: th, items: items.filter((x) => x.theme === th.code) }));
+  groups.push({ theme: null, items: items.filter((x) => !known.some((th) => th.code === x.theme)) });
+  return groups.filter((g) => g.items.length > 0);
+}
+/** A-214: an item's themes = the themes of its tags (derived, nobody sets them), in the site's order */
+export const itemThemes = (tags: readonly Pick<TagRef, 'theme'>[], themes: readonly NewsTheme[] | null): NewsTheme[] =>
+  (themes ?? []).filter((th) => tags.some((t) => t.theme === th.code));
 /** «А–Я» without the server's answer: the app language's alphabet (`Intl.Collator`) */
 export const byName = (items: TagIndexItem[], lang: Lang): TagIndexItem[] => {
   const c = new Intl.Collator(lang, { sensitivity: 'base' });
