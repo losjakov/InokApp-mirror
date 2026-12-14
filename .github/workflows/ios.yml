@@ -34,7 +34,7 @@ jobs:
   simulator:
     if: ${{ !github.event.repository.private }}
     runs-on: macos-26
-    timeout-minutes: 120 # cloud_41: + the «Я тут був» spot and the settled reads; 90 cancelled the newest iPad walk after its last lock spot (ios 44251885403)
+    timeout-minutes: 180 # cloud_50: + the a3_cloud50 steps - the newest iPhone walk reached its last third at 84 min and was cancelled at 120 (ios 49325851568); cloud_41: 90 cancelled the newest iPad walk (ios 44251885403)
     strategy:
       fail-fast: false
       matrix:
