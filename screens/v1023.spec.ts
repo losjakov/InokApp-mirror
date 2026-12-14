@@ -285,6 +285,28 @@ test.describe('A-248 the quote in the text', () => {
       });
     }
   });
+  test.describe('arrival kept', () => {
+    test.use({ viewport: profiles['phone-light'].viewport, deviceScaleFactor: 1, locale: 'uk-UA', userAgent: ANDROID_UA });
+    // mirror screens 49259353517: on a loaded machine verse 9 stayed under the screen (y 862 of 780) after «Перейти до місця» - a slow phone
+    test('a slow phone (CPU x6): the first word still lands at ~1/3', async ({ page }) => {
+      await localPictures(page);
+      await page.goto('/bible/mt/5');
+      const v = onShown(page, 'bible-chapter');
+      await expect(v.getByTestId('rv-3')).toBeVisible({ timeout: 30_000 });
+      await v.getByTestId('rd-n-9').click(); await page.getByTestId('qpick-comment').click();
+      const c = onShown(page, 'quote-card');
+      await expect(c.getByTestId('quote-goto')).toBeVisible({ timeout: 15_000 });
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+      await c.getByTestId('quote-goto').click();
+      const w = onShown(page, 'bible-chapter');
+      await expect(w.locator('.q-u--lit').first()).toBeVisible({ timeout: 10_000 });
+      await page.waitForTimeout(1500);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+      const mark = await w.getByTestId('q-mark-9').boundingBox(); const vh = page.viewportSize()!.height;
+      expect(mark!.y).toBeGreaterThan(vh * 0.15); expect(mark!.y).toBeLessThan(vh * 0.55);
+    });
+  });
   test.describe('toasts', () => {
     test.use({ viewport: profiles['phone-light'].viewport, deviceScaleFactor: 1, locale: 'uk-UA', userAgent: ANDROID_UA });
     test('a toast with a button stays 5.5 s', async ({ page }) => {
@@ -561,13 +583,16 @@ test.describe('A-247 the Scripture search', () => {
     });
   });
 });
-test.describe('A-247 device check in the browser', () => {
-  test.use({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 1, locale: 'uk-UA', userAgent: ANDROID_UA });
-  test('bsearch_check.js answers «ok» here first (the device walks run the same file)', async ({ page }) => {
-    await page.goto('/bible');
-    await expect(onShown(page, 'bs-field').locator('input')).toBeVisible({ timeout: 30_000 });
-    const r = await page.evaluate(readFileSync(new URL('../scripts/bsearch_check.js', import.meta.url), 'utf8')) as string;
-    console.log(`bsearch_check: ${r}`);
-    expect(r).toMatch(/^ok first=\d+ next=\d+ jank=\d+ hits=\d+\/\d+ worker=yes$/);
+for (const locale of ['uk-UA', 'en-US']) {
+  // en-US: the emulator runs in English - the text chip followed the app language and the Ukrainian queries found nothing (49259357167)
+  test.describe(`A-247 device check in the browser (${locale})`, () => {
+    test.use({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 1, locale, userAgent: ANDROID_UA });
+    test('bsearch_check.js answers «ok» here first (the device walks run the same file)', async ({ page }) => {
+      await page.goto('/bible');
+      await expect(onShown(page, 'bs-field').locator('input')).toBeVisible({ timeout: 30_000 });
+      const r = await page.evaluate(readFileSync(new URL('../scripts/bsearch_check.js', import.meta.url), 'utf8')) as string;
+      console.log(`bsearch_check: ${r}`);
+      expect(r).toMatch(/^ok first=\d+ next=\d+ jank=\d+ hits=\d+\/\d+ worker=yes$/);
+    });
   });
-});
+}

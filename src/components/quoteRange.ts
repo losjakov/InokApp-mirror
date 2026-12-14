@@ -75,3 +75,15 @@ export function scrollToThird(el: Element): void {
   if (c?.getScrollElement) void c.getScrollElement().then(go, () => el.scrollIntoView({ block: 'center' }));
   else el.scrollIntoView({ block: 'center' });
 }
+/** an arrival's jump KEPT while the page still grows above the target (the second text, fonts, pictures - a slow phone drew verse 9 under
+ *  the screen, mirror screens 49259353517): for `ms` every size change of `root` places it again; the person's first touch / wheel / key ends it */
+export function holdPlace(root: Element, place: () => void, ms = 1500): () => void {
+  if (typeof ResizeObserver === 'undefined') return () => undefined;
+  const ro = new ResizeObserver(() => place());
+  const evs = ['pointerdown', 'wheel', 'touchstart', 'keydown'] as const;
+  const stop = () => { ro.disconnect(); window.clearTimeout(t); evs.forEach((e) => document.removeEventListener(e, stop, true)); };
+  const t = window.setTimeout(stop, ms);
+  ro.observe(root);
+  evs.forEach((e) => document.addEventListener(e, stop, { capture: true, passive: true }));
+  return stop;
+}

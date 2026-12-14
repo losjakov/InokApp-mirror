@@ -180,7 +180,7 @@ public class InokSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
             self.appName = call.getObject("words")?["app"] as? String ?? ""
             // A-249 (4): the chosen voice; gone from the phone = the language's default + «missing» (the app clears the stored pick)
             let want = call.getObject("voice")?["id"] as? String
-            let ok = want == nil || AVSpeechSynthesisVoice(identifier: want!) != nil
+            let ok = want == nil || AVSpeechSynthesisVoice.speechVoices().contains { $0.identifier == want } // cloud_50: iOS 18 answers a voice object for ANY id
             self.chosen = ok ? want : nil
             self.activate()
             self.playing = true

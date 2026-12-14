@@ -14,11 +14,18 @@
   const ask = async (q, first) => {
     const pg = page();
     input.value = q; input.dispatchEvent(new Event('input', { bubbles: true }));
-    const t0 = performance.now();
+    let t0 = performance.now(), pause = PAUSE;
+    // the queries are Ukrainian; the text chip follows the app language (the emulator runs in English -> «Nothing found», emulator
+    // 49259357167): the chips show with the query - «Українська» pressed, the cold time counted from that press (no typing pause)
+    if (first) {
+      let uk = null;
+      for (let i = 0; i < 100 && !uk; i++) { await wait(10); uk = pg.querySelector('[data-testid=bs-text-uk]'); }
+      if (uk && uk.getAttribute('aria-pressed') !== 'true') { uk.click(); t0 = performance.now(); pause = 0; }
+    }
     for (let i = 0; i < 400; i++) {
       await wait(10);
       const h = pg.querySelector('[data-testid=bs-results] .bs__hit'); const c = pg.querySelector('[data-testid=bs-count]');
-      if (h && c && (first || c.textContent !== ask.prev)) { ask.prev = c.textContent; return { ms: Math.round(performance.now() - t0 - PAUSE), n: pg.querySelectorAll('.bs__hit').length }; }
+      if (h && c && (first || c.textContent !== ask.prev)) { ask.prev = c.textContent; return { ms: Math.round(performance.now() - t0 - pause), n: pg.querySelectorAll('.bs__hit').length }; }
     }
     return { ms: -1, n: 0 };
   };

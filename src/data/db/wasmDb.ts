@@ -1,5 +1,6 @@
 import type { Db, Row, SqlValue } from './types';
 import { USER_DB } from './schema';
+import { txQueue } from './txQueue';
 
 type Sqlite3 = any;
 let modulePromise: Promise<Sqlite3> | null = null;
@@ -18,7 +19,7 @@ export async function openWasmDb(opts: { user?: boolean } = {}): Promise<Db> {
   // cloud_49 (T1): the own database, in memory too (the native adapter attaches the file); `user: false` = the refused-ATTACH path
   const userAttached = opts.user !== false;
   if (userAttached) db.exec(`ATTACH DATABASE ':memory:' AS ${USER_DB}`);
-  let inTx = false;
+  const tx = txQueue({ begin: async () => { db.exec('BEGIN'); }, commit: async () => { db.exec('COMMIT'); }, rollback: async () => { db.exec('ROLLBACK'); } });
   const api: Db = {
     userAttached,
     async exec(sql) {
@@ -32,20 +33,7 @@ export async function openWasmDb(opts: { user?: boolean } = {}): Promise<Db> {
       db.exec({ sql, bind: params, rowMode: 'object', callback: (r: T) => rows.push({ ...r }) });
       return rows;
     },
-    async transaction(fn) {
-      if (inTx) throw new Error('nested transaction');
-      inTx = true;
-      db.exec('BEGIN');
-      try {
-        await fn();
-        db.exec('COMMIT');
-      } catch (e) {
-        db.exec('ROLLBACK');
-        throw e;
-      } finally {
-        inTx = false;
-      }
-    },
+    transaction: (fn) => tx.transaction(fn),
     async close() {
       db.close();
     },

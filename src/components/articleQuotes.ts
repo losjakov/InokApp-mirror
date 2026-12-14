@@ -5,7 +5,7 @@ import { findQuote, locateQuote, textQuote, type NewQuote, type PublicationAncho
 import { siteUrl } from '@/native/intents';
 import { quotePath, selectedText, useAddQuote, useQuotable, useQuotes } from '@/state/quotes';
 import { useToast } from '@/components/toast';
-import { LIGHT_MS, scrollToThird, unwrapQuotes, wrapQuote } from '@/components/quoteRange';
+import { LIGHT_MS, holdPlace, scrollToThird, unwrapQuotes, wrapQuote } from '@/components/quoteRange';
 import { useApp } from '@/state/AppContext';
 import type { Lang } from '@/i18n';
 
@@ -92,7 +92,7 @@ export function useArticleQuotes(a: Article | null | undefined, root: React.RefO
       const mark = el.querySelector(`.q-mark[data-q="${nav.id}"]`);
       if (!mark && n++ < 20) { h = window.setTimeout(arrive, 100); return; } // the marks are drawn once the saved quotes are read
       if (mark) {
-        scrollToThird(mark);
+        scrollToThird(mark); holdPlace(el, () => scrollToThird(mark));
         lit.current = nav.id; pieces().forEach((x) => x.classList.add('q-u--lit'));
         off = window.setTimeout(end, LIGHT_MS);
         document.addEventListener('pointerdown', end, { capture: true, once: true });

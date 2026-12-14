@@ -21,12 +21,16 @@ import java.io.File;
 @CapacitorPlugin(name = "InokPdf")
 public class PdfPlugin extends Plugin {
     private WebView busy; // kept alive until written
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static final long GIVE_UP_MS = 45_000; // a print that never calls back = an answer, never a spinner for ever
 
     @SuppressLint("SetJavaScriptEnabled")
     @PluginMethod public void make(PluginCall call) {
         String html = call.getString("html", "");
         String name = call.getString("name", "quotes.pdf").replaceAll("[^A-Za-z0-9_.-]", "");
         String footer = call.getString("footer", "");
+        final boolean[] answered = { false };
+        MAIN.postDelayed(() -> { if (!answered[0]) { answered[0] = true; busy = null; call.reject("pdf timeout"); } }, GIVE_UP_MS);
         getActivity().runOnUiThread(() -> {
             WebView wv = new WebView(getContext());
             busy = wv;
@@ -37,14 +41,19 @@ public class PdfPlugin extends Plugin {
                 @Override public void onPageFinished(WebView v, String url) {
                     if (done) return;
                     done = true;
-                    v.postDelayed(() -> {
+                    // cloud_50: NOT v.postDelayed - a View never attached to a window keeps its posts until it is attached = never (the
+                    // emulator: make() never answered); the main Looper runs it
+                    MAIN.postDelayed(() -> {
                         File dir = new File(getContext().getCacheDir(), "shared");
-                        if (!dir.isDirectory() && !dir.mkdirs()) { call.reject("no folder"); busy = null; return; }
+                        if (answered[0]) return;
+                        if (!dir.isDirectory() && !dir.mkdirs()) { answered[0] = true; call.reject("no folder"); busy = null; return; }
                         File out = new File(dir, name);
                         PrintAttributes attrs = new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4)
                             .setResolution(new PrintAttributes.Resolution("pdf", "pdf", 600, 600)).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build();
                         PdfWriter.write(v.createPrintDocumentAdapter(name), attrs, out, ok -> {
                             busy = null;
+                            if (answered[0]) return;
+                            answered[0] = true;
                             if (!ok) { call.reject("pdf failed"); return; }
                             try {
                                 byte[] raw = java.nio.file.Files.readAllBytes(out.toPath());

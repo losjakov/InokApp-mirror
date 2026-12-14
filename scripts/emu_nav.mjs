@@ -42,18 +42,24 @@ async function target() {
 // cloud_37 (A-121): the iOS simulator has no DevTools socket a CI script can reach - INOK_NAV_RELAY names scripts/ios_relay.mjs, which hands
 // the SAME expression to the app's simulator bundle (src/app/simDriver.ts) and returns its value; every command below works unchanged
 const RELAY = process.env.INOK_NAV_RELAY;
+const EVAL_MS = 95_000;
 async function evaluate(expression) {
   if (RELAY) {
-    const r = await fetch(`${RELAY}/eval`, { method: 'POST', body: expression, signal: AbortSignal.timeout(95_000) });
+    const r = await fetch(`${RELAY}/eval`, { method: 'POST', body: expression, signal: AbortSignal.timeout(EVAL_MS) });
     if (!r.ok) throw new Error(`relay ${r.status}: ${await r.text()}`);
     return (await r.json()).value;
   }
   const ws = new WebSocket(await target());
   await new Promise((ok, ko) => { ws.onopen = ok; ws.onerror = ko; });
+  // cloud_50 (emulator 49259357167): a page promise that never settles (InokPdf.make) hung the walk to the 80-min job limit - the same
+  // 95 s as the relay, then the answer «timeout» (the step fails, the walk goes on)
+  let t;
   const res = await new Promise((ok) => {
+    t = setTimeout(() => ok({ result: { value: 'timeout' } }), EVAL_MS);
     ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id === 1) ok(d.result); };
     ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } }));
   });
+  clearTimeout(t);
   ws.close();
   return res?.result?.value;
 }

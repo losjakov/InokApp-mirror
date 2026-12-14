@@ -1,6 +1,7 @@
 import { CapacitorSQLite, SQLiteConnection, type SQLiteDBConnection } from '@capacitor-community/sqlite';
 import type { Db, Row, SqlValue } from './types';
 import { USER_DB } from './schema';
+import { txQueue } from './txQueue';
 
 const DB_NAME = 'inok';
 
@@ -16,34 +17,22 @@ export async function openNativeDb(): Promise<Db> {
   await conn.open();
   const userAttached = await attachUser(conn);
   const file = await conn.getUrl().then((u) => decodeURIComponent((u.url ?? '').replace(/^file:\/\//, '')) || undefined, () => undefined);
-  let inTx = false;
+  const tx = txQueue({ begin: () => conn.beginTransaction().then(() => undefined), commit: () => conn.commitTransaction().then(() => undefined),
+    rollback: () => conn.rollbackTransaction().then(() => undefined) });
   return {
     userAttached,
     file,
     async exec(sql) {
-      await conn.execute(sql, !inTx);
+      await tx.statement((inTx) => conn.execute(sql, !inTx));
     },
     async run(sql, params = []) {
-      await conn.run(sql, params as any[], !inTx);
+      await tx.statement((inTx) => conn.run(sql, params as any[], !inTx));
     },
     async query<T extends object = Row>(sql: string, params: SqlValue[] = []) {
       const r = await conn.query(sql, params as any[]);
       return (r.values ?? []) as T[];
     },
-    async transaction(fn) {
-      if (inTx) throw new Error('nested transaction');
-      inTx = true;
-      await conn.beginTransaction();
-      try {
-        await fn();
-        await conn.commitTransaction();
-      } catch (e) {
-        await conn.rollbackTransaction();
-        throw e;
-      } finally {
-        inTx = false;
-      }
-    },
+    transaction: (fn) => tx.transaction(fn),
     async close() {
       await sqlite.closeConnection(DB_NAME, false);
     },

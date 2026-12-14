@@ -25,7 +25,7 @@ import { useApp } from '@/state/AppContext';
 import { QuotePickBar } from '@/components/bible/QuotePickBar';
 import { shareNew } from '@/components/SelectionBar';
 import { chapterQuote, pickedRange, savedMarks, verseWords, type QMark } from '@/components/bible/chapterQuote';
-import { LIGHT_MS, scrollToThird } from '@/components/quoteRange';
+import { LIGHT_MS, holdPlace, scrollToThird } from '@/components/quoteRange';
 import { quotePath, selectedText, useAddQuote, useQuotable, useQuotes } from '@/state/quotes';
 import { copyText } from '@/native/intents';
 import { tCount } from '@/i18n';
@@ -187,11 +187,12 @@ export function BibleChapterPage() {
     // a page brought back from the stack («Перейти до місця» to a chapter already open) is still hidden while Ionic shows it: wait for its box
     // A-248 (4): a quote's arrival puts its FIRST word (its ❝) at ~1/3 of the screen; other targets keep the verse at the top
     const to = (n: number) => {
-      if (el && !el.offsetParent && n < 40) { window.setTimeout(() => to(n + 1), 50); return; }
+      if (el && !el.offsetParent && n < 200) { window.setTimeout(() => to(n + 1), 50); return; } // a loaded phone's transition can pass 2 s (mirror screens 49259353517: the jump made while hidden was lost)
       const word = qid != null ? el?.querySelector(`.q-mark[data-q="${qid}"]`) : null;
-      if (qid != null && !word && n < 40) { window.setTimeout(() => to(n + 1), 50); return; } // the saved quotes are still being read
-      jumpAt.current = Date.now();
-      if (word) scrollToThird(word); else el?.scrollIntoView({ block: 'start' });
+      if (qid != null && !word && n < 200) { window.setTimeout(() => to(n + 1), 50); return; } // the saved quotes are still being read
+      const place = () => { jumpAt.current = Date.now(); if (word) scrollToThird(word); else el?.scrollIntoView({ block: 'start' }); };
+      place();
+      if (textRef.current) holdPlace(textRef.current, place);
     };
     if (el) requestAnimationFrame(() => to(0));
     else void content.current?.scrollToTop(0);
