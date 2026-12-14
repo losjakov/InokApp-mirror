@@ -13,7 +13,7 @@ beforeEach(() => {
   store.clear(); sent.length = 0; stopScreens = 0; for (const k of Object.keys(listeners)) delete listeners[k];
   vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k),
     key: (i: number) => [...store.keys()][i] ?? null, get length() { return store.size; } });
-  vi.stubGlobal('document', { documentElement: { lang: 'uk' }, createElement: (tag: string) => { if (tag === 'canvas') return { getContext: () => null }; stopScreens++; throw new Error('the stop screen was drawn'); } });
+  vi.stubGlobal('document', { documentElement: { lang: 'uk' }, getElementById: () => null, createElement: (tag: string) => { if (tag === 'canvas') return { getContext: () => null }; stopScreens++; throw new Error('the stop screen was drawn'); } });
   vi.stubGlobal('window', { addEventListener: (t: string, f: (e: unknown) => void) => { (listeners[t] ??= []).push(f); }, removeEventListener: () => undefined });
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: { body?: string }) => { sent.push({ url, body: JSON.parse(init.body ?? '{}') }); return new Response(null, { status: 404 }); }));
   vi.stubGlobal('location', { protocol: 'https:' });

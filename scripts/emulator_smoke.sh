@@ -502,12 +502,14 @@ if [ "$WV" -ge "$FLOOR" ]; then
   # cloud_49 T14-T17 (A-222, A-225, A-231 (1)): read aloud on the device - playing, screen locked, the notification's controls, the T17 video,
   # the T16 test recordings (informational; scripts/emu_readaloud.sh)
   bash "$ROOT/scripts/emu_readaloud.sh" "$OUT" || true; READALOUD="$(tail -1 "$OUT/readaloud.txt" 2>/dev/null | sed 's/^readaloud //' || true)"
+  # cloud_50 (A-245 ... A-250): the 1.0.23 native proofs - the chapter opens, keep-awake held, crash loop -> safe start (scripts/emu_chapter.sh)
+  bash "$ROOT/scripts/emu_chapter.sh" "$OUT" || true; CHAPTER="$(tail -1 "$OUT/chapter.txt" 2>/dev/null | sed 's/^chapter //' || true)"
   # A-168 (2) (cloud_44): the Play phone frame «02-widgets» - the REAL home screen with the three widgets the launcher placed (API 34 only)
   WSTORE=n/a; case "$API" in 34-default*) bash "$ROOT/scripts/emu_store_widgets.sh" "$OUT" || true; WSTORE="$(tail -1 "$OUT/store/widgets_store.txt" 2>/dev/null || true)";; esac
   offline_first
   # cloud_49 (A-232 (1), T1): the own database in the system backup, < 25 MB, restored (LAST: it clears the app; scripts/emu_backup.sh)
   bash "$ROOT/scripts/emu_backup.sh" "$OUT" || true; BACKUP="$(tail -1 "$OUT/backup.txt" 2>/dev/null | sed 's/^backup //' || true)"
-  echo "FULL readaloud=[$READALOUD] backup=[$BACKUP] offline=[$OFFLINE] widgets=[$WIDGETS] livetap=[$LIVETAP] select=[$SELECT] wstore=[$WSTORE] webview=$WV calendar=$CAL $(grep '^monasteries|' "$OUT/db_meta.txt") covers=$COVERS map_ink=$MAP_INK push=$PUSH avatars=$AVATARS articles=$ARTICLES back=$BACK nav=$NAV analytics=$ANALYTICS ask=[$ASK] links=[$LINKS] filter=[$FILTER] store=[$STORE] r8=[$R8] native=[$NATIVE] e2e=[$E2E] a11y=[$A11Y] notify=[$NOTIFY] quick=[$QUICK]" | tee "$OUT/result.txt"
+  echo "FULL chapter=[$CHAPTER] readaloud=[$READALOUD] backup=[$BACKUP] offline=[$OFFLINE] widgets=[$WIDGETS] livetap=[$LIVETAP] select=[$SELECT] wstore=[$WSTORE] webview=$WV calendar=$CAL $(grep '^monasteries|' "$OUT/db_meta.txt") covers=$COVERS map_ink=$MAP_INK push=$PUSH avatars=$AVATARS articles=$ARTICLES back=$BACK nav=$NAV analytics=$ANALYTICS ask=[$ASK] links=[$LINKS] filter=[$FILTER] store=[$STORE] r8=[$R8] native=[$NATIVE] e2e=[$E2E] a11y=[$A11Y] notify=[$NOTIFY] quick=[$QUICK]" | tee "$OUT/result.txt"
 else
   sleep 20
   shot "$OUT/home.png"

@@ -27,7 +27,13 @@ export default tseslint.config(
       // A-48: the DATA of Intl is versioned too - time-zone names added after the floor's ICU throw RangeError (the white screen of the
       // reference phone, Chrome 98: `Europe/Kyiv` = tzdata 2022b). The compat data does not see strings; this does.
       'no-restricted-syntax': ['error',
-        { selector: 'Literal[value=/^(Europe\\/Kyiv|America\\/Ciudad_Juarez|Pacific\\/Kanton)$/]', message: 'A-48: a time-zone name newer than the engine floor\'s tzdata - use the old name (Europe/Kiev = KYIV_TZ in src/data/live/streams.ts).' }],
+        { selector: 'Literal[value=/^(Europe\\/Kyiv|America\\/Ciudad_Juarez|Pacific\\/Kanton)$/]', message: 'A-48: a time-zone name newer than the engine floor\'s tzdata - use the old name (Europe/Kiev = KYIV_TZ in src/data/live/streams.ts).' },
+        // A-245 (cloud_50): a promise resolved WITH a Capacitor plugin proxy calls the native «then» («"KeepAwake.then()" is not implemented»,
+        // the 1.0.22 chapter crash). Import plugins statically; never return the plugin object from a promise callback / an async function.
+        { selector: "CallExpression[callee.property.name='then'][callee.object.type='ImportExpression'][callee.object.source.value=/^@(capacitor|capawesome)/] > :function[body.type=/^(Identifier|MemberExpression)$/]",
+          message: 'A-245: a promise must never resolve to a Capacitor plugin (its proxy answers «then») - import the plugin statically.' },
+        { selector: "CallExpression[callee.property.name='then'][callee.object.type='ImportExpression'][callee.object.source.value=/^@(capacitor|capawesome)/] > :function > BlockStatement > ReturnStatement[argument.type=/^(Identifier|MemberExpression)$/]",
+          message: 'A-245: a promise must never resolve to a Capacitor plugin (its proxy answers «then») - import the plugin statically.' }],
     },
     settings: { lintAllEsApis: true, polyfills: ['Array.at', 'Object.hasOwn'] },
   },

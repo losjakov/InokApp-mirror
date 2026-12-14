@@ -1,3 +1,4 @@
+import { CrashCard } from '@/app/crash';
 import { IonContent, IonIcon, IonItem, IonLabel, IonList, IonPage, useIonViewDidEnter, useIonViewWillLeave } from '@ionic/react';
 import { ListBox, ListHeading } from '@/components/ListHeading';
 import { bookOutline, locateOutline, mapOutline, newspaperOutline, refreshOutline, videocamOutline } from 'ionicons/icons';
@@ -129,6 +130,7 @@ export function HomePage() {
       <PageHeader title={t('app.name')} end={refresh.button} />
       <IonContent className="home">
         {refresh.puller}
+        <CrashCard t={t} />{/* A-245 (4): the error kept from the last launch */}
         <nav className="tiles" ref={tileRow} aria-label={t('app.short')} data-testid="tiles">
           {tiles.map((x) => (
             <Link key={x.id} to={x.to} className="tile" data-testid={`tile-${x.id}`}>

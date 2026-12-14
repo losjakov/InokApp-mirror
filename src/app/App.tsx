@@ -20,6 +20,7 @@ import { BibleBookPage, BiblePage } from '@/pages/Bible';
 import { BibleChapterPage } from '@/pages/BibleChapter';
 import { BIBLE_PATH, CALENDAR_PATH, EPARCHIES_PATH, SETTINGS_PATH, TabButton, useHardwareBack } from './nav';
 import { StartRoute, useAppLinks } from './links';
+import { RouteGuard } from './RouteGuard';
 import { streamsPlay } from './streamsPlay';
 import { openVideo } from '@/native/intents';
 import { logScreen, screenName, setAnalytics } from '@/native/analytics';
@@ -122,33 +123,33 @@ function Tabs() {
     <ReadAloudBar />{/* cloud_49 T15: THE player, above the tab bar (fixed) */}
     <IonTabs>
       <IonRouterOutlet>
-        <Route path="/home" element={<HomePage />} />
-        <Route path="/monasteries/:code?" element={<MonasteriesPage />} />
-        <Route path="/map" element={<Suspense fallback={<Splash />}><MapPage /></Suspense>} />
-        <Route path="/streams" element={<StreamsPage />} />
-        <Route path="/more" element={<MorePage />} />
-        <Route path="/articles" element={<ArticlesPage />} />
-        <Route path="/articles/tag/:id" element={<TagPage />} />
-        <Route path="/articles/chronicle" element={<ChroniclePage />} />
-        <Route path={UNFINISHED_PATH} element={<UnfinishedPage />} />
+        <Route path="/home" element={<RouteGuard><HomePage /></RouteGuard>} />
+        <Route path="/monasteries/:code?" element={<RouteGuard><MonasteriesPage /></RouteGuard>} />
+        <Route path="/map" element={<RouteGuard><Suspense fallback={<Splash />}><MapPage /></Suspense></RouteGuard>} />
+        <Route path="/streams" element={<RouteGuard><StreamsPage /></RouteGuard>} />
+        <Route path="/more" element={<RouteGuard><MorePage /></RouteGuard>} />
+        <Route path="/articles" element={<RouteGuard><ArticlesPage /></RouteGuard>} />
+        <Route path="/articles/tag/:id" element={<RouteGuard><TagPage /></RouteGuard>} />
+        <Route path="/articles/chronicle" element={<RouteGuard><ChroniclePage /></RouteGuard>} />
+        <Route path={UNFINISHED_PATH} element={<RouteGuard><UnfinishedPage /></RouteGuard>} />
         <Route path="/more/articles" element={<Navigate to="/articles" replace />} />
-        <Route path="/more/favourites" element={<FavouritesPage />} />
-        <Route path="/more/visited" element={<VisitedPage />} />
-        <Route path={`${QUOTES_PATH}/:id?`} element={<QuotesPage />} />
-        <Route path="/more/language" element={<LanguagePage />} />
-        <Route path="/more/notifications" element={<NotificationsPage />} />
-        <Route path="/more/commission" element={<CommissionPage />} />
+        <Route path="/more/favourites" element={<RouteGuard><FavouritesPage /></RouteGuard>} />
+        <Route path="/more/visited" element={<RouteGuard><VisitedPage /></RouteGuard>} />
+        <Route path={`${QUOTES_PATH}/:id?`} element={<RouteGuard><QuotesPage /></RouteGuard>} />
+        <Route path="/more/language" element={<RouteGuard><LanguagePage /></RouteGuard>} />
+        <Route path="/more/notifications" element={<RouteGuard><NotificationsPage /></RouteGuard>} />
+        <Route path="/more/commission" element={<RouteGuard><CommissionPage /></RouteGuard>} />
         <Route path="/more/contacts" element={<Navigate to={CONTACTS_PATH} replace />} />
-        <Route path={`${EPARCHIES_PATH}/:id?`} element={<EparchiesPage />} />
-        <Route path="/more/about" element={<AboutPage />} />
-        <Route path={SETTINGS_PATH} element={<SettingsPage />} />
-        <Route path={SECTIONS_PATH} element={<SectionsPage />} />
-        <Route path={`${CALENDAR_PATH}/:key?`} element={<CalendarPage />} />
-        <Route path={BIBLE_PATH} element={<BiblePage />} />
-        <Route path={`${BIBLE_PATH}/:slug`} element={<BibleBookPage />} />
-        <Route path={`${BIBLE_PATH}/:slug/:ch`} element={<BibleChapterPage />} />
-        <Route path={TAGS_PATH} element={<TagsPage />} />
-        <Route path={TAGS_LIST_PATH} element={<TagsResultPage />} />
+        <Route path={`${EPARCHIES_PATH}/:id?`} element={<RouteGuard><EparchiesPage /></RouteGuard>} />
+        <Route path="/more/about" element={<RouteGuard><AboutPage /></RouteGuard>} />
+        <Route path={SETTINGS_PATH} element={<RouteGuard><SettingsPage /></RouteGuard>} />
+        <Route path={SECTIONS_PATH} element={<RouteGuard><SectionsPage /></RouteGuard>} />
+        <Route path={`${CALENDAR_PATH}/:key?`} element={<RouteGuard><CalendarPage /></RouteGuard>} />
+        <Route path={BIBLE_PATH} element={<RouteGuard><BiblePage /></RouteGuard>} />
+        <Route path={`${BIBLE_PATH}/:slug`} element={<RouteGuard><BibleBookPage /></RouteGuard>} />
+        <Route path={`${BIBLE_PATH}/:slug/:ch`} element={<RouteGuard><BibleChapterPage /></RouteGuard>} />
+        <Route path={TAGS_PATH} element={<RouteGuard><TagsPage /></RouteGuard>} />
+        <Route path={TAGS_LIST_PATH} element={<RouteGuard><TagsResultPage /></RouteGuard>} />
         <Route path="/" element={<StartRoute />} />
         <Route path="*" element={<Navigate to="/home" replace />} />
       </IonRouterOutlet>

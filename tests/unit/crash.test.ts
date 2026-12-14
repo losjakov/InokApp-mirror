@@ -25,3 +25,36 @@ describe('whereOf', () => {
     expect(whereOf(undefined)).toBe('');
   });
 });
+
+// A-245 (3): the same kept code twice within 30 s of a start -> the NEXT start is safe (Home, no restored screen); healthy 60 s resets
+describe('safe start (A-245)', () => {
+  const mem = new Map<string, string>();
+  (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) };
+  it('crash, relaunch, the same crash -> safe start once; then normal', async () => {
+    const { beginStart, noteFatal } = await import('@/app/crash');
+    const never = () => undefined;
+    mem.clear();
+    expect(beginStart(0, never)).toBe(false);
+    noteFatal('R-TypeError-aaaa', 5_000);
+    expect(beginStart(10_000, never)).toBe(false);
+    noteFatal('R-TypeError-aaaa', 15_000);
+    expect(beginStart(20_000, never)).toBe(true); // the third start opens Home
+    expect(beginStart(30_000, never)).toBe(false); // used once
+  });
+  it('a crash later than 30 s after the start or another code does not count; 60 s healthy clears the count', async () => {
+    const { beginStart, noteFatal, HEALTHY_MS } = await import('@/app/crash');
+    mem.clear();
+    let tick: (() => void) | null = null;
+    beginStart(0, (f, ms) => { expect(ms).toBe(HEALTHY_MS); tick = f; });
+    noteFatal('E-X-1', 40_000); // late: no count
+    expect(mem.get('inok.crashloop')).toBeUndefined();
+    beginStart(50_000, (f) => { tick = f; });
+    noteFatal('E-X-1', 51_000);
+    beginStart(60_000, (f) => { tick = f; });
+    noteFatal('E-X-2', 61_000); // another code restarts the count
+    expect(JSON.parse(mem.get('inok.crashloop')!)).toEqual({ code: 'E-X-2', n: 1 });
+    beginStart(70_000, (f) => { tick = f; });
+    (tick as unknown as () => void)(); // 60 s with no crash
+    expect(mem.get('inok.crashloop')).toBeUndefined();
+  });
+});

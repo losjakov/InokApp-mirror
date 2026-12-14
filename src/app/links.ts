@@ -1,3 +1,4 @@
+import { safeStart } from './crash';
 import { useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { openLink } from '@/native/intents';
@@ -37,6 +38,8 @@ export function StartRoute(): null {
   useEffect(() => {
     if (started) return;
     started = true;
+    // A-245 (3): a start after a crash loop opens Home and follows no launch link (the loop's screen is never restored)
+    if (safeStart()) { navigate('/home', { replace: true }); return; }
     void launchUrl().then(async (u) => {
       const to = u ? await linkRoute(db, u) : null;
       navigate(to?.to ?? '/home', { replace: true, state: to ? { ...START, ...to.entry } : undefined });

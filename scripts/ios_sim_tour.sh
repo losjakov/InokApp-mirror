@@ -156,7 +156,7 @@ answer_offers() { ev "(() => { Array.from(document.querySelectorAll('ion-alert.s
 # a crash screen left by the step before (A-48's «Щось пішло не так») is written down with its code and the app restarted - one fault, one line
 guard_crash() {
   # cloud_46 E8 (ios 45350214881 oldest iPhone: FAIL with an EMPTY answer, its frame = Home without any crash): no answer = asked again
-  local c="" i; for i in 1 2 3; do c=$(ev "(() => { const e = document.querySelector('[data-testid=crash]'); return e ? ((e.innerText.match(/R-[A-Za-z]+-[0-9a-f]+/) || ['crash'])[0] + ' ' + (e.innerText.split('\\n').pop() || '').slice(0, 120)) : 'ok'; })()"); [ -n "$c" ] && break; echo "guard $1: no answer ($i)" >> "$OUT/nav.txt"; sleep 5; done
+  local c="" i; for i in 1 2 3; do c=$(ev "(() => { const e = document.querySelector('[data-testid=crash], [data-testid=crash-screen]'); return e ? ((e.innerText.match(/[REP]-[A-Za-z]+-[0-9a-f]+/) || ['crash'])[0] + ' ' + (e.innerText.split('\\n').pop() || '').slice(0, 120)) : 'ok'; })()"); [ -n "$c" ] && break; echo "guard $1: no answer ($i)" >> "$OUT/nav.txt"; sleep 5; done
   [ "$c" = ok ] && return 0
   [ -n "$c" ] || c="no answer from the page after 3 asks"
   shot "$OUT/a3-crash-before-$1__$TAG.png"; a3 "no crash before «${1}»" FAIL "$c"
@@ -448,6 +448,7 @@ a3_walk() {
   a3_cloud47   # 1.0.20's own spots - last again
   a3_cloud48   # 1.0.21's own spots - last again
   a3_cloud49   # 1.0.22 part 1's own spots - last again
+  a3_cloud50   # 1.0.23's own spots - last again
 }
 
 # ---- cloud_47 (1.0.20, A-138: every item re-checked on the iPhone's engine): the computed «back» light (A-187), the collapsed tag block
@@ -587,6 +588,37 @@ a3_cloud49_ra() {
     if [ -n "$wc" ] && [ -d "$wc/Library/Caches/tts_research" ]; then mkdir -p "$OUT/tts_research-$TAG"; cp "$wc"/Library/Caches/tts_research/* "$OUT/tts_research-$TAG/" 2>/dev/null || true; fi
     echo "t16 files: $(ls "$OUT/tts_research-$TAG" 2>/dev/null | tr '\n' ' ')" | tee -a "$OUT/tts_research.txt"
   fi
+}
+
+# ---- cloud_50 (1.0.23, A-245 lesson: a native path is proven ON the device, never only in the browser). T1: a Scripture chapter OPENS
+# with «Екран не гасне» ON (default), 10 s with no error view and no «InokBoot: error / rejection» console line, the idle timer really off
+# (the plugin's own isKeptAwake = UIApplication.isIdleTimerDisabled); a planted render failure twice -> the next launch = Home + the card,
+# usable in <= 2 taps (never a state only a reinstall clears).
+errs50() { grep -a "InokBoot: error\|InokBoot: rejection" "$OUT/${TAG}_console.txt" 2>/dev/null | sed 's/.*InokBoot: //' | tail -n "+$((${1:-0} + 1))" | head -3 || true; }
+a3_cloud50() {
+  local v k e0 e s1 s2 u c u2
+  guard_crash spot50
+  launch; answer_offers
+  e0=$(grep -ac "InokBoot: error\|InokBoot: rejection" "$OUT/${TAG}_console.txt" 2>/dev/null || true)
+  node "$NAVJS" go /bible/mt/5 >> "$OUT/nav.txt" 2>&1 # the first navigation after the launch (E17 safe)
+  node "$NAVJS" wait '[data-testid="bible-chapter"] [data-v]' >> "$OUT/nav.txt" 2>&1; sleep 10
+  v=$(ask "(() => { const x = document.querySelector('[data-testid=crash], [data-testid=crash-screen], [data-testid=crash-note]'); return x ? 'ERROR ' + x.dataset.testid + ' ' + (x.dataset.code || '') : document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=bible-chapter] [data-v]').length + ' verses'; })()")
+  k=$(ask "Capacitor.Plugins.KeepAwake.isKeptAwake().then((r) => String(r.isKeptAwake)).catch((x) => 'error ' + x.message)")
+  e=$(errs50 "${e0:-0}"); shot "$OUT/a3-chapter__$TAG.png"
+  case "$v|$e" in [1-9]*' verses|') a3 "T1 a Scripture chapter opens, 10 s, no error (A-245)" PASS "$v; console clean";;
+    *) a3 "T1 a Scripture chapter opens, 10 s, no error (A-245)" FAIL "${v:-no answer}; console [$e]";; esac
+  [ "$k" = true ] && a3 "T1 keep-awake held in the chapter (isIdleTimerDisabled)" PASS "isKeptAwake=$k" || a3 "T1 keep-awake held in the chapter (isIdleTimerDisabled)" FAIL "isKeptAwake=${k:-no answer}"
+  ev "(localStorage.setItem('inok.plant', 'render:/more/about'), 'planted')" > /dev/null
+  launch; node "$NAVJS" go /more/about >> "$OUT/nav.txt" 2>&1; node "$NAVJS" wait '[data-testid="crash-screen"]' >> "$OUT/nav.txt" 2>&1 && s1=screen || s1=none
+  launch; node "$NAVJS" go /more/about >> "$OUT/nav.txt" 2>&1; node "$NAVJS" wait '[data-testid="crash-screen"]' >> "$OUT/nav.txt" 2>&1 && s2=screen || s2=none
+  shot "$OUT/a3-crash-screen__$TAG.png"
+  ev "(localStorage.removeItem('inok.plant'), 'unplanted')" > /dev/null
+  launch; u=$(ask "location.pathname"); node "$NAVJS" wait '[data-testid="crash-card"]' >> "$OUT/nav.txt" 2>&1 && c=card || c=none
+  shot "$OUT/a3-safe-start__$TAG.png"
+  ev "((document.querySelector('[data-testid=crash-card-close]') || {}).click?.(), 'closed')" > /dev/null; sleep 1
+  ev "((document.querySelector('ion-tab-button[tab=more]') || {}).click?.(), 'more')" > /dev/null; sleep 3; u2=$(ask "location.pathname")
+  if [ "$s1$s2" = screenscreen ] && [ "$u" = /home ] && [ "$c" = card ] && [ "$u2" = /more ]; then a3 "T1 crash -> relaunch -> Home usable in 2 taps (A-245 (3)(4))" PASS "$s1/$s2 -> $u + $c -> $u2"
+  else a3 "T1 crash -> relaunch -> Home usable in 2 taps (A-245 (3)(4))" FAIL "$s1/$s2 -> ${u:-?} + $c -> ${u2:-?}"; fi
 }
 
 # ---- cloud_49 T7 (InokSite 773 (4), A-220 (6)) - PROOF ONLY, run on the v1.0.21 BUILD (ios.yml job `t7`): once the site's AASA lists

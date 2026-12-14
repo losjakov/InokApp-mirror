@@ -1,3 +1,4 @@
+import { holdScreen } from '@/native/keepAwake';
 import { awakeIdle } from '@/state/awakeIdle';
 import { IonButton, IonContent, IonIcon, IonPage, useIonViewDidEnter, useIonViewWillLeave } from '@ionic/react';
 import { caretDown, chevronBack, chevronForward, settingsOutline } from 'ionicons/icons';
@@ -192,9 +193,8 @@ export function BibleChapterPage() {
   useIonViewWillLeave(() => { setFront(false); setPanel(false); setPickS({ key: '', v: new Set() }); });
   useEffect(() => {
     if (!isNative() || !s?.awake || !front) return;
-    const ka = () => import('@capacitor-community/keep-awake').then(({ KeepAwake }) => KeepAwake);
-    // A-242: held while used, let go after 20 min with no scroll / swipe / tap / key, taken again by the next act
-    const idle = awakeIdle(() => { void ka().then((k) => k.keepAwake()).catch(() => undefined); }, () => { void ka().then((k) => k.allowSleep()).catch(() => undefined); });
+    // A-242: held while used, let go after 20 min with no scroll / swipe / tap / key, taken again by the next act; A-245: ONE helper
+    const idle = awakeIdle(() => { void holdScreen(true); }, () => { void holdScreen(false); });
     const ev = ['scroll', 'touchstart', 'pointerdown', 'keydown', 'wheel'] as const;
     const on = () => idle.act();
     ev.forEach((e) => document.addEventListener(e, on, { capture: true, passive: true }));

@@ -68,8 +68,12 @@ export async function flushReports(): Promise<void> {
   if (left.length) write(QUEUE, [...left, ...read<AutoReport[]>(QUEUE, [])].slice(-QUEUE_MAX));
 }
 
-/** A-181 (2): the text of «Надіслати розробнику» - plain lines, ≤ 1000 characters (the site's form gets it prefilled) */
-export async function reportText(e: ErrorFacts, codeLine: string): Promise<string> {
+/**
+ * A-181 (2) + A-245 (5): THE facts of an error - the lines of «Надіслати розробнику» AND the block every error view shows (the stop screen,
+ * the in-screen error, the note, the Home card): code; message · where; «inok.info <version> (<build>)»; «iOS / Android <os>»; model;
+ * «Екран: <path>» (local only - the auto report's R-65 keys never change).
+ */
+export async function reportLines(e: ErrorFacts, codeLine: string, screenLine = ''): Promise<string[]> {
   const d = await deviceFacts();
   return [
     codeLine, // the screen's own «Код: …» line (i18n data.fail_code)
@@ -77,7 +81,12 @@ export async function reportText(e: ErrorFacts, codeLine: string): Promise<strin
     `inok.info ${APP_VERSION} (${versionCode()})`,
     `${plat() === 'ios' ? 'iOS' : 'Android'} ${d.os_version}`.trim(),
     d.model,
-  ].filter(Boolean).join('\n').slice(0, 1000);
+    screenLine,
+  ].filter(Boolean);
+}
+/** the same lines as one text, ≤ 1000 characters (the site's form gets it prefilled) */
+export async function reportText(e: ErrorFacts, codeLine: string, screenLine = ''): Promise<string> {
+  return (await reportLines(e, codeLine, screenLine)).join('\n').slice(0, 1000);
 }
 /** the site's feedback form, prefilled (InokSite ruling 425 (3)); the text in the FRAGMENT (never sent to the server, never cached by it) */
 export const reportUrl = (text: string, l: string): string => `https://inok.info/app/?lang=${l}#report=${encodeURIComponent(text)}`;
