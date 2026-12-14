@@ -8,7 +8,6 @@ import { quoteFrom, quoteShareText, type NewQuote, type Quote } from '@/data/rep
 import { copyText, shareTextLink } from '@/native/intents';
 import { isIos } from '@/native/platform';
 import { canTranslate, translateText } from '@/native/quoteMenu';
-import { SCRIPTURE_SEARCH } from '@/app/features1023';
 
 /**
  * A-246 (cloud_50): ONE action list with ONE icon set for the selection bar (a selection inside a reading text) and the verse bar (picked
@@ -46,7 +45,7 @@ export function ActionRow({ acts, testId }: { acts: Acts; testId: string }) {
   const more = () => {
     const items: { text: string; handler(): void; testId: string }[] = [];
     if (acts.selectAll) items.push({ text: t('sel.select_all'), handler: acts.selectAll, testId: 'select-all' });
-    if (acts.kind === 'scripture' && SCRIPTURE_SEARCH) items.push({ text: t('sel.search_scripture'), handler: () => navigate('/bible/search', { state: { q: acts.words() } }), testId: 'search' });
+    if (acts.kind === 'scripture') items.push({ text: t('sel.search_scripture'), handler: () => navigate('/bible/search', { state: { q: acts.words() } }), testId: 'search' });
     if (acts.kind === 'publication') items.push({ text: t('sel.search_articles'), handler: () => navigate('/articles', { state: { find: searchWords(acts.words()) } }), testId: 'search' });
     if (canTranslate()) items.push({ text: t('sel.translate'), handler: () => void translateText(acts.words()), testId: 'translate' });
     void sheet({ header: t('tabs.more'), cssClass: 'selbar-more', htmlAttributes: { 'data-testid': `${testId}-more-sheet` },

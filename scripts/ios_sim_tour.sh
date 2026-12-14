@@ -543,9 +543,7 @@ a3_cloud48() {
   node "$NAVJS" wait '[data-testid="contacts-section"]' >> "$OUT/nav.txt" 2>&1; sleep 2
   done
   case "$v" in 'before | '*'inok.info/about/'*) a3 "«Про Комісію» site button (A-195)" PASS "$v";; *) a3 "«Про Комісію» site button (A-195)" FAIL "${v:-no answer}";; esac
-  # cloud_50 (ios 49296568884 + 49325851568, newest iPhone 26.5): the contacts mini-map's GL loop killed the WebView 4 times in a row after
-  # this spot (the same death as 1.0.22's on this screen, cloud_48 E23) and every later step read «no answer» -> D12 here too: a fresh simulator
-  reboot_sim
+  # cloud_50 A-254: NO simulator reboot here - the mini-map keeps no GL context after its first frame, so this spot must pass as it is
   a3 "card social block (A-198)" NOT-PROVABLE "the live export sends social [] for every card on 05.12.2026 - the browser screens prove it on the fixture (card-social)"
 }
 

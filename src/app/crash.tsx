@@ -8,6 +8,7 @@ import { flushReports, reportLines, reportUrl, sendAuto } from './errorReport';
 import { copyText, openLink } from '@/native/intents';
 import { online } from '@/native/network';
 import { glInfo } from '@/data/map/webgl';
+import { isNative } from '@/native/platform';
 
 /**
  * A-48 (a) + A-245 (cloud_50, variant A): the app NEVER dies white AND an error never locks it. ONE place for every error path:
@@ -85,6 +86,31 @@ export function noteFatal(code: string, now = Date.now()): void {
   const n = r && r.code === code ? r.n + 1 : 1;
   put(LOOP, { code, n });
   if (n >= 2) put(SAFE, 1);
+}
+/**
+ * A-254 (3): a WebView PROCESS death counts too. iOS: Capacitor's bridge reloads the SAME URL after `webViewWebContentProcessDidTerminate`
+ * (a native start never begins anywhere but `/`, so a native start on a deeper path = that reload); Android: RenderGuard recreates the
+ * activity at `/` and hands the dead page's path over (`inokNativeCrash(code, path)`). The same route twice within HEALTHY_MS = a loop:
+ * the safe-start mark - this start (iOS) or the next one opens Home, never that screen again. `self` = the app's own reload (Door).
+ */
+const DEATH = 'inok.webdeath';
+const SELF = 'inok.selfreload';
+export function noteWebDeath(path: string, now = Date.now()): boolean {
+  const r = readJson<{ path: string; at: number[] }>(DEATH);
+  const at = (r && r.path === path ? r.at : []).filter((t) => now - t < HEALTHY_MS && t <= now).concat(now);
+  put(DEATH, { path, at });
+  console.warn(`InokBoot: WebView process death on ${path} (${at.length} in ${HEALTHY_MS / 1000} s)`);
+  if (at.length < 2) return false;
+  put(SAFE, 1); drop(DEATH);
+  return true;
+}
+/** the app reloads itself (Door's fresh directory): marked so that start is not counted as a death */
+export function selfReload(): void { try { sessionStorage.setItem(SELF, '1'); } catch { /* not counted then either way */ } location.reload(); }
+/** at a native start: a deep path without the self-reload mark = the bridge's reload after a WebView death */
+export function deathReload(native: boolean, path: string): boolean {
+  let own = false;
+  try { own = sessionStorage.getItem(SELF) === '1'; sessionStorage.removeItem(SELF); } catch { /* none */ }
+  return native && !own && path !== '/' && path !== '';
 }
 /** at every start (installCrashGuard): reads and clears the safe-start mark; `now` / `later` are seams for the unit test */
 export function beginStart(now = Date.now(), later: (f: () => void, ms: number) => void = (f, ms) => { setTimeout(f, ms); }): boolean {
@@ -219,6 +245,7 @@ export function planted(): string { try { return localStorage.getItem('inok.plan
 
 /** Once, first thing in main.tsx: the global handlers, the native renderer hook, safe start, the reports kept offline. */
 export function installCrashGuard(): void {
+  if (deathReload(isNative(), here())) noteWebDeath(here());
   if (beginStart()) { try { if (location.pathname !== '/') history.replaceState(null, '', '/'); } catch { /* the router starts at / anyway */ } }
   window.addEventListener('error', (e) => {
     // A-182: a map's GL failure while a map is mounted = that map falls back to its list; never an error view
@@ -231,8 +258,9 @@ export function installCrashGuard(): void {
     if (routeMapGlFailure(why)) { reportQuietly(why, 'promise', true); return; }
     reportCrash(why, 'promise', 'note');
   });
-  (window as { inokNativeCrash?: (code: string) => void }).inokNativeCrash = (code) => {
-    const c: Crash = { code, line: '', where: '', at: new Date().toISOString(), path: here() };
+  (window as { inokNativeCrash?: (code: string, path?: string) => void }).inokNativeCrash = (code, path) => {
+    if (path) noteWebDeath(path); // A-254 (3): Android's renderer death on that screen
+    const c: Crash = { code, line: '', where: '', at: new Date().toISOString(), path: path || here() };
     console.error(`InokBoot: error ${code}`);
     save(c); sendAuto(c); showNote(c);
   };

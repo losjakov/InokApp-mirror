@@ -4660,7 +4660,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
     } },
   // PLAN 5 (cloud_11): THE mini-map — the main map's set-up, every house of the eparchy inside its frame, a pin clear of every edge;
   // one button (its label on .over-map) that opens `/map?eparchy=` (the nav matrix plays the tap and Back)
-  ...([[1, '8', 'kyiv'], [17, '2', 'konotop']] as const).map(([id, n, tag]) => ({ name: `eparchy-minimap-${tag}`, path: `/more/eparchies/${id}`, ready: async (p: Page) => {
+  ...([[1, '8', 'kyiv'], [17, '2', 'konotop']] as const).map(([id, n, tag]) => ({ name: `eparchy-minimap-${tag}`, path: `/more/eparchies/${id}`, before: async (p: Page) => { await p.addInitScript(() => { (window as any).__inokMiniLive = true; }); }, ready: async (p: Page) => {
       await miniReady(p, 'eparchy-map', n);
       await expect(onShown(p, 'eparchy-map')).toHaveAccessibleName(/Обителі на карті|Обители на карте|Monasteries on the map/); // A-88: the name = its visible words (axe label-in-name)
       const m = await drawnMarks(p, '__inokMiniMap');
@@ -4680,7 +4680,8 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       expect(w / stubH, 'the stub keeps the map frame (D57: 3 : 2)').toBeCloseTo(1.5, 1);
     } },
   // «Контакти»: the office on THE map set-up; a tap → the main map at the same place (zoom 14), the point drawn there
-  { name: 'contacts-minimap', path: '/more/commission?at=contacts', ready: async (p) => {
+  // A-254: the geometry reads the LIVE mini-map (`__inokMiniLive`); the shipped mini-map keeps a picture of its frame (v1023.spec A-254)
+  { name: 'contacts-minimap', path: '/more/commission?at=contacts', before: async (p: Page) => { await p.addInitScript(() => { (window as any).__inokMiniLive = true; }); }, ready: async (p) => {
       await miniReady(p, 'contacts-minimap', '0');
       expect(await p.evaluate(() => (window as any).__inokMiniMap.queryRenderedFeatures({ layers: ['place'] }).length), 'the office drawn').toBe(1);
       // T13: `?at=contacts` = the commission screen scrolled to «Контакти»: its heading near the top

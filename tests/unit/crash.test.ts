@@ -57,4 +57,27 @@ describe('safe start (A-245)', () => {
     (tick as unknown as () => void)(); // 60 s with no crash
     expect(mem.get('inok.crashloop')).toBeUndefined();
   });
+  // A-254 (3): a WebView process death counts - the same route twice within 60 s = this (iOS reload) start opens Home; RED on b44af92 (none)
+  it('WebView deaths: the same route twice in 60 s -> safe; another route or 60 s apart -> not; a native deep start = a death unless self', async () => {
+    const crash = await import('@/app/crash');
+    const { beginStart, noteWebDeath, deathReload } = crash as typeof crash & { noteWebDeath: (p: string, n?: number) => boolean; deathReload: (n: boolean, p: string) => boolean };
+    const never = () => undefined;
+    const sess = new Map<string, string>();
+    (globalThis as { sessionStorage?: unknown }).sessionStorage = { getItem: (k: string) => sess.get(k) ?? null, setItem: (k: string, v: string) => void sess.set(k, v), removeItem: (k: string) => void sess.delete(k) };
+    mem.clear();
+    expect(noteWebDeath('/more/commission', 1_000)).toBe(false);
+    expect(noteWebDeath('/more/commission', 20_000)).toBe(true);
+    expect(beginStart(21_000, never)).toBe(true); // Home, not the screen that killed the WebView
+    expect(beginStart(30_000, never)).toBe(false);
+    mem.clear();
+    noteWebDeath('/more/commission', 0);
+    expect(noteWebDeath('/map', 10_000)).toBe(false); // another screen restarts the count
+    expect(noteWebDeath('/map', 75_000)).toBe(false); // 65 s apart
+    expect(deathReload(true, '/more/commission')).toBe(true);
+    expect(deathReload(true, '/')).toBe(false);
+    expect(deathReload(false, '/more/commission')).toBe(false); // the browser
+    sess.set('inok.selfreload', '1');
+    expect(deathReload(true, '/more/settings')).toBe(false); // the app's own reload (Door)
+    expect(sess.has('inok.selfreload')).toBe(false);
+  });
 });

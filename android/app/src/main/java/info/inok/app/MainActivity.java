@@ -25,6 +25,7 @@ public class MainActivity extends BridgeActivity {
     private static final String PREFS = "inok_crash";
     private static final String KEY_CODE = "render_gone";
     private static final String KEY_TIMES = "render_gone_times";
+    private static final String KEY_PATH = "render_gone_path";
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -152,9 +153,20 @@ public class MainActivity extends BridgeActivity {
                 } catch (NumberFormatException ignored) { /* empty */ }
             }
             kept.append(now);
-            p.edit().putString(KEY_CODE, code).putString(KEY_TIMES, kept.toString()).apply();
+            // A-254 (3): the dead page's route goes to the page's crash-loop guard (src/app/crash.tsx noteWebDeath): the same screen twice
+            // within 60 s = the next start opens Home (here the recreate already starts at «/»; the count is shared with iOS)
+            p.edit().putString(KEY_CODE, code).putString(KEY_TIMES, kept.toString()).putString(KEY_PATH, pathOf(view)).apply();
             if (recent >= 2) finish(); else recreate();
             return true;
+        }
+
+        /** the route of the page that died: its path only, safe inside a JS string (letters, digits, / - _ . only) */
+        private String pathOf(WebView view) {
+            try {
+                String u = view.getUrl();
+                String path = u == null ? "" : android.net.Uri.parse(u).getPath();
+                return path == null ? "" : path.replaceAll("[^A-Za-z0-9/._-]", "");
+            } catch (RuntimeException e) { return ""; }
         }
 
         @Override
@@ -162,8 +174,9 @@ public class MainActivity extends BridgeActivity {
             SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
             String code = p.getString(KEY_CODE, null);
             if (code == null) return;
-            p.edit().remove(KEY_CODE).apply();
-            webView.evaluateJavascript("window.inokNativeCrash&&window.inokNativeCrash('" + code + "')", null);
+            String path = p.getString(KEY_PATH, "");
+            p.edit().remove(KEY_CODE).remove(KEY_PATH).apply();
+            webView.evaluateJavascript("window.inokNativeCrash&&window.inokNativeCrash('" + code + "','" + path + "')", null);
         }
     }
 }

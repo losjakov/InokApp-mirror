@@ -611,3 +611,82 @@ for (const locale of ['uk-UA', 'en-US']) {
     });
   });
 }
+
+// A-254: the mini-map holds NO GL context after its first frame (the picture of that frame stands in its box); coming back = the picture, no
+// new context; a context lost before the frame = the stub, never a loop; the main map never leaves more than its one context. RED on
+// b44af92 (the mini-map kept its live context: live 1, no picture).
+const glWatch = (p: Page, loseMini = false) => p.addInitScript((lose) => {
+  const all: { g: WebGLRenderingContext; c: HTMLCanvasElement }[] = [];
+  const orig = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, t: string, o?: unknown) => unknown;
+  (HTMLCanvasElement.prototype as unknown as { getContext: unknown }).getContext = function (this: HTMLCanvasElement, t: string, o?: unknown) {
+    const g = orig.call(this, t, o) as WebGLRenderingContext | null;
+    if (g && /webgl/.test(t) && !all.some((x) => x.g === g)) {
+      all.push({ g, c: this });
+      // the planted iPhone loss: a mini-map's context lost 300 ms after it was made (before its frame)
+      if (lose && this.closest('[data-testid=minimap-canvas]')) setTimeout(() => g.getExtension('WEBGL_lose_context')?.loseContext(), 300);
+    }
+    return g;
+  };
+  const maps = () => all.filter((x) => x.c.classList.contains('maplibregl-canvas'));
+  (window as unknown as { __gl: () => unknown }).__gl = () => ({ live: all.filter((x) => !x.g.isContextLost()).length, maps: maps().length,
+    mapsLive: maps().filter((x) => !x.g.isContextLost()).length });
+}, loseMini);
+type Gl = { live: number; maps: number; mapsLive: number };
+const gl = (p: Page) => p.evaluate(() => (window as unknown as { __gl: () => Gl }).__gl());
+test.describe('A-254 the mini-map without a GL context', () => {
+  test.use({ viewport: profiles['phone-light'].viewport, deviceScaleFactor: 1, locale: 'uk-UA', userAgent: ANDROID_UA });
+  test('«Про Комісію»: the first frame -> a picture, 0 live contexts; away and back = the picture, no new context', async ({ page }) => {
+    await glWatch(page);
+    await page.goto('/more/commission?at=contacts');
+    const mini = page.locator(`${SHOWN_PAGE} [data-testid=contacts-minimap] [data-testid=minimap-canvas]`);
+    await expect(mini).toHaveAttribute('data-drawn', '1', { timeout: 30_000 });
+    await expect(mini.getByTestId('minimap-frame')).toBeVisible({ timeout: 10_000 });
+    expect(await mini.getByTestId('minimap-frame').getAttribute('src')).toMatch(/^data:image\/png;base64,/);
+    await expect.poll(() => gl(page)).toEqual({ live: 0, maps: 1, mapsLive: 0 });
+    // the picture fills the box (no visible change: the same box, the label over it)
+    const [bw, bh, iw, ih] = await mini.evaluate((b) => { const i = b.querySelector('img')!.getBoundingClientRect(); const r = b.getBoundingClientRect(); return [r.width, r.height, i.width, i.height]; });
+    expect([iw, ih]).toEqual([bw, bh]);
+    const ax = await new AxeBuilder({ page }).include('[data-testid=contacts-minimap]').withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(ax.violations.map((x) => `${x.id}: ${x.nodes.length}`)).toEqual([]);
+    await page.screenshot({ path: `${OUT}minimap-frame__phone-light.png` });
+    // away (another tab) and back by the app's own navigation: the kept picture at once, no new map, no context
+    await page.evaluate(() => { history.pushState(null, '', '/more'); dispatchEvent(new PopStateEvent('popstate')); });
+    await expect(page.locator(`${SHOWN_PAGE} [data-testid=more-list]`)).toBeVisible({ timeout: 10_000 });
+    await page.evaluate(() => { history.pushState(null, '', '/more/commission?at=contacts'); dispatchEvent(new PopStateEvent('popstate')); });
+    await expect(page.locator(`${SHOWN_PAGE} [data-testid=contacts-minimap] [data-testid=minimap-frame]`)).toBeVisible({ timeout: 10_000 });
+    expect(await gl(page)).toEqual({ live: 0, maps: 1, mapsLive: 0 });
+  });
+  test('an eparchy: the same - a picture, 0 live contexts', async ({ page }) => {
+    await glWatch(page);
+    await page.goto('/more/eparchies/1');
+    const mini = page.locator(`${SHOWN_PAGE} [data-testid=eparchy-map] [data-testid=minimap-canvas]`);
+    await mini.scrollIntoViewIfNeeded();
+    await expect(mini.getByTestId('minimap-frame')).toBeVisible({ timeout: 30_000 });
+    await expect(mini).toHaveAttribute('data-markers', '8');
+    await expect.poll(() => gl(page)).toEqual({ live: 0, maps: 1, mapsLive: 0 });
+  });
+  test('a context lost before the frame (the iPhone\'s loop): the stub, the map gone, no second try', async ({ page }) => {
+    await glWatch(page, true);
+    await page.goto('/more/commission?at=contacts');
+    await expect(page.locator(`${SHOWN_PAGE} [data-testid=contacts-minimap] [data-testid=minimap-stub]`)).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(4000);
+    expect(await gl(page)).toEqual({ live: 0, maps: 1, mapsLive: 0 });
+    await expect(page.locator(`${SHOWN_PAGE} [data-testid=contacts-minimap] [data-testid=minimap-canvas]`)).toHaveCount(0);
+  });
+  test('the main map: an eparchy -> its map -> back, x5 - never more than the main map\'s one context; the mini-maps hold none', async ({ page }) => {
+    await glWatch(page);
+    await page.goto('/more/eparchies/1');
+    for (let i = 0; i < 5; i++) {
+      const m = page.locator(`${SHOWN_PAGE} [data-testid=eparchy-map]`);
+      await m.scrollIntoViewIfNeeded();
+      await expect(m.getByTestId('minimap-frame')).toBeVisible({ timeout: 30_000 });
+      await m.click();
+      await expect(page).toHaveURL(/\/map\?eparchy=1$/);
+      await expect(page.locator('[data-testid=map-canvas], .maplibregl-canvas').first()).toBeVisible({ timeout: 30_000 });
+      await page.goBack();
+      await expect(page).toHaveURL(/\/more\/eparchies\/1$/);
+      const g = await gl(page);
+      expect(g.mapsLive, `round ${i + 1}: ${JSON.stringify(g)}`).toBeLessThanOrEqual(1);
+    }
+  });
+});

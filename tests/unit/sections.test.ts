@@ -16,6 +16,7 @@ describe('«Інші розділи» (T3)', () => {
     expect(shownSections(t, off).map((s) => s.k)).toEqual(['scripture', 'calendar', 'eparchies', 'chronicle']);
     expect(shownSections(t, null).map((s) => s.to)).toEqual(['/bible', '/calendar', '/more/eparchies', '/articles/chronicle']);
     expect(existsSync('src/app/features1022.ts'), 'T25: the 1.0.22 flags were all on - the file is gone').toBe(false);
+    expect(existsSync('src/app/features1023.ts'), 'cloud_50 T10: the 1.0.23 flags were all on - the file is gone').toBe(false);
   });
   it('the subtitle = the names of the cards SHOWN, « · » (derived)', () => {
     const t = makeT('uk');

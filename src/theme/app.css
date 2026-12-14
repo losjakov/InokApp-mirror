@@ -506,6 +506,7 @@ mark.hl { background: var(--inok-highlight); color: #000; font-weight: 700; bord
   overflow: hidden; background: var(--inok-cover-bg); color: inherit; font: inherit; cursor: pointer; }
 .minimap__canvas { position: absolute; inset: 0; }
 .minimap__canvas.maplibregl-map { position: absolute; } /* maplibre's own css sets position: relative */
+.minimap__frame { display: block; width: 100%; height: 100%; object-fit: cover; } /* A-254: the drawn frame kept as a picture (no GL after it) */
 .minimap__chip { position: absolute; left: 8px; bottom: 8px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px;
   border-radius: 18px; color: var(--ion-color-primary); font-size: var(--inok-type-secondary); font-weight: 600; }
 .minimap__chip ion-icon { font-size: 1.25rem; }

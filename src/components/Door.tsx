@@ -15,6 +15,7 @@ import { checkUpdate, completeUpdate, flexibleUpdate, immediateUpdate, openAppSt
 import { clearSavedPhotos } from '@/native/covers';
 import { openLink } from '@/native/intents';
 import { useApp } from '@/state/AppContext';
+import { selfReload } from '@/app/crash';
 
 /** reset_data notices already carried out (their ids): a reset is done once, never asked again (never locked in a loop) */
 const DONE_KEY = 'door_done';
@@ -100,7 +101,7 @@ function DoorScreen({ door, config, onLater, onDone }: { door: Door; config: App
     await resetData(db);
     await clearSavedPhotos().catch(() => undefined);
     await onDone(door.id);
-    location.reload(); // the start of an empty directory = the first download (the first-run screen if it fails)
+    selfReload(); // A-254: not a WebView death; the start of an empty directory = the first download (the first-run screen if it fails)
   };
   const ownText = { update: hard ? 'door.hard_text' : 'door.soft_text', reinstall: 'door.reinstall_text', reset_data: 'door.reset_text', info: '' }[door.action];
   const button = { update: 'door.update', reinstall: 'door.reinstall', reset_data: busy ? 'door.reset_busy' : 'door.reset', info: 'door.info' }[door.action];

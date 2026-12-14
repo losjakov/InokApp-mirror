@@ -194,6 +194,8 @@ export interface InokMapOptions {
   onLayers?: (map: MLMap) => void;
   /** A-182: the device's GL could not draw the map (the map is already removed) - the screen shows its fallback */
   onGlFail?: () => void;
+  /** A-254: the drawing buffer is kept so the first drawn frame can be read as a picture (the mini-map only; the main map never) */
+  keepFrame?: boolean;
 }
 
 /** MapLibre's current Style object (internal): its identity tells a replaced style apart; `_loaded` = what addSource checks */
@@ -236,6 +238,7 @@ export class InokMap {
     const interactive = o.interactive !== false;
     const opts: MapOptions = {
       container: o.container, interactive, attributionControl: interactive ? { compact: true } : false, transformRequest: countGlyphsRequest,
+      ...(o.keepFrame ? { canvasContextAttributes: { preserveDrawingBuffer: true } } : {}),
       dragRotate: false, pitchWithRotate: false, cooperativeGestures: false,
       ...(o.center ? { center: o.center, zoom: o.zoom ?? PLACE_ZOOM } : { bounds: o.bounds ?? UKRAINE_BOUNDS, fitBoundsOptions: { padding: 16 } }),
     };
@@ -467,7 +470,13 @@ export class InokMap {
   remove() {
     if (this.removed) return;
     this.removed = true; clearTimeout(this.tileTimer); this.stopNet(); this.unroute();
+    const canvas = this.map.getCanvas();
     try { this.map.remove(); } catch (e) { noteMapError({ error: { message: `remove: ${String(e)}` } }); } // a map whose GL died
+    // A-254: no GL context outlives its map - MapLibre's remove() loses it, unless it threw before that line (a map whose GL died)
+    try {
+      const gl = (canvas.getContext('webgl2') ?? canvas.getContext('webgl')) as WebGLRenderingContext | null;
+      if (gl && !gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch { /* nothing left to release */ }
   }
   /** A-182: THE one fall-back of a map whose GL failed: removed, the flag kept (next opening = the list), the screen told */
   fail() {
