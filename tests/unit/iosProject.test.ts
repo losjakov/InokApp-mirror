@@ -67,6 +67,17 @@ describe('iOS project', () => {
   });
 });
 
+describe('the selection menu (A-246, cloud_50 R1)', () => {
+  it('iOS 16+ empties the menu in buildMenu ONLY; the «false for every action» answer is iOS 15 only (WebKit asks select: there too)', () => {
+    const q = read('ios/App/App/InokQuotePlugin.swift');
+    const can = q.slice(q.indexOf('override func canPerformAction'));
+    expect(can).toMatch(/if #unavailable\(iOS 16\.0\), InokQuotePlugin\.allowed \{ return false \}/);
+    expect(q).toMatch(/if #available\(iOS 16\.0, \*\), InokQuotePlugin\.allowed \{ builder\.replaceChildren\(ofMenu: \.root\)/);
+    expect(q, 'a visible menu is rebuilt (empty), never dismissed with the selection').toMatch(/UIEditMenuInteraction \}\.forEach \{ \$0\.reloadVisibleMenu\(\) \}/);
+    expect(q).not.toMatch(/dismissMenu\(\)/);
+  });
+});
+
 describe('ios.yml (A-118): the mirror only, never a pull request, no secret printed', () => {
   const wf = read('.github/workflows/ios.yml').replace(/^\s*#.*$/gm, '').replace(/ # .*$/gm, ''); // the words, not the comments
   it('the signed step: the archive path `A` is set ONCE - the upload exports the archive, not a codesign line (ring 44939546650)', () => {

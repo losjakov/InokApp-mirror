@@ -95,6 +95,8 @@ export function QuoteHost() {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const o = owner(document.getSelection());
+        const w = window as { __inokSel?: { n: number; owner: string } }; // the device walks' selection facts (cloud_50 R1): handled changes + owner
+        w.__inokSel = { n: (w.__inokSel?.n ?? 0) + 1, owner: o ? o.kind : 'none' };
         ownSelection(!!o);
         setOwn((cur) => (o ? (cur && cur.el === o.el ? cur : { kind: o.kind, el: o.el }) : null));
       });

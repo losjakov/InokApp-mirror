@@ -141,4 +141,24 @@ adb exec-out screencap -p > "$OUT/voice_sheet.png"
 ev "((document.querySelector('[data-testid=ra-stop]') || {}).click?.(), 'stop')" >> "$L"
 echo "voice sheet on the bar: $SH" >> "$L"
 case "$SH" in [1-9]*' rows') step t6-sheet ok;; *) step t6-sheet "FAIL:$SH";; esac
+# ---- A-254 (cloud_50 R2): «Про Комісію» (its contacts mini-map) and an eparchy, each twice - the mini-map = a picture in its box after its
+#      first frame, no live GL context left, and NO «render process gone» in logcat (RenderGuard's own line, MainActivity)
+fresh 12; adb logcat -c 2>/dev/null || true
+MM=""
+for pth in "/more/commission?at=contacts" /more/eparchies/1 "/more/commission?at=contacts" /more/eparchies/1; do
+  node "$NAV" go "$pth" >> "$L" 2>&1; sleep 8
+  MM="$MM $(ev "(() => { const pg = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden)')).pop(); if (!pg) return 'no-page';
+    const k = pg.querySelector('[data-testid=minimap-frame]') ? 'frame' : pg.querySelector('[data-testid=minimap-stub]') ? 'stub' : 'none';
+    return k + '/' + pg.querySelectorAll('.minimap canvas, [data-testid=minimap-canvas] canvas').length; })()")"
+done
+adb exec-out screencap -p > "$OUT/a254_minimap.png"
+RG=$(adb logcat -d 2>/dev/null | grep -a -c "render process gone" || true)
+echo "a254 minimap:$MM; render process gone: ${RG:-0}" >> "$L"
+# a picture (or the stub where this emulator has no WebGL) and never a live canvas left; no render death
+case "$MM|${RG:-0}" in *none*|*/[1-9]*|*no-page*) step a254-minimap "FAIL:$MM gone=${RG:-0}";; *'|0') step a254-minimap ok;; *) step a254-minimap "FAIL:$MM gone=${RG:-0}";; esac
+# ---- T3 facts (cloud_50 R1, the same probe as the iPhone walk: scripts/sel_facts.js): a planted range in a chapter -> OUR bar of 5
+node "$NAV" go /bible/mt/5 >> "$L" 2>&1; waitfor '[data-testid=bible-chapter] [data-v]' 30; sleep 2
+SF=$(ev "$(sed 's/__MODE__/plant/' "$ROOT/scripts/sel_facts.js")"); ev "(getSelection().removeAllRanges(), 'ok')" > /dev/null
+echo "t3 facts planted: $SF" >> "$L"
+case "$SF" in 'bar=5 '*) step t3-facts ok;; *) step t3-facts "FAIL:$SF";; esac
 [ "$RES" = ok ] && echo "chapter ok" >> "$L" || echo "chapter $RES" >> "$L"

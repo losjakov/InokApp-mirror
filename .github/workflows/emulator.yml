@@ -83,7 +83,7 @@ jobs:
         run: |
           bash scripts/ci_step.sh "sdkmanager: emulator image" net -- bash -c 'yes | sdkmanager --install emulator "system-images;android-$0;$1;x86_64"' "${{ matrix.api-level }}" "${{ matrix.target }}"
       - name: Pillow for the store set only (PyPI, never apt; API 34 default = the store set, scripts/emu_store.sh)
-        if: matrix.api-level == 34 && matrix.target == 'default'
+        if: matrix.api-level == 34
         run: |
           bash scripts/ci_step.sh "pip: pillow" net -- python3 -m pip install --user --break-system-packages --retries 5 --timeout 60 pillow
       # the google_apis image + the SDK leave ~7.1 GB free on ubuntu-latest and the emulator wants a 7.2 GB userdata partition

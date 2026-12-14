@@ -645,18 +645,33 @@ a3_cloud50() {
   local q; nav go /bible/mt/5; node "$NAVJS" wait '[data-testid="bible-chapter"] [data-v]' >> "$OUT/nav.txt" 2>&1; sleep 2
   q=$(ask "$(cat "$ROOT/scripts/quote_check.js")"); shot "$OUT/a3-quote-underline__$TAG.png"
   case "$q" in 'n='[1-9]*' line=underline thick=3px mark=first bg=rgba(0,0,0,0) toast5s=shown reader=o'*) a3 "T5 quote underline + toast 5.5 s (A-248)" PASS "$q";; *) a3 "T5 quote underline + toast 5.5 s (A-248)" FAIL "${q:-no answer}";; esac
-  # T3 (A-246): a selection in a chapter (the page's own range; a long press is the owner's iPhone) -> OUR bar of 5; the native side told
-  # «ours» (the system menu emptied there); Перекласти offered on iOS 17.4+ (translators = 1), the app started with Translation weak-linked
-  local sb tr
-  sb=$(ask "(() => { const e = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=bible-chapter] [data-v=\"5\"]')).pop(); if (!e) return 'no verse';
-    const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, { acceptNode: (t) => (t.textContent.trim().length > 30 ? 1 : 3) }); const t = w.nextNode(); if (!t) return 'no text';
-    const r = document.createRange(); r.setStart(t, 2); r.setEnd(t, 28); getSelection().removeAllRanges(); getSelection().addRange(r);
-    return new Promise((ok) => setTimeout(() => { const b = document.querySelector('[data-testid=selbar]'); ok(b ? b.querySelectorAll('button').length + ' buttons' : 'no bar'); }, 1200)); })()")
-  shot "$OUT/a3-selbar__$TAG.png"
+  # T3 (A-246) - cloud_50 R1 (CD acceptance of run 7): the step returns the selection FACTS (scripts/sel_facts.js, the same probe as the
+  # browser test): (1) a Range planted by script, (2) the same with the native menu calls held back (the sim bundle's seam) - which side
+  # loses it, (3) a REAL long press on a word of verse 5 (idb ui tap --duration, the action's idb step) - the gesture of the owner's iPhone.
+  # The bar must show in (1) and (3); translators = 1 on iOS 17.4+ (the app started with Translation weak-linked)
+  local sf f1 f2 f3 tr xy
+  sf="$(cat "$ROOT/scripts/sel_facts.js")"
+  f1=$(ask "${sf//__MODE__/plant}"); shot "$OUT/a3-selbar__$TAG.png"
+  ev "(window.__inokSelNoNative = true, 'off')" > /dev/null
+  f2=$(ask "${sf//__MODE__/plant}")
+  ev "(window.__inokSelNoNative = false, getSelection().removeAllRanges(), 'on')" > /dev/null; sleep 1
   tr=$(ask "Capacitor.Plugins.InokQuote.translators().then((r) => String(r.n)).catch((x) => 'error ' + x.message)")
+  f3="NOT-PROVABLE: no idb"
+  if [ -n "${IDB:-}" ]; then
+    xy=$(ask "${sf//__MODE__/arm}")
+    if [[ "$xy" =~ ^[0-9]+,[0-9]+$ ]]; then
+      (idb_companion --udid "$U" > "$OUT/idb_companion.txt" 2>&1 &) ; sleep 6
+      "$IDB" connect localhost 10882 >> "$OUT/nav.txt" 2>&1
+      "$IDB" ui tap --udid "$U" --duration 1.5 "${xy%,*}" "${xy#*,}" >> "$OUT/nav.txt" 2>&1 && { sleep 2; f3=$(ask "${sf//__MODE__/read}"); } || f3="NOT-PROVABLE: idb tap refused (nav.txt)"
+      shot "$OUT/a3-selbar-press__$TAG.png"; pkill -f "idb_companion --udid $U" 2>/dev/null
+    else f3="NOT-PROVABLE: no word at ${xy:-?}"; fi
+  fi
   ev "(getSelection().removeAllRanges(), 'ok')" > /dev/null
-  case "$sb|$tr" in '5 buttons|'[01]) a3 "T3 our selection bar in a chapter + translators (A-246)" PASS "$sb; translators=$tr";; *) a3 "T3 our selection bar in a chapter + translators (A-246)" FAIL "${sb:-no answer}; translators=${tr:-?}";; esac
-  # T4 (A-247): the Scripture search's speed - the first search (3 words, the index not built yet) <= 1.5 s, the next <= 300 ms (bsearch_check.js)
+  case "$f1|$tr" in 'bar=5 '*'|'[01]) a3 "T3 our selection bar - a planted range + translators (A-246)" PASS "$f1; translators=$tr";;
+    *) a3 "T3 our selection bar - a planted range + translators (A-246)" FAIL "${f1:-no answer}; translators=${tr:-?}";; esac
+  case "$f2" in 'bar=5 '*) a3 "T3 facts - the same without the native menu calls (R1)" PASS "$f2";; *) a3 "T3 facts - the same without the native menu calls (R1)" FAIL "${f2:-no answer}";; esac
+  case "$f3" in 'bar=5 '*) a3 "T3 our selection bar - a REAL long press (R1)" PASS "$f3";; NOT-PROVABLE*) a3 "T3 our selection bar - a REAL long press (R1)" NOT-PROVABLE "${f3#NOT-PROVABLE: }";;
+    *) a3 "T3 our selection bar - a REAL long press (R1)" FAIL "${f3:-no answer}";; esac
   local bs; launch; nav go /bible; node "$NAVJS" wait '[data-testid="bs-field"]' >> "$OUT/nav.txt" 2>&1; sleep 2
   bs=$(ask "$(cat "$ROOT/scripts/bsearch_check.js")"); shot "$OUT/a3-bsearch__$TAG.png"
   if [ "${bs%% *}" = ok ]; then a3 "T4 Scripture search first <= 1.5 s, next <= 300 ms (A-247)" PASS "$bs"; else a3 "T4 Scripture search first <= 1.5 s, next <= 300 ms (A-247)" FAIL "${bs:-no answer}"; fi

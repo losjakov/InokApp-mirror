@@ -28,6 +28,17 @@ runs:
         # archive does not: «release links SwiftUICore: none»); a weak link is refused by ld («not an allowed client», ios 45050510468) - the
         # oldest (< 18) simulator cannot start it with this Xcode -> A-169: «oldest» = the lowest rung that starts it (ios_sim_tour.sh OLDEST_LADDER)
         otool -L "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app/App" | grep -i swiftui | sed 's/^/App links: /' | tee -a "$GITHUB_STEP_SUMMARY" || true
+    - name: idb (cloud_50 R1) - a REAL long press for the T3 step of the walk (never fails the job; without it that line is NOT-PROVABLE)
+      if: inputs.task == 'walk'
+      shell: bash
+      run: |
+        set +e
+        export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+        brew tap facebook/fb > "$RUNNER_TEMP/idb.log" 2>&1 && brew install facebook/fb/idb-companion >> "$RUNNER_TEMP/idb.log" 2>&1
+        "$RUNNER_TEMP/py/bin/pip" install -q fb-idb >> "$RUNNER_TEMP/idb.log" 2>&1
+        c=$(command -v idb_companion); i="$RUNNER_TEMP/py/bin/idb"; [ -x "$i" ] || i=""
+        echo "idb: companion ${c:-none}, client ${i:-none}" | tee -a "$GITHUB_STEP_SUMMARY"; [ -n "$c" ] && [ -n "$i" ] && echo "IDB=$i" >> "$GITHUB_ENV"
+        tail -5 "$RUNNER_TEMP/idb.log"; exit 0
     - name: The tour - ${{ inputs.task }} on the ${{ inputs.runtime }} iOS, ${{ inputs.device }}
       shell: bash
       run: |

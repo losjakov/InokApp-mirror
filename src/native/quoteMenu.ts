@@ -23,6 +23,8 @@ let last = '';
 export function ownSelection(on: boolean): void {
   const k = String(on);
   if (k === last || !isNative()) return;
+  // the simulator ring only (cloud_50 R1): the walk plants a selection once WITHOUT the native menu calls - is it the native side that loses it?
+  if (import.meta.env.VITE_SIM_DRIVER === '1' && (window as { __inokSelNoNative?: boolean }).__inokSelNoNative) return;
   last = k;
   void native.allow({ on, title: '' }).catch(() => undefined);
 }

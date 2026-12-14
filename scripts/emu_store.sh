@@ -21,6 +21,8 @@ capture() { adb exec-out screencap -p > "$1"; }
 . "$ROOT/scripts/store_lib.sh"
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null 2>&1 || true; }
 
+# cloud_50 R2 (run 3: API 34 «default» has no TTS -> the read-aloud frames showed the no-voice dialog): the image's speech engines, measured
+echo "tts engines: $(adb shell cmd package query-services -a android.intent.action.TTS_SERVICE 2>/dev/null | tr -d '\r' | grep -o 'packageName=[^ ]*' | sort -u | tr '\n' ' ' | grep . || echo none)" >> "$S/sizes.txt"
 adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural >> "$S/demo.txt" 2>&1 || true
 adb shell settings put global sysui_demo_allowed 1 || true
 demo_all() { # D58: re-applied after every size / density change and before every shot

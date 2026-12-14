@@ -46,7 +46,9 @@ units_ok() {
 shot_frame() { # file name path ready steps
   local f=$1 name=$2 path=$3 ready=$4 steps=${5:--} v
   nav go "$path"; sleep 3
-  node "$NAVJS" wait "$ready" >> "$S/nav.txt" 2>&1 || echo "MISSING $f: $ready" >> "$S/nav.txt"
+  # cloud_50 R3 (Q16, ios run 7 iPad uk 01-home-dark: the first sync after a WebView death outlasted 15 s): a frame waits for the app's OWN
+  # ready flag (the home blocks' `data-fetched` = their request answered) up to 120 s - the flag, not a clock, decides; MISSING after that
+  node "$NAVJS" wait "$ready" 120 >> "$S/nav.txt" 2>&1 || echo "MISSING $f: $ready" >> "$S/nav.txt"
   if [ "$steps" != "-" ]; then node "$NAVJS" drawn >> "$S/nav.txt" 2>&1   # a map: the step AFTER the app's own fit
     local step; IFS=';' read -ra st <<< "$steps"
     for step in "${st[@]}"; do

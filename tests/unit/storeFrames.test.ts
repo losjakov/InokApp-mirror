@@ -61,6 +61,11 @@ describe('store frame actions on a device: asked again like the browser ring, an
     expect(nav).toMatch(/if \(r === 'ok' \|\| !r\.startsWith\('none'\)\) break;/);
     expect(readFileSync(new URL('../../screens/store.spec.ts', import.meta.url), 'utf8')).toMatch(/expect\.poll\(\(\) => act\(step\.slice\(3\)/);
   });
+  it('cloud_50 R3 (Q16): a frame waits for the app\'s own ready flag up to 120 s (emu_nav wait [s]), not the 15 s default', () => {
+    const nav = readFileSync(new URL('../../scripts/emu_nav.mjs', import.meta.url), 'utf8');
+    expect(nav).toMatch(/const tries = Math\.max\(30, Math\.round\(Number\(process\.argv\[4\] \?\? 15\) \* 2\)\);/);
+    expect(readFileSync(new URL('../../scripts/store_lib.sh', import.meta.url), 'utf8')).toMatch(/node "\$NAVJS" wait "\$ready" 120 >>/);
+  });
   it('wholeRows: the page measured = the one rowsWhole reads (the LAST shown), each none carries its reason', async () => {
     // @ts-expect-error - plain .mjs
     const { ACTIONS } = await import('../../scripts/store_checks.mjs');

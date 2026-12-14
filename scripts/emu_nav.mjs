@@ -6,7 +6,7 @@
 //   node scripts/emu_nav.mjs expect '<regex>'    → waits ≤ 10 s for the URL to match; exit 1 (and prints the URL) if not
 //   node scripts/emu_nav.mjs go '<path>'         → the in-app router goes to the path (pushState + popstate: the router's own listener)
 //   node scripts/emu_nav.mjs scroll '<css>'      → scrolls the last match on the page on top to the viewport's top
-//   node scripts/emu_nav.mjs wait '<css>'        → waits ≤ 15 s for a match on the page on top (no scrolling); exit 1 if none
+//   node scripts/emu_nav.mjs wait '<css>' [s]    → waits ≤ s (default 15) seconds for a match on the page on top (no scrolling); exit 1 if none
 //   node scripts/emu_nav.mjs eval '<js>'         → evaluates an expression in the page (promises awaited), prints its value; exit 1 on 'none'
 //   node scripts/emu_nav.mjs check <name>        → prints the value of THE read-back <name> of scripts/store_checks.mjs (lang | theme | dialog | units)
 //   node scripts/emu_nav.mjs do <name>           → runs THE store-frame action <name> of scripts/store_checks.mjs (fitLavras | showSelected); exit 1 unless 'ok'
@@ -84,7 +84,8 @@ else if (cmd === 'scroll') {
   if (r !== 'ok') process.exit(1);
 }
 else if (cmd === 'wait') {
-  for (let i = 0; i < 30; i++) { if (await evaluate(ON_TOP_JS(arg, '')) === 'ok') { console.log(`wait ${arg}: ok`); process.exit(0); } await new Promise((r) => setTimeout(r, 500)); }
+  const tries = Math.max(30, Math.round(Number(process.argv[4] ?? 15) * 2)); // [s]: cloud_50 R3 (Q16) - a frame waits for the app's own flag
+  for (let i = 0; i < tries; i++) { if (await evaluate(ON_TOP_JS(arg, '')) === 'ok') { console.log(`wait ${arg}: ok`); process.exit(0); } await new Promise((r) => setTimeout(r, 500)); }
   console.log(`wait ${arg}: none`); process.exit(1);
 }
 else if (cmd === 'drawn') {

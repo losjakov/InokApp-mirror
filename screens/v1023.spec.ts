@@ -406,6 +406,22 @@ test.describe('A-246 the selection bar', () => {
       }
     });
   });
+  test.describe('the selection facts (cloud_50 R1: ONE probe with the iOS walk)', () => {
+    test.use({ viewport: profiles['phone-light'].viewport, deviceScaleFactor: 1, locale: 'uk-UA', userAgent: ANDROID_UA, isMobile: true, hasTouch: true });
+    test('after the quote check: a planted range -> OUR bar of 5, the app saw the change and owned it; the facts say why when not', async ({ page }) => {
+      await localPictures(page);
+      await page.goto('/bible/mt/5');
+      await expect(page.locator(`${SHOWN_PAGE} [data-testid="bible-chapter"] [data-v="5"]`)).toBeVisible({ timeout: 30_000 });
+      const src = readFileSync(new URL('../scripts/sel_facts.js', import.meta.url), 'utf8');
+      await page.evaluate(readFileSync(new URL('../scripts/quote_check.js', import.meta.url), 'utf8'));
+      const f = await page.evaluate(src.replace('__MODE__', 'plant')) as string;
+      expect(f).toMatch(/^bar=5 coll=false len=26 in=true chg=[1-9]\d* app=[1-9]\d*\/scripture tnode=true us=\S+ menu=/);
+      const xy = await page.evaluate(src.replace('__MODE__', 'arm')) as string;
+      expect(xy).toMatch(/^\d+,\d+$/);
+      const [x, y] = xy.split(',').map(Number);
+      expect(await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest('[data-v]')?.getAttribute('data-v'), [x, y])).toBe('5');
+    });
+  });
   test.describe('actions', () => {
     test.use({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 1, locale: 'uk-UA', userAgent: ANDROID_UA });
     test('В цитати saves (toast + ❝); Копіювати = the words; Ще: select all + search publications; no Перекласти without a translator', async ({ page, context }) => {

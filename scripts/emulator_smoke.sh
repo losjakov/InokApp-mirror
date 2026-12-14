@@ -491,7 +491,7 @@ if [ "$WV" -ge "$FLOOR" ]; then
   # A-166 (cloud_44): which short / gallery links the filters let in on this Android (the package manager's answer)
   bash "$ROOT/scripts/emu_filter.sh" "$OUT" "$API" || true; FILTER="$(tail -1 "$OUT/filter.txt" 2>/dev/null | sed 's/^filter //' || true)"
   # cloud_13 item 3: the Play screenshots from the live export, once, on the required image (scripts/emu_store.sh)
-  STORE=n/a; case "$API" in 34-default*) bash "$ROOT/scripts/emu_store.sh" "$OUT" || true; STORE="$(grep -E '^store screenshots: [A-Z]+|^(missing|maps|pictures|anything|gallery|«Публікації»|language|unit words|status bar|colours|lavras|article top|on air)|^launcher label|STOPPED' "$OUT/store/sizes.txt" 2>/dev/null | sed 's/ (rules:.*//' | tr '\n' ';' || true)";; esac
+  STORE=n/a; case "$API" in 34-*) bash "$ROOT/scripts/emu_store.sh" "$OUT" || true; STORE="$(grep -E '^store screenshots: [A-Z]+|^(missing|maps|pictures|anything|gallery|«Публікації»|language|unit words|status bar|colours|lavras|article top|on air)|^launcher label|STOPPED' "$OUT/store/sizes.txt" 2>/dev/null | sed 's/ (rules:.*//' | tr '\n' ';' || true)";; esac
   native_paths; quick_actions; edge_shots; a11y_dumps; r8_scan; notify_proof
   # T9 (cloud_43): the widgets' review snapshots + the push path (debug APK installed by notify_proof; informational - the verdict in widgets.txt)
   bash "$ROOT/scripts/emu_widgets.sh" "$OUT" "$API" || true; WIDGETS="$(tail -1 "$OUT/widgets.txt" 2>/dev/null | sed 's/^widgets //' || true)"
@@ -505,7 +505,7 @@ if [ "$WV" -ge "$FLOOR" ]; then
   # cloud_50 (A-245 ... A-250): the 1.0.23 native proofs - the chapter opens, keep-awake held, crash loop -> safe start (scripts/emu_chapter.sh)
   bash "$ROOT/scripts/emu_chapter.sh" "$OUT" || true; CHAPTER="$(tail -1 "$OUT/chapter.txt" 2>/dev/null | sed 's/^chapter //' || true)"
   # A-168 (2) (cloud_44): the Play phone frame «02-widgets» - the REAL home screen with the three widgets the launcher placed (API 34 only)
-  WSTORE=n/a; case "$API" in 34-default*) bash "$ROOT/scripts/emu_store_widgets.sh" "$OUT" || true; WSTORE="$(tail -1 "$OUT/store/widgets_store.txt" 2>/dev/null || true)";; esac
+  WSTORE=n/a; case "$API" in 34-*) bash "$ROOT/scripts/emu_store_widgets.sh" "$OUT" || true; WSTORE="$(tail -1 "$OUT/store/widgets_store.txt" 2>/dev/null || true)";; esac
   offline_first
   # cloud_49 (A-232 (1), T1): the own database in the system backup, < 25 MB, restored (LAST: it clears the app; scripts/emu_backup.sh)
   bash "$ROOT/scripts/emu_backup.sh" "$OUT" || true; BACKUP="$(tail -1 "$OUT/backup.txt" 2>/dev/null | sed 's/^backup //' || true)"
