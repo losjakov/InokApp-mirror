@@ -176,6 +176,7 @@ export function BibleChapterPage() {
   const qid = (loc.state as { quote?: { id?: number } } | null)?.quote?.id;
   const target = (loc.state as { quote?: { v1: number } } | null)?.quote?.v1 ?? st?.v ?? (ranges && !(s?.readingOnly) ? ranges[0][0] : null);
   const scrolledFor = useRef('');
+  const [jumped, setJumped] = useState(''); // the arrival's light starts WITH the jump (mirror screens 49280404848: lit before the scroll)
   const jumpAt = useRef(0); // the app's own jump to a verse is not the reader scrolling down: the header stays
   useEffect(() => {
     if (!c1 || !book) return;
@@ -190,7 +191,7 @@ export function BibleChapterPage() {
       if (el && !el.offsetParent && n < 200) { window.setTimeout(() => to(n + 1), 50); return; } // a loaded phone's transition can pass 2 s (mirror screens 49259353517: the jump made while hidden was lost)
       const word = qid != null ? el?.querySelector(`.q-mark[data-q="${qid}"]`) : null;
       if (qid != null && !word && n < 200) { window.setTimeout(() => to(n + 1), 50); return; } // the saved quotes are still being read
-      const place = () => { jumpAt.current = Date.now(); if (word) scrollToThird(word); else el?.scrollIntoView({ block: 'start' }); };
+      const place = () => { jumpAt.current = Date.now(); if (word) scrollToThird(word); else el?.scrollIntoView({ block: 'start' }); setJumped(loc.key); };
       place();
       if (textRef.current) holdPlace(textRef.current, place);
     };
@@ -271,14 +272,14 @@ export function BibleChapterPage() {
   const foundV = (loc.state as { found?: boolean } | null)?.found && st?.v ? st.v : null;
   const [litDone, setLitDone] = useState('');
   useEffect(() => {
-    if (!qst && !foundV) return;
+    if ((!qst && !foundV) || jumped !== loc.key) return;
     const end = () => setLitDone(loc.key);
     const h = window.setTimeout(end, LIGHT_MS);
     const tap = () => end();
     const arm = window.setTimeout(() => document.addEventListener('pointerdown', tap, { capture: true, once: true }), 600);
     return () => { window.clearTimeout(h); window.clearTimeout(arm); document.removeEventListener('pointerdown', tap, { capture: true }); };
-  }, [qst, foundV, loc.key]);
-  const lighting = (!!qst || !!foundV) && litDone !== loc.key;
+  }, [qst, foundV, loc.key, jumped]);
+  const lighting = (!!qst || !!foundV) && jumped === loc.key && litDone !== loc.key;
   const pick: Pick = {
     picked, saved, lit: lighting ? qst?.id ?? null : null, found: foundV ? { v: foundV, lit: lighting } : null,
     toggle: (v) => setPickS((cur) => { const n = new Set(cur.key === pickKey ? cur.v : []); if (n.has(v)) n.delete(v); else n.add(v); return { key: pickKey, v: n }; }),

@@ -288,7 +288,7 @@ test.describe('A-248 the quote in the text', () => {
   test.describe('arrival kept', () => {
     test.use({ viewport: profiles['phone-light'].viewport, deviceScaleFactor: 1, locale: 'uk-UA', userAgent: ANDROID_UA });
     // mirror screens 49259353517: on a loaded machine verse 9 stayed under the screen (y 862 of 780) after «Перейти до місця» - a slow phone
-    test('a slow phone (CPU x6): the first word still lands at ~1/3', async ({ page }) => {
+    test('a slow phone (CPU x6): when the light shows, the first word is already at ~1/3', async ({ page }) => {
       await localPictures(page);
       await page.goto('/bible/mt/5');
       const v = onShown(page, 'bible-chapter');
@@ -301,7 +301,7 @@ test.describe('A-248 the quote in the text', () => {
       await c.getByTestId('quote-goto').click();
       const w = onShown(page, 'bible-chapter');
       await expect(w.locator('.q-u--lit').first()).toBeVisible({ timeout: 10_000 });
-      await page.waitForTimeout(1500);
+      // the light starts WITH the jump: the moment it shows, the word is already in place (screens 49280404848: lit, then the scroll)
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
       const mark = await w.getByTestId('q-mark-9').boundingBox(); const vh = page.viewportSize()!.height;
       expect(mark!.y).toBeGreaterThan(vh * 0.15); expect(mark!.y).toBeLessThan(vh * 0.55);

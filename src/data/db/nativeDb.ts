@@ -18,7 +18,7 @@ export async function openNativeDb(): Promise<Db> {
   const userAttached = await attachUser(conn);
   const file = await conn.getUrl().then((u) => decodeURIComponent((u.url ?? '').replace(/^file:\/\//, '')) || undefined, () => undefined);
   const tx = txQueue({ begin: () => conn.beginTransaction().then(() => undefined), commit: () => conn.commitTransaction().then(() => undefined),
-    rollback: () => conn.rollbackTransaction().then(() => undefined) });
+    rollback: () => conn.rollbackTransaction().then(() => undefined), recover: () => conn.execute('COMMIT;', false).then(() => undefined) });
   return {
     userAttached,
     file,

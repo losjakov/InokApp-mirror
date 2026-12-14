@@ -5,7 +5,10 @@
  * A single statement outside a transaction joins the same line (`statement`): the iOS plugin wraps each one in its own BEGIN..COMMIT and two
  * at once collided («Run: Failed in runSQL ... within a transaction», ios walk 49259353708 - the quote add then failed).
  */
-export type TxEngine = { begin(): Promise<void>; commit(): Promise<void>; rollback(): Promise<void> };
+export type TxEngine = { begin(): Promise<void>; commit(): Promise<void>; rollback(): Promise<void>;
+  /** an orphan transaction (none of ours is open - every write is in this line) closed by COMMIT: the iOS plugin left its own statement
+   *  transaction open (ios 49280404871: a run answered lastId -1, every later BEGIN refused for the rest of the launch) */
+  recover?(): Promise<void> };
 export const BUSY_TRIES = 5;
 export const BUSY_MS = 200;
 const busy = (e: unknown) => /within a transaction/i.test(String((e as { message?: string })?.message ?? e));
@@ -13,14 +16,16 @@ const busy = (e: unknown) => /within a transaction/i.test(String((e as { message
 export function txQueue(engine: TxEngine, sleep = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms))) {
   let tail: Promise<unknown> = Promise.resolve();
   let open = false;
+  // the first refusal waits (a statement's own short transaction may still be closing); a second one closes the orphan
+  const heal = async (i: number) => { if (i >= 1 && engine.recover) await engine.recover().catch(() => undefined); await sleep(BUSY_MS); };
   const begin = async () => {
     for (let i = 0; ; i++) {
-      try { await engine.begin(); return; } catch (e) { if (!busy(e) || i >= BUSY_TRIES - 1) throw e; await sleep(BUSY_MS); }
+      try { await engine.begin(); return; } catch (e) { if (!busy(e) || i >= BUSY_TRIES - 1) throw e; await heal(i); }
     }
   };
   const retry = async <T,>(fn: () => Promise<T>): Promise<T> => {
     for (let i = 0; ; i++) {
-      try { return await fn(); } catch (e) { if (!busy(e) || i >= BUSY_TRIES - 1) throw e; await sleep(BUSY_MS); }
+      try { return await fn(); } catch (e) { if (!busy(e) || i >= BUSY_TRIES - 1) throw e; await heal(i); }
     }
   };
   const line = <T,>(fn: () => Promise<T>): Promise<T> => {

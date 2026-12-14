@@ -41,13 +41,13 @@ if waitfor '[data-testid=bible-chapter] [data-v]' 30; then
 else adb exec-out screencap -p > "$OUT/chapter_open.png"; step t1-chapter "FAIL:no verses in 30 s ($(errs))"; fi
 
 # ---- T1: a planted render failure in one screen twice right after start -> the next start = Home + the card; <= 2 taps to work
-ev "localStorage.setItem('inok.plant', 'render:/more/about'), 'planted'" >> "$L"
+ev "localStorage.setItem('inok.plant', 'render:/more/about'), 'planted'" >> "$L"; sleep 4 # the WebView writes localStorage to disk later (emulator 49280407518 none/none)
 fresh 10; node "$NAV" go /more/about >> "$L" 2>&1 # first navigation after `am start`
-waitfor '[data-testid=crash-screen]' 15 && S1=screen || S1=none
+waitfor '[data-testid=crash-screen]' 15 && S1=screen || S1=none; sleep 4
 fresh 10; node "$NAV" go /more/about >> "$L" 2>&1 # first navigation after `am start`
 waitfor '[data-testid=crash-screen]' 15 && S2=screen || S2=none
 adb exec-out screencap -p > "$OUT/chapter_crash_screen.png"
-ev "localStorage.removeItem('inok.plant'), 'unplanted'" >> "$L"
+ev "localStorage.removeItem('inok.plant'), 'unplanted'" >> "$L"; sleep 4
 fresh 12
 U=$(ev "location.pathname"); waitfor '[data-testid=crash-card]' 15 && C=card || C=none
 adb exec-out screencap -p > "$OUT/chapter_safe_start.png"
@@ -57,7 +57,7 @@ echo "loop: start1=$S1 start2=$S2 -> relaunch url=$U card=$C -> «Ще» url=$U2
 [ "$S1$S2" = screenscreen ] && [ "$U" = /home ] && [ "$C" = card ] && [ "$U2" = /more ] && step t1-safestart ok || step t1-safestart "FAIL:$S1/$S2/$U/$C/$U2"
 
 # ---- T1: a planted background rejection -> the note, the screen keeps working
-ev "localStorage.setItem('inok.plant', 'reject'), 'planted'" >> "$L"
+ev "localStorage.setItem('inok.plant', 'reject'), 'planted'" >> "$L"; sleep 4
 fresh 12; waitfor '[data-testid=crash-note]' 15 && N=note || N=none
 adb exec-out screencap -p > "$OUT/chapter_note.png"
 ST=$(ev "document.querySelector('[data-testid=crash]') ? 'stop' : 'none'")
@@ -122,12 +122,14 @@ if [ "${BS%% *}" = ok ]; then step t4-search ok; else step t4-search "FAIL:$BS";
 # ---- T8 (A-251 (7)): the Android PDF carries «N / M · inok.info» on every page (PdfFooter after the print adapter; adbd is root - smoke)
 PD=$(ev "Capacitor.Plugins.InokPdf.make({ html: '<!doctype html><meta charset=utf-8><style>@page{size:A4;margin:18mm 16mm 20mm}</style>' + '<p>Блаженні вбогі духом, бо тих є Царство Небесне.</p>'.repeat(120), name: 't8-footer.pdf', footer: ' · inok.info' }).then((r) => r.uri).catch((x) => 'error ' + x.message)")
 PN=$(adb exec-out cat "/data/data/$PKG/cache/shared/t8-footer.pdf" 2>/dev/null | grep -a -c ' / [0-9]* \\267 inok.info) Tj' || true)
+adb exec-out cat "/data/data/$PKG/cache/shared/t8-footer.pdf" > "$OUT/t8-footer.pdf" 2>/dev/null || true # kept: emulator 49280407518 made it, no footer found
 echo "pdf: $PD footers=$PN" >> "$L"
+adb logcat -d 2>/dev/null | grep -a "InokPdf" | tail -2 >> "$L" || true # «footer not added: <why>»
 case "$PD|$PN" in file://*'|'[2-9]*) step t8-pdf ok;; *) step t8-pdf "FAIL:$PD footers=$PN";; esac
 # ---- T6 (A-249): voices + the chosen voice used
 fresh 12; adb logcat -c 2>/dev/null || true
 VC=$(ev "$(cat "$ROOT/scripts/voice_check.js")")
-VL=$(adb logcat -d 2>/dev/null | grep -a "InokSpeech" | tail -4 | tr '\n' ' ')
+VL=$(adb logcat -d 2>/dev/null | grep -a "InokSpeech.*start voice=" | tail -4 | tr '\n' ' ') # our own line, not Capacitor's «pluginId: InokSpeech» (emulator 49280407518)
 echo "voices: $VC | log: $VL" >> "$L"
 VID=${VC##*id=}
 case "$VC" in *'en='[1-9]*' pick=ok gone=missing'*) if echo "$VL" | grep -q "now=$VID"; then step t6-voice ok; else step t6-voice "FAIL:the log has no now=$VID"; fi;; *) step t6-voice "FAIL:$VC";; esac

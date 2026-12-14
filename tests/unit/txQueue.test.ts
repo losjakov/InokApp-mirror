@@ -39,5 +39,12 @@ describe('transactions wait for each other', () => {
     await q.transaction(async () => { await st(1); });
     expect(seen).toEqual([false, false, false, true]);
   });
+  it('an orphan transaction (none of ours open) is closed by recover, then BEGIN goes through', async () => {
+    let orphan = true; const log: string[] = [];
+    const q = txQueue({ begin: async () => { if (orphan) throw new Error('cannot start a transaction within a transaction'); log.push('begin'); },
+      commit: async () => { log.push('commit'); }, rollback: async () => { log.push('rollback'); },
+      recover: async () => { orphan = false; log.push('recover'); } }, async () => undefined);
+    await q.transaction(async () => { log.push('work'); });
+    expect(log).toEqual(['recover', 'begin', 'work', 'commit']);
+  });
 });
-
