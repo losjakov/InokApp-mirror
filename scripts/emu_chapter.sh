@@ -58,7 +58,9 @@ echo "loop: start1=$S1 start2=$S2 -> relaunch url=$U card=$C -> «Ще» url=$U2
 
 # ---- T1: a planted background rejection -> the note, the screen keeps working
 ev "localStorage.setItem('inok.plant', 'reject'), 'planted'" >> "$L"; sleep 4
-fresh 12; waitfor '[data-testid=crash-note]' 15 && N=note || N=none
+# emulators 49280407518 + 49399279578 «none/none»: the note lives NOTE_MS = 8 s from the rejection (1.5 s after the start) and `fresh 12`
+# looked only after 12 s - it was gone. Looked for from 1 s after the start, every second (its lifetime is the app's rule, not changed)
+fresh 1; waitfor '[data-testid=crash-note]' 25 && N=note || N=none
 adb exec-out screencap -p > "$OUT/chapter_note.png"
 ST=$(ev "document.querySelector('[data-testid=crash]') ? 'stop' : 'none'")
 ev "localStorage.removeItem('inok.plant'), 'unplanted'" >> "$L"

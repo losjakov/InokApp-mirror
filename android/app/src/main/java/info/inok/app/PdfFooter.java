@@ -77,8 +77,12 @@ public final class PdfFooter {
             }
             return n;
         }
-        Matcher r = Pattern.compile("\\G\\d+\\s+\\d+\\s+R").matcher(d);
-        if (r.find(v)) return r.end();
+        // cloud_50 R2 (emulator 49399279578, API 31 + 34: «footer not added: … Integer.intValue() on a null object reference»): `\\G` with
+        // find(v) anchors at v on the JVM but NOT in Android's ICU regex -> «/Root 17 0 R» read as «17» -> ref() null -> unboxed. A region
+        // + lookingAt() is the same on both
+        Matcher r = Pattern.compile("\\d+\\s+\\d+\\s+R").matcher(d);
+        r.region(v, n);
+        if (r.lookingAt()) return r.end();
         int i = v + 1; while (i < n && "/<>[]() \t\r\n%".indexOf(d.charAt(i)) < 0) i++;
         return i;
     }
@@ -134,7 +138,9 @@ public final class PdfFooter {
         }
         int size = Integer.parseInt(value(trailer, "Size"));
         Integer root = ref(value(trailer, "Root"));
+        if (root == null) throw new IllegalStateException("no /Root reference: " + value(trailer, "Root"));
         Integer pagesRoot = ref(value(dictOf(pdf, at, root), "Pages"));
+        if (pagesRoot == null) throw new IllegalStateException("no /Pages reference");
         List<Integer> pages = new ArrayList<>();
         kids(pdf, at, pagesRoot, pages, 0);
         if (pages.isEmpty()) throw new IllegalStateException("no pages");

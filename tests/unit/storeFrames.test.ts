@@ -66,6 +66,15 @@ describe('store frame actions on a device: asked again like the browser ring, an
     expect(nav).toMatch(/const tries = Math\.max\(30, Math\.round\(Number\(process\.argv\[4\] \?\? 15\) \* 2\)\);/);
     expect(readFileSync(new URL('../../scripts/store_lib.sh', import.meta.url), 'utf8')).toMatch(/node "\$NAVJS" wait "\$ready" 120 >>/);
   });
+  it('cloud_50 R2: every frame starts with the reading stopped; a frame without raPara2 never shows the bar; the scripture quote in view', () => {
+    const lib = readFileSync(new URL('../../scripts/store_lib.sh', import.meta.url), 'utf8');
+    const body = lib.slice(lib.indexOf('shot_frame() {'));
+    expect(body.indexOf("data-testid=ra-stop")).toBeGreaterThan(0);
+    expect(body.indexOf("data-testid=ra-stop")).toBeLessThan(body.indexOf('nav go "$path"'));
+    expect(lib).toMatch(/READER FAIL \$f: the read-aloud bar over a frame that does not read/);
+    expect(lib).toMatch(/SCRIPTURE FAIL \$f: the quoted verse 3/);
+    expect(lib).toMatch(/:READER FAIL' 'the scripture frame without its quote in view \(cloud_50 R2\):SCRIPTURE FAIL'; do/);
+  });
   it('wholeRows: the page measured = the one rowsWhole reads (the LAST shown), each none carries its reason', async () => {
     // @ts-expect-error - plain .mjs
     const { ACTIONS } = await import('../../scripts/store_checks.mjs');

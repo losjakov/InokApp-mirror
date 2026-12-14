@@ -59,7 +59,7 @@ public class PdfPlugin extends Plugin {
                                 byte[] raw = java.nio.file.Files.readAllBytes(out.toPath());
                                 byte[] done;
                                 try { done = PdfFooter.stampOrThrow(raw, footer); } catch (RuntimeException e) { // cloud_50: the reason is logged
-                                    done = raw; android.util.Log.w("InokPdf", "footer not added: " + e.getMessage() + " (" + raw.length + " b)"); }
+                                    done = raw; android.util.Log.w("InokPdf", "footer not added: " + e.getMessage() + " (" + raw.length + " b) at " + (e.getStackTrace().length > 0 ? e.getStackTrace()[0] : "?")); }
                                 java.nio.file.Files.write(out.toPath(), done);
                             } catch (java.io.IOException e) { android.util.Log.w("InokPdf", "footer: " + e.getMessage()); } // the PDF without numbers, never none
                             JSObject o = new JSObject(); o.put("uri", "file://" + out.getAbsolutePath()); call.resolve(o);

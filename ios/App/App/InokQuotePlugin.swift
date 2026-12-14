@@ -38,9 +38,7 @@ public class InokQuotePlugin: CAPPlugin, CAPBridgedPlugin {
     }
     static func hideMenus(_ web: WKWebView?) {
         if #available(iOS 16.0, *) {
-            // cloud_50 R1: the visible menu is REBUILT (buildMenu above = empty), never dismissed - SUSPECT (not yet measured) of T3 «no bar»
-            // on every iOS walk of run 7: a dismissal may close the selection with its menu; the walk's facts (sel_facts.js) decide
-            web?.scrollView.subviews.forEach { v in v.interactions.compactMap { $0 as? UIEditMenuInteraction }.forEach { $0.reloadVisibleMenu() } }
+            web?.scrollView.subviews.forEach { v in v.interactions.compactMap { $0 as? UIEditMenuInteraction }.forEach { $0.dismissMenu() } }
         } else { UIMenuController.shared.hideMenu() }
     }
 
@@ -99,9 +97,7 @@ final class InokWebView: WKWebView {
         if #available(iOS 16.0, *), InokQuotePlugin.allowed { builder.replaceChildren(ofMenu: .root) { _ in [] } }
     }
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
-        // iOS 15 ONLY (cloud_50 R1): on iOS 16+ the menu is emptied by buildMenu above; a «false for every action» there also answered
-        // WebKit's own select: / selectAll: questions while our selection lived - a second long press could not start a new selection
-        if #unavailable(iOS 16.0), InokQuotePlugin.allowed { return false }
+        if InokQuotePlugin.allowed { return false }
         return super.canPerformAction(action, withSender: sender)
     }
 }

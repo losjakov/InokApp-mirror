@@ -45,6 +45,9 @@ units_ok() {
 
 shot_frame() { # file name path ready steps
   local f=$1 name=$2 path=$3 ready=$4 steps=${5:--} v
+  # cloud_50 R2 (emulator 49399279578, the first image WITH a voice): the reading started by a raPara2 frame went on - its bar and «До місця
+  # читання» lay over every later frame and language. Every frame starts with the reading stopped; only a raPara2 frame shows the bar
+  node "$NAVJS" eval "((document.querySelector('[data-testid=ra-stop]') || {}).click?.(), 'stopped')" >> "$S/nav.txt" 2>&1; sleep 1
   nav go "$path"; sleep 3
   # cloud_50 R3 (Q16, ios run 7 iPad uk 01-home-dark: the first sync after a WebView death outlasted 15 s): a frame waits for the app's OWN
   # ready flag (the home blocks' `data-fetched` = their request answered) up to 120 s - the flag, not a clock, decides; MISSING after that
@@ -59,6 +62,11 @@ shot_frame() { # file name path ready steps
   node "$NAVJS" drawn >> "$S/nav.txt" 2>&1 || echo "NOT DRAWN $f" >> "$S/nav.txt"   # D61: MapLibre `idle`, never a timer
   v=$(waitcheck photos ok 30) || echo "PHOTOS FAIL $f: $v" >> "$S/nav.txt"         # A-122: every picture in view loaded
   v=$(waitcheck overlays clear 20) || echo "OVERLAY FAIL $f: $v" >> "$S/nav.txt"    # A-68 / A-122: nothing over the frame
+  # cloud_50 R2 (emulator 49399279578 ru phone 02: readerFrame answered on its 2nd ask and the chapter stood at verse 1 - no quote in view)
+  case "$steps" in *do:readerFrame*) v=$(node "$NAVJS" eval "(() => { const pg = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden)')).filter((p) => p.querySelector('[data-testid=bible-chapter]')).pop(); const v = pg && pg.querySelector('[data-v=\"3\"] .q-u'); if (!v) return 'no mark'; const r = v.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight - 80 ? 'in view' : 'out ' + Math.round(r.top); })()" 2>>"$S/nav.txt"); v="${v#eval: }"
+    echo "scripture quote $f: $v" >> "$S/demo.txt"; [ "$v" = "in view" ] || echo "SCRIPTURE FAIL $f: the quoted verse 3 $v" >> "$S/nav.txt";; esac
+  case "$steps" in *do:raPara2*) ;; *) v=$(node "$NAVJS" eval "document.querySelector('[data-testid=ra-bar]') ? 'bar' : 'none'" 2>>"$S/nav.txt"); v="${v#eval: }"
+    [ "$v" = none ] || echo "READER FAIL $f: the read-aloud bar over a frame that does not read" >> "$S/nav.txt";; esac
   case "$steps" in *do:fitLavras*) v=$(check lavras); echo "lavras $f: $v" >> "$S/demo.txt"; [ "$v" = ok ] || echo "LAVRAS FAIL $f: $v" >> "$S/nav.txt";; esac
   case "$steps" in *do:showSelected*) v=$(check articleTop); echo "articleTop $f: $v" >> "$S/demo.txt"; [ "$v" = ok ] || echo "ARTICLE TOP FAIL $f: $v" >> "$S/nav.txt";; esac
   case "$name" in *card*) v=$(check gallery); echo "gallery $f: $v" >> "$S/demo.txt"; [ "$v" = in-app ] || echo "GALLERY FAIL $f: $v" >> "$S/nav.txt";; esac
@@ -122,7 +130,7 @@ store_summary() {
     'unit words / first frames wrong:UNITS FAIL|FIRST FRAME FAIL' 'lavras cut / steps failed:LAVRAS FAIL|STEP FAIL' 'article top cut:ARTICLE TOP FAIL' \
     'colours wrong:COLOUR FAIL' 'crash screen in a frame (E11):CRASH FAIL' 'map view not on Ukraine / canvas not sized (D16):MAP VIEW FAIL' \
     'list beside the article starts on a cut row (NOTE 7):LIST TOP FAIL' 'a home frame ends on a cut row (NOTE 9):ROWS CUT FAIL' \
-    '«Я тут був» frame without its three marks (cloud_41):VISITED FAIL'; do
+    '«Я тут був» frame without its three marks (cloud_41):VISITED FAIL' 'the read-aloud bar over a frame that does not read (cloud_50 R2):READER FAIL' 'the scripture frame without its quote in view (cloud_50 R2):SCRIPTURE FAIL'; do
     echo "${w%%:*}: $(grep -cE "^(${w#*:})" "$S/nav.txt" 2>/dev/null || true)"
   done
   echo "on air at the minute of the frames: $(grep '^live on air' "$S/demo.txt" | sed 's/.*: //' | tr '\n' ' ')"

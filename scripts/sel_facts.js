@@ -10,7 +10,9 @@
 (async () => {
   const MODE = '__MODE__';
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
-  const e = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=bible-chapter] [data-v="5"]')).pop();
+  // the verse ON SCREEN: `.ion-page:not(.ion-page-hidden) X` also matches X inside a HIDDEN inner page (the tabs' own page is not hidden) -
+  // ios run 8 (oldest iPad, after the T7 chapter walk): the hidden mt/6 page's verse was taken -> len=0, the press at its empty rect
+  const e = Array.from(document.querySelectorAll('[data-testid=bible-chapter] [data-v="5"]')).filter((x) => !x.closest('.ion-page-hidden') && x.getClientRects().length > 0).pop();
   if (!e) return 'no verse';
   const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, { acceptNode: (t) => (t.textContent.trim().length > 30 ? 1 : 3) });
   const t = w.nextNode(); if (!t) return 'no text';

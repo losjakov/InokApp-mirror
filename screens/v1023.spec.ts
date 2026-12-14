@@ -408,11 +408,16 @@ test.describe('A-246 the selection bar', () => {
   });
   test.describe('the selection facts (cloud_50 R1: ONE probe with the iOS walk)', () => {
     test.use({ viewport: profiles['phone-light'].viewport, deviceScaleFactor: 1, locale: 'uk-UA', userAgent: ANDROID_UA, isMobile: true, hasTouch: true });
-    test('after the quote check: a planted range -> OUR bar of 5, the app saw the change and owned it; the facts say why when not', async ({ page }) => {
+    test('after the chapter walk + the quote check: a planted range -> OUR bar of 5, the app saw the change and owned it; the facts say why when not', async ({ page }) => {
       await localPictures(page);
       await page.goto('/bible/mt/5');
       await expect(page.locator(`${SHOWN_PAGE} [data-testid="bible-chapter"] [data-v="5"]`)).toBeVisible({ timeout: 30_000 });
       const src = readFileSync(new URL('../scripts/sel_facts.js', import.meta.url), 'utf8');
+      // the device walk's own order (ios run 8): the T7 chapter walk leaves hidden chapter pages in the tab, then «go /bible/mt/5»
+      await page.evaluate(`(${readFileSync(new URL('../scripts/swap_walk.js', import.meta.url), 'utf8')})('bible-chapter', '[data-v]', 'rd-next', '', 3, 'path')`);
+      await page.evaluate(() => { const st = { ...history.state }; history.pushState(st, '', '/bible/mt/5'); dispatchEvent(new PopStateEvent('popstate', { state: st })); });
+      await expect(page.locator(`${SHOWN_PAGE} [data-testid="bible-chapter"] [data-v="5"]`).first()).toBeVisible({ timeout: 30_000 });
+      await page.waitForTimeout(1500);
       await page.evaluate(readFileSync(new URL('../scripts/quote_check.js', import.meta.url), 'utf8'));
       const f = await page.evaluate(src.replace('__MODE__', 'plant')) as string;
       expect(f).toMatch(/^bar=5 coll=false len=26 in=true chg=[1-9]\d* app=[1-9]\d*\/scripture tnode=true us=\S+ menu=/);
