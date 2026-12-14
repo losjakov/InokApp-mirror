@@ -1,5 +1,13 @@
-/* The site's palette (spec §1): primary #0c6486, accent #ffe082. Dark mode follows the system (dark.system.css). */
+/* The site's palette (spec §1): primary #0c6486, accent #ffe082. Dark = the APP's choice (theme.ts toggles `ion-palette-dark`). */
 :root {
+  /* A-249 (1) (cloud_50): the LIGHT base palette written out (Ionic's light defaults). Before, the light theme never defined --ion-text-color:
+     Ionic's `body { color: var(--ion-text-color) }` was invalid -> the root's CanvasText, which follows the PHONE's scheme -> white
+     read-aloud icons on a white bar with the phone dark and the app light. The dark palette (`.ion-palette-dark.md`) outranks :root. */
+  --ion-background-color: #ffffff;
+  --ion-background-color-rgb: 255, 255, 255;
+  --ion-text-color: #000000;
+  --ion-text-color-rgb: 0, 0, 0;
+
   --ion-color-primary: #0c6486;
   --ion-color-primary-rgb: 12, 100, 134;
   --ion-color-primary-contrast: #ffffff;

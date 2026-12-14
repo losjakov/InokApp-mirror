@@ -1,11 +1,12 @@
 import { IonButton, IonIcon } from '@ionic/react';
-import { closeOutline, pause, play, playSkipBack, playSkipForward, volumeHighOutline } from 'ionicons/icons';
+import { closeOutline, pause, play, playSkipBack, playSkipForward, settingsOutline, volumeHighOutline } from 'ionicons/icons';
 import { Preferences } from '@capacitor/preferences';
 import { useEffect, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { minutesOf, nextSpeed } from '@/native/speech';
 import { useReadAloud, type ReadDoc } from '@/state/readAloud';
 import { useApp } from '@/state/AppContext';
+import { VoiceSheet } from '@/components/VoiceSheet';
 
 const reduceMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -85,6 +86,7 @@ export function SpeakerButton({ docKey }: { docKey: string }) {
 export function ReadAloudBar() {
   const { t, lang } = useApp();
   const ra = useReadAloud();
+  const [sheet, setSheet] = useState(false);
   const c = ra.cur;
   if (!c) return null;
   const verse = c.doc.unit === 'verse';
@@ -103,6 +105,7 @@ export function ReadAloudBar() {
       <div className="ra-bar__progress" aria-hidden="true"><span style={{ width: `${((c.index + 1) / m) * 100}%` }} /></div>
       <p className="ra-bar__line" data-testid="ra-line">{line}</p>
       <div className="ra-bar__ctl">
+        <button type="button" className="ra-btn" onClick={() => setSheet(true)} aria-label={t('read.settings_a11y')} data-testid="ra-voice"><IonIcon icon={settingsOutline} aria-hidden="true" /></button>
         <button type="button" className="ra-btn" onClick={() => ra.step(-1)} disabled={c.index === 0} aria-label={t(verse ? 'read.prev_verse' : 'read.prev')} data-testid="ra-prev"><IonIcon icon={playSkipBack} aria-hidden="true" /></button>
         <button type="button" className="ra-btn ra-btn--main" onClick={ra.toggle} aria-label={c.state === 'playing' ? t('read.pause') : t('read.listen')} data-testid="ra-toggle">
           <IonIcon icon={c.state === 'playing' ? pause : play} aria-hidden="true" /></button>
@@ -110,6 +113,7 @@ export function ReadAloudBar() {
         <button type="button" className="ra-speed" onClick={() => ra.setRate(nextSpeed(ra.rate))} aria-label={`${speed} ${t('read.speed')}`} data-testid="ra-speed" data-rate={ra.rate}>{speed}</button>
         <button type="button" className="ra-btn" onClick={ra.stop} aria-label={t('read.stop')} data-testid="ra-stop"><IonIcon icon={closeOutline} aria-hidden="true" /></button>
       </div>
+      <VoiceSheet open={sheet} lang={c.doc.lang} onClose={() => setSheet(false)} />
     </div>,
     document.querySelector('ion-app') ?? document.body,
   );

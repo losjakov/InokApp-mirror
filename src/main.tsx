@@ -15,7 +15,7 @@ import './theme/app.css';
 import './theme/bible.css';
 import './theme/readaloud.css';
 import { App } from './app/App';
-import { applyTheme } from './state/theme';
+import { applyTheme, keptTheme } from './state/theme';
 import { applyTextScale } from './state/textScale';
 import { installBridgeProbe } from './app/bridgeProbe';
 import { isIos } from './native/platform';
@@ -33,7 +33,7 @@ installCrashGuard(); // A-48: never die white - window errors, rejections, the r
 // cloud_36 (B2): iOS has no system Back - the edge swipe walks the page stack as the header arrow does (Ionic's gesture; the md look stays)
 setupIonicReact({ mode: 'md', swipeBackEnabled: isIos() });
 document.documentElement.dataset.os = isIos() ? 'ios' : 'android'; // A-140: the system face's cap height in CSS (Roboto / SF Pro)
-applyTheme('system'); // before the first paint; the stored choice follows once the settings are read (AppContext)
+applyTheme(keptTheme()); // A-249 (1): the last applied choice before the first paint; the settings store confirms it (AppContext)
 applyTextScale(window, isIos()); // A-56: hyphenation only at a large system text scale; cloud_37: on iOS the root size follows Dynamic Type
 
 createRoot(document.getElementById('root')!).render(

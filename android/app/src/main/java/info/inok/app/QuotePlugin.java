@@ -1,6 +1,13 @@
 package info.inok.app;
 
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ResolveInfo;
+import java.util.List;
+import android.os.Build;
 import android.view.ActionMode;
+import android.view.accessibility.AccessibilityManager;
+import com.getcapacitor.JSObject;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -11,51 +18,61 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * cloud_49 T19 (A-232 (2), A-233 (6)): «В цитати» in the WebView's OWN text-selection menu, right after the system «Копіювати» (A-170 kept;
- * the system's other items kept). The page says whether its selection can be quoted and the item's words (`allow`); MainActivity wraps the
- * WebView's ActionMode callback (`wrap`) so the item is added on every create / prepare of the menu (Chromium rebuilds it on invalidate); a
- * tap dispatches the window event `inok-quote-selection` to the page (src/native/quoteMenu.ts) and closes the menu.
+ * A-246 (cloud_50): the reading texts (a Scripture chapter, a publication) have the app's OWN selection bar; while a selection is inside one
+ * (`allow` on), the WebView's ActionMode stays alive (the handles stay: never return false / null - Chromium would clear the selection,
+ * `showActionModeOrClearOnFailure`) with an EMPTY menu, so no system toolbar is drawn; the mode is invalidated when that state changes (the
+ * page tells it after the toolbar may already be built). Everywhere else the menu is the system's, untouched. The old «В цитати» item is gone.
+ * Also: Перекласти = the phone's ACTION_PROCESS_TEXT apps in one chooser (`translators` counts them: none = the item hidden); A-248 (5)
+ * `reader` = the screen reader's state for the toasts.
  */
 @CapacitorPlugin(name = "InokQuote")
 public class QuotePlugin extends Plugin {
-    static final int ITEM_ID = 0x1E0C;
     static volatile boolean allowed;
-    static volatile String title = "";
-    private static QuotePlugin last;
-
-    @Override public void load() { last = this; }
+    private static ActionMode current;
 
     @PluginMethod public void allow(PluginCall call) {
-        allowed = Boolean.TRUE.equals(call.getBoolean("on", false));
-        title = call.getString("title", "");
+        boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        boolean changed = on != allowed;
+        allowed = on;
+        ActionMode m = current;
+        if (changed && m != null && getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().post(() -> { try { m.invalidate(); } catch (RuntimeException ignored) { } });
         call.resolve();
     }
 
-    static void tapped() {
-        QuotePlugin p = last;
-        if (p == null || p.getBridge() == null || p.getBridge().getWebView() == null) return;
-        p.getBridge().getWebView().post(() -> p.getBridge().getWebView().evaluateJavascript("window.dispatchEvent(new Event('inok-quote-selection'))", null));
+    private Intent processText(String text) {
+        Intent i = new Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain");
+        if (text != null) { i.putExtra(Intent.EXTRA_PROCESS_TEXT, text); i.putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true); }
+        return i;
     }
 
-    /** the item after «Копіювати» (same group, the next order); absent when the selection cannot be quoted */
-    static void addItem(Menu menu) {
-        if (menu.findItem(ITEM_ID) != null) { if (!allowed) menu.removeItem(ITEM_ID); return; }
-        if (!allowed || title.isEmpty()) return;
-        MenuItem copy = menu.findItem(android.R.id.copy);
-        MenuItem it = menu.add(copy != null ? copy.getGroupId() : Menu.NONE, ITEM_ID, copy != null ? copy.getOrder() + 1 : Menu.NONE, title);
-        it.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+    @PluginMethod public void translators(PluginCall call) {
+        List<ResolveInfo> l = getContext().getPackageManager().queryIntentActivities(processText(null), 0);
+        JSObject r = new JSObject(); r.put("n", l == null ? 0 : l.size()); call.resolve(r);
     }
 
-    /** the WebView's own callback, with our item added; everything else goes to it unchanged (Callback2: the floating toolbar's place) */
+    @PluginMethod public void translate(PluginCall call) {
+        Intent chooser = Intent.createChooser(processText(call.getString("text", "")), null);
+        chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { getContext().startActivity(chooser); call.resolve(); } catch (RuntimeException e) { call.reject("none"); }
+    }
+
+    /** A-248 (5): a screen reader on (TalkBack explores by touch) + the phone's recommended time for a toast with a button (API 29+) */
+    @PluginMethod public void reader(PluginCall call) {
+        AccessibilityManager am = (AccessibilityManager) getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+        JSObject r = new JSObject();
+        r.put("on", am != null && am.isEnabled() && am.isTouchExplorationEnabled());
+        r.put("ms", am != null && Build.VERSION.SDK_INT >= 29
+            ? am.getRecommendedTimeoutMillis(5500, AccessibilityManager.FLAG_CONTENT_TEXT | AccessibilityManager.FLAG_CONTENT_CONTROLS) : 5500);
+        call.resolve(r);
+    }
+
+    /** the WebView's own callback; inside a reading text its menu is emptied (the mode itself kept), elsewhere unchanged */
     static ActionMode.Callback wrap(ActionMode.Callback cb) {
         return new ActionMode.Callback2() {
-            @Override public boolean onCreateActionMode(ActionMode mode, Menu menu) { boolean r = cb.onCreateActionMode(mode, menu); addItem(menu); return r; }
-            @Override public boolean onPrepareActionMode(ActionMode mode, Menu menu) { boolean r = cb.onPrepareActionMode(mode, menu); addItem(menu); return true; }
-            @Override public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
-                if (item.getItemId() == ITEM_ID) { tapped(); mode.finish(); return true; }
-                return cb.onActionItemClicked(mode, item);
-            }
-            @Override public void onDestroyActionMode(ActionMode mode) { cb.onDestroyActionMode(mode); }
+            @Override public boolean onCreateActionMode(ActionMode mode, Menu menu) { boolean r = cb.onCreateActionMode(mode, menu); current = mode; if (allowed) menu.clear(); return r; }
+            @Override public boolean onPrepareActionMode(ActionMode mode, Menu menu) { boolean r = cb.onPrepareActionMode(mode, menu); if (allowed) { menu.clear(); return true; } return r; }
+            @Override public boolean onActionItemClicked(ActionMode mode, MenuItem item) { return cb.onActionItemClicked(mode, item); }
+            @Override public void onDestroyActionMode(ActionMode mode) { if (current == mode) current = null; cb.onDestroyActionMode(mode); }
             @Override public void onGetContentRect(ActionMode mode, View view, Rect outRect) {
                 if (cb instanceof ActionMode.Callback2) ((ActionMode.Callback2) cb).onGetContentRect(mode, view, outRect);
                 else super.onGetContentRect(mode, view, outRect);

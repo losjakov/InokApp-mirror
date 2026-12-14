@@ -206,7 +206,7 @@ export function QuoteCard({ q }: { q: Quote }) {
     buttons: [{ text: t('common.cancel'), role: 'cancel' }, { text: t('quotes.del'), role: 'destructive', handler: () => { void deleteQuote(db, q.id).then(() => { reload(); navigate(QUOTES_PATH, { replace: true }); }); } }] });
   const go = () => {
     const a = q.anchor;
-    if (a.kind === 'scripture') navigate(chapterPath(a.slug, a.ch), { state: { text: a.text, quote: { v1: a.v1, v2: a.v2, place: q.place } } });
+    if (a.kind === 'scripture') navigate(chapterPath(a.slug, a.ch), { state: { text: a.text, quote: { id: q.id, v1: a.v1, v2: a.v2, place: q.place } } });
     else navigate(`/articles?id=${a.id}`, { state: { quote: { id: q.id, anchor: a, place: q.place, text: q.text } } });
   };
   return (

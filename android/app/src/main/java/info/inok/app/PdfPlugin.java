@@ -15,7 +15,8 @@ import java.io.File;
 /**
  * cloud_49 T23 (A-232 (3)): «Мої цитати» -> PDF ON the phone - the page the app composed (src/native/quotesPdf.ts, the fonts inside it) loaded
  * into an off-screen WebView (no script, no network: data only) and its print adapter written to cache/shared/<name> (A4); the JS hands the
- * file to the system sheet (fileShare's cache rule, R-72). The footer «page / pages» is the iPhone's; Android's print adapter draws none.
+ * file to the system sheet (fileShare's cache rule, R-72). cloud_50 T8 (A-251 (7)): the print adapter draws no footer, so the written file
+ * gets «{page} / {pages} · inok.info» by PdfFooter (an incremental update - the text stays text), the iPhone's footer (A-138).
  */
 @CapacitorPlugin(name = "InokPdf")
 public class PdfPlugin extends Plugin {
@@ -25,6 +26,7 @@ public class PdfPlugin extends Plugin {
     @PluginMethod public void make(PluginCall call) {
         String html = call.getString("html", "");
         String name = call.getString("name", "quotes.pdf").replaceAll("[^A-Za-z0-9_.-]", "");
+        String footer = call.getString("footer", "");
         getActivity().runOnUiThread(() -> {
             WebView wv = new WebView(getContext());
             busy = wv;
@@ -44,6 +46,10 @@ public class PdfPlugin extends Plugin {
                         PdfWriter.write(v.createPrintDocumentAdapter(name), attrs, out, ok -> {
                             busy = null;
                             if (!ok) { call.reject("pdf failed"); return; }
+                            try {
+                                byte[] raw = java.nio.file.Files.readAllBytes(out.toPath());
+                                java.nio.file.Files.write(out.toPath(), PdfFooter.stamp(raw, footer));
+                            } catch (java.io.IOException e) { android.util.Log.w("InokPdf", "footer: " + e.getMessage()); } // the PDF without numbers, never none
                             JSObject o = new JSObject(); o.put("uri", "file://" + out.getAbsolutePath()); call.resolve(o);
                         });
                     }, 400);

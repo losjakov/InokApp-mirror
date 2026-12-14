@@ -190,6 +190,11 @@
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="https" />
         </intent>
+        <!-- A-246 «Перекласти»: the phone's text-processing apps (Google Translate, Samsung, ...) are visible to the app (Android 11+) -->
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
+        </intent>
     </queries>
 
     <!-- Permissions -->

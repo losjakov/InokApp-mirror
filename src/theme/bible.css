@@ -95,18 +95,25 @@
 .rd-n--btn { display: inline-block; min-width: 24px; min-height: 24px; padding: 0 2px; margin: -6px 1px -6px -4px; border: 0; border-radius: 6px; background: none;
   font-size: 0.62em; line-height: 24px; vertical-align: super; color: var(--rd-muted); font-family: system-ui, sans-serif; cursor: pointer; }
 .rd-n--on { background: var(--rd-accent); color: var(--rd-bg); }
-.rv--q { background: linear-gradient(transparent 55%, var(--rd-hl) 55%); }
 .rv--pick { background: var(--rd-hl); box-shadow: -6px 0 0 var(--rd-hl), 6px 0 0 var(--rd-hl); }
-.rv--flash { background: var(--rd-hl); box-shadow: -6px 0 0 var(--rd-hl), 6px 0 0 var(--rd-hl), inset 3px 0 0 var(--rd-accent); }
 .q-mark { display: inline-block; min-width: 24px; min-height: 24px; margin: 0 2px 0 -2px; padding: 0; border: 0; background: none; color: var(--rd-accent, var(--ion-color-primary));
   font-size: 1em; line-height: 1; vertical-align: baseline; cursor: pointer; }
 .qpick { padding-top: 6px; z-index: 31; }
 .qpick__head { display: flex; align-items: center; gap: 8px; }
 .qpick__head .ra-bar__line { flex: 1; font-weight: 600; }
-.qpick__acts { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 6px; }
-.qpick__btn { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--ion-color-step-300, var(--ion-background-color-step-300, #b3bcc2)); background: none;
-  color: var(--ion-text-color); font: inherit; font-size: var(--inok-type-secondary); }
-.qpick__btn--main { background: var(--ion-color-primary); border-color: var(--ion-color-primary); color: var(--ion-color-primary-contrast); }
+/* A-246: ONE action row (the selection bar + the verse bar): icon + its word, 48 dp, the main «В цитати» filled; light / dark from the app's tokens */
+.selbar__acts { display: flex; gap: 2px; padding: 4px 0 6px; }
+.selbar__btn { flex: 1 1 0; min-width: 0; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px;
+  border: 0; border-radius: 12px; background: none; color: var(--ion-text-color); font: inherit; font-size: 0.68rem; line-height: 1.15; cursor: pointer; letter-spacing: -0.01em; }
+.selbar__btn:active, .selbar__btn:focus-visible { background: var(--ion-color-step-100, var(--ion-background-color-step-100, #e8ebed)); }
+.selbar__btn--main { color: var(--ion-color-primary); font-weight: 600; }
+.selbar__icon { display: flex; align-items: center; justify-content: center; height: 24px; font-size: 22px; }
+.selbar__q { width: 24px; height: 24px; }
+.selbar__word { text-align: center; overflow-wrap: normal; word-break: normal; hyphens: none; }
+.selbar { position: fixed; z-index: 40; width: min(420px, calc(100vw - 16px)); box-sizing: border-box; padding: 2px 6px; border-radius: 16px;
+  background: var(--ion-tab-bar-background, var(--ion-background-color, #fff)); color: var(--ion-text-color);
+  border: 1px solid var(--ion-color-step-150, var(--ion-background-color-step-150, #d7dadc)); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18); }
+.selbar .selbar__acts { padding: 2px 0; }
 
 /* cloud_49 T20 «Мої цитати»: chips, rows (place line · the quote · comments), the card, the reminder strip, the share sheet; T19 / T21 on a
    publication: the paragraph action for screen readers (visible on keyboard focus), ❝ + soft ground of a saved paragraph, the 2 s flash */
@@ -142,8 +149,34 @@
 .q-para { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0; margin: -1px; }
 .q-para:focus { position: static; width: auto; height: auto; clip: auto; margin: 4px 0; padding: 0 12px; min-height: 44px; border-radius: 22px; border: 1px solid var(--ion-color-primary);
   background: none; color: var(--ion-color-primary); font: inherit; font-size: var(--inok-type-secondary); }
-.q-saved { background: linear-gradient(transparent 60%, var(--inok-tile-bg) 60%); }
-.q-flash { background: var(--inok-tile-bg); box-shadow: -8px 0 0 var(--inok-tile-bg), 8px 0 0 var(--inok-tile-bg), inset 3px 0 0 var(--ion-color-primary); transition: background .4s; }
+/* A-248: a saved quote = a bold underline of exactly its words in the ❝ colour (one mark: no block ground); the arrival light = its words on
+   --q-flash 3 s, then a 1 s fade (the class is removed; reduced motion: no fade). Colours measured by CD (WCAG 1.4.11 >= 3:1, ink >= 4.5:1):
+   one place per ground / theme - the app's light and dark (publications) and the reader's white / sepia / dark grounds. */
+:root { --q-under: var(--ion-color-primary); --q-flash: #ffe082; --q-flash-ink: #1d2428; }
+.ion-palette-dark { --q-flash: #5c4600; --q-flash-ink: #dfe3e6; }
+.rd-page { --q-under: var(--rd-accent); } /* white #0d5c7a 7.42:1, sepia #7a4f12 6.10:1, dark #8cc8e0 9.61:1 */
+.rd--white { --q-flash: #ffe082; --q-flash-ink: var(--rd-ink); }
+.rd--sepia { --q-flash: #f2cf6b; --q-flash-ink: var(--rd-ink); }
+.rd--dark  { --q-flash: #5c4600; --q-flash-ink: var(--rd-ink); }
+.q-u { text-decoration: underline; text-decoration-color: var(--q-under); text-decoration-thickness: 3px; text-underline-offset: 0.22em;
+  text-decoration-skip-ink: none; -webkit-text-decoration-skip: none; border-radius: 2px; transition: background-color 1s ease, color 1s ease; }
+.q-u--lit { background-color: var(--q-flash); color: var(--q-flash-ink); transition: none; }
+.rv--found { border-radius: 2px; transition: background-color 1s ease, color 1s ease, box-shadow 1s ease; }
+.rv--lit { background-color: var(--q-flash); color: var(--q-flash-ink); box-shadow: -6px 0 0 var(--q-flash), 6px 0 0 var(--q-flash); transition: none; }
+@media (prefers-reduced-motion: reduce) { .q-u, .rv--found { transition: none; } }
+/* A-247: the Scripture search - the field sticky over the books, the chips one sideways row (the filters' row), the hits as the list rows */
+.bs__bar { position: sticky; top: 0; z-index: 5; background: var(--ion-background-color, #fff); padding-top: 2px; }
+.bs__bar ion-searchbar { padding-bottom: 2px; }
+.bs { padding: 0 0 8px; }
+.bs__count { margin: 6px 16px 2px; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
+.bs__did { display: block; min-height: 48px; margin: 0 8px; padding: 0 8px; background: none; border: 0; color: var(--ion-color-primary); font: inherit; text-align: start; text-decoration: underline; }
+.bs__list { list-style: none; margin: 0; padding: 0; }
+.bs__hit { display: block; width: 100%; min-height: 48px; padding: 10px 16px; background: none; border: 0; border-bottom: 1px solid var(--inok-divider); color: inherit; font: inherit; text-align: start; }
+.bs__ref { display: block; font-weight: 600; color: var(--ion-color-primary); font-size: var(--inok-type-secondary); }
+.bs__verse { display: block; line-height: 1.45; }
+.bs__verse mark { background: var(--q-flash); color: var(--q-flash-ink); border-radius: 2px; padding: 0 1px; }
+.bs__sim { margin: 14px 16px 4px; }
+.bs__more { display: block; min-height: 48px; margin: 8px auto; padding: 0 16px; background: none; border: 1px solid var(--ion-color-primary); border-radius: 24px; color: var(--ion-color-primary); font: inherit; }
 .q-gone, .q-meanwhile { padding: 16px; text-align: start; }
 .q-gone__h { font-size: 1.15em; margin: 0 0 8px; }
 .aview .q-mark { color: var(--ion-color-primary); }

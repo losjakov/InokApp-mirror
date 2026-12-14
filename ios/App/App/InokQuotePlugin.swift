@@ -3,50 +3,101 @@ import UIKit
 import WebKit
 import Capacitor
 
-/// cloud_49 T19 (A-232 (2), A-233 (6)): «В цитати» in the SYSTEM's selection menu, after «Копіювати» (the system's items kept).
-/// iOS 16+: `buildMenu(with:)` overridden on the bridge's OWN web view (`InokWebView`; from iOS 18.2 the web view consumes it unless overridden
-/// there); iOS 15: a `UIMenuController` item whose action the web view answers. The page says whether its selection can be quoted and the
-/// words (`allow`); a tap dispatches the window event `inok-quote-selection` (src/native/quoteMenu.ts).
+#if canImport(Translation)
+import SwiftUI
+import Translation
+#endif
+
+/// A-246 (cloud_50): the reading texts have the app's OWN selection bar; while a selection is inside one (`allow` on) the system's selection
+/// menu is emptied there and only there - iOS 16+: `buildMenu(with:)` on the bridge's OWN web view (`InokWebView`) replaces the root menu's
+/// children with none; iOS 15: `canPerformAction` false for every action. The old «В цитати» item is gone (one way only).
+/// Перекласти: iOS 17.4+ Apple's Translation sheet (`translationPresentation`; the framework is WEAK-linked: OTHER_LDFLAGS -weak_framework
+/// Translation, so iOS 15-17.3 start - `translators` answers 0 there and the item is hidden). A-248 (5): `reader` = VoiceOver's state.
 @objc(InokQuotePlugin)
 public class InokQuotePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "InokQuotePlugin"
     public let jsName = "InokQuote"
-    public let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "allow", returnType: CAPPluginReturnPromise)]
+    public let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "allow", returnType: CAPPluginReturnPromise),
+                                                  CAPPluginMethod(name: "reader", returnType: CAPPluginReturnPromise),
+                                                  CAPPluginMethod(name: "translators", returnType: CAPPluginReturnPromise),
+                                                  CAPPluginMethod(name: "translate", returnType: CAPPluginReturnPromise)]
     static var allowed = false
-    static var title = ""
+
+    /// A-248 (5): VoiceOver on -> a toast with a button stays until closed (iOS has no recommended timeout: 5.5 s)
+    @objc func reader(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { call.resolve(["on": UIAccessibility.isVoiceOverRunning, "ms": 5500]) }
+    }
 
     @objc func allow(_ call: CAPPluginCall) {
         let on = call.getBool("on") ?? false
-        let title = call.getString("title") ?? ""
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [weak self] in
             InokQuotePlugin.allowed = on
-            InokQuotePlugin.title = title
-            if #available(iOS 16.0, *) { } else { InokQuotePlugin.legacyMenu() }
+            if on { InokQuotePlugin.hideMenus(self?.bridge?.webView) } // a menu the system showed before the page said «ours»
             call.resolve()
         }
     }
+    static func hideMenus(_ web: WKWebView?) {
+        if #available(iOS 16.0, *) {
+            web?.scrollView.subviews.forEach { v in v.interactions.compactMap { $0 as? UIEditMenuInteraction }.forEach { $0.dismissMenu() } }
+        } else { UIMenuController.shared.hideMenu() }
+    }
 
-    /// iOS 15: the item lives in the shared menu controller; the web view's `canPerformAction` shows it only while allowed
-    static func legacyMenu() {
-        let sel = #selector(InokWebView.inokQuote(_:))
-        var items = (UIMenuController.shared.menuItems ?? []).filter { $0.action != sel }
-        if allowed && !title.isEmpty { items.append(UIMenuItem(title: title, action: sel)) }
-        UIMenuController.shared.menuItems = items
+    @objc func translators(_ call: CAPPluginCall) {
+        if #available(iOS 17.4, *) { call.resolve(["n": InokQuotePlugin.hasTranslation ? 1 : 0]) } else { call.resolve(["n": 0]) }
+    }
+    static var hasTranslation: Bool {
+        #if canImport(Translation)
+        return true
+        #else
+        return false
+        #endif
+    }
+
+    @objc func translate(_ call: CAPPluginCall) {
+        let text = call.getString("text") ?? ""
+        #if canImport(Translation)
+        if #available(iOS 17.4, *) {
+            DispatchQueue.main.async { [weak self] in
+                guard let vc = self?.bridge?.viewController else { call.reject("none"); return }
+                var host: UIViewController?
+                let view = InokTranslateView(text: text) { host?.dismiss(animated: false) }
+                let h = UIHostingController(rootView: view)
+                h.modalPresentationStyle = .overFullScreen
+                h.view.backgroundColor = .clear
+                host = h
+                vc.present(h, animated: false)
+                call.resolve()
+            }
+            return
+        }
+        #endif
+        call.reject("none")
     }
 }
+
+#if canImport(Translation)
+/// a clear host whose only content is Apple's translation sheet over the app; closing the sheet closes the host
+@available(iOS 17.4, *)
+struct InokTranslateView: View {
+    let text: String
+    let done: () -> Void
+    @State private var shown = true
+    var body: some View {
+        Color.clear
+            .translationPresentation(isPresented: $shown, text: text)
+            .onChange(of: shown) { _, now in if !now { done() } }
+    }
+}
+#endif
 
 /// the bridge's web view (InokBridgeViewController.webView(with:configuration:)) - only the selection menu differs from WKWebView
 final class InokWebView: WKWebView {
     override func buildMenu(with builder: UIMenuBuilder) {
         super.buildMenu(with: builder)
-        guard #available(iOS 16.0, *), InokQuotePlugin.allowed, !InokQuotePlugin.title.isEmpty else { return }
-        let item = UIAction(title: InokQuotePlugin.title) { [weak self] _ in self?.dispatchQuote() }
-        builder.insertSibling(UIMenu(title: "", options: .displayInline, children: [item]), afterMenu: .standardEdit)
+        if #available(iOS 16.0, *), InokQuotePlugin.allowed { builder.replaceChildren(ofMenu: .root) { _ in [] } }
     }
-    @objc func inokQuote(_ sender: Any?) { dispatchQuote() }
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
-        if action == #selector(inokQuote(_:)) { return InokQuotePlugin.allowed }
+        if InokQuotePlugin.allowed { return false }
         return super.canPerformAction(action, withSender: sender)
     }
-    private func dispatchQuote() { evaluateJavaScript("window.dispatchEvent(new Event('inok-quote-selection'))", completionHandler: nil) }
 }

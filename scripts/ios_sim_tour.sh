@@ -15,7 +15,7 @@ APP="$1"; OUT="$2"; WHICH="$3"; DEV="${4:-both}"; MODE="${5:-$([ "$WHICH" = newe
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
 export INOK_NAV_RELAY=http://localhost:8765
 NAVJS="$ROOT/scripts/emu_nav.mjs"
-S="$OUT"; ART=${STORE_ARTICLE:-1832}
+S="$OUT"; ART=${STORE_ARTICLE:-3641} # cloud_50 T9 (A-251): «Бог покликав мене, і я пішов» - the article frames read aloud
 # shellcheck source=scripts/store_lib.sh
 . "$ROOT/scripts/store_lib.sh"
 # cloud_38 (E5, ios run 2: the App Store frames of iOS 26.5 showed the real clock): the status bar override is re-applied before EVERY frame
@@ -608,17 +608,62 @@ a3_cloud50() {
   case "$v|$e" in [1-9]*' verses|') a3 "T1 a Scripture chapter opens, 10 s, no error (A-245)" PASS "$v; console clean";;
     *) a3 "T1 a Scripture chapter opens, 10 s, no error (A-245)" FAIL "${v:-no answer}; console [$e]";; esac
   [ "$k" = true ] && a3 "T1 keep-awake held in the chapter (isIdleTimerDisabled)" PASS "isKeptAwake=$k" || a3 "T1 keep-awake held in the chapter (isIdleTimerDisabled)" FAIL "isKeptAwake=${k:-no answer}"
-  ev "(localStorage.setItem('inok.plant', 'render:/more/about'), 'planted')" > /dev/null
-  launch; node "$NAVJS" go /more/about >> "$OUT/nav.txt" 2>&1; node "$NAVJS" wait '[data-testid="crash-screen"]' >> "$OUT/nav.txt" 2>&1 && s1=screen || s1=none
-  launch; node "$NAVJS" go /more/about >> "$OUT/nav.txt" 2>&1; node "$NAVJS" wait '[data-testid="crash-screen"]' >> "$OUT/nav.txt" 2>&1 && s2=screen || s2=none
+  # WKWebView writes localStorage to disk LATER: a terminate right after setItem lost it on iOS 18 (mirror run 49236224678, none/none) -
+  # wait, then prove the plant survived the relaunch (set again once if not)
+  ev "(localStorage.setItem('inok.plant', 'render:/more/about'), 'planted')" > /dev/null; sleep 4
+  launch; [ "$(ask "localStorage.getItem('inok.plant')")" = render:/more/about ] || { ev "(localStorage.setItem('inok.plant', 'render:/more/about'), 'planted')" > /dev/null; sleep 4; launch; }
+  node "$NAVJS" go /more/about >> "$OUT/nav.txt" 2>&1; node "$NAVJS" wait '[data-testid="crash-screen"]' >> "$OUT/nav.txt" 2>&1 && s1=screen || s1=none; sleep 4 # the crash record reaches the disk (see above)
+  launch; node "$NAVJS" go /more/about >> "$OUT/nav.txt" 2>&1; node "$NAVJS" wait '[data-testid="crash-screen"]' >> "$OUT/nav.txt" 2>&1 && s2=screen || s2=none; sleep 4
   shot "$OUT/a3-crash-screen__$TAG.png"
-  ev "(localStorage.removeItem('inok.plant'), 'unplanted')" > /dev/null
+  ev "(localStorage.removeItem('inok.plant'), 'unplanted')" > /dev/null; sleep 4
   launch; u=$(ask "location.pathname"); node "$NAVJS" wait '[data-testid="crash-card"]' >> "$OUT/nav.txt" 2>&1 && c=card || c=none
   shot "$OUT/a3-safe-start__$TAG.png"
   ev "((document.querySelector('[data-testid=crash-card-close]') || {}).click?.(), 'closed')" > /dev/null; sleep 1
   ev "((document.querySelector('ion-tab-button[tab=more]') || {}).click?.(), 'more')" > /dev/null; sleep 3; u2=$(ask "location.pathname")
   if [ "$s1$s2" = screenscreen ] && [ "$u" = /home ] && [ "$c" = card ] && [ "$u2" = /more ]; then a3 "T1 crash -> relaunch -> Home usable in 2 taps (A-245 (3)(4))" PASS "$s1/$s2 -> $u + $c -> $u2"
   else a3 "T1 crash -> relaunch -> Home usable in 2 taps (A-245 (3)(4))" FAIL "$s1/$s2 -> ${u:-?} + $c -> ${u2:-?}"; fi
+  # T2 (A-249 (1)): the phone dark + the app light -> the page's ink is the app's (black), color-scheme light
+  xcrun simctl ui "$U" appearance dark 2>>"$OUT/nav.txt" || true
+  launch; node "$NAVJS" go /more/settings >> "$OUT/nav.txt" 2>&1; node "$NAVJS" wait '[data-testid="theme-light"]' >> "$OUT/nav.txt" 2>&1
+  ev "(document.querySelector('[data-testid=theme-light]').click(), 'light')" > /dev/null; sleep 2
+  v=$(ask "(() => document.documentElement.style.colorScheme + '|' + getComputedStyle(document.body).color)()"); shot "$OUT/a3-theme-dark-phone-light-app__$TAG.png"
+  ev "((document.querySelector('[data-testid=theme-system]') || {}).click?.(), 'system')" > /dev/null; sleep 1
+  xcrun simctl ui "$U" appearance light 2>>"$OUT/nav.txt" || true
+  case "$v" in 'light|rgb(0, 0, 0)') a3 "T2 the phone dark + the app light = the app's colours (A-249 (1))" PASS "$v";;
+    *) a3 "T2 the phone dark + the app light = the app's colours (A-249 (1))" FAIL "${v:-no answer}";; esac
+  # T7 (A-250): one-frame swap - Home's calendar 7 › + 7 ‹, a chapter 3 › + system Back (scripts/swap_walk.js, the same walk as Android)
+  local walk w1 w2; walk="$(cat "$ROOT/scripts/swap_walk.js")"
+  launch; node "$NAVJS" wait '[data-testid="calendar"] [data-testid="cal-heading"]' >> "$OUT/nav.txt" 2>&1
+  w1=$(ask "($walk)('calendar', '[data-testid=cal-heading]', 'cal-day-next', 'cal-day-prev', 7, 'date')")
+  shot "$OUT/a3-swap-home__$TAG.png"
+  nav go /bible/mt/5; node "$NAVJS" wait '[data-testid="bible-chapter"] [data-v]' >> "$OUT/nav.txt" 2>&1; sleep 2
+  w2=$(ask "($walk)('bible-chapter', '[data-v]', 'rd-next', '', 3, 'path')")
+  case "$w1" in 'steps=14 stuck=0 '*'blank=0 off=0 iso=0 moved=0 '*) a3 "T7 calendar 7 days ›/‹ in one frame (A-250)" PASS "$w1";; *) a3 "T7 calendar 7 days ›/‹ in one frame (A-250)" FAIL "${w1:-no answer}";; esac
+  case "$w2" in 'steps=3 stuck=0 '*'blank=0 off=0 iso=0 moved=0 '*'back=/bible/mt/7 '*) a3 "T7 chapter › in place, Back = previous (A-250)" PASS "$w2";; *) a3 "T7 chapter › in place, Back = previous (A-250)" FAIL "${w2:-no answer}";; esac
+  # T5 (A-248): a quoted verse on this WKWebView - the 3 px underline, ❝ first, no ground; the toast with a button at 5 s; VoiceOver answer
+  local q; nav go /bible/mt/5; node "$NAVJS" wait '[data-testid="bible-chapter"] [data-v]' >> "$OUT/nav.txt" 2>&1; sleep 2
+  q=$(ask "$(cat "$ROOT/scripts/quote_check.js")"); shot "$OUT/a3-quote-underline__$TAG.png"
+  case "$q" in 'n='[1-9]*' line=underline thick=3px mark=first bg=rgba(0,0,0,0) toast5s=shown reader=o'*) a3 "T5 quote underline + toast 5.5 s (A-248)" PASS "$q";; *) a3 "T5 quote underline + toast 5.5 s (A-248)" FAIL "${q:-no answer}";; esac
+  # T3 (A-246): a selection in a chapter (the page's own range; a long press is the owner's iPhone) -> OUR bar of 5; the native side told
+  # «ours» (the system menu emptied there); Перекласти offered on iOS 17.4+ (translators = 1), the app started with Translation weak-linked
+  local sb tr
+  sb=$(ask "(() => { const e = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=bible-chapter] [data-v=\"5\"]')).pop(); if (!e) return 'no verse';
+    const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, { acceptNode: (t) => (t.textContent.trim().length > 30 ? 1 : 3) }); const t = w.nextNode(); if (!t) return 'no text';
+    const r = document.createRange(); r.setStart(t, 2); r.setEnd(t, 28); getSelection().removeAllRanges(); getSelection().addRange(r);
+    return new Promise((ok) => setTimeout(() => { const b = document.querySelector('[data-testid=selbar]'); ok(b ? b.querySelectorAll('button').length + ' buttons' : 'no bar'); }, 1200)); })()")
+  shot "$OUT/a3-selbar__$TAG.png"
+  tr=$(ask "Capacitor.Plugins.InokQuote.translators().then((r) => String(r.n)).catch((x) => 'error ' + x.message)")
+  ev "(getSelection().removeAllRanges(), 'ok')" > /dev/null
+  case "$sb|$tr" in '5 buttons|'[01]) a3 "T3 our selection bar in a chapter + translators (A-246)" PASS "$sb; translators=$tr";; *) a3 "T3 our selection bar in a chapter + translators (A-246)" FAIL "${sb:-no answer}; translators=${tr:-?}";; esac
+  # T4 (A-247): the Scripture search's speed - the first search (3 words, the index not built yet) <= 1.5 s, the next <= 300 ms (bsearch_check.js)
+  local bs; launch; nav go /bible; node "$NAVJS" wait '[data-testid="bs-field"]' >> "$OUT/nav.txt" 2>&1; sleep 2
+  bs=$(ask "$(cat "$ROOT/scripts/bsearch_check.js")"); shot "$OUT/a3-bsearch__$TAG.png"
+  if [ "${bs%% *}" = ok ]; then a3 "T4 Scripture search first <= 1.5 s, next <= 300 ms (A-247)" PASS "$bs"; else a3 "T4 Scripture search first <= 1.5 s, next <= 300 ms (A-247)" FAIL "${bs:-no answer}"; fi
+  # T6 (A-249): Apple's voices per language; a reading with the chosen voice (console «InokSpeech start ... now=<id>»); a gone voice -> missing
+  local vc vid
+  vc=$(ask "$(cat "$ROOT/scripts/voice_check.js")"); vid=${vc##*id=}; sleep 1
+  if echo "$vc" | grep -q 'en=[1-9][0-9]* .*pick=ok gone=missing' && grep -aq "now=$vid" "$OUT/${TAG}_console.txt" 2>/dev/null; then a3 "T6 voices + the chosen voice used (A-249)" PASS "$vc"
+  else a3 "T6 voices + the chosen voice used (A-249)" FAIL "${vc:-no answer}; console now=${vid:-?} $(grep -ac "InokSpeech start" "$OUT/${TAG}_console.txt" 2>/dev/null || echo 0) lines"; fi
 }
 
 # ---- cloud_49 T7 (InokSite 773 (4), A-220 (6)) - PROOF ONLY, run on the v1.0.21 BUILD (ios.yml job `t7`): once the site's AASA lists
@@ -792,12 +837,11 @@ appstore() { # set(phone|tablet) dir-name
     # files BLANK, «MAP NOT PAINTED»): a GPU-less runner cannot draw WebGL; those two stay the joined frames (store/ios/screenshots/README)
     # cloud_41 (E, REVIEW cloud_40 «APP STORE SUBMISSION»): the App Store iPad home NOT scrolled - its frames go without `do:wholeRows`
     # cloud_48: Play's tablet 08-tags is the iPad's ADDED 09-tags (extra_frame below) - not shot twice (ios 47531292535: ipad 9 files)
-    STORE_NOSCROLL=1 STORE_SKIP='eparchy|map|tags' shoot_frames "$1" "$OUT/appstore/$lang/$2" "$lang" || return 1
-    visited_frame "$1" "$OUT/appstore/$lang/$2"
-    # cloud_48 (T11, A-199): ADDED frames, never a re-shot - iPhone 10-tags (+ the site's 11-chronicle at 6.9" only), iPad 09-tags 10-chronicle
-    if [ "$1" = phone ]; then extra_frame tags "$OUT/appstore/$lang/$2/10-tags.png"
-      if [ "$2" = iphone ]; then extra_frame chronicle "$OUT/appstore/site_extra/$lang/iphone/11-chronicle.png"; fi # ios 47531292535: `[ ] &&` = 1 on iphone63 = «STOPPED"
-    else extra_frame tags "$OUT/appstore/$lang/$2/09-tags.png" tablet; extra_frame chronicle "$OUT/appstore/$lang/$2/10-chronicle.png" tablet; fi
+    # cloud_50 T9 (A-251): ONLY the re-shot / new frames (store_frames.txt); the visited / tags / chronicle / card / map / monasteries
+    # frames of the set are the 1.0.21 files COPIED by scripts/store_assemble.py (`set|` lines) - never re-shot
+    STORE_NOSCROLL=1 shoot_frames "$1" "$OUT/appstore/$lang/$2" "$lang" || return 1
+    # the /app/versions/ «search» frame (A-251 (3)): iPhone 6.3", uk
+    if [ "$2" = iphone63 ] && [ "$lang" = uk ]; then extra_frame search "$OUT/appstore/history/iphone63/search.png"; fi
   done
 }
 # cloud_41 (NOTE 7 of REVIEW cloud_40): the status bar is the SYSTEM's, not the app's - the simulator's own language and region, then a boot
@@ -807,26 +851,7 @@ sim_lang() {
   xcrun simctl spawn "$U" defaults write -g AppleLocale -string "$loc" 2>>"$OUT/nav.txt" || true
   reboot_sim
 }
-# cloud_41 (A-133 C3, E): the «Я тут був» frame - the three lavras marked through the card's own toggle (the list's first rows); phone = the
-# list (green checks + «· відвідано 3»), tablet = the card 242 beside the list (its filled check at the name + the list's checks and counter)
-# ios 44270077149 (cloud_41): the FIRST shown page's toggle was read (the remote hand leaves the previous card page un-hidden) - the count
-# said 1, not 3 -> the toggle of the LAST shown page (the card just opened), set to the wanted state by its own click; the marks are taken
-# off again after the frame, so the next language's 01-07 carry none (each language marks its own)
-mark_visited() { # code on|off
-  nav go "/monasteries/$1"; sleep 3; node "$NAVJS" wait '[data-testid="visited"]' >> "$OUT/nav.txt" 2>&1
-  local want; want=$([ "$2" = on ] && echo 1 || echo 0)
-  ev "(() => { const b = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=visited]')).pop(); if (!b) return 'none';
-    if (b.dataset.on !== '$want') b.click(); return 'ok'; })()" > /dev/null; sleep 3
-}
-visited_frame() { # set dir
-  local c
-  for c in 242 111 98; do mark_visited "$c" on; done
-  if [ "$1" = phone ]; then shot_frame "$2/09-visited.png" 09-visited /monasteries '[data-testid="visited-count"]' -
-  else shot_frame "$2/08-visited.png" 08-visited /monasteries/242 '[data-testid="visited-count"]' -; fi
-  local v; v=$(ev "(Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=visited-count]')).pop()||{}).textContent||'none'"); echo "visited frame $2: $v" >> "$OUT/demo.txt"
-  case "$v" in *3) ;; *) echo "VISITED FAIL $2: $v" >> "$OUT/nav.txt";; esac
-  for c in 242 111 98; do mark_visited "$c" off; done
-}
+# cloud_41's «Я тут був» frame (mark_visited / visited_frame) left with 1.0.23: 09-visited is the 1.0.21 file copied (store_frames.txt `set|`)
 
 # one device of $1 (iPhone | iPhone63 | iPad) on RTID, booted, the app installed and started: 0 = started; 1 = no «home painted» / no remote
 # hand; 2 = the loader refused the build (this runtime cannot start it); 4 = no device type

@@ -11,6 +11,12 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
 import java.util.Iterator;
+import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
+import android.util.Log;
 
 /**
  * cloud_49 T14: the JS face of read aloud («InokSpeech», src/native/speech.ts) - start / pause / resume / stop / seek / setRate / hasVoice /
@@ -43,8 +49,53 @@ public class SpeechPlugin extends Plugin implements Speech.Listener {
         JSObject words = call.getObject("words", new JSObject());
         Iterator<String> keys = words.keys();
         while (keys.hasNext()) { String k = keys.next(); speech.words.putString(k, words.optString(k)); }
+        // A-249 (4): the chosen voice (its engine first); a voice gone from the phone = the engine's default + «missing» (the app clears it)
+        JSObject v = call.getObject("voice", null);
+        String id = v == null ? null : v.optString("id", null), eng = v == null ? null : v.optString("engine", null);
+        speech.useEngine(eng); speech.useVoice(id);
         speech.start(ps, call.getInt("index", 0), call.getString("lang", "uk"), call.getFloat("rate", 1f), call.getString("title", ""));
         service(ReadAloudService.ACTION_START);
+        speech.whenReady(() -> {
+            boolean ok = id == null || speech.voiceExists(id);
+            if (!ok) speech.useVoice(null);
+            Log.i("InokSpeech", "start voice=" + (id == null ? "default" : id) + " engine=" + (eng == null ? "default" : eng) + " ok=" + ok + " now=" + speech.currentVoice());
+            JSObject o = new JSObject(); o.put("voice", ok ? "ok" : "missing"); call.resolve(o);
+        });
+    }
+
+    /** A-249 (3): the voices of `lang` of EVERY installed engine (each asked once, released at once; not-installed voices left out) */
+    @PluginMethod public void voices(PluginCall call) {
+        String lang = call.getString("lang", "uk");
+        new Thread(() -> {
+            JSArray out = new JSArray();
+            for (TextToSpeech.EngineInfo e : speech.engines()) {
+                CountDownLatch done = new CountDownLatch(1); int[] st = { TextToSpeech.ERROR };
+                TextToSpeech t = new TextToSpeech(getContext(), (s) -> { st[0] = s; done.countDown(); }, e.name);
+                try { done.await(6, TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
+                try {
+                    if (st[0] == TextToSpeech.SUCCESS && t.getVoices() != null) for (Voice v : t.getVoices()) {
+                        if (v.getLocale() == null || !lang.equals(v.getLocale().getLanguage())) continue;
+                        Set<String> f = v.getFeatures();
+                        if (f != null && f.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                        JSObject o = new JSObject();
+                        o.put("id", v.getName()); o.put("name", v.getName()); o.put("engine", e.name); o.put("engineLabel", e.label); o.put("net", v.isNetworkConnectionRequired());
+                        out.put(o);
+                    }
+                } catch (Exception ignored) { }
+                try { t.shutdown(); } catch (Exception ignored) { }
+            }
+            Log.i("InokSpeech", "voices " + lang + ": " + out.length());
+            JSObject r = new JSObject(); r.put("voices", out); call.resolve(r);
+        }).start();
+    }
+    @PluginMethod public void sample(PluginCall call) {
+        JSObject v = call.getObject("voice", null);
+        speech.sample(v == null ? null : v.optString("engine", null), v == null ? null : v.optString("id", null), call.getString("lang", "uk"), call.getString("text", ""));
+        call.resolve();
+    }
+    @PluginMethod public void setVoice(PluginCall call) {
+        JSObject v = call.getObject("voice", null);
+        speech.changeVoice(v == null ? null : v.optString("engine", null), v == null ? null : v.optString("id", null));
         call.resolve();
     }
     @PluginMethod public void pause(PluginCall call) { speech.pause(); call.resolve(); }

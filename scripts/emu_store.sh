@@ -15,7 +15,7 @@
 set -u
 OUT="${1:?out dir}"; ROOT="$(cd "$(dirname "$0")/.." && pwd)"; PKG=info.inok.app
 S="$OUT/store"; mkdir -p "$S"
-ART=${STORE_ARTICLE:-1832} # A-122: «Лаврський період життя святителя Володимира. Частина 1» - its cover in uk / ru / en (the live feed, 16.11)
+ART=${STORE_ARTICLE:-3641} # cloud_50 T9 (A-251): «Бог покликав мене, і я пішов» (the article frames read aloud; was 1832, A-122)
 capture() { adb exec-out screencap -p > "$1"; }
 # shellcheck source=scripts/store_lib.sh
 . "$ROOT/scripts/store_lib.sh"
@@ -80,8 +80,8 @@ shoot_set() { # set W H density
     set_lang "$lang"
     units_ok "$lang" || return 1
     shoot_frames "$lists" "$d" "$lang" || return 1
-    # cloud_48 (T11): the SITE's own phone frames (store/site_extra/, never uploaded: the Play phone set stays 8) from the same run and checks
-    if [ "$set" = phone ]; then extra_frame tags "$S/site_extra/$lang/phone/09-tags.png"; extra_frame chronicle "$S/site_extra/$lang/phone/10-chronicle.png"; fi
+    # cloud_50 T9 (A-251 (3)): the /app/versions/ «search» frame - Android phone, uk (the site's tags / chronicle frames are kept, not re-shot)
+    if [ "$set" = phone ] && [ "$lang" = uk ]; then extra_frame search "$S/history/phone/search.png"; fi
     # N8: the status bar of the first frame (Wi-Fi full, battery 100, no mobile icon) - the strip PNG is the evidence
     local b; b=$(statusbar); echo "first frame $set/$lang: statusbar=$b" >> "$S/demo.txt"; strip "$d/01-home-dark.png" "$S/statusbar-$set-$lang.png"
     statusbar_ok "$b" || { echo "FIRST FRAME FAIL $set/$lang: statusbar=$b" >> "$S/nav.txt"; return 1; }
@@ -104,7 +104,7 @@ OLD=$(grep -o 'text="Монастир[^"]*"' "$S/launcher.xml" | head -1)
 echo "launcher label: ${LABEL:-NOT FOUND} (old name: ${OLD:-none})" | tee "$S/label.txt"
 adb shell wm size reset; adb shell wm density reset; demo exit; adb shell input keyevent 3
 
-# every rule per file (A-68): exact 9:16 / 16:9, short side >= 1080, PNG 24-bit without alpha, <= 8 MB; counts 8 / 8 / 8 x 3 (+ site_extra phone 2)
+# every rule per file (A-68): exact 9:16 / 16:9, short side >= 1080, PNG 24-bit without alpha, <= 8 MB; counts = the shot lines of store_frames.txt
 python3 "$ROOT/scripts/store_png.py" "$S" | tee "$S/sizes.txt"
 store_summary | tee -a "$S/sizes.txt"
 echo "status bar (N8): $(grep -m1 '^first frame phone/uk: statusbar' "$S/demo.txt" | sed 's/.*statusbar=//')" | tee -a "$S/sizes.txt"

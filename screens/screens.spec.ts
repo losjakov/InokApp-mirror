@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page, type Route } from '@playwright/test';
 import { onShown, settled, SHOWN, watchTransitions } from './settle';
 import { A11Y_PROFILES, axeScreen } from './a11y';
-import { ANDROID_UA, KYIV, jumpDrawn, localPictures, mapReady, picturesSettled, toastAboveTabs, benignPageError } from './shared';
+import { ANDROID_UA, KYIV, jumpDrawn, localPictures, mapReady, picturesSettled, toastAboveTabs, benignPageError, fakeSpeech } from './shared';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
@@ -1171,16 +1171,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
   ...([['ra-article', '/articles?id=2869', true], ['ra-chapter', '/bible/mt/5', true], ['ra-cs', '/bible/mt/5', true], ['ra-novoice', '/articles?id=2869', false]] as const).map(([name, path, voices]) => ({
     name, path, only: ['phone-light', 'phone-dark', 'tablet'].filter((x) => name === 'ra-article' || name === 'ra-chapter' || x === 'phone-light'),
     before: async (p: Page) => {
-      await p.addInitScript((v) => {
-        const w = window as any; w.__said = [];
-        class U { text: string; lang = ''; rate = 1; voice: unknown = null; onend: null | (() => void) = null; constructor(t: string) { this.text = t; } }
-        w.SpeechSynthesisUtterance = U;
-        let timer = 0;
-        Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
-          getVoices: () => (v ? [{ lang: 'uk-UA' }, { lang: 'ru-RU' }, { lang: 'en-GB' }] : []),
-          speak(u: U) { w.__said.push(u.text); clearTimeout(timer); timer = window.setTimeout(() => u.onend?.(), 700); },
-          cancel() { clearTimeout(timer); }, addEventListener() { /* voices are there at once */ } } });
-      }, voices);
+      await fakeSpeech(p, voices);
       if (name === 'ra-cs') await p.addInitScript(() => localStorage.setItem('CapacitorStorage.reader.v1', JSON.stringify({ text: 'cs' })));
     },
     ready: async (p: Page) => {
@@ -1335,7 +1326,8 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(c.getByTestId('quote-goto')).toBeVisible({ timeout: 15_000 });
       await c.getByTestId('quote-goto').click();
       const w = onShown(p, 'bible-chapter');
-      await expect(w.locator('.rv--flash')).not.toHaveCount(0, { timeout: 10_000 });
+      await expect(w.locator('.q-u--lit')).not.toHaveCount(0, { timeout: 10_000 }); // A-248: exactly the quote's words lit
+      await expect(w.locator('.q-u--lit:not([data-testid=rv-9] *)')).toHaveCount(0);
       await expect(w.getByTestId('q-pill')).toBeVisible();
       await expect(w.getByTestId('rv-9')).toBeInViewport();
     } },

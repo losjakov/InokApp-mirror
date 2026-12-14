@@ -168,6 +168,9 @@ const post = (body: object): FetchOptions => ({ method: 'POST', body, ...('asser
  *  http patch leaves relative addresses alone). Absent (a build without the step, the browser ring) = null; a bad sha = an error. */
 /** Android's asset packer unpacks `*.gz` assets and drops the suffix - the bundled gzip carries `.bin` (scripts/bundle_export.mjs) */
 export const BUNDLED_SUFFIX = '.bin';
+/** cloud_50: the app's own files from the ROOT - a relative path resolves against the ROUTE (a cold start on /bible/mt/5 asked
+ *  /bible/mt/bundled/... -> the iOS simulator's chapter spun for ever, mirror run 49236224678); ONE root for every bundled file */
+export const BUNDLED_ROOT = '/bundled/';
 /** R-81 (cloud_49 T9): one file of the app itself (relative = the APK / the app bundle), its bytes; absent = an error (the build carries the
  *  Scripture always - scripts/bundle_bible.mjs is a build step of every platform) */
 async function bundledFile(path: string): Promise<Uint8Array> {
@@ -176,12 +179,12 @@ async function bundledFile(path: string): Promise<Uint8Array> {
   return new Uint8Array(await r.arrayBuffer());
 }
 async function bundledPair(prefix: string): Promise<{ man: Manifest; dir: Directory } | null> {
-  const r = await fetch(`${prefix}bundled/manifest.json`).catch(() => null);
+  const r = await fetch(`${prefix}manifest.json`).catch(() => null);
   if (!r || !r.ok) return null;
   let man: Manifest;
   try { man = (await r.json()) as Manifest; } catch { return null; } // a dev server's index.html for a missing file
   const f = manifestFile(man);
-  const g = await fetch(`${prefix}bundled/${f.name}${BUNDLED_SUFFIX}`);
+  const g = await fetch(`${prefix}${f.name}${BUNDLED_SUFFIX}`);
   if (!g.ok) return null;
   return { man, dir: await decodeExport(new Uint8Array(await g.arrayBuffer()), f.sha256) };
 }
@@ -197,8 +200,8 @@ const live: DataSource = {
     const f = manifestFile(m);
     return decodeExport(await apiBytes(`${MIRROR_BASE}${f.name}`), f.sha256);
   },
-  bundled: () => bundledPair(''),
-  bibleBundled: (name) => bundledFile(name === 'manifest' ? 'bundled/bible/manifest.json' : `bundled/bible/${name}.json.gz${BUNDLED_SUFFIX}`),
+  bundled: () => bundledPair(BUNDLED_ROOT),
+  bibleBundled: (name) => bundledFile(name === 'manifest' ? `${BUNDLED_ROOT}bible/manifest.json` : `${BUNDLED_ROOT}bible/${name}.json.gz${BUNDLED_SUFFIX}`),
   bibleManifest: () => apiJson<BibleManifest>('bible/manifest'),
   bibleChapter: (text, book, ch) => apiJson<ChapterAnswer>(`bible/chapter?text=${text}&book=${book}&ch=${ch}`),
   biblePack: (text) => apiBytes(`bible/pack?text=${text}`),
@@ -265,7 +268,7 @@ const fixtures: DataSource = {
     const r = await fetch('/fixtures/directory_v1.json.gz');
     return decodeExport(new Uint8Array(await r.arrayBuffer()), manifestFile(m).sha256);
   },
-  bundled: () => bundledPair('/'),
+  bundled: () => bundledPair(BUNDLED_ROOT),
   // R-81 (cloud_49 T9): the live answers of 13.12.2026 (scripts/bundle_bible.mjs --fixtures): the bundled copy AND the server's are the same files
   bibleBundled: (name) => bundledFile(name === 'manifest' ? '/fixtures/bible_manifest.json' : `/fixtures/bible_${name}.json.gz`),
   bibleManifest: () => fx<BibleManifest>('bible_manifest.json'),

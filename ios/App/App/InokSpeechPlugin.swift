@@ -23,6 +23,9 @@ public class InokSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "hasVoice", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "record", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "voices", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "sample", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setVoice", returnType: CAPPluginReturnPromise),
     ]
 
     private let synth = AVSpeechSynthesizer()
@@ -43,6 +46,9 @@ public class InokSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
     private var played = 0
     private var written = false
     private var commandsOn = false
+    /// A-249 (4): the chosen voice's identifier (nil = the language's default)
+    private var chosen: String?
+    private let sampler = AVSpeechSynthesizer() // «Прослухати» (a direct speak: the sheet is open, the app in front)
 
     override public func load() {
         engine.attach(player)
@@ -53,6 +59,7 @@ public class InokSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private static func bcp(_ l: String) -> String { l == "en" ? "en-GB" : (l == "ru" ? "ru-RU" : "uk-UA") }
     private func voice(_ l: String) -> AVSpeechSynthesisVoice? {
+        if let id = chosen, let v = AVSpeechSynthesisVoice(identifier: id), v.language.lowercased().hasPrefix(l) { return v }
         if let v = AVSpeechSynthesisVoice(language: Self.bcp(l)) { return v }
         return AVSpeechSynthesisVoice.speechVoices().first { $0.language.lowercased().hasPrefix(l) }
     }
@@ -171,11 +178,51 @@ public class InokSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
             self.rate = call.getFloat("rate") ?? 1
             self.title = call.getString("title") ?? ""
             self.appName = call.getObject("words")?["app"] as? String ?? ""
+            // A-249 (4): the chosen voice; gone from the phone = the language's default + «missing» (the app clears the stored pick)
+            let want = call.getObject("voice")?["id"] as? String
+            let ok = want == nil || AVSpeechSynthesisVoice(identifier: want!) != nil
+            self.chosen = ok ? want : nil
             self.activate()
             self.playing = true
             self.say()
+            CAPLog.print("InokSpeech start voice=\(want ?? "default") ok=\(ok) now=\(self.voice(self.lang)?.identifier ?? "none")")
+            call.resolve(["voice": ok ? "ok" : "missing"])
+        }
+    }
+    /// A-249 (3): Apple's voices of the language - never novelty voices (iOS 17+ trait; iOS 15-16 their `com.apple.speech.synthesis.voice.`
+    /// identifiers) nor Personal Voice; quality «enhanced» / «premium» (premium exists from iOS 16)
+    static func listed(_ l: String) -> [AVSpeechSynthesisVoice] {
+        AVSpeechSynthesisVoice.speechVoices().filter { v in
+            guard v.language.lowercased().hasPrefix(l) else { return false }
+            if #available(iOS 17.0, *) { if v.voiceTraits.contains(.isNoveltyVoice) || v.voiceTraits.contains(.isPersonalVoice) { return false } }
+            return !v.identifier.hasPrefix("com.apple.speech.synthesis.voice.")
+        }
+    }
+    @objc func voices(_ call: CAPPluginCall) {
+        let l = call.getString("lang") ?? "uk"
+        let out: [[String: Any]] = Self.listed(l).map { v in
+            var q = "default"
+            if v.quality == .enhanced { q = "enhanced" }
+            if #available(iOS 16.0, *) { if v.quality == .premium { q = "premium" } }
+            return ["id": v.identifier, "name": v.name, "quality": q]
+        }
+        call.resolve(["voices": out])
+    }
+    @objc func sample(_ call: CAPPluginCall) {
+        let l = call.getString("lang") ?? "uk", text = call.getString("text") ?? ""
+        let id = call.getObject("voice")?["id"] as? String
+        DispatchQueue.main.async {
+            self.doPause()
+            self.sampler.stopSpeaking(at: .immediate)
+            let u = AVSpeechUtterance(string: text)
+            u.voice = id.flatMap { AVSpeechSynthesisVoice(identifier: $0) } ?? AVSpeechSynthesisVoice(language: Self.bcp(l))
+            self.sampler.speak(u)
             call.resolve()
         }
+    }
+    @objc func setVoice(_ call: CAPPluginCall) {
+        let id = call.getObject("voice")?["id"] as? String
+        DispatchQueue.main.async { self.chosen = id; if self.playing { self.say() }; call.resolve() }
     }
     @objc func pause(_ call: CAPPluginCall) { DispatchQueue.main.async { self.doPause(); call.resolve() } }
     @objc func resume(_ call: CAPPluginCall) { DispatchQueue.main.async { self.doResume(); call.resolve() } }

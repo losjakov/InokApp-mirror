@@ -739,7 +739,7 @@
   "quotes.pdf": "PDF",
   "quotes.pdf_wait": "Готуємо PDF…",
   "quotes.pdf_error": "Не вдалося створити PDF. Спробуйте ще раз.",
-  "quotes.pdf_title": "Мої цитати · Монастирський вісник України · {date} · {n} цитат",
+  "quotes.pdf_title": "Мої цитати · Монастирський вісник України · {date} · {count}",
   "quotes.pdf_page": "{page} / {pages} · inok.info",
   "quotes.help_title": "Як не втратити цитати",
   "quotes.help_1": "Ваші цитати й коментарі зберігаються лише в цьому телефоні. Щоб вони не загубилися:",

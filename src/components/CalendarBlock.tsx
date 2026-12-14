@@ -7,7 +7,8 @@ import { addDays, inRange, prefetchOnce } from '@/data/repo/calendar';
 import { calendarPath } from '@/app/linkRoute';
 import { openLink } from '@/native/intents';
 import { useApp } from '@/state/AppContext';
-import { CalBody, CalHeading, CalStep } from './CalDay';
+import { CalBody, CalHeading, CalStep, plainDateLine } from './CalDay';
+import { useHoldHeight } from './useSwap';
 import { HtmlLite } from './HtmlLite';
 import { MoreButton } from './MoreButton';
 import { NetNotice } from './NetNotice';
@@ -32,21 +33,25 @@ export function CalendarBlock() {
   const [picked, setPicked] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const date = picked ?? own;
-  const got = useCal('day', date);
+  // A-250: the shown day = the last READY one (`vkey`); the next replaces it in one commit, the arrows keep its range
+  const sw = useCal('day', date);
+  const got = sw.value;
+  const shown = sw.vkey?.split('|')[1] ?? date;
   const day = got && 'data' in got ? got.data : null;
   const range = day?.range ?? (got && 'outside' in got ? got.outside : null);
   const step = (n: number) => { const d = addDays(date, n); return inRange(d, range) ? () => setPicked(d === own ? null : d) : null; };
+  const box = useHoldHeight<HTMLElement>(sw.vkey);
   const full = (
     <IonButton className="cal-full" fill="clear" expand="block" onClick={() => navigate(calendarPath(date))} data-testid="calendar-full">
       <IonIcon slot="start" icon={calendarOutline} aria-hidden="true" />{t('calendar.full')}
     </IonButton>
   );
-  if (!day && date === own && got) return <LegacyCalendar>{full}</LegacyCalendar>;
+  if (!day && shown === own && got && sw.ready) return <LegacyCalendar>{full}</LegacyCalendar>;
   return (
-    <section className="streams__cal cal cal--block" aria-label={t('streams.calendar')} data-testid="calendar" data-date={date}>
-      {date > kyivToday() && date === own && <p className="cal__note" data-testid="calendar-tomorrow">{t('calendar.tomorrow')}</p>}
-      <CalStep line={day?.date_line.text ?? date} red={day?.red} onPrev={step(-1)} onNext={step(1)} prevLabel={t('calendar.prev_day')} nextLabel={t('calendar.next_day')}
-        onToday={date !== own ? () => setPicked(null) : null} testId="cal-day" />
+    <section ref={box} className="streams__cal cal cal--block" aria-label={t('streams.calendar')} data-testid="calendar" data-date={shown} data-ready={sw.ready ? '1' : '0'}>
+      {shown > kyivToday() && shown === own && <p className="cal__note" data-testid="calendar-tomorrow">{t('calendar.tomorrow')}</p>}
+      <CalStep line={day?.date_line.text ?? plainDateLine(shown, lang)} red={day?.red} onPrev={step(-1)} onNext={step(1)} prevLabel={t('calendar.prev_day')} nextLabel={t('calendar.next_day')}
+        onToday={date !== own ? () => setPicked(null) : null} testId="cal-day" busy={sw.slow} />
       {day && <CalHeading day={day} />}
       {!day && got && 'offline' in got && <NetNotice failure="offline" testId="calendar-offline" />}
       {!day && got && 'outside' in got && <p className="cal__note" data-testid="calendar-range">{t('calendar.range', { first: got.outside.first, last: got.outside.last })}</p>}

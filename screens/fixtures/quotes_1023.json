@@ -1,0 +1,360 @@
+{
+ "about": "cloud_50 T9 (A-251, SPEC §3): THE quotes of the store / site / history frames - one «inok-quotes» copy file per app language, imported by the app (window event `inok-quotes-import`, src/state/quotes.tsx) before the scripture and quotes frames; the browser ring, the emulator and the simulator runs read this file. Scripture words = the bundled packs (Mt 5:3, 5:8 in the language's own text, 5:7 Church Slavonic); the publication = 3641 (live API, 14.12.2026); comments = SPEC (cloud_49 T24) word for word; the second comment of Mt 5:3 repeats the first a week earlier («2» on the card, вирішено хмарою: SPEC gives one text).",
+ "uk": {
+  "format": "inok-quotes",
+  "version": 1,
+  "exported_at": "2026-12-14T08:00:00.000Z",
+  "app_version": "1.0.23",
+  "quotes": [
+   {
+    "kind": "scripture",
+    "created": 1796547600000,
+    "anchor": {
+     "kind": "scripture",
+     "text": "uk",
+     "book": "Mt",
+     "slug": "mt",
+     "ch": 5,
+     "v1": 3,
+     "v2": 3
+    },
+    "text": "Блаже́нні убо́гі ду́хом, бо тих є Ца́рство Небе́сне.",
+    "title": "Український текст УПЦ (blagovist.info)",
+    "lang": "uk",
+    "textKey": "uk",
+    "removed": false,
+    "place": "Мф. 5:3",
+    "url": "https://inok.info/bible/mt/5/?r=3-3",
+    "sort": "00005003",
+    "comments": [
+     {
+      "created": 1796634000000,
+      "edited": null,
+      "text": "Перечитати перед сповіддю"
+     },
+     {
+      "created": 1797238800000,
+      "edited": null,
+      "text": "Перечитати перед сповіддю"
+     }
+    ]
+   },
+   {
+    "kind": "scripture",
+    "created": 1796464800000,
+    "anchor": {
+     "kind": "scripture",
+     "text": "uk",
+     "book": "Mt",
+     "slug": "mt",
+     "ch": 5,
+     "v1": 8,
+     "v2": 8
+    },
+    "text": "Блаже́нні чи́сті се́рцем, бо вони́ Бо́га поба́чать.",
+    "title": "Український текст УПЦ (blagovist.info)",
+    "lang": "uk",
+    "textKey": "uk",
+    "removed": false,
+    "place": "Мф. 5:8",
+    "url": "https://inok.info/bible/mt/5/?r=8-8",
+    "sort": "00005008",
+    "comments": [
+     {
+      "created": 1796472000000,
+      "edited": null,
+      "text": "Про чистоту серця — у святих отців"
+     }
+    ]
+   },
+   {
+    "kind": "publication",
+    "created": 1796378400000,
+    "anchor": {
+     "kind": "publication",
+     "id": 3641,
+     "lang": "uk",
+     "para": 3,
+     "exact": "Але все залишив і став священником.",
+     "prefix": " і заробляв, я думаю, непогано. ",
+     "suffix": " За це його поважали всі, навіть"
+    },
+    "text": "Але все залишив і став священником.",
+    "title": "Бог покликав мене, і я пішов",
+    "lang": "uk",
+    "textKey": null,
+    "removed": false,
+    "place": "Бог покликав мене, і я пішов",
+    "url": "https://inok.info/articles/publications/3641/",
+    "sort": "",
+    "comments": [
+     {
+      "created": 1796382000000,
+      "edited": null,
+      "text": "Приклад для розмови з молоддю"
+     }
+    ]
+   },
+   {
+    "kind": "scripture",
+    "created": 1795860000000,
+    "anchor": {
+     "kind": "scripture",
+     "text": "cs",
+     "book": "Mt",
+     "slug": "mt",
+     "ch": 5,
+     "v1": 7,
+     "v2": 7
+    },
+    "text": "Бл҃же́ни ми́лостивїи: ꙗ҆́кѡ ті́и поми́ловани бꙋ́дꙋтъ.",
+    "title": "Church Slavonic, church script (blagovist.info cs)",
+    "lang": "uk",
+    "textKey": "cs",
+    "removed": false,
+    "place": "Мф. 5:7",
+    "url": "https://inok.info/bible/mt/5/?r=7-7",
+    "sort": "00005007",
+    "comments": []
+   }
+  ]
+ },
+ "ru": {
+  "format": "inok-quotes",
+  "version": 1,
+  "exported_at": "2026-12-14T08:00:00.000Z",
+  "app_version": "1.0.23",
+  "quotes": [
+   {
+    "kind": "scripture",
+    "created": 1796547600000,
+    "anchor": {
+     "kind": "scripture",
+     "text": "ru",
+     "book": "Mt",
+     "slug": "mt",
+     "ch": 5,
+     "v1": 3,
+     "v2": 3
+    },
+    "text": "Блаженны нищие духом, ибо их есть Царство Небесное.",
+    "title": "Синодальный перевод (eBible.org russyn)",
+    "lang": "ru",
+    "textKey": "ru",
+    "removed": false,
+    "place": "Мф. 5:3",
+    "url": "https://inok.info/bible/mt/5/?r=3-3&lang=ru",
+    "sort": "00005003",
+    "comments": [
+     {
+      "created": 1796634000000,
+      "edited": null,
+      "text": "Перечитать перед исповедью"
+     },
+     {
+      "created": 1797238800000,
+      "edited": null,
+      "text": "Перечитать перед исповедью"
+     }
+    ]
+   },
+   {
+    "kind": "scripture",
+    "created": 1796464800000,
+    "anchor": {
+     "kind": "scripture",
+     "text": "ru",
+     "book": "Mt",
+     "slug": "mt",
+     "ch": 5,
+     "v1": 8,
+     "v2": 8
+    },
+    "text": "Блаженны чистые сердцем, ибо они Бога узрят.",
+    "title": "Синодальный перевод (eBible.org russyn)",
+    "lang": "ru",
+    "textKey": "ru",
+    "removed": false,
+    "place": "Мф. 5:8",
+    "url": "https://inok.info/bible/mt/5/?r=8-8&lang=ru",
+    "sort": "00005008",
+    "comments": [
+     {
+      "created": 1796472000000,
+      "edited": null,
+      "text": "О чистоте сердца — у святых отцов"
+     }
+    ]
+   },
+   {
+    "kind": "publication",
+    "created": 1796378400000,
+    "anchor": {
+     "kind": "publication",
+     "id": 3641,
+     "lang": "ru",
+     "para": 3,
+     "exact": "Но все оставил и стал священником.",
+     "prefix": " зарабатывал, я думаю, неплохо. ",
+     "suffix": " За это его уважали все, даже со"
+    },
+    "text": "Но все оставил и стал священником.",
+    "title": "Бог призвал меня, и я пошел",
+    "lang": "ru",
+    "textKey": null,
+    "removed": false,
+    "place": "Бог призвал меня, и я пошел",
+    "url": "https://inok.info/articles/publications/3641/?lang=ru",
+    "sort": "",
+    "comments": [
+     {
+      "created": 1796382000000,
+      "edited": null,
+      "text": "Пример для разговора с молодёжью"
+     }
+    ]
+   },
+   {
+    "kind": "scripture",
+    "created": 1795860000000,
+    "anchor": {
+     "kind": "scripture",
+     "text": "cs",
+     "book": "Mt",
+     "slug": "mt",
+     "ch": 5,
+     "v1": 7,
+     "v2": 7
+    },
+    "text": "Бл҃же́ни ми́лостивїи: ꙗ҆́кѡ ті́и поми́ловани бꙋ́дꙋтъ.",
+    "title": "Church Slavonic, church script (blagovist.info cs)",
+    "lang": "ru",
+    "textKey": "cs",
+    "removed": false,
+    "place": "Мф. 5:7",
+    "url": "https://inok.info/bible/mt/5/?r=7-7&lang=ru",
+    "sort": "00005007",
+    "comments": []
+   }
+  ]
+ },
+ "en": {
+  "format": "inok-quotes",
+  "version": 1,
+  "exported_at": "2026-12-14T08:00:00.000Z",
+  "app_version": "1.0.23",
+  "quotes": [
+   {
+    "kind": "scripture",
+    "created": 1796547600000,
+    "anchor": {
+     "kind": "scripture",
+     "text": "en",
+     "book": "Mt",
+     "slug": "mt",
+     "ch": 5,
+     "v1": 3,
+     "v2": 3
+    },
+    "text": "Blessed are the poor in spirit: for theirs is the kingdom of heaven.",
+    "title": "King James Version, the standardized text of 1769 (eBible.org eng-kjv)",
+    "lang": "en",
+    "textKey": "en",
+    "removed": false,
+    "place": "Matthew 5:3",
+    "url": "https://inok.info/bible/mt/5/?r=3-3&lang=en",
+    "sort": "00005003",
+    "comments": [
+     {
+      "created": 1796634000000,
+      "edited": null,
+      "text": "Re-read before confession"
+     },
+     {
+      "created": 1797238800000,
+      "edited": null,
+      "text": "Re-read before confession"
+     }
+    ]
+   },
+   {
+    "kind": "scripture",
+    "created": 1796464800000,
+    "anchor": {
+     "kind": "scripture",
+     "text": "en",
+     "book": "Mt",
+     "slug": "mt",
+     "ch": 5,
+     "v1": 8,
+     "v2": 8
+    },
+    "text": "Blessed are the pure in heart: for they shall see God.",
+    "title": "King James Version, the standardized text of 1769 (eBible.org eng-kjv)",
+    "lang": "en",
+    "textKey": "en",
+    "removed": false,
+    "place": "Matthew 5:8",
+    "url": "https://inok.info/bible/mt/5/?r=8-8&lang=en",
+    "sort": "00005008",
+    "comments": [
+     {
+      "created": 1796472000000,
+      "edited": null,
+      "text": "On purity of heart in the holy fathers"
+     }
+    ]
+   },
+   {
+    "kind": "publication",
+    "created": 1796378400000,
+    "anchor": {
+     "kind": "publication",
+     "id": 3641,
+     "lang": "en",
+     "para": 3,
+     "exact": "But he left it all and became a priest.",
+     "prefix": "nd earned, I think, quite well. ",
+     "suffix": " For that everyone respected him"
+    },
+    "text": "But he left it all and became a priest.",
+    "title": "God called me, and I went",
+    "lang": "en",
+    "textKey": null,
+    "removed": false,
+    "place": "God called me, and I went",
+    "url": "https://inok.info/articles/publications/3641/?lang=en",
+    "sort": "",
+    "comments": [
+     {
+      "created": 1796382000000,
+      "edited": null,
+      "text": "An example for talking with young people"
+     }
+    ]
+   },
+   {
+    "kind": "scripture",
+    "created": 1795860000000,
+    "anchor": {
+     "kind": "scripture",
+     "text": "cs",
+     "book": "Mt",
+     "slug": "mt",
+     "ch": 5,
+     "v1": 7,
+     "v2": 7
+    },
+    "text": "Бл҃же́ни ми́лостивїи: ꙗ҆́кѡ ті́и поми́ловани бꙋ́дꙋтъ.",
+    "title": "Church Slavonic, church script (blagovist.info cs)",
+    "lang": "en",
+    "textKey": "cs",
+    "removed": false,
+    "place": "Matthew 5:7",
+    "url": "https://inok.info/bible/mt/5/?r=7-7&lang=en",
+    "sort": "00005007",
+    "comments": []
+   }
+  ]
+ }
+}

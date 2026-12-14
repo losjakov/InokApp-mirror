@@ -1,6 +1,10 @@
 // store_checks.mjs - THE read-backs of a store frame (A-74 (1): the emulator run and the browser ring make the SAME assertions; A-15 one source).
 // Each is a JS expression evaluated in the app's page: by scripts/emu_nav.mjs `check <name>` on the emulator (DevTools socket) and by
 // screens/store.spec.ts in the browser ring. Values are plain strings, so a shell compares them.
+import { readFileSync } from 'node:fs';
+
+// cloud_50 T9 (A-251): THE quotes of the frames (one file for the browser ring, the emulator and the simulator) - put into `seedQuotes`
+const QUOTES = JSON.stringify(JSON.parse(readFileSync(new URL('../screens/fixtures/quotes_1023.json', import.meta.url), 'utf8')));
 export const CHECKS = {
   /** cloud_48 T8 (A-197 (2)): the card's SHOWN cover hashed in the page = the version the export gave it (`cover_large.sha256`, the slot's
    *  `data-version`) - 'match <sha>' | 'MISMATCH shown <sha> export <sha>' | 'none: <why>'. Async: emu_nav awaits it (the device runs only) */
@@ -156,6 +160,57 @@ export const CHECKS = {
 
 /** A-78 4: what a store frame DOES before its shot (scripts/emu_nav.mjs `do <name>`; the browser ring runs the same) - 'ok' | 'none' */
 export const ACTIONS = {
+  /** cloud_50 T9: the fixture's quotes of the app's language, the list emptied first (the app's copy-file import, src/state/quotes.tsx) */
+  seedQuotes: `(async () => {
+    const F = ${QUOTES}; const l = document.documentElement.lang; const file = F[l] || F.uk;
+    window.__inokQuotesSeeded = ''; window.dispatchEvent(new CustomEvent('inok-quotes-import', { detail: { file, clear: true } }));
+    for (let i = 0; i < 40 && !window.__inokQuotesSeeded; i++) await new Promise((ok) => setTimeout(ok, 150));
+    return window.__inokQuotesSeeded === String(file.quotes.length) ? 'ok' : 'none: ' + window.__inokQuotesSeeded;
+  })()`,
+  /** cloud_50 T9 (scripture frame): the reader = the app language's text + Church Slavonic «поруч», by verses; ok once the fixture's ❝ marks
+   *  and the cs lines are drawn (Mt 5:3) */
+  readerFrame: `(async () => {
+    const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    const pg = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden)')).filter((p) => p.querySelector('[data-testid="bible-chapter"]')).pop();
+    if (!pg) return 'none: no chapter';
+    const l = document.documentElement.lang;
+    const ready = () => pg.querySelector('[data-v="3"] .q-u') && pg.querySelector('[data-v="3"] [lang="cu-Cyrs"]');
+    if (!ready()) {
+      const b = pg.querySelector('[data-testid="rd-settings"]'); if (!b) return 'none: no settings'; b.click(); await wait(900);
+      const panel = document.querySelector('[data-testid="reader-panel"]'); if (!panel) return 'none: no panel';
+      const tap = (id) => { const e = panel.querySelector('[data-testid="' + id + '"]'); if (e && e.getAttribute('aria-checked') !== 'true') e.click(); return !!e; };
+      tap('rp-text-' + l); await wait(300); tap('rp-second-cs'); await wait(300);
+      await panel.dismiss(); await wait(1200);
+    }
+    pg.querySelector('ion-content')?.scrollToTop(0); await wait(400);
+    return ready() ? 'ok' : 'none: marks ' + !!pg.querySelector('.q-u') + ' cs ' + !!pg.querySelector('[lang="cu-Cyrs"]');
+  })()`,
+  /** cloud_50 T9 (article frames, A-249): reading aloud, paragraph 2 lit, the bar with ⚙ - «❚❚ Пауза · абзац 2» */
+  raPara2: `(async () => {
+    const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    const top = () => Array.from(document.querySelectorAll('[data-testid="ra-listen"]')).filter((e) => e.getClientRects().length).pop();
+    if (!document.querySelector('[data-testid="ra-bar"]')) { const b = top(); if (!b) return 'none: no listen'; b.click(); await wait(2500); }
+    if (!document.querySelector('[data-testid="ra-bar"]')) return 'none: no bar';
+    const lit = () => Array.from(document.querySelectorAll('.ra-hl')).filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-ra'));
+    for (let i = 0; i < 60 && !lit().includes('1'); i++) { // step toward paragraph 2 (index 1) from wherever the reading is
+      const at = Number(lit()[0] ?? -1); document.querySelector(at > 1 ? '[data-testid="ra-prev"]' : '[data-testid="ra-next"]')?.click(); await wait(at > 3 ? 120 : 700); }
+    const ok = lit().includes('1') && !!document.querySelector('[data-testid="ra-voice"]'); const at = lit().join(',');
+    // the frame starts at the article's title (A-79 5): its own scroller back to the top - paragraph 2 lit just below it
+    for (const a of Array.from(document.querySelectorAll('[data-testid="article"]')).filter((e) => e.getClientRects().length)) {
+      a.closest('ion-content')?.dispatchEvent(new WheelEvent('wheel', { deltaY: -1 })); // «follow» off, as a person's own scroll (ReadAloud.tsx)
+      const pane = a.closest('.split__pane'); if (pane) pane.scrollTop = 0; else await a.closest('ion-content')?.scrollToTop(0);
+    }
+    await wait(400);
+    return ok ? 'ok' : 'none: lit ' + at;
+  })()`,
+  /** cloud_50 T9 (the /app/versions/ «search» frame): the Scripture search for «блаженні» / «блаженны» / «blessed» with its marks */
+  searchBlessed: `(async () => {
+    const q = { uk: 'блаженні', ru: 'блаженны', en: 'blessed' }[document.documentElement.lang] || 'блаженні';
+    const bar = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid="bs-field"]')).pop(); if (!bar) return 'none: no field';
+    const input = await bar.getInputElement(); input.value = q; input.dispatchEvent(new Event('input', { bubbles: true }));
+    for (let i = 0; i < 40; i++) { await new Promise((ok) => setTimeout(ok, 250)); if (document.querySelector('.ion-page:not(.ion-page-hidden) .bs__hit mark')) { document.activeElement?.blur?.(); return 'ok'; } }
+    return 'none: no hits';
+  })()`,
   /** phone frame 03: the map fitted to the three lavras' bounds, the padding = a lavra pin's drawn size + 24 dp air + whatever sits over that edge */
   fitLavras: `(() => {
     const m = window.__inokMap; const fs = m?.getSource('lavras')?.serialize().data?.features ?? [];

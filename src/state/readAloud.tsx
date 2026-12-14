@@ -1,7 +1,7 @@
 import { Preferences } from '@capacitor/preferences';
 import { useIonAlert } from '@ionic/react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Speech, type SpeechEvent, type SpeechLang } from '@/native/speech';
+import { Speech, VOICE_KEY, type SpeechEvent, type SpeechLang, type VoicePick } from '@/native/speech';
 import { useApp } from './AppContext';
 
 /**
@@ -28,9 +28,13 @@ export interface ReadAloud {
   stop(): void;
   setRate(r: number): void;
   setFollow(on: boolean): void;
+  /** A-249 (4): the chosen voice per language (null = «Як у телефоні»), kept across restarts; set while reading = the paragraph restarts */
+  voiceOf(lang: SpeechLang): VoicePick | null;
+  setVoice(lang: SpeechLang, v: VoicePick | null): void;
 }
 const Ctx = createContext<ReadAloud | null>(null);
 const RATE_KEY = 'read_aloud.rate';
+const LANGS: SpeechLang[] = ['uk', 'ru', 'en'];
 
 export function ReadAloudProvider({ children }: { children: ReactNode }) {
   const { t } = useApp();
@@ -43,6 +47,17 @@ export function ReadAloudProvider({ children }: { children: ReactNode }) {
   const [rate, setRateS] = useState(1);
   const [follow, setFollow] = useState(true);
   useEffect(() => { void Preferences.get({ key: RATE_KEY }).then((r) => { const v = Number(r.value); if ([0.75, 1, 1.25, 1.5].includes(v)) setRateS(v); }).catch(() => undefined); }, []);
+  const [voices, setVoices] = useState<Partial<Record<SpeechLang, VoicePick | null>>>({});
+  const voicesRef = useRef(voices);
+  useEffect(() => { voicesRef.current = voices; }, [voices]);
+  useEffect(() => {
+    void Promise.all(LANGS.map((l) => Preferences.get({ key: VOICE_KEY(l) }).then((r) => [l, r.value ? JSON.parse(r.value) as VoicePick : null] as const).catch(() => [l, null] as const)))
+      .then((xs) => setVoices(Object.fromEntries(xs)));
+  }, []);
+  const keepVoice = useCallback((lang: SpeechLang, v: VoicePick | null) => {
+    setVoices((cur) => ({ ...cur, [lang]: v }));
+    void (v ? Preferences.set({ key: VOICE_KEY(lang), value: JSON.stringify(v) }) : Preferences.remove({ key: VOICE_KEY(lang) })).catch(() => undefined);
+  }, []);
   useEffect(() => {
     const h = Speech.addListener('state', (e: SpeechEvent) => {
       setCur((c) => {
@@ -72,8 +87,10 @@ export function ReadAloudProvider({ children }: { children: ReactNode }) {
     }
     setFollow(true);
     setCur({ doc, index, state: 'playing' });
-    await Speech.start({ paras: doc.paras, index, lang: doc.lang, rate, title: doc.title, words: words() }).catch(() => setCur(null));
-  }, [alert, rate, t, words]);
+    const voice = voicesRef.current[doc.lang] ?? null;
+    const r = await Speech.start({ paras: doc.paras, index, lang: doc.lang, rate, title: doc.title, words: words(), voice }).catch(() => { setCur(null); return undefined; });
+    if (voice && r && r.voice === 'missing') keepVoice(doc.lang, null); // a removed voice: the phone's default, the pick cleared, no message
+  }, [alert, rate, t, words, keepVoice]);
   const toggle = useCallback(() => {
     const c = curRef.current; if (!c) return;
     if (c.state === 'playing') { setCur({ ...c, state: 'paused' }); void Speech.pause(); }
@@ -87,8 +104,13 @@ export function ReadAloudProvider({ children }: { children: ReactNode }) {
   }, []);
   const stop = useCallback(() => { setCur(null); void Speech.stop(); }, []);
   const setRate = useCallback((r: number) => { setRateS(r); void Speech.setRate({ rate: r }); void Preferences.set({ key: RATE_KEY, value: String(r) }); }, []);
-  const value = useMemo<ReadAloud>(() => ({ cur, rate, follow, offered: (k) => docs.current.get(k), offer, start, toggle, step, stop, setRate, setFollow }),
-    [cur, rate, follow, offer, start, toggle, step, stop, setRate]);
+  const voiceOf = useCallback((lang: SpeechLang) => voices[lang] ?? null, [voices]);
+  const setVoice = useCallback((lang: SpeechLang, v: VoicePick | null) => {
+    keepVoice(lang, v);
+    const c = curRef.current; if (c && c.doc.lang === lang) void Speech.setVoice({ voice: v });
+  }, [keepVoice]);
+  const value = useMemo<ReadAloud>(() => ({ cur, rate, follow, offered: (k) => docs.current.get(k), offer, start, toggle, step, stop, setRate, setFollow, voiceOf, setVoice }),
+    [cur, rate, follow, offer, start, toggle, step, stop, setRate, voiceOf, setVoice]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

@@ -33,21 +33,23 @@ export function textQuote(para: string, start: number, end: number): Pick<Public
   return { exact: para.slice(start, end), prefix: para.slice(Math.max(0, start - PREFIX_LEN), start), suffix: para.slice(end, end + PREFIX_LEN) };
 }
 
-/** Where the quote is now in (possibly edited) paragraphs: the exact words with the best prefix / suffix fit; null = not found (-> the
- *  nearest place = the saved index, with the «змінився» note). */
-export function findQuote(paras: string[], a: Pick<PublicationAnchor, 'exact' | 'prefix' | 'suffix' | 'para'>): number | null {
-  let best: { i: number; score: number } | null = null;
+/** Where the quote is now in (possibly edited) paragraphs: the exact words with the best prefix / suffix fit (+ where in the paragraph);
+ *  null = not found (-> the nearest place = the saved index, with the «змінився» note). A-248: the ONE matcher of the mark and the light. */
+export function locateQuote(paras: string[], a: Pick<PublicationAnchor, 'exact' | 'prefix' | 'suffix' | 'para'>): { i: number; at: number } | null {
+  let best: { i: number; at: number; score: number } | null = null;
+  if (!a.exact) return null;
   paras.forEach((p, i) => {
     let at = p.indexOf(a.exact);
     while (at >= 0) {
       const pre = p.slice(Math.max(0, at - a.prefix.length), at), suf = p.slice(at + a.exact.length, at + a.exact.length + a.suffix.length);
       const score = (pre === a.prefix ? 2 : 0) + (suf === a.suffix ? 2 : 0) + (i === a.para ? 1 : 0);
-      if (!best || score > best.score) best = { i, score };
+      if (!best || score > best.score) best = { i, at, score };
       at = p.indexOf(a.exact, at + 1);
     }
   });
-  return best ? (best as { i: number }).i : null;
+  return best ? { i: (best as { i: number }).i, at: (best as { at: number }).at } : null;
 }
+export const findQuote = (paras: string[], a: Pick<PublicationAnchor, 'exact' | 'prefix' | 'suffix' | 'para'>): number | null => locateQuote(paras, a)?.i ?? null;
 
 type QRow = { id: number; kind: string; created: number; anchor: string; quoted_text: string; source_title: string; lang: string; text_key: string | null;
   removed_mark: number; place: string; site_url: string; sort_key: string };

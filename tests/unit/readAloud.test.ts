@@ -25,7 +25,8 @@ describe('read aloud', () => {
     expect(plist).toMatch(/<key>UIBackgroundModes<\/key>\s*<array>[\s\S]*<string>audio<\/string>/);
     const swift = readFileSync('ios/App/App/InokSpeechPlugin.swift', 'utf8');
     expect(swift).toMatch(/\.write\(/);
-    expect(swift).not.toMatch(/\.speak\(/); // A-225 (2): speak() pauses on lock (Apple forum 849627)
+    expect(swift).not.toMatch(/(?<!sampler)\.speak\(/); // A-225 (2): speak() pauses on lock (Apple forum 849627) - the READING never speaks;
+    // A-249 (3): only «Прослухати»'s 2-second sample (`sampler`, a foreground tap inside the open sheet) may
     expect(swift).toMatch(/\.playback/);
     expect(readFileSync('ios/App/App/InokBridgeViewController.swift', 'utf8')).toMatch(/InokSpeechPlugin\(\)/);
     expect(readFileSync('android/app/src/main/java/info/inok/app/MainActivity.java', 'utf8')).toMatch(/registerPlugin\(SpeechPlugin\.class\)/);

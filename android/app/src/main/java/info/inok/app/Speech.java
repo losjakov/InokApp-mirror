@@ -27,7 +27,10 @@ final class Speech implements TextToSpeech.OnInitListener {
     static synchronized Speech get(Context ctx) { if (one == null) one = new Speech(ctx.getApplicationContext()); return one; }
 
     private final Context ctx;
-    private final TextToSpeech tts;
+    private TextToSpeech tts;
+    /** A-249 (4): the engine (package; null = the phone's default) and the voice name of the current reading */
+    private String engine;
+    private String voiceName;
     private boolean ready;
     private boolean failed;
     private final List<Runnable> pending = new ArrayList<>();
@@ -46,14 +49,54 @@ final class Speech implements TextToSpeech.OnInitListener {
 
     private Speech(Context ctx) {
         this.ctx = ctx;
-        tts = new TextToSpeech(ctx, this);
+        open(null);
+    }
+    /** a TextToSpeech of `pkg` (null = the phone's default engine); the listener and the media attributes as ever */
+    private void open(String pkg) {
+        engine = pkg;
+        tts = pkg == null ? new TextToSpeech(ctx, this) : new TextToSpeech(ctx, this, pkg);
         tts.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
             @Override public void onStart(String id) { }
-            @Override public void onDone(String id) { if (!recorded(id)) advance(id); }
-            @Override public void onError(String id) { if (!recorded(id)) advance(id); }
+            @Override public void onDone(String id) { if (!recorded(id) && !id.startsWith("sample|")) advance(id); }
+            @Override public void onError(String id) { if (!recorded(id) && !id.startsWith("sample|")) advance(id); }
         });
     }
+    /** A-249 (4): the engine of a chosen voice (a new TextToSpeech only when it differs from the current one) */
+    synchronized void useEngine(String pkg) {
+        String want = pkg == null || pkg.isEmpty() ? null : pkg;
+        if (want == null ? engine == null : want.equals(engine)) return;
+        gen++;
+        try { tts.stop(); tts.shutdown(); } catch (Exception ignored) { }
+        synchronized (this) { ready = false; failed = false; }
+        open(want);
+    }
+    /** the chosen voice by name (null = the engine's default for the language); `exists` answers whether the engine has it */
+    synchronized void useVoice(String name) { voiceName = name == null || name.isEmpty() ? null : name; }
+    boolean voiceExists(String name) {
+        if (!ready || name == null) return false;
+        try { for (Voice v : tts.getVoices()) if (name.equals(v.getName())) return true; } catch (Exception ignored) { }
+        return false;
+    }
+    private void applyVoice() {
+        if (voiceName == null) return;
+        try { for (Voice v : tts.getVoices()) if (voiceName.equals(v.getName())) { tts.setVoice(v); return; } } catch (Exception ignored) { }
+    }
+    /** «Прослухати»: the reading paused, the sample in the language with that voice (the engine switched if needed) */
+    void sample(String pkg, String name, String lg, String text) {
+        pause();
+        useEngine(pkg); useVoice(name);
+        whenReady(() -> { synchronized (Speech.this) {
+            if (!ready) return;
+            tts.setLanguage(localeOf(lg)); applyVoice(); tts.setSpeechRate(rate);
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "sample|" + System.currentTimeMillis());
+        } });
+    }
+    /** the voice changed while reading: the current paragraph restarts with it */
+    void changeVoice(String pkg, String name) { useEngine(pkg); useVoice(name); if (playing) say(); }
+    Context context() { return ctx; }
+    java.util.List<TextToSpeech.EngineInfo> engines() { try { return tts.getEngines(); } catch (Exception e) { return new ArrayList<>(); } }
+    String currentVoice() { try { Voice v = tts.getVoice(); return v == null ? "" : v.getName(); } catch (Exception e) { return ""; } }
 
     @Override public void onInit(int status) {
         List<Runnable> run;
@@ -105,6 +148,7 @@ final class Speech implements TextToSpeech.OnInitListener {
             synchronized (Speech.this) {
                 if (my != gen || !playing || paras.length == 0) return;
                 tts.setLanguage(localeOf(lang));
+                applyVoice();
                 tts.setSpeechRate(rate);
                 tts.speak(paras[index], TextToSpeech.QUEUE_FLUSH, null, my + ":" + index);
             }

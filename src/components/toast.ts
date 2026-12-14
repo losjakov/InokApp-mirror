@@ -1,6 +1,8 @@
 import { useIonToast } from '@ionic/react';
 import { closeOutline } from 'ionicons/icons';
 import { useCallback, useRef } from 'react';
+import { useApp } from '@/state/AppContext';
+import { readerNow } from '@/native/quoteMenu';
 
 /**
  * D73 (REVIEW cloud_19; Material 3: a snackbar appears ABOVE the bottom navigation): the ONE way the app shows a short result message (A-15).
@@ -13,6 +15,17 @@ export function toastAnchor(doc: Pick<Document, 'querySelector'> = document): HT
 }
 
 export const TOAST_MS = 2500;
+/** A-248 (5): a toast WITH an action button stays 5.5 s (time to read AND reach the button) */
+export const TOAST_ACTION_MS = 5500;
+/**
+ * A-248 (5): ONE rule for how long a toast stays - without a button `duration` or 2.5 s; with a button at least 5.5 s (or the phone's
+ * recommended «time to take action», Android 10+); with a screen reader on, a toast with a button stays until it is closed (0 = no timer,
+ * its ✕ added). `reader` = src/native/quoteMenu.ts `readerState()`.
+ */
+export function toastMs(o: { duration?: number; action?: unknown } | undefined, reader: { on: boolean; ms: number }): number {
+  if (!o?.action) return o?.duration ?? TOAST_MS;
+  return reader.on ? 0 : Math.max(o.duration ?? 0, TOAST_ACTION_MS, reader.ms);
+}
 /** A-96 W-6: a confirmation of the person's own tap (the favourite star) - «буквально на две секунды» */
 export const FLASH_MS = 2000;
 
@@ -23,15 +36,18 @@ export const FLASH_MS = 2000;
  */
 export function useToast(): (message: string, o?: { duration?: number; cssClass?: string; testId?: string; action?: { text: string; handler: () => void } }) => void {
   const [present, dismiss] = useIonToast();
+  const { t } = useApp();
   const chain = useRef<Promise<unknown>>(Promise.resolve());
   return useCallback((message, o) => {
+    const ms = toastMs(o, readerNow());
     chain.current = chain.current.then(() => dismiss()).catch(() => {}).then(() => present({
-      message, duration: o?.duration ?? TOAST_MS, cssClass: ['app-toast', o?.cssClass].filter(Boolean).join(' '), position: 'bottom', positionAnchor: toastAnchor(),
+      message, duration: ms, cssClass: ['app-toast', o?.cssClass].filter(Boolean).join(' '), position: 'bottom', positionAnchor: toastAnchor(),
       htmlAttributes: o?.testId ? { 'data-testid': o.testId } : undefined,
-      // A-125: «Повторити» on a failed network tap - the action button of the same snackbar (one look)
-      buttons: o?.action ? [{ text: o.action.text, handler: o.action.handler, htmlAttributes: { 'data-testid': `${o.testId ?? 'toast'}-retry` } }] : undefined,
+      // A-125: «Повторити» on a failed network tap - the action button of the same snackbar (one look); A-248: + ✕ when it has no timer
+      buttons: o?.action ? [{ text: o.action.text, handler: o.action.handler, htmlAttributes: { 'data-testid': `${o.testId ?? 'toast'}-retry` } },
+        ...(ms === 0 ? [{ icon: closeOutline, role: 'cancel', htmlAttributes: { 'aria-label': t('common.close'), 'data-testid': `${o.testId ?? 'toast'}-close` } }] : [])] : undefined,
     }));
-  }, [present, dismiss]);
+  }, [present, dismiss, t]);
 }
 
 /**

@@ -6,7 +6,7 @@ import { useParams } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { ShareFooter } from '@/components/ShareFooter';
 import { NetNotice } from '@/components/NetNotice';
-import { CalBody, CalHeading, CalStep } from '@/components/CalDay';
+import { CalBody, CalHeading, CalStep, plainDateLine } from '@/components/CalDay';
 import { useCal } from '@/components/useCal';
 import { useViewsEye } from '@/components/ViewsEye';
 import { kyivToday } from '@/data/live/streams';
@@ -75,7 +75,9 @@ const rangeOf = (got: CalAnswer<CalKind> | null): CalRange | null => (got && 'da
 
 function DayView({ date, today, go }: ViewProps) {
   const { t, lang } = useApp();
-  const got = useCal('day', date);
+  const sw = useCal('day', date); // A-250: the shown day = the last ready one; the next replaces it in one commit
+  const got = sw.value;
+  const shown = sw.vkey?.split('|')[1] ?? date;
   const day = got && 'data' in got ? got.data : null;
   const range = rangeOf(got);
   const root = useRef<HTMLDivElement>(null);
@@ -83,16 +85,16 @@ function DayView({ date, today, go }: ViewProps) {
   const step = (n: number) => { const d = addDays(date, n); return inRange(d, range) ? () => go('day', d) : null; };
   const swipe = useSwipe((d) => step(d)?.());
   return (
-    <div ref={root} className="calpage__day" data-testid="cal-day-view" data-date={date} {...swipe}>
-      <CalStep line={day?.date_line.text ?? fmt(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(utc(date))} red={day?.red}
+    <div ref={root} className="calpage__day" data-testid="cal-day-view" data-date={shown} data-ready={sw.ready ? '1' : '0'} {...swipe}>
+      <CalStep line={day?.date_line.text ?? plainDateLine(shown, lang)} red={day?.red}
         onPrev={step(-1)} onNext={step(1)} prevLabel={t('calendar.prev_day')} nextLabel={t('calendar.next_day')}
-        onToday={date !== today ? () => go('day', today) : null} testId="cal-page-day">
+        onToday={date !== today ? () => go('day', today) : null} testId="cal-page-day" busy={sw.slow}>
         <div className="calpage__tools">
           <DatePick date={date} range={range} onPick={(d) => go('day', d)} />
           {eye}
         </div>
       </CalStep>
-      {day ? <><CalHeading day={day} /><CalBody day={day} /><ShareFooter title={day.date_line.text} url={day.site_url} /></> : <Missing got={got} testId="calendar-offline" />}
+      {day ? <><CalHeading day={day} /><CalBody day={day} /><ShareFooter title={day.date_line.text} url={day.site_url} /></> : <Missing got={sw.ready ? got : null} testId="calendar-offline" />}
     </div>
   );
 }
@@ -112,18 +114,20 @@ function DatePick({ date, range, onPick }: { date: string; range: CalRange | nul
 
 function MonthView({ date, today, go }: ViewProps) {
   const { t, lang } = useApp();
-  const ym = date.slice(0, 7);
-  const got = useCal('month', ym);
+  const sw = useCal('month', date.slice(0, 7)); // A-250: the shown month = the last ready one
+  const got = sw.value;
+  const ym = sw.vkey?.split('|')[1] ?? date.slice(0, 7);
+  const want = date.slice(0, 7);
   const month = got && 'data' in got ? got.data : null;
   const range = rangeOf(got);
-  const step = (n: number) => { const m = addMonths(ym, n); return inRange(m, range) ? () => go('month', m === today.slice(0, 7) ? today : `${m}-01`) : null; };
+  const step = (n: number) => { const m = addMonths(want, n); return inRange(m, range) ? () => go('month', m === today.slice(0, 7) ? today : `${m}-01`) : null; };
   const byDate = new Map(month?.days.map((d) => [d.date, d]) ?? []);
   const dayWord = fmt(lang, { weekday: 'short' });
   const long = fmt(lang, { day: 'numeric', month: 'long', weekday: 'long' });
   return (
-    <div className="calpage__month" data-testid="cal-month-view" data-ym={ym}>
+    <div className="calpage__month" data-testid="cal-month-view" data-ym={ym} data-ready={sw.ready ? '1' : '0'}>
       <CalStep line={monthLine(ym, lang)} onPrev={step(-1)} onNext={step(1)} prevLabel={t('calendar.prev_month')} nextLabel={t('calendar.next_month')}
-        onToday={ym !== today.slice(0, 7) ? () => go('month', today) : null} testId="cal-page-month" />
+        onToday={want !== today.slice(0, 7) ? () => go('month', today) : null} testId="cal-page-month" busy={sw.slow} />
       {month ? (
         <>
           <div className="cal-grid" role="grid" aria-label={monthLine(ym, lang)} data-testid="cal-grid">
@@ -163,7 +167,7 @@ function MonthView({ date, today, go }: ViewProps) {
           </ul>
           <ShareFooter title={monthLine(ym, lang)} url={month.site_url} />
         </>
-      ) : <Missing got={got} testId="calendar-offline" />}
+      ) : <Missing got={sw.ready ? got : null} testId="calendar-offline" />}
     </div>
   );
 }
@@ -171,19 +175,21 @@ const chunk = <T,>(a: T[], n: number): T[][] => Array.from({ length: Math.ceil(a
 
 function YearView({ date, today, go }: ViewProps) {
   const { t, lang } = useApp();
-  const y = date.slice(0, 4);
-  const got = useCal('year', y);
+  const sw = useCal('year', date.slice(0, 4)); // A-250: the shown year = the last ready one
+  const got = sw.value;
+  const y = sw.vkey?.split('|')[1] ?? date.slice(0, 4);
+  const want = date.slice(0, 4);
   const year = got && 'data' in got ? got.data : null;
   const range = rangeOf(got);
-  const step = (n: number) => { const v = String(Number(y) + n); return inRange(v, range) ? () => go('year', v === today.slice(0, 4) ? today : `${v}-01-01`) : null; };
+  const step = (n: number) => { const v = String(Number(want) + n); return inRange(v, range) ? () => go('year', v === today.slice(0, 4) ? today : `${v}-01-01`) : null; };
   const red = new Set(year?.red_days ?? []);
   const mName = fmt(lang, { month: 'long' });
   const dm = fmt(lang, { day: 'numeric', month: 'long' });
   const feasts = year ? [...(year.pascha ? [year.pascha] : []), ...year.feasts].sort((a, b) => a.date.localeCompare(b.date)) : [];
   return (
-    <div className="calpage__year" data-testid="cal-year-view" data-y={y}>
+    <div className="calpage__year" data-testid="cal-year-view" data-y={y} data-ready={sw.ready ? '1' : '0'}>
       <CalStep line={y} onPrev={step(-1)} onNext={step(1)} prevLabel={t('calendar.prev_year')} nextLabel={t('calendar.next_year')}
-        onToday={y !== today.slice(0, 4) ? () => go('year', today) : null} testId="cal-page-year" />
+        onToday={want !== today.slice(0, 4) ? () => go('year', today) : null} testId="cal-page-year" busy={sw.slow} />
       {year ? (
         <>
           <ul className="cal-tiles" data-testid="cal-tiles">
@@ -214,7 +220,7 @@ function YearView({ date, today, go }: ViewProps) {
           </Rows>
           <ShareFooter title={y} url={year.site_url} />
         </>
-      ) : <Missing got={got} testId="calendar-offline" />}
+      ) : <Missing got={sw.ready ? got : null} testId="calendar-offline" />}
     </div>
   );
 }

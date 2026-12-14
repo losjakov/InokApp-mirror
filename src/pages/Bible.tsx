@@ -1,10 +1,12 @@
 import { IonContent, IonIcon, IonPage } from '@ionic/react';
 import { bookOutline, chevronForward } from 'ionicons/icons';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { Busy } from '@/components/Busy';
 import { ShareFooter } from '@/components/ShareFooter';
+import { ScriptureSearch } from '@/components/bible/ScriptureSearch';
+import { SCRIPTURE_SEARCH } from '@/app/features1023';
 import { useIntros, useManifest } from '@/components/bible/useBible';
 import { bookBySlug, chapterPath, refLabel } from '@/data/bible/refs';
 import { getBiblePlace, type BiblePlace } from '@/data/bible/place';
@@ -30,7 +32,7 @@ export function BiblePage() {
       <IonContent>
         <div className="bible" data-testid="bible-books">
           {!m ? <div className="bible__wait"><Busy /></div> : (
-            <>
+            <MaybeSearch books={<>
               <ContinueBible />
               {GROUPS.map((g) => (
                 <section key={g} className="bible__group" aria-labelledby={`bg-${g}`} data-testid={`bible-group-${g}`}>
@@ -49,13 +51,16 @@ export function BiblePage() {
                 </section>
               ))}
               <ShareFooter title={t('scripture.title')} url={siteUrl(`${SITE_URL}bible/`, lang)} />
-            </>
+            </>} />
           )}
         </div>
       </IonContent>
     </IonPage>
   );
 }
+
+/** A-247: the search above the books (hidden by the version flag until the search is whole) */
+const MaybeSearch = ({ books }: { books: ReactNode }) => (SCRIPTURE_SEARCH ? <ScriptureSearch books={books} /> : books);
 
 /** T13: the reader's place as ONE card (the articles' continue look): «Продовжити читання» + «Мф. 5:12 · Українська» */
 export function ContinueBible({ testId = 'bible-continue' }: { testId?: string }) {

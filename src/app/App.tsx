@@ -146,6 +146,7 @@ function Tabs() {
         <Route path={SECTIONS_PATH} element={<RouteGuard><SectionsPage /></RouteGuard>} />
         <Route path={`${CALENDAR_PATH}/:key?`} element={<RouteGuard><CalendarPage /></RouteGuard>} />
         <Route path={BIBLE_PATH} element={<RouteGuard><BiblePage /></RouteGuard>} />
+        <Route path={`${BIBLE_PATH}/search`} element={<RouteGuard><BiblePage /></RouteGuard>} />
         <Route path={`${BIBLE_PATH}/:slug`} element={<RouteGuard><BibleBookPage /></RouteGuard>} />
         <Route path={`${BIBLE_PATH}/:slug/:ch`} element={<RouteGuard><BibleChapterPage /></RouteGuard>} />
         <Route path={TAGS_PATH} element={<RouteGuard><TagsPage /></RouteGuard>} />

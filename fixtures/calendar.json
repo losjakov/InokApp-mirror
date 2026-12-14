@@ -1,5 +1,5 @@
 {
- "_note": "R-80 live 13.12.2026 (cloud_49, T6): calendar/day|month|year answers keyed «day|<date>|<lang>», «month|<ym>|<lang>», «year|<y>|<lang>»; «404» = the answer outside the stored range (1990-01-01). A key not here = no network in fixtures mode (the block falls back / the page says offline).",
+ "_note": "R-80 live 13.12.2026 (cloud_49, T6): calendar/day|month|year answers keyed «day|<date>|<lang>», «month|<ym>|<lang>», «year|<y>|<lang>»; «404» = the answer outside the stored range (1990-01-01). A key not here = no network in fixtures mode (the block falls back / the page says offline). cloud_50 T9 (14.12.2026): + day 2027-01-07 and month 2027-01 in ru / en (the store frames of the browser ring).",
  "404": {
   "error": "not_found",
   "message": "stored 2025-01-01..2027-12-31"
@@ -4597,5 +4597,1235 @@
   ],
   "site_url": "https://inok.info/calendar/2026/",
   "version": "932f4bec7cc33033"
+ },
+ "day|2027-01-07|ru": {
+  "date": "2027-01-07",
+  "lang": "ru",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "red": true,
+  "date_line": {
+   "text": "7 января 2027 г. (25 декабря ст. ст.), четверг",
+   "lang": "ru"
+  },
+  "week": {
+   "html": "<p>Седмица 32-я по Пятидесятнице</p>",
+   "lang": "ru"
+  },
+  "main": {
+   "text": "РОЖДЕСТВО ГОСПОДА БОГА И СПАСА НАШЕГО ИИСУСА ХРИСТА",
+   "lang": "ru"
+  },
+  "tone": {
+   "text": "Глас 6",
+   "lang": "ru"
+  },
+  "fast": {
+   "name": "Святки",
+   "lang": "ru",
+   "level": 7,
+   "wine": false,
+   "food": [
+    "Поста нет"
+   ]
+  },
+  "saints": {
+   "html": "<strong>РОЖДЕСТВО ГОСПОДА БОГА И СПАСА НАШЕГО ИИСУСА ХРИСТА</strong><strong>. </strong>Литургия свт. Иоанна Златоуста",
+   "lang": "ru"
+  },
+  "readings": {
+   "lang": "ru",
+   "lines": [
+    {
+     "html": "На утрене: - Мф. 1:18-25 (зач. 2).",
+     "items": [
+      {
+       "label": [
+        "На утрене"
+       ],
+       "ref": "Мф. 1:18-25",
+       "book": "Mt",
+       "spec": "1:18-25",
+       "zachalo": "зач. 2",
+       "target": {
+        "book": "Mt",
+        "chapter": 1,
+        "r": "18-25",
+        "ranges": [
+         [
+          1,
+          18,
+          1,
+          25
+         ]
+        ],
+        "site_url": "https://inok.info/bible/mt/1/?r=18-25&lang=ru#reading"
+       }
+      }
+     ],
+     "note": null
+    },
+    {
+     "html": "На Литургии: - Апостол: Гал. 4:4-7 (зач. 209).",
+     "items": [
+      {
+       "label": [
+        "На Литургии",
+        "Апостол"
+       ],
+       "ref": "Гал. 4:4-7",
+       "book": "Gal",
+       "spec": "4:4-7",
+       "zachalo": "зач. 209",
+       "target": {
+        "book": "Gal",
+        "chapter": 4,
+        "r": "4-7",
+        "ranges": [
+         [
+          4,
+          4,
+          4,
+          7
+         ]
+        ],
+        "site_url": "https://inok.info/bible/gal/4/?r=4-7&lang=ru#reading"
+       }
+      }
+     ],
+     "note": null
+    },
+    {
+     "html": "Евангелие: Мф. 2:1-12 (зач. 3). От 25 декабря до 4 января — Святки (святые дни). Нет поста в среду и пятницу.",
+     "items": [
+      {
+       "label": [
+        "Евангелие"
+       ],
+       "ref": "Мф. 2:1-12",
+       "book": "Mt",
+       "spec": "2:1-12",
+       "zachalo": "зач. 3",
+       "target": {
+        "book": "Mt",
+        "chapter": 2,
+        "r": "1-12",
+        "ranges": [
+         [
+          2,
+          1,
+          2,
+          12
+         ]
+        ],
+        "site_url": "https://inok.info/bible/mt/2/?r=1-12&lang=ru#reading"
+       }
+      }
+     ],
+     "note": "От 25 декабря до 4 января — Святки (святые дни). Нет поста в среду и пятницу."
+    }
+   ]
+  },
+  "source": {
+   "text": "Источник: blagovist.info",
+   "name": "blagovist.info",
+   "url": "https://blagovist.info/"
+  },
+  "site_url": "https://inok.info/calendar/2027-01-07/?lang=ru",
+  "version": "39b8f218fe34e4c6"
+ },
+ "month|2027-01|ru": {
+  "ym": "2027-01",
+  "lang": "ru",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "days": [
+   {
+    "date": "2027-01-01",
+    "red": false,
+    "main": {
+     "text": "Прп. Илии Муромца, Печерского, в Ближних пещерах",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло. Разрешается вино",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-02",
+    "red": false,
+    "main": {
+     "text": "Предпразднство Рождества Христова. Сщмч. Игнатия Богоносца",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-03",
+    "red": true,
+    "main": {
+     "text": "Свт. Петра, митрополита Киевского и всея Руси, чудотворца",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом. Разрешается вино",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-04",
+    "red": false,
+    "main": {
+     "text": "Вмц. Анастасии Узорешительницы (ок. 304). Мчч. Хрисогона, Феодотии, Евода, Евтихиана и иных",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-05",
+    "red": false,
+    "main": {
+     "text": "Мчч. в Крите: Феодула, Саторнина, Евпора, Геласия, Евникиана, Зотика, Помпия, Агафопуса, Василида и Евареста",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-06",
+    "red": false,
+    "main": {
+     "text": "Навечерие Рождества Христова",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-07",
+    "red": true,
+    "main": {
+     "text": "РОЖДЕСТВО ГОСПОДА БОГА И СПАСА НАШЕГО ИИСУСА ХРИСТА",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-08",
+    "red": true,
+    "main": {
+     "text": "Попразднство Рождества Христова. Собор Пресвятой Богородицы",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-09",
+    "red": true,
+    "main": {
+     "text": "Прп. Вонифатия Феофановского, Киевского",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-10",
+    "red": true,
+    "main": {
+     "text": "Прав. Иосифа Обручника, Давида царя и Иакова, брата Господня",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-11",
+    "red": false,
+    "main": {
+     "text": "Прпп. Марка гробокопателя, Феофила и Иоанна, Печерских, в Ближних пещерах",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-12",
+    "red": false,
+    "main": {
+     "text": "Мц. Анисии",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-13",
+    "red": false,
+    "main": {
+     "text": "Отдание праздника Рождества Христова. Прп. Мелании Римляныни",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-14",
+    "red": true,
+    "main": {
+     "text": "ОБРЕЗАНИЕ ГОСПОДА БОГА И СПАСА НАШЕГО ИИСУСА ХРИСТА",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-15",
+    "red": false,
+    "main": {
+     "text": "Предпразднство Богоявления. Свт. Сильвестра, папы Римского",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-16",
+    "red": false,
+    "main": {
+     "text": "Суббота пред Богоявлением",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-17",
+    "red": true,
+    "main": {
+     "text": "Собор 70-ти апостолов:Иакова, брата Господня, Марка и Луки евангелистов, Клеопы, Симеона, Варнавы, Иосии (Иосифа, Варсавы, Иуста), Фаддея, Анании, первомч. архидиакона Стефана, Филиппа, Прохора, Никанора, Тимона, Пармена, Тимофея, Тита, Филимона, Онисима, Епафраса, Архиппа, Силы, Силуана, Крискента, Криспа, Епенета, Андроника, Стахия, Амплия, Урвана, Наркисса, Апеллия, Аристовула, Родиона (Иродиона), Агава, Руфа, Асинкрита, Флегонта, Ерма, Патрова, Ермия, Лина, Гаия, Филолога, Лукия, Иасона, Сосипатра, Олимпа (Олимпана), Тертия, Ераста, Куарта, Евода, Онисифора, Климента, Сосфена, Аполлоса, Тихика, Епафродита, Карпа, Кодрата, Марка (Иоанна), Зины, Аристарха, Пуда, Трофима, Марка, Артемы, Акилы, Фортуната и Ахаика; Дионисия Ареопагита и Симеона Нигера",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-18",
+    "red": false,
+    "main": {
+     "text": "Навечерие Богоявления",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-19",
+    "red": true,
+    "main": {
+     "text": "СВЯТОЕ БОГОЯВЛЕНИЕ. КРЕЩЕНИЕ ГОСПОДА БОГА И СПАСА НАШЕГО ИИСУСА ХРИСТА",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-20",
+    "red": true,
+    "main": {
+     "text": "Попразднство Богоявления. Собор святого славного Пророка, Предтечи и Крестителя Господня Иоанна",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Рыба, морепродукты и растительное масло. Разрешается вино",
+     "lang": "ru"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-21",
+    "red": false,
+    "main": {
+     "text": "Прмч. Григория, чудотворца Печерского, в Ближних пещерах",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-22",
+    "red": false,
+    "main": {
+     "text": "Прп. Ионы Киевского",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-23",
+    "red": false,
+    "main": {
+     "text": "Свт. Феофана, затворника Вышенского",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-24",
+    "red": true,
+    "main": {
+     "text": "Прп. Феодосия Великого, общих житий начальника",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-25",
+    "red": false,
+    "main": {
+     "text": "Мц. Татианы и с нею в Риме пострадавших",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-26",
+    "red": false,
+    "main": {
+     "text": "Мчч. Ермила и Стратоника",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-27",
+    "red": false,
+    "main": {
+     "text": "Отдание праздника Богоявления. Преподобных отцев, в Синае и Раифе избиенных: Исаии, Саввы, Моисея и ученика его Моисея, Иеремии, Павла, Адама, Сергия, Домна, Прокла, Ипатия, Исаака, Макария, Марка, Вениамина, Евсевия, Илии и иных с ними",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-28",
+    "red": false,
+    "main": {
+     "text": "Прпп. Павла Фивейского (341) и Иоанна Кущника",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-29",
+    "red": false,
+    "main": {
+     "text": "Поклонение честным веригам ап. Петра",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Пища с растительным маслом",
+     "lang": "ru"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-30",
+    "red": false,
+    "main": {
+     "text": "Прп. Антония Великого",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-31",
+    "red": true,
+    "main": {
+     "text": "Неделя 35-я по Пятидесятнице",
+     "lang": "ru"
+    },
+    "food": {
+     "text": "Поста нет",
+     "lang": "ru"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   }
+  ],
+  "site_url": "https://inok.info/calendar/2027-01/?lang=ru",
+  "version": "27df335751edf369"
+ },
+ "day|2027-01-07|en": {
+  "date": "2027-01-07",
+  "lang": "en",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "red": true,
+  "date_line": {
+   "text": "Thursday, January 7, 2027 (December 25, Old Style)",
+   "lang": "en"
+  },
+  "week": {
+   "html": "<p>32nd Week after Pentecost</p>",
+   "lang": "en"
+  },
+  "main": {
+   "text": "THE NATIVITY OF OUR LORD GOD AND SAVIOR JESUS CHRIST",
+   "lang": "en"
+  },
+  "tone": {
+   "text": "Tone 6",
+   "lang": "en"
+  },
+  "fast": {
+   "name": "Svyatki (Christmastide)",
+   "lang": "en",
+   "level": 7,
+   "wine": false,
+   "food": [
+    "No fast"
+   ]
+  },
+  "saints": {
+   "html": "<strong>THE NATIVITY OF OUR LORD GOD AND SAVIOR JESUS CHRIST</strong><strong>. </strong>Liturgy of Saint John Chrysostom",
+   "lang": "en"
+  },
+  "readings": {
+   "lang": "en",
+   "lines": [
+    {
+     "html": "At Matins: - Matthew 1:18-25 (§ 2).",
+     "items": [
+      {
+       "label": [
+        "At Matins"
+       ],
+       "ref": "Matthew 1:18-25",
+       "book": "Mt",
+       "spec": "1:18-25",
+       "zachalo": "§ 2",
+       "target": {
+        "book": "Mt",
+        "chapter": 1,
+        "r": "18-25",
+        "ranges": [
+         [
+          1,
+          18,
+          1,
+          25
+         ]
+        ],
+        "site_url": "https://inok.info/bible/mt/1/?r=18-25&lang=en#reading"
+       }
+      }
+     ],
+     "note": null
+    },
+    {
+     "html": "At the Liturgy: - Epistle: Galatians 4:4-7 (§ 209).",
+     "items": [
+      {
+       "label": [
+        "At the Liturgy",
+        "Epistle"
+       ],
+       "ref": "Galatians 4:4-7",
+       "book": "Gal",
+       "spec": "4:4-7",
+       "zachalo": "§ 209",
+       "target": {
+        "book": "Gal",
+        "chapter": 4,
+        "r": "4-7",
+        "ranges": [
+         [
+          4,
+          4,
+          4,
+          7
+         ]
+        ],
+        "site_url": "https://inok.info/bible/gal/4/?r=4-7&lang=en#reading"
+       }
+      }
+     ],
+     "note": null
+    },
+    {
+     "html": "Gospel: Matthew 2:1-12 (§ 3). From December 25 to January 4 — Svyatki (Christmastide) (holy days). No fast on Wednesday and Friday.",
+     "items": [
+      {
+       "label": [
+        "Gospel"
+       ],
+       "ref": "Matthew 2:1-12",
+       "book": "Mt",
+       "spec": "2:1-12",
+       "zachalo": "§ 3",
+       "target": {
+        "book": "Mt",
+        "chapter": 2,
+        "r": "1-12",
+        "ranges": [
+         [
+          2,
+          1,
+          2,
+          12
+         ]
+        ],
+        "site_url": "https://inok.info/bible/mt/2/?r=1-12&lang=en#reading"
+       }
+      }
+     ],
+     "note": "From December 25 to January 4 — Svyatki (Christmastide) (holy days). No fast on Wednesday and Friday."
+    }
+   ]
+  },
+  "source": {
+   "text": "Source: blagovist.info",
+   "name": "blagovist.info",
+   "url": "https://blagovist.info/"
+  },
+  "site_url": "https://inok.info/calendar/2027-01-07/?lang=en",
+  "version": "8aac0b35bc0ea312"
+ },
+ "month|2027-01|en": {
+  "ym": "2027-01",
+  "lang": "en",
+  "range": {
+   "first": "2025-01-01",
+   "last": "2027-12-31"
+  },
+  "days": [
+   {
+    "date": "2027-01-01",
+    "red": false,
+    "main": {
+     "text": "Venerable Elias of Murom, of the Kyiv Caves, in the Near Caves",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Fish, shellfish and oil. Wine is permitted",
+     "lang": "en"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-02",
+    "red": false,
+    "main": {
+     "text": "Forefeast of the Nativity of Christ. Hieromartyr Ignatius the God-Bearer",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Food with oil",
+     "lang": "en"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-03",
+    "red": true,
+    "main": {
+     "text": "Saint Peter, Metropolitan of Kyiv and All Rus, Wonderworker",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Food with oil. Wine is permitted",
+     "lang": "en"
+    },
+    "fast_level": 3,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-04",
+    "red": false,
+    "main": {
+     "text": "Great Martyr Anastasia the Deliverer from Poisons (ca. 304). Martyrs Chrysogonos, Theodotia, Evodius, Eutychian and others",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Food with oil",
+     "lang": "en"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-05",
+    "red": false,
+    "main": {
+     "text": "Martyrs in Crete: Theodulus, Saturninus, Euporus, Gelasius, Eunician, Zoticus, Pompius, Agathopus, Basilides and Evarestus",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Food with oil",
+     "lang": "en"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-06",
+    "red": false,
+    "main": {
+     "text": "Eve of the Nativity of Christ",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Food with oil",
+     "lang": "en"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-07",
+    "red": true,
+    "main": {
+     "text": "THE NATIVITY OF OUR LORD GOD AND SAVIOR JESUS CHRIST",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-08",
+    "red": true,
+    "main": {
+     "text": "Afterfeast of the Nativity of Christ. Synaxis of the Most Holy Mother of God",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-09",
+    "red": true,
+    "main": {
+     "text": "Venerable Boniface of Feofaniia, of Kyiv",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-10",
+    "red": true,
+    "main": {
+     "text": "Righteous Joseph the Betrothed, David the King and James, the Brother of the Lord",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-11",
+    "red": false,
+    "main": {
+     "text": "Venerable Mark the Grave-Digger, Theophilus and John, of the Kyiv Caves, in the Near Caves",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-12",
+    "red": false,
+    "main": {
+     "text": "Martyr Anysia",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-13",
+    "red": false,
+    "main": {
+     "text": "Leavetaking of the Nativity of Christ. Venerable Melania of Rome",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-14",
+    "red": true,
+    "main": {
+     "text": "THE CIRCUMCISION OF OUR LORD GOD AND SAVIOR JESUS CHRIST",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-15",
+    "red": false,
+    "main": {
+     "text": "Forefeast of the Theophany. Saint Sylvester, Pope of Rome",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-16",
+    "red": false,
+    "main": {
+     "text": "Saturday before Theophany",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-17",
+    "red": true,
+    "main": {
+     "text": "Synaxis of the Seventy Apostles:James, the Brother of the Lord, Mark and Luke, Evangelists, Cleopas, Simeon, Barnabas, Joses (Joseph, Barsabas, Justus), Thaddeus, Ananias, Protomartyr Archdeacon Stephen, Philip, Prochorus, Nicanor, Timon, Parmenas, Timothy, Titus, Philemon, Onesimus, Epaphras, Archippus, Silas, Silvanus, Crescens, Crispus, Epenetus, Andronicus, Stachys, Amplias, Urban, Narcissus, Apelles, Aristobulus, Rodion (Herodion), Agabus, Rufus, Asyncritus, Phlegon, Hermes, Patrobas, Hermias, Linus, Gaius, Philologus, Loukios, Jason, Sosipater, Olympas (Olympanus), Tertius, Erastus, Quartus, Evodius, Onesiphorus, Clement, Sosthenes, Apollos, Tychicus, Epaphroditus, Carpus, Quadratus, Mark (John), Zenas, Aristarchus, Pudens, Trophimus, Mark, Artemas, Aquila, Fortunatus and Achaicus; Dionysius the Areopagite and Simeon Niger",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-18",
+    "red": false,
+    "main": {
+     "text": "Eve of the Theophany",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Food with oil",
+     "lang": "en"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-19",
+    "red": true,
+    "main": {
+     "text": "HOLY THEOPHANY. THE BAPTISM OF OUR LORD GOD AND SAVIOR JESUS CHRIST",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-20",
+    "red": true,
+    "main": {
+     "text": "Afterfeast of Theophany. Synaxis of the Holy Glorious Prophet, Forerunner and Baptist of the Lord John",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Fish, shellfish and oil. Wine is permitted",
+     "lang": "en"
+    },
+    "fast_level": 5,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-21",
+    "red": false,
+    "main": {
+     "text": "Monastic Martyr Gregory, Wonderworker of the Kyiv Caves, in the Near Caves",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-22",
+    "red": false,
+    "main": {
+     "text": "Venerable Jonah of Kyiv",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Food with oil",
+     "lang": "en"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-23",
+    "red": false,
+    "main": {
+     "text": "Saint Theophan, the Recluse of Vysha",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-24",
+    "red": true,
+    "main": {
+     "text": "Venerable Theodosius the Great, the Cenobiarch",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-25",
+    "red": false,
+    "main": {
+     "text": "Martyr Tatiana and those who suffered with her in Rome",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-26",
+    "red": false,
+    "main": {
+     "text": "Martyrs Hermylus and Stratonicus",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-27",
+    "red": false,
+    "main": {
+     "text": "Leavetaking of Theophany. Venerable Fathers slain at Sinai and Raithu: Isaiah, Savva, Moses and his disciple Moses, Jeremiah, Paul, Adam, Sergius, Domnus, Proclus, Hypatius, Isaac, Macarius, Mark, Benjamin, Eusebius, Elias and others with them",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Food with oil",
+     "lang": "en"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-28",
+    "red": false,
+    "main": {
+     "text": "Venerable Paul of Thebes (341) and John the Hut-Dweller",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-29",
+    "red": false,
+    "main": {
+     "text": "Veneration of the Precious Chains of the Apostle Peter",
+     "lang": "en"
+    },
+    "food": {
+     "text": "Food with oil",
+     "lang": "en"
+    },
+    "fast_level": 3,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-30",
+    "red": false,
+    "main": {
+     "text": "Venerable Anthony the Great",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": false,
+    "has_readings": true
+   },
+   {
+    "date": "2027-01-31",
+    "red": true,
+    "main": {
+     "text": "35th Sunday after Pentecost",
+     "lang": "en"
+    },
+    "food": {
+     "text": "No fast",
+     "lang": "en"
+    },
+    "fast_level": 7,
+    "fast_wine": true,
+    "has_readings": true
+   }
+  ],
+  "site_url": "https://inok.info/calendar/2027-01/?lang=en",
+  "version": "9886abdb59b5daad"
  }
 }

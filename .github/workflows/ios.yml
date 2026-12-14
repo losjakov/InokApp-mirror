@@ -143,6 +143,9 @@ jobs:
           # cloud_44: the RELEASE binary must not need SwiftUICore (absent before iOS 18; the app's floor is 15.0) - a strong link = red
           L=$(otool -L "$A/App" "$A/PlugIns/InokWidgets.appex/InokWidgets" | grep -i 'SwiftUICore' || true); echo "release links SwiftUICore: ${L:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
           if echo "$L" | grep -v 'weak' | grep -q SwiftUICore; then echo "::error::the release binary links SwiftUICore strongly - it would not start below iOS 18"; exit 1; fi
+          # cloud_50 A-246: Apple's Translation (iOS 17.4+) must be WEAK - a strong link = no start on iOS 15-17.3
+          T=$(otool -L "$A/App" | grep -i '/Translation.framework' || true); echo "release links Translation: ${T:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -n "$T" ] && ! echo "$T" | grep -q 'weak'; then echo "::error::the release binary links Translation strongly - it would not start below iOS 17.4"; exit 1; fi
 
   # the SIGNED archive by the App Store Connect API key (cloud-managed signing), exported as a signed IPA (proof), or UPLOADED to
   # TestFlight on the release snapshot / a manual run with `upload`. A refusal by Apple is written as it comes (REPORT / QUESTIONS),

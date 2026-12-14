@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { addQuote, listQuotes, type NewQuote, type Quote } from '@/data/repo/quotes';
+import { addQuote, applyMerge, listQuotes, parseCopyFile, planMerge, type NewQuote, type Quote } from '@/data/repo/quotes';
 import { useToast } from '@/components/toast';
-import { allowQuote, QUOTE_EVENT } from '@/native/quoteMenu';
+import { ownSelection, QUOTE_EVENT } from '@/native/quoteMenu';
+import { copyWords, SelectionBar, shareNew, type Acts, type TextKind } from '@/components/SelectionBar';
 import { useApp } from './AppContext';
 
 /** cloud_49 T18-T20: THE quotes of the person (one read of «inok_user» for the «Ще» count, the list, the ❝ marks in the texts) */
@@ -22,6 +23,25 @@ export function QuotesProvider({ children }: { children: ReactNode }) {
     void listQuotes(db).then((q) => { if (on) setQuotes(q); }).catch(() => undefined);
     return () => { on = false; };
   }, [db, tick]);
+  // cloud_50 T9 (A-251): the frames' quotes (screens/fixtures/quotes_1023.json, scripts/store_checks.mjs `seedQuotes`) - the app's own copy-file
+  // import (parse + merge, as «Відновити з файла»); `clear` first empties the list (a test device's run: one language's set at a time).
+  // A test seam as `inok.plant` (cloud_50 T1): only the app's own page can raise it; the answer `__inokQuotesSeeded` = the count shown
+  useEffect(() => {
+    if (!db) return;
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ file: unknown; clear?: boolean }>).detail;
+      const f = parseCopyFile(JSON.stringify(d?.file ?? null));
+      if (!f.ok) { (window as unknown as { __inokQuotesSeeded?: string }).__inokQuotesSeeded = `error ${f.why}`; return; }
+      void (async () => {
+        if (d.clear) await db.transaction(async () => { await db.run('DELETE FROM quote_comment'); await db.run('DELETE FROM quote'); });
+        await applyMerge(db, await planMerge(db, f.file));
+        (window as unknown as { __inokQuotesSeeded?: string }).__inokQuotesSeeded = String((await listQuotes(db)).length);
+        reload();
+      })().catch((x: unknown) => { (window as unknown as { __inokQuotesSeeded?: string }).__inokQuotesSeeded = `error ${String(x)}`; });
+    };
+    window.addEventListener('inok-quotes-import', on);
+    return () => window.removeEventListener('inok-quotes-import', on);
+  }, [db, reload]);
   const v = useMemo(() => ({ quotes, reload }), [quotes, reload]);
   return <Ctx.Provider value={v}>{children}</Ctx.Provider>;
 }
@@ -43,42 +63,61 @@ export function useAddQuote(): (q: NewQuote, withComment?: boolean) => Promise<v
   }, [db, t, reload, toast, navigate]);
 }
 
-// ---- the system selection menu: the texts that can be quoted register here; the host tells the native menu and handles its tap
+// ---- A-246: the reading texts register here; a selection inside one gets OUR bar (SelectionBar) and the system menu is suppressed there
 type Resolve = (sel: Selection) => NewQuote | null;
-const roots = new Map<number, { el: () => HTMLElement | null; resolve: Resolve }>();
+const roots = new Map<number, { el: () => HTMLElement | null; resolve: Resolve; kind: TextKind }>();
 let seq = 0;
-/** a reading text (a chapter, a publication) whose selection «В цитати» can take */
-export function useQuotable(ref: RefObject<HTMLElement | null>, resolve: Resolve): void {
+/** a reading text (a chapter, a publication) whose selection the bar acts on */
+export function useQuotable(ref: RefObject<HTMLElement | null>, resolve: Resolve, kind: TextKind): void {
   const fn = useRef(resolve);
   useEffect(() => { fn.current = resolve; });
   useEffect(() => {
     const id = ++seq;
-    roots.set(id, { el: () => ref.current, resolve: (s) => fn.current(s) });
+    roots.set(id, { el: () => ref.current, resolve: (s) => fn.current(s), kind });
     return () => { roots.delete(id); };
-  }, [ref]);
+  }, [ref, kind]);
 }
-function owner(sel: Selection | null): { resolve: Resolve } | null {
+function owner(sel: Selection | null): { el: () => HTMLElement | null; resolve: Resolve; kind: TextKind } | null {
   if (!sel || sel.isCollapsed || !sel.rangeCount || !sel.toString().trim()) return null;
   const n = sel.getRangeAt(0).commonAncestorContainer;
   for (const r of roots.values()) { const el = r.el(); if (el && el.contains(n) && !el.closest('.ion-page-hidden')) return r; }
   return null;
 }
-/** the selection -> its quote (the window event of the native item; the test seam of the browser screens) */
+/** the selection inside a reading text -> the bar (copy / quote / with a comment / share / more); outside -> nothing of ours */
 export function QuoteHost() {
   const { t } = useApp();
   const add = useAddQuote();
+  const toast = useToast();
+  const [own, setOwn] = useState<{ kind: TextKind; el: () => HTMLElement | null } | null>(null);
   useEffect(() => {
-    const onSel = () => allowQuote(!!owner(document.getSelection()), t('quotes.menu_item'));
-    const onTap = () => {
-      const sel = document.getSelection(); const o = owner(sel);
-      const q = o && sel ? o.resolve(sel) : null;
-      if (q) { void add(q); sel?.removeAllRanges(); }
+    let raf = 0;
+    const onSel = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const o = owner(document.getSelection());
+        ownSelection(!!o);
+        setOwn((cur) => (o ? (cur && cur.el === o.el ? cur : { kind: o.kind, el: o.el }) : null));
+      });
     };
+    const onTap = () => { const sel = document.getSelection(); const o = owner(sel); const q = o && sel ? o.resolve(sel) : null; if (q) { void add(q); sel?.removeAllRanges(); } };
     document.addEventListener('selectionchange', onSel);
     window.addEventListener(QUOTE_EVENT, onTap);
-    return () => { document.removeEventListener('selectionchange', onSel); window.removeEventListener(QUOTE_EVENT, onTap); };
-  }, [t, add]);
-  return null;
+    return () => { cancelAnimationFrame(raf); document.removeEventListener('selectionchange', onSel); window.removeEventListener(QUOTE_EVENT, onTap); };
+  }, [add]);
+  const range = useCallback(() => { const s = document.getSelection(); return s && s.rangeCount && !s.isCollapsed ? s.getRangeAt(0) : null; }, []);
+  const close = useCallback(() => { document.getSelection()?.removeAllRanges(); setOwn(null); }, []);
+  if (!own) return null;
+  const quote = (): NewQuote | null => { const sel = document.getSelection(); const o = owner(sel); return o && sel ? o.resolve(sel) : null; };
+  const words = () => { const sel = document.getSelection(); return sel && sel.rangeCount ? selectedText(sel) : ''; };
+  const acts: Acts = {
+    kind: own.kind, words,
+    copy: () => { const w = words(); close(); void copyWords(w, () => toast(t('card.copied'), { duration: 1500 })); },
+    add: () => { const q = quote(); close(); if (q) void add(q); },
+    comment: () => { const q = quote(); close(); if (q) void add(q, true); },
+    share: () => { const q = quote(); close(); if (q) void shareNew(q, t); },
+    selectAll: () => { const el = own.el(); const sel = document.getSelection(); if (!el || !sel) return; const r = document.createRange(); r.selectNodeContents(el); sel.removeAllRanges(); sel.addRange(r); },
+  };
+  return <SelectionBar range={range} acts={acts} onClose={close} />;
 }
 
 /** the selected words without what is not the text (verse numbers, zachalo labels, headings, the second text, our own buttons) */

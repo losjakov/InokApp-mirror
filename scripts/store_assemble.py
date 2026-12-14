@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""store_assemble.py [--play <dir>] [--appstore <dir> ...] [--check] - cloud_50 T9 (A-251, SPEC §3): THE upload sets of 1.0.23 from a run's shots.
+
+The line-up = scripts/store_frames.txt `set|<set>|<NN-name>|shot:<file> | copy:<file>` (one source, A-15):
+  shot  = the file a run made: Play `<play>/<lang>/<set>/<file>.png` (scripts/emu_store.sh's artifact `store/`), App Store
+          `<appstore>/<lang>/<set>/<file>.png` (scripts/ios_sim_tour.sh's `appstore/`, one dir per device job);
+  copy  = the 1.0.21 file of the SAME set, byte for byte (never re-shot).
+The sets: Play phone / tablet7 / tablet10 -> store/screenshots/<lang>/<set>/; App Store iphone / iphone63 / ipad -> store/ios/screenshots/<lang>/<set>/.
+A 1.0.21 file the line-up does not name leaves the upload set for `<root>/retired/<lang>/<set>/` (it stays in git). A set whose shots are
+not all given is left as it is (its line says SKIPPED). `history|<file>|<set>|<file | extra:<screen>>` = the /app/versions/ frames (uk), half
+size, into store/history/frames/ + manifest.json (alt from store/history/frames/alt_1023.json). --check: the line-up only (no files).
+"""
+import json
+import os
+import shutil
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LANGS = ('uk', 'ru', 'en')
+PLAY = ('phone', 'tablet7', 'tablet10')
+APPSTORE = ('iphone', 'iphone63', 'ipad')
+VERSION = '1.0.23'
+
+
+def lineup():
+    sets, history = {}, []
+    with open(os.path.join(ROOT, 'scripts', 'store_frames.txt'), encoding='utf-8') as f:
+        for line in f:
+            p = line.rstrip('\n').split('|')
+            if p[0] == 'set':
+                kind, src = p[3].split(':', 1)
+                sets.setdefault(p[1], []).append((p[2], kind, src))
+            elif p[0] == 'history':
+                history.append((p[1], p[2], p[3]))
+    return sets, history
+
+
+def target(s, lang=''):
+    base = os.path.join(ROOT, 'store', 'screenshots') if s in PLAY else os.path.join(ROOT, 'store', 'ios', 'screenshots')
+    return os.path.join(base, lang, s) if lang else base
+
+
+def check(sets):
+    """every copy names a file of its 1.0.21 set in every language; numbers 01..N without a gap"""
+    bad = []
+    for s, rows in sets.items():
+        names = [r[0] for r in rows]
+        if [n[:2] for n in names] != ['%02d' % (i + 1) for i in range(len(names))]:
+            bad.append('%s: numbers %s' % (s, [n[:2] for n in names]))
+        for lang in LANGS:
+            d = target(s, lang)
+            for name, kind, src in rows:
+                if kind == 'copy' and not os.path.exists(os.path.join(d, src + '.png')) and not os.path.exists(os.path.join(d, name + '.png')):
+                    bad.append('%s/%s: no %s.png to copy' % (lang, s, src))
+    return bad
+
+
+def assemble(sets, shots):
+    out = []
+    for s, rows in sets.items():
+        src_root = shots.get(s)
+        for lang in LANGS:
+            d = target(s, lang)
+            need = [os.path.join(src_root, lang, s, src + '.png') for _, kind, src in rows if kind == 'shot'] if src_root else []
+            if not src_root or not all(os.path.exists(p) for p in need):
+                out.append('%s/%s: SKIPPED (shots %s)' % (lang, s, 'not given' if not src_root else 'missing: ' + ', '.join(os.path.basename(p) for p in need if not os.path.exists(p))))
+                continue
+            old = {f[:-4]: open(os.path.join(d, f), 'rb').read() for f in os.listdir(d) if f.endswith('.png')} if os.path.isdir(d) else {}
+            new = {}
+            for name, kind, src in rows:
+                if kind == 'shot':
+                    new[name] = open(os.path.join(src_root, lang, s, src + '.png'), 'rb').read()
+                else:
+                    new[name] = old[src] if src in old else old[name]  # a second run: the copy is already in place under its new name
+            used = {src for _, kind, src in rows if kind == 'copy'} | set(new)
+            gone = [k for k in old if k not in used]
+            if gone:
+                r = os.path.join(target(s), 'retired', lang, s)
+                os.makedirs(r, exist_ok=True)
+                for k in gone:
+                    with open(os.path.join(r, k + '.png'), 'wb') as f:
+                        f.write(old[k])
+            for k in old:
+                os.remove(os.path.join(d, k + '.png'))
+            os.makedirs(d, exist_ok=True)
+            for k, b in new.items():
+                with open(os.path.join(d, k + '.png'), 'wb') as f:
+                    f.write(b)
+            out.append('%s/%s: %d frames (%s shot, %s copied), retired %s' % (lang, s, len(new), sum(1 for r in rows if r[1] == 'shot'),
+                                                                      sum(1 for r in rows if r[1] == 'copy'), gone or 'none'))
+    return out
+
+
+def history(rows, shots):
+    from PIL import Image
+    d = os.path.join(ROOT, 'store', 'history', 'frames')
+    man_path = os.path.join(d, 'manifest.json')
+    man = json.load(open(man_path, encoding='utf-8'))
+    alt = json.load(open(os.path.join(d, 'alt_1023.json'), encoding='utf-8'))
+    out = []
+    for name, s, src in rows:
+        root = shots.get(s)
+        p = os.path.join(root, 'history', s, src.split(':', 1)[1] + '.png') if root and src.startswith('extra:') else os.path.join(root or '', 'uk', s, src + '.png')
+        if not root or not os.path.exists(p):
+            out.append('history %s: SKIPPED (no %s)' % (name, p))
+            continue
+        im = Image.open(p).convert('RGB')
+        w, h = im.size
+        im.resize((w // 2, h // 2), Image.LANCZOS).save(os.path.join(d, name + '.png'), optimize=True)
+        key = name.split('-', 3)[3]
+        entry = {'version': VERSION, 'key': key, 'file': name + '.png',
+                 'source': 'cloud_50 T9 (A-251 (3)): %s of the %s run (%dx%d, uk), whole frame, %d -> %d px by scripts/store_assemble.py' % (
+                     src, 'emulator' if s in PLAY else 'iOS simulator', w, h, w, w // 2),
+                 'crop': [0, 0, w, h], 'size': [w // 2, h // 2], 'alt': alt.get(key.rsplit('-', 1)[0])}
+        man = [e for e in man if e.get('file') != entry['file']] + [entry]
+        out.append('history %s: %dx%d -> %dx%d' % (name, w, h, w // 2, h // 2))
+    with open(man_path, 'w', encoding='utf-8') as f:
+        json.dump(man, f, ensure_ascii=False, indent=1)
+        f.write('\n')
+    return out
+
+
+def main(a):
+    sets, hist = lineup()
+    bad = check(sets)
+    for b in bad:
+        print('LINE-UP FAIL ' + b)
+    if '--check' in a:
+        print('store line-up: %s (%s)' % ('PASS' if not bad else 'FAIL', ', '.join('%s %d' % (s, len(r)) for s, r in sets.items())))
+        return 1 if bad else 0
+    shots = {}
+    i = 0
+    while i < len(a):
+        if a[i] == '--play':
+            for s in PLAY:
+                shots[s] = a[i + 1]
+        elif a[i] == '--appstore':
+            for s in APPSTORE:
+                if os.path.isdir(os.path.join(a[i + 1], 'uk', s)):
+                    shots[s] = a[i + 1]
+        i += 2 if a[i] in ('--play', '--appstore') else 1
+    for line in assemble(sets, shots) + history(hist, shots):
+        print(line)
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

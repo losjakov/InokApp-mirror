@@ -6,7 +6,7 @@ import { pdfOrder, type Quote } from '@/data/repo/quotes';
 import { LANG_ATTR } from '@/data/bible/refs';
 import type { TextKey } from '@/data/bible/types';
 import { longDate } from '@/i18n/date';
-import type { Lang } from '@/i18n';
+import { tCount, type Lang } from '@/i18n';
 import { isNative } from './platform';
 import { isUserCancel } from '@/app/userCancel';
 import { toBase64 } from '@/data/repo/castLine';
@@ -27,6 +27,10 @@ const native = registerPlugin<PdfPlugin>('InokPdf');
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/** A-251 (5): «Мої цитати · Монастирський вісник України · {date} · 3 цитати» - the count from the existing plural keys `quotes.count_*` */
+export const pdfTitle = (n: number, t: T, lang: Lang, now: Date = new Date()): string =>
+  t('quotes.pdf_title', { date: longDate(now.toISOString(), lang), count: tCount(t, lang, 'quotes.count', n) });
+
 export function pdfHtml(qs: Quote[], t: T, lang: Lang, fonts: { gentium: string; monomakh: string } | null, now: Date = new Date()): string {
   const { scripture, publications } = pdfOrder(qs);
   const block = (q: Quote) => `<section class="q"><p class="place">${esc(q.place)}${q.kind === 'scripture' ? ` · ${esc(q.title)}` : ''}</p>
@@ -44,7 +48,7 @@ blockquote{margin:0 0 4pt;padding-left:8pt;border-left:2pt solid #0d5c7a}
 [lang=grc]{font-family:InokGentium,serif}[lang=cu-Cyrs]{font-family:InokMonomakh,serif}
 .c{margin:2pt 0 2pt 8pt;font-size:10.5pt;break-inside:avoid}.d{color:#555;font-size:9pt}
 </style></head><body>
-<h1>${esc(t('quotes.pdf_title', { date: longDate(now.toISOString(), lang), n: qs.length }))}</h1>
+<h1>${esc(pdfTitle(qs.length, t, lang, now))}</h1>
 ${scripture.length ? `<h2>${esc(t('quotes.f_scripture'))}</h2>\n${scripture.map(block).join('\n')}` : ''}
 ${publications.length ? `<h2>${esc(t('quotes.f_publications'))}</h2>\n${publications.map(block).join('\n')}` : ''}
 </body></html>`;

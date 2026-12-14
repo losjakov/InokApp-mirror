@@ -1,18 +1,20 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { Article } from '@/data/api/types';
-import { findQuote, textQuote, type NewQuote, type PublicationAnchor, type Quote } from '@/data/repo/quotes';
+import { findQuote, locateQuote, textQuote, type NewQuote, type PublicationAnchor, type Quote } from '@/data/repo/quotes';
 import { siteUrl } from '@/native/intents';
 import { quotePath, selectedText, useAddQuote, useQuotable, useQuotes } from '@/state/quotes';
 import { useToast } from '@/components/toast';
+import { LIGHT_MS, scrollToThird, unwrapQuotes, wrapQuote } from '@/components/quoteRange';
 import { useApp } from '@/state/AppContext';
 import type { Lang } from '@/i18n';
 
 /**
  * cloud_49 T19 / T21 on a publication (A-232 (2)(4), A-233 (6)): the reading text's blocks (the lead and the body, as «Слухати» reads them);
  * the system selection -> a quote with its TextQuoteSelector; each block ends with «В цитати — цей абзац» for TalkBack / VoiceOver (visible
- * on keyboard focus); a block holding a saved quote gets ❝ (tap = its card) and a soft ground; «Перейти до місця» (state {quote}) = the block
- * found by the selector (or the nearest place + «Текст публікації змінився…»), scrolled to and flashed for 2 s.
+ * on keyboard focus); A-248 (cloud_50): a saved quote = ❝ before its FIRST word (tap = its card) + a bold underline of exactly its words
+ * (`wrapQuote`, the ONE resolver); «Перейти до місця» (state {quote}) = the first word at ~1/3 of the screen, exactly the words lit 3 s then a
+ * 1 s fade (or, when the words are gone, the nearest block + «Текст публікації змінився…»).
  */
 export const BLOCKS = '.aview__lead > *, .aview__body > *';
 export const blockText = (el: Element): string => {
@@ -37,6 +39,7 @@ export function useArticleQuotes(a: Article | null | undefined, root: React.RefO
   const navigate = useNavigate();
   const loc = useLocation();
   const toast = useToast();
+  const lit = useRef<number | null>(null); // the quote lit by an arrival (a redraw of the marks keeps its light)
   const blocks = (): Element[] => (root.current ? Array.from(root.current.querySelectorAll(BLOCKS)) : []);
   useQuotable(root, (sel) => {
     if (!a) return null;
@@ -45,7 +48,7 @@ export function useArticleQuotes(a: Article | null | undefined, root: React.RefO
     const i = bs.findIndex((b) => b.contains(n));
     const exact = selectedText(sel);
     return i < 0 || !exact ? null : pubQuote(a, lang, bs, i, exact);
-  });
+  }, 'publication');
   // the paragraph action + the saved marks (DOM beside the text the sanitizer rendered; removed on change)
   useEffect(() => {
     const el = root.current;
@@ -62,33 +65,44 @@ export function useArticleQuotes(a: Article | null | undefined, root: React.RefO
       b.appendChild(btn); b.classList.add('q-host'); added.push(btn); // the hidden button sits ON its paragraph (TalkBack focus stays there)
     }
     for (const q of mine) {
-      const i = findQuote(texts, q.anchor as PublicationAnchor);
-      if (i == null) continue;
-      all[i].classList.add('q-saved');
-      if (all[i].querySelector('.q-mark')) continue;
+      const hit = locateQuote(texts, q.anchor as PublicationAnchor);
+      if (!hit) continue;
+      const pieces = wrapQuote(all[hit.i], { ...(q.anchor as PublicationAnchor), para: 0 }, q.id);
+      if (!pieces.length) continue;
+      if (lit.current === q.id) pieces.forEach((x) => x.classList.add('q-u--lit'));
       const m = document.createElement('button');
       m.type = 'button'; m.className = 'q-mark'; m.textContent = '❝'; m.setAttribute('aria-label', t('quotes.mark_a11y'));
-      m.dataset.testid = `q-mark-a${q.id}`;
+      m.dataset.testid = `q-mark-a${q.id}`; m.dataset.q = String(q.id);
       m.addEventListener('click', () => navigate(quotePath(q.id)));
-      all[i].insertBefore(m, all[i].firstChild); added.push(m);
+      pieces[0].parentNode?.insertBefore(m, pieces[0]); added.push(m);
     }
-    return () => { added.forEach((x) => x.remove()); all.forEach((x) => x.classList.remove('q-saved', 'q-host')); };
+    return () => { added.forEach((x) => x.remove()); unwrapQuotes(el); all.forEach((x) => x.classList.remove('q-host')); };
   }, [a, lang, quotes, t]); // eslint-disable-line react-hooks/exhaustive-deps
-  // «Перейти до місця»
+  // «Перейти до місця»: the first word at ~1/3, exactly the words lit LIGHT_MS then the CSS fade; a tap or a new navigation ends it at once
   const nav = quoteNavOf(loc.state);
   useEffect(() => {
     const el = root.current;
     if (!a || !el || !nav || nav.anchor.id !== a.id) return;
     const all = Array.from(el.querySelectorAll(BLOCKS));
     if (!all.length) return;
-    const found = findQuote(all.map(blockText), nav.anchor);
-    const i = found ?? Math.min(nav.anchor.para, all.length - 1);
-    const h = window.setTimeout(() => {
-      all[i].scrollIntoView({ block: 'center' });
-      all[i].classList.add('q-flash');
-      if (found == null) toast(t('quotes.changed'), { testId: 'quote-changed', duration: 6000 });
-    }, 350);
-    const off = window.setTimeout(() => all[i].classList.remove('q-flash'), 2350);
-    return () => { window.clearTimeout(h); window.clearTimeout(off); all[i].classList.remove('q-flash'); };
+    const pieces = () => Array.from(el.querySelectorAll<HTMLElement>(`.q-u[data-q="${nav.id}"]`));
+    const end = () => { lit.current = null; pieces().forEach((x) => x.classList.remove('q-u--lit')); };
+    let n = 0; let h = 0; let off = 0;
+    const arrive = () => {
+      const mark = el.querySelector(`.q-mark[data-q="${nav.id}"]`);
+      if (!mark && n++ < 20) { h = window.setTimeout(arrive, 100); return; } // the marks are drawn once the saved quotes are read
+      if (mark) {
+        scrollToThird(mark);
+        lit.current = nav.id; pieces().forEach((x) => x.classList.add('q-u--lit'));
+        off = window.setTimeout(end, LIGHT_MS);
+        document.addEventListener('pointerdown', end, { capture: true, once: true });
+      } else {
+        const found = findQuote(all.map(blockText), nav.anchor);
+        all[found ?? Math.min(nav.anchor.para, all.length - 1)].scrollIntoView({ block: 'center' });
+        toast(t('quotes.changed'), { testId: 'quote-changed', duration: 6000 });
+      }
+    };
+    h = window.setTimeout(arrive, 350);
+    return () => { window.clearTimeout(h); window.clearTimeout(off); document.removeEventListener('pointerdown', end, { capture: true }); end(); };
   }, [a?.id, loc.key]); // eslint-disable-line react-hooks/exhaustive-deps
 }

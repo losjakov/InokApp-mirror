@@ -14,9 +14,19 @@ import { HtmlLite } from './HtmlLite';
  * the week line, «Святі дня» (html-lite emphasis), «Читання дня» rows >= 48 pt (label · ref · zachalo) opening `target.site_url` through
  * THE link router (no target = plain text), the source line.
  */
-export function CalStep({ line, red, onPrev, onNext, prevLabel, nextLabel, onToday, testId, children }: {
+/** the date line when the day's own line is not known yet - a written date, never the ISO key (A-250) */
+export const plainDateLine = (date: string, lang: string): string =>
+  new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`));
+
+/** A-250: the 3 px line of a SLOW swap (> 300 ms) under the date / chapter line - the old content stays above it */
+export function SwapBar({ on, testId }: { on: boolean; testId: string }) {
+  const { t } = useApp();
+  return on ? <div className="swap-bar" role="progressbar" aria-label={t('common.loading')} data-testid={testId}><span /></div> : null;
+}
+
+export function CalStep({ line, red, onPrev, onNext, prevLabel, nextLabel, onToday, testId, busy = false, children }: {
   line: string; red?: boolean; onPrev: (() => void) | null; onNext: (() => void) | null; prevLabel: string; nextLabel: string;
-  onToday: (() => void) | null; testId: string; children?: ReactNode;
+  onToday: (() => void) | null; testId: string; busy?: boolean; children?: ReactNode;
 }) {
   const { t } = useApp();
   return (
@@ -25,13 +35,15 @@ export function CalStep({ line, red, onPrev, onNext, prevLabel, nextLabel, onTod
         <IonIcon icon={chevronBack} aria-hidden="true" />
       </button>
       <div className="cal-step__mid">
-        <p className={`cal-step__line${red ? ' cal--red' : ''}`} data-testid={`${testId}-line`}>{line}</p>
+        {/* A-250 (6): the new line is said politely after the swap; the focus stays on the arrow pressed */}
+        <p className={`cal-step__line${red ? ' cal--red' : ''}`} aria-live="polite" data-testid={`${testId}-line`}>{line}</p>
         {onToday && <button type="button" className="cal-step__today" onClick={onToday} data-testid={`${testId}-today`}>{t('calendar.today')}</button>}
         {children}
       </div>
       <button type="button" className="cal-step__arrow" onClick={onNext ?? undefined} disabled={!onNext} aria-label={nextLabel} data-testid={`${testId}-next`}>
         <IonIcon icon={chevronForward} aria-hidden="true" />
       </button>
+      <SwapBar on={busy} testId={`${testId}-busy`} />
     </div>
   );
 }

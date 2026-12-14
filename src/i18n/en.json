@@ -739,7 +739,7 @@
   "quotes.pdf": "PDF",
   "quotes.pdf_wait": "Preparing the PDF…",
   "quotes.pdf_error": "Could not create the PDF. Please try again.",
-  "quotes.pdf_title": "My quotes · Monastic Herald of Ukraine · {date} · {n} quotes",
+  "quotes.pdf_title": "My quotes · Monastic Herald of Ukraine · {date} · {count}",
   "quotes.pdf_page": "{page} / {pages} · inok.info",
   "quotes.help_title": "How not to lose your quotes",
   "quotes.help_1": "Your quotes and comments are kept on this phone only. To keep them safe:",

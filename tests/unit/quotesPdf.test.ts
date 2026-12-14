@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { pdfHtml } from '@/native/quotesPdf';
+import { pdfHtml, pdfTitle } from '@/native/quotesPdf';
 import type { Quote } from '@/data/repo/quotes';
 import uk from '@/i18n/uk.json';
+import ru from '@/i18n/ru.json';
+import en from '@/i18n/en.json';
 
 /** cloud_49 T23 (A-232 (3)): the PDF page - title, «Святе Письмо» in book order then «Публікації», every comment, the fonts embedded so
  *  titla and Greek accents are shaped (QUOTES_PDF_HTML=<file> writes the sample that reports/cloud_49/evidence renders) */
@@ -31,5 +33,23 @@ describe('T23 quotes PDF page', () => {
     expect(html).toContain('lang="cu-Cyrs"');
     expect(html).toContain('size:A4');
     if (process.env.QUOTES_PDF_HTML) writeFileSync(process.env.QUOTES_PDF_HTML, html);
+  });
+});
+
+// A-251 (5): the title's count from the plural keys quotes.count_one / _few / count (no new words). RED on 1.0.22 («· 3 цитат»).
+describe('A-251 (5) the PDF title count', () => {
+  const tab = { uk, ru, en } as Record<'uk' | 'ru' | 'en', Record<string, string>>;
+  const tOf = (l: 'uk' | 'ru' | 'en') => (k: string, p: Record<string, string | number> = {}) => tab[l][k].replace(/\{(\w+)\}/g, (_, x: string) => String(p[x]));
+  const now = new Date(Date.UTC(2026, 11, 14, 12));
+  const tail = (l: 'uk' | 'ru' | 'en', n: number) => pdfTitle(n, tOf(l), l, now).split(' · ').pop();
+  it.each([
+    [1, '1 цитата', '1 цитата', '1 quote'], [3, '3 цитати', '3 цитаты', '3 quotes'], [5, '5 цитат', '5 цитат', '5 quotes'],
+    [11, '11 цитат', '11 цитат', '11 quotes'], [21, '21 цитата', '21 цитата', '21 quotes'], [22, '22 цитати', '22 цитаты', '22 quotes'],
+    [25, '25 цитат', '25 цитат', '25 quotes'],
+  ])('n = %i', (n, u, r, e) => {
+    expect([tail('uk', n), tail('ru', n), tail('en', n)]).toEqual([u, r, e]);
+  });
+  it('the title line: the app, the date, the count', () => {
+    expect(pdfTitle(3, tOf('uk'), 'uk', now)).toMatch(/^Мої цитати · Монастирський вісник України · .+ · 3 цитати$/);
   });
 });

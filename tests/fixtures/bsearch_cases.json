@@ -1,0 +1,16 @@
+{
+  "about": "A-247 (cloud_50) - THE Scripture search table, shared with InokSite T-1765: query -> what the search answers (book order). first = the first verses of tier 1 (or of tier 2 when tier 1 is empty); did = «Можливо, ви мали на увазі»; ignored = only 1-2 letter words (the hint, no search).",
+  "cases": [
+    { "text": "uk", "q": "блаженні вбогі", "tier1": 0, "first": ["Mt 5:3", "Lk 6:20"], "did": "блаженні убогі" },
+    { "text": "uk", "q": "блажені", "tier1": 0, "did": "блаженні", "tier2_min": 10, "first": ["Mt 5:3"] },
+    { "text": "uk", "q": "«Царство Небесне»", "tier1_min": 10, "first": ["Mt 3:2", "Mt 4:17", "Mt 5:3"], "phrase_only": "царство небесне" },
+    { "text": "uk", "q": "миротворці", "first": ["Mt 5:9"] },
+    { "text": "uk", "q": "а", "ignored": true },
+    { "text": "cs", "q": "блжени нищии", "first": ["Mt 5:3", "Lk 6:20"] },
+    { "text": "cs", "q": "миръ", "first": ["Mt 10:12"], "same_as": "мир" },
+    { "text": "csg", "q": "миротворцы", "first": ["Mt 5:9"] },
+    { "text": "grc", "q": "μακαριοι πτωχοι", "first": ["Mt 5:3", "Lk 6:20"] },
+    { "text": "ru", "q": "блаженны нищие", "first": ["Mt 5:3"] },
+    { "text": "en", "q": "blessed poor", "first": ["Mt 5:3"] }
+  ]
+}

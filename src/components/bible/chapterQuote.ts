@@ -3,6 +3,7 @@ import type { NewQuote, Quote } from '@/data/repo/quotes';
 import { chapterSiteUrl, refLabel } from '@/data/bible/refs';
 import type { BibleBook, BibleManifest, TextKey, Verse } from '@/data/bible/types';
 import { siteUrl } from '@/native/intents';
+import { fragmentIn } from '@/components/quoteRange';
 
 /**
  * cloud_49 T18 / T19: a chapter's verses (or a fragment of one) -> a quote: the COPY of the words with their stress marks (`text`, never the
@@ -25,13 +26,22 @@ export function chapterQuote(m: BibleManifest, book: BibleBook, k: TextKey, ch: 
   };
 }
 
-/** this chapter's saved quotes by verse (the ❝ mark sits on a quote's FIRST verse; the soft ground on all of its verses) */
-export function savedVerses(qs: Quote[], code: string, ch: number, k: TextKey): Map<number, { id: number; first: boolean }> {
-  const out = new Map<number, { id: number; first: boolean }>();
+/** A-248: one saved quote's mark in a verse - [from, to) of the verse's SHOWN words (parts joined by one space; to == from = ❝ only: the
+ *  fragment's words are gone), `start` = ❝ before it (the quote's first word) */
+export interface QMark { id: number; from: number; to: number; start: boolean }
+/** this chapter's saved quotes by verse (the first text's): whole verses, or the fragment's words inside one verse (nearest its stored place) */
+export function savedMarks(qs: Quote[], code: string, ch: number, k: TextKey, verses: Verse[], shown: (v: Verse) => string): Map<number, QMark[]> {
+  const out = new Map<number, QMark[]>();
+  const put = (v: number, m: QMark) => out.set(v, [...(out.get(v) ?? []), m]);
   for (const q of qs) {
     const a = q.anchor;
     if (a.kind !== 'scripture' || a.book !== code || a.ch !== ch || a.text !== k) continue;
-    for (let v = a.v1; v <= a.v2; v++) if (!out.has(v) || v === a.v1) out.set(v, { id: q.id, first: v === a.v1 || out.get(v)?.first === true });
+    for (const v of verses) {
+      if (v.v < a.v1 || v.v > a.v2) continue;
+      const s = shown(v);
+      if (a.v1 === a.v2 && a.from != null) { const r = fragmentIn(s, q.text, a.from); put(v.v, { id: q.id, from: r ? r[0] : 0, to: r ? r[1] : 0, start: true }); }
+      else put(v.v, { id: q.id, from: 0, to: s.length, start: v.v === a.v1 });
+    }
   }
   return out;
 }

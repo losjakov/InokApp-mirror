@@ -58,3 +58,16 @@ export const toastAboveTabs = (p: Page, sel: string) => expect.poll(() => p.eval
 /** cloud_37 (A-121, the screens on WebKit): THE app's own rule (src/app/crash.tsx) - a ResizeObserver loop notice carries no Error and is
  *  not a crash. WebKit hands it to Playwright as a page error (Chromium does not), so every `pageerror` collector skips exactly it. */
 export const benignPageError = (e: Error): boolean => /^ResizeObserver loop (completed with undelivered notifications|limit exceeded)/.test(e.message);
+
+/** cloud_49 T14 (moved here by cloud_50 - one copy): the browser's speech engine replaced by a scripted one - each paragraph «ends» after
+ *  700 ms; `__said` = what was given to the voice; `voices` false = no voice of any language */
+export const fakeSpeech = (p: Page, voices: boolean) => p.addInitScript((v) => {
+  const w = window as any; w.__said = [];
+  class U { text: string; lang = ''; rate = 1; voice: unknown = null; onend: null | (() => void) = null; constructor(t: string) { this.text = t; } }
+  w.SpeechSynthesisUtterance = U;
+  let timer = 0;
+  Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+    getVoices: () => (v ? [{ lang: 'uk-UA', name: 'Ukrainian A', voiceURI: 'uk-a' }, { lang: 'uk-UA', name: 'Ukrainian B', voiceURI: 'uk-b' }, { lang: 'ru-RU', name: 'Russian A', voiceURI: 'ru-a' }, { lang: 'en-GB', name: 'English A', voiceURI: 'en-a' }] : []),
+    speak(u: U) { w.__said.push(u.text); (w.__sv = w.__sv ?? []).push((u.voice as { voiceURI?: string } | null)?.voiceURI ?? ''); clearTimeout(timer); timer = window.setTimeout(() => u.onend?.(), 700); },
+    cancel() { clearTimeout(timer); }, addEventListener() { /* voices are there at once */ } } });
+}, voices);

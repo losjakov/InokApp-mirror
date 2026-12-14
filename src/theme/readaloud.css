@@ -21,3 +21,15 @@
   background: var(--ion-color-primary); color: var(--ion-color-primary-contrast, #fff); font: inherit; font-weight: 600; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); white-space: nowrap; }
 body.ra-on ion-content { --padding-bottom: 112px; }
 @media (min-width: 600px) { .ra-bar { left: 50%; right: auto; width: 600px; transform: translateX(-50%); border-radius: 14px 14px 0 0; } }
+/* A-249 (3): the voice sheet - radio rows (48 dp), «Прослухати» beside each, the engine's name as a small head; the app's tokens */
+.vs-for { margin: 0 0 8px; color: var(--ion-color-step-600, var(--ion-text-color-step-400, #5f6b73)); font-size: var(--inok-type-secondary); }
+.vs-list { list-style: none; margin: 0; padding: 0; }
+.vs-group { margin: 12px 0 2px; font-size: var(--inok-type-secondary); font-weight: 600; color: var(--ion-color-step-600, var(--ion-text-color-step-400, #5f6b73)); }
+.vs-row { display: flex; align-items: center; gap: 8px; min-height: 52px; border-bottom: 1px solid var(--ion-color-step-150, var(--ion-background-color-step-150, #d7dadc)); }
+.vs-row__pick { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
+.vs-row__pick input { width: 22px; height: 22px; accent-color: var(--ion-color-primary); flex: none; }
+.vs-row__text { display: flex; flex-direction: column; }
+.vs-row__sub { font-size: var(--inok-type-secondary); color: var(--ion-color-step-600, var(--ion-text-color-step-400, #5f6b73)); }
+.vs-row__try { min-height: 44px; padding: 0 12px; border-radius: 22px; border: 1px solid var(--ion-color-primary); background: none; color: var(--ion-color-primary); font: inherit; font-size: var(--inok-type-secondary); }
+.vs-foot { margin: 12px 0 0; font-size: var(--inok-type-secondary); color: var(--ion-color-step-600, var(--ion-text-color-step-400, #5f6b73)); }
+.vs-add { margin: 12px 0 0; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--ion-color-primary); font: inherit; text-decoration: underline; }

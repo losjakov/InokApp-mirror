@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 // @ts-expect-error - a plain ESM module of scripts/ (no types): THE read-backs of a store frame
 import { ACTIONS, CHECKS } from '../scripts/store_checks.mjs';
 import { settled, watchTransitions } from './settle';
-import { ANDROID_UA, KYIV, localPictures, mapReady, picturesSettled } from './shared';
+import { ANDROID_UA, fakeSpeech, KYIV, localPictures, mapReady, picturesSettled } from './shared';
 
 /**
  * Stage 5: the Google Play screenshots — the app's own screens in fixtures mode (no mock-ups), uk (the listing's default language).
@@ -53,7 +53,7 @@ for (const [device, cfg] of Object.entries(DEVICES)) test.describe(`store ${devi
  */
 const FRAMES = readFileSync(new URL('../scripts/store_frames.txt', import.meta.url), 'utf8');
 const frames = (set: 'phone' | 'tablet') => FRAMES.split('\n').filter((l) => l.startsWith(`${set}|`)).map((l) => l.replace('$ART', '1832').split('|').slice(1));
-const RING = { phone: { viewport: { width: 360, height: 640 }, n: 8 }, tablet: { viewport: { width: 960, height: 540 }, n: 8 } } as const;
+const RING = { phone: { viewport: { width: 360, height: 640 }, n: 5 }, tablet: { viewport: { width: 960, height: 540 }, n: 5 } } as const; // cloud_50 T9: the SHOT frames
 for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${device}`, () => {
   test.use({ userAgent: ANDROID_UA, viewport: cfg.viewport, colorScheme: 'light', locale: 'en-US', geolocation: KYIV, permissions: ['geolocation'] });
   test('the store frame list, read back as the runs do', async ({ page }) => {
@@ -66,6 +66,7 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
     const tap = async (css: string) => { await expect(onTop(css)).toBeVisible({ timeout: 20_000 }); await onTop(css).evaluate((e) => (e as HTMLElement).click()); };
     const theme = async (t: 'light' | 'dark') => { await go('/more/settings'); await tap(`[data-testid="theme-${t}"]`); await expect.poll(() => check('theme')).toBe(t); };
     await localPictures(page);
+    await fakeSpeech(page, true); // the article frames read aloud (do:raPara2)
     // the live eye of card 242 (1146 on 08.11.2026) - the frame «card» waits for it
     await page.route('**/fixtures/views.json', async (r) => r.fulfill({ json: { ...JSON.parse(readFileSync('fixtures/views.json', 'utf8')), 'monasteries/242/views': 1146 } }));
     // the live «Статті» list holds 1832 (the fixture's feed does not): the fixture feed + 1832 of the R-39 sample, for `do:showSelected`
@@ -82,17 +83,14 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
     await page.goto('/home');
     await expect(onTop('[data-testid="home-near"]')).toBeVisible({ timeout: 20_000 });
     const list = frames(device as 'phone' | 'tablet');
-    expect(list.map(([f]) => f), `${device} frames (A-122)`).toEqual(device === 'phone'
-      ? ['01-home-dark', '02-home', '03-card', '04-eparchy', '05-map', '06-monasteries', '07-publications', '08-article']
-      : ['01-home-dark', '02-home', '03-card', '04-eparchy', '05-map', '06-monasteries', '07-publications-article', '08-tags']);
+    expect(list.map(([f]) => f), `${device} frames (A-251)`).toEqual(device === 'phone'
+      ? ['01-home-dark', '02-scripture', '03-calendar', '07-quotes', '08-article-listen']
+      : ['01-home-dark', '02-scripture', '03-calendar', '07-publications-article', '08-quotes']);
     expect(list.length).toBe(cfg.n);
-    // cloud_48 (T11): the frames outside the Play phone set (the App Store's and the site's: `extra_frame`) walked too - on the phone
+    // cloud_50 T9 (A-251 (3)): the frame outside the sets (`extra_frame`): the /app/versions/ «search» frame - walked on the phone
     const extras = FRAMES.split('\n').filter((l) => l.startsWith('extra|')).map((l) => l.split('|').slice(1));
-    expect(extras.map(([f]) => f)).toEqual(['tags', 'chronicle']);
-    // ... and on the tablet the extras' two-pane form (`wide|`: the iPad's 10-chronicle, the first entry open beside the list)
-    const wides = FRAMES.split('\n').filter((l) => l.startsWith('wide|')).map((l) => l.split('|').slice(1));
-    expect(wides.map(([f]) => f)).toEqual(['chronicle']);
-    const walk = device === 'phone' ? [...list, ...extras] : [...list, ...wides];
+    expect(extras.map(([f]) => f)).toEqual(['search']);
+    const walk = device === 'phone' ? [...list, ...extras] : list;
     for (const lang of ['uk', 'ru', 'en'] as const) {
       await go('/more/language'); await tap(`[data-testid="lang-${lang}"]`);
       await expect.poll(() => check('lang')).toBe(lang);

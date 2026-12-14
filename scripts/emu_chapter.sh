@@ -4,6 +4,17 @@
 #  T1 (A-245): a Scripture chapter OPENS with «Екран не гасне» ON (default) and stays 10 s with no «InokBoot: error / rejection» line; the
 #     keep-awake is really held (dumpsys window: FLAG_KEEP_SCREEN_ON on our window); a planted render failure twice -> safe start: Home +
 #     the kept card, usable in <= 2 taps; a planted background rejection -> the note, the screen stays.
+#  T2 (A-249 (1)): the phone in dark mode, the app light -> the page's ink is black (the app's), color-scheme light.
+#  T7 (A-250): Home's calendar block 7 days › and 7 ‹, a chapter 3 × › and a system Back - no frame without content, arrows never off,
+#     no ISO date, no page slide (scripts/swap_walk.js, the same walk as on the iPhone).
+#  T5 (A-248): a quoted verse - the WebView draws the 3 px underline, ❝ first, no ground; the toast with a button shown at 5 s; the native
+#     screen-reader answer (scripts/quote_check.js, the same check as on the iPhone).
+#  T3 (A-246): a long press on a word in a chapter and in a publication -> OUR bar (5 buttons), NO system toolbar (uiautomator: no
+#     floating_toolbar item), the selection kept; «В цитати» from the bar saves (❝); the translators the phone offers (PROCESS_TEXT).
+#  T4 (A-247): the Scripture search's speed (scripts/bsearch_check.js): first <= 1.5 s, next <= 300 ms.
+#  T8 (A-251 (7)): InokPdf.make -> the cache file has a «N / M · inok.info» footer stream on every page (>= 2 pages).
+#  T6 (A-249): the native voices of every engine per language; a reading with the chosen voice (logcat «InokSpeech start ... now=<id>»); a
+#     voice not on the phone -> «missing»; the sheet on the bar (screenshot) (scripts/voice_check.js, the same check as on the iPhone).
 # Output: $OUT/chapter.txt (+ chapter_*.png); the last line = «chapter ok» | «chapter FAIL:<steps>».
 #   bash scripts/emu_chapter.sh <out-dir>
 set -u
@@ -53,4 +64,79 @@ ST=$(ev "document.querySelector('[data-testid=crash]') ? 'stop' : 'none'")
 ev "localStorage.removeItem('inok.plant'), 'unplanted'" >> "$L"
 [ "$N" = note ] && [ "$ST" = none ] && step t1-note ok || step t1-note "FAIL:$N/$ST"
 
+# ---- T2 (A-249 (1)): the phone dark + the app light -> the page's ink is the APP's (dark on light), never the phone's CanvasText
+THEME_JS="(() => { const b = getComputedStyle(document.body); return document.documentElement.style.colorScheme + '|' + b.color + '|' + getComputedStyle(document.querySelector('ion-content') || document.body).getPropertyValue('--background').trim(); })()"
+adb shell cmd uimode night yes > /dev/null 2>&1 || true
+fresh 12; node "$NAV" go /more/settings >> "$L" 2>&1 # the first navigation after `am start`
+waitfor '[data-testid=theme-light]' 15 && ev "(document.querySelector('[data-testid=theme-light]').click(), 'light')" >> "$L"; sleep 2
+TH=$(ev "$THEME_JS"); adb exec-out screencap -p > "$OUT/theme_phone_dark_app_light.png"
+ev "((document.querySelector('[data-testid=theme-system]') || {}).click?.(), 'system')" >> "$L"; sleep 1
+adb shell cmd uimode night no > /dev/null 2>&1 || true
+echo "theme phone dark + app light: $TH" >> "$L"
+case "$TH" in light\|rgb\(0,\ 0,\ 0\)*) step t2-theme ok;; *) step t2-theme "FAIL:$TH";; esac
+# ---- T7 (A-250): one-frame swap on the device
+WALK="$(cat "$ROOT/scripts/swap_walk.js")"
+fresh 12; waitfor '[data-testid=calendar] [data-testid=cal-heading]' 30
+W1=$(ev "($WALK)('calendar', '[data-testid=cal-heading]', 'cal-day-next', 'cal-day-prev', 7, 'date')")
+adb exec-out screencap -p > "$OUT/swap_home.png"
+node "$NAV" go /bible/mt/5 >> "$L" 2>&1; waitfor '[data-testid=bible-chapter] [data-v]' 30; sleep 2
+W2=$(ev "($WALK)('bible-chapter', '[data-v]', 'rd-next', '', 3, 'path')")
+echo "swap home: $W1" >> "$L"; echo "swap chapter: $W2" >> "$L"
+case "$W1" in 'steps=14 stuck=0 '*'blank=0 off=0 iso=0 moved=0 '*) step t7-calendar ok;; *) step t7-calendar "FAIL:$W1";; esac
+case "$W2" in 'steps=3 stuck=0 '*'blank=0 off=0 iso=0 moved=0 '*'back=/bible/mt/7 '*) step t7-chapter ok;; *) step t7-chapter "FAIL:$W2";; esac
+# ---- T5 (A-248): the quote's underline on this WebView + the toast's 5.5 s
+fresh 12; node "$NAV" go /bible/mt/5 >> "$L" 2>&1; waitfor '[data-testid=bible-chapter] [data-v]' 30; sleep 2
+Q=$(ev "$(cat "$ROOT/scripts/quote_check.js")"); adb exec-out screencap -p > "$OUT/quote_underline.png"
+echo "quote: $Q" >> "$L"
+case "$Q" in 'n='[1-9]*' line=underline thick=3px mark=first bg=rgba(0,0,0,0) toast5s=shown reader='o*) step t5-quote ok;; *) step t5-quote "FAIL:$Q";; esac
+# ---- T3 (A-246): a REAL long press (the system's selection + its ActionMode) in a reading text
+wv_top() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null > "$OUT/ui_$1.xml"; grep -o 'android.webkit.WebView"[^>]*bounds="\[[0-9]*,[0-9]*\]' "$OUT/ui_$1.xml" | head -1 | sed 's/.*bounds="\[[0-9]*,\([0-9]*\)\]/\1/'; }
+sel_step() { # <name> <path> <css of the text>
+  fresh 12; node "$NAV" go "$2" >> "$L" 2>&1; waitfor "$3" 30; sleep 3
+  local xy top x y r bar sys
+  xy=$(ev "(() => { const e = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) $3')).pop(); if (!e) return 'none'; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return Math.round(r.left + 30) + ' ' + Math.round(r.top + 10) + ' ' + devicePixelRatio; })()")
+  sleep 1; top=$(wv_top "$1-before"); [ -n "$top" ] || top=0
+  read -r x y r <<< "$xy"
+  if [ "$xy" = none ] || [ -z "${r:-}" ]; then step "t3-$1" "FAIL:no text"; return; fi
+  x=$(python3 -c "print(round($x*$r))"); y=$(python3 -c "print(round($top+$y*$r))")
+  adb shell input swipe "$x" "$y" "$x" "$y" 1400; sleep 3
+  adb exec-out screencap -p > "$OUT/select_$1.png"
+  bar=$(ev "(() => { const b = document.querySelector('[data-testid=selbar]'); const s = getSelection().toString().trim().length; return (b ? b.querySelectorAll('button').length + ' buttons' : 'no bar') + ' sel=' + s; })()")
+  wv_top "$1-after" > /dev/null; sys=$(grep -c 'floating_toolbar' "$OUT/ui_$1-after.xml" || true)
+  echo "select $1: long press at $x,$y -> $bar; system toolbar nodes=$sys" >> "$L"
+  case "$bar|$sys" in '5 buttons sel='[1-9]*'|0') step "t3-$1" ok;; *) step "t3-$1" "FAIL:$bar/sys=$sys";; esac
+}
+sel_step chapter /bible/mt/5 '[data-testid=bible-chapter] [data-v="5"]'
+SQ=$(ev "(() => { const b = document.querySelector('[data-testid=selbar-add]'); if (!b) return 'no bar'; b.click(); return new Promise((ok) => setTimeout(() => ok(document.querySelectorAll('.ion-page:not(.ion-page-hidden) .q-mark').length + ' marks'), 1500)); })()")
+echo "select chapter -> В цитати: $SQ" >> "$L"
+case "$SQ" in [1-9]*' marks') step t3-quote ok;; *) step t3-quote "FAIL:$SQ";; esac
+sel_step article "/articles?id=2866" '[data-testid=article] .aview__body p'
+TR=$(ev "Capacitor.Plugins.InokQuote.translators().then((r) => String(r.n)).catch((x) => 'error ' + x.message)")
+echo "translators (PROCESS_TEXT apps): $TR" >> "$L"
+case "$TR" in [0-9]*) step t3-translators ok;; *) step t3-translators "FAIL:$TR";; esac
+# ---- T4 (A-247): the Scripture search's speed on this phone (the first search builds the index; the worker keeps typing smooth)
+fresh 12; node "$NAV" go /bible >> "$L" 2>&1; waitfor '[data-testid=bs-field]' 30; sleep 2
+BS=$(ev "$(cat "$ROOT/scripts/bsearch_check.js")"); adb exec-out screencap -p > "$OUT/bsearch.png"
+echo "scripture search: $BS" >> "$L"
+if [ "${BS%% *}" = ok ]; then step t4-search ok; else step t4-search "FAIL:$BS"; fi
+# ---- T8 (A-251 (7)): the Android PDF carries «N / M · inok.info» on every page (PdfFooter after the print adapter; adbd is root - smoke)
+PD=$(ev "Capacitor.Plugins.InokPdf.make({ html: '<!doctype html><meta charset=utf-8><style>@page{size:A4;margin:18mm 16mm 20mm}</style>' + '<p>Блаженні вбогі духом, бо тих є Царство Небесне.</p>'.repeat(120), name: 't8-footer.pdf', footer: ' · inok.info' }).then((r) => r.uri).catch((x) => 'error ' + x.message)")
+PN=$(adb exec-out cat "/data/data/$PKG/cache/shared/t8-footer.pdf" 2>/dev/null | grep -a -c ' / [0-9]* \\267 inok.info) Tj' || true)
+echo "pdf: $PD footers=$PN" >> "$L"
+case "$PD|$PN" in file://*'|'[2-9]*) step t8-pdf ok;; *) step t8-pdf "FAIL:$PD footers=$PN";; esac
+# ---- T6 (A-249): voices + the chosen voice used
+fresh 12; adb logcat -c 2>/dev/null || true
+VC=$(ev "$(cat "$ROOT/scripts/voice_check.js")")
+VL=$(adb logcat -d 2>/dev/null | grep -a "InokSpeech" | tail -4 | tr '\n' ' ')
+echo "voices: $VC | log: $VL" >> "$L"
+VID=${VC##*id=}
+case "$VC" in *'en='[1-9]*' pick=ok gone=missing'*) if echo "$VL" | grep -q "now=$VID"; then step t6-voice ok; else step t6-voice "FAIL:the log has no now=$VID"; fi;; *) step t6-voice "FAIL:$VC";; esac
+node "$NAV" go /bible/mt/5 >> "$L" 2>&1; waitfor '[data-testid=bible-chapter] [data-v]' 30; sleep 2
+ev "(Array.from(document.querySelectorAll('[data-testid=ra-listen]')).pop() || {}).click?.(), 'listen'" >> "$L"; sleep 3
+ev "(document.querySelector('[data-testid=ra-voice]') || {}).click?.(), 'sheet'" >> "$L"; sleep 4
+SH=$(ev "(() => { const s = document.querySelector('[data-testid=voice-sheet]'); return s ? s.querySelectorAll('.vs-row').length + ' rows' : 'no sheet'; })()")
+adb exec-out screencap -p > "$OUT/voice_sheet.png"
+ev "((document.querySelector('[data-testid=ra-stop]') || {}).click?.(), 'stop')" >> "$L"
+echo "voice sheet on the bar: $SH" >> "$L"
+case "$SH" in [1-9]*' rows') step t6-sheet ok;; *) step t6-sheet "FAIL:$SH";; esac
 [ "$RES" = ok ] && echo "chapter ok" >> "$L" || echo "chapter $RES" >> "$L"
