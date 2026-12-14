@@ -9,14 +9,17 @@
   const n3 = pg.querySelector('[data-testid=rd-n-3]'); if (!n3) return 'no verse 3';
   n3.click(); await wait(400);
   const add = document.querySelector('[data-testid=qpick-add]'); if (!add) return 'no bar';
-  add.click(); await wait(800);
+  // the 5 s are counted from the toast's OWN appearance (a slow device writes the quote later); never / gone@<ms since it showed>
+  const up = () => { const t = document.querySelector('ion-toast[data-testid=quote-toast]'); return !!t && !t.classList.contains('overlay-hidden'); };
+  const c0 = performance.now(); add.click();
+  let t0 = 0; for (let i = 0; i < 80 && !t0; i++) { if (up()) t0 = performance.now(); else await wait(50); }
+  await wait(Math.max(0, 800 - (performance.now() - c0)));
   const v = pg.querySelector('[data-v="3"]'); const u = Array.from(v.querySelectorAll('.q-u')); const cs = u[0] ? getComputedStyle(u[0]) : null;
   const mark = v.querySelector('.q-mark');
   const out = { n: u.length, line: cs ? cs.textDecorationLine : '-', thick: cs ? cs.textDecorationThickness : '-',
     mark: !!mark && !!u[0] && (mark.compareDocumentPosition(u[0]) & 4) > 0 ? 'first' : 'no', bg: getComputedStyle(v).backgroundColor.replace(/\s/g, '') };
-  await wait(4200);
-  const t = document.querySelector('ion-toast[data-testid=quote-toast]');
-  out.toast5s = t && !t.classList.contains('overlay-hidden') ? 'shown' : 'gone';
+  if (!t0) out.toast5s = 'never';
+  else { let gone = 0; while (!gone && performance.now() - t0 < 5000) { await wait(100); if (!up()) gone = Math.round(performance.now() - t0); } out.toast5s = gone ? 'gone@' + gone : 'shown'; }
   let r = 'none';
   try { const x = await window.Capacitor.Plugins.InokQuote.reader(); r = (x.on ? 'on' : 'off') + '/' + x.ms; } catch (e) { r = 'error ' + e.message; }
   out.reader = r;

@@ -391,6 +391,21 @@ test.describe('A-246 the selection bar', () => {
       });
     });
   }
+  // A-170 x A-246: on a phone Ionic puts `user-select: none` on ion-app (html.plt-mobile); WebKit (iOS) then refuses ANY selection - a person's
+  // and the page's own - so a reading text must say `text` itself. RED on 0367a52 (the chapter: none/none - iOS walk 49296568884 «no bar»).
+  test.describe('selectable on a phone', () => {
+    test.use({ viewport: profiles['phone-light'].viewport, deviceScaleFactor: 1, locale: 'uk-UA', userAgent: ANDROID_UA, isMobile: true, hasTouch: true });
+    test('a chapter and a publication: user-select text (+ -webkit-) under plt-mobile', async ({ page }) => {
+      await localPictures(page);
+      for (const [path, sel] of [['/bible/mt/5', '[data-v="5"]'], ['/articles?id=2866', '.aview__body p']] as const) {
+        await page.goto(path);
+        await expect(page.locator(`${SHOWN_PAGE} ${sel}`).first()).toBeVisible({ timeout: 30_000 });
+        const us = await page.evaluate((s) => { const e = document.querySelector(s); if (!e) return 'none found'; const c = getComputedStyle(e);
+          return `${document.documentElement.classList.contains('plt-mobile')} ${c.userSelect}/${c.webkitUserSelect}`; }, `${SHOWN_PAGE} ${sel}`);
+        expect(us, path).toBe('true text/text');
+      }
+    });
+  });
   test.describe('actions', () => {
     test.use({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 1, locale: 'uk-UA', userAgent: ANDROID_UA });
     test('В цитати saves (toast + ❝); Копіювати = the words; Ще: select all + search publications; no Перекласти without a translator', async ({ page, context }) => {

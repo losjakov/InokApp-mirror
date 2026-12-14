@@ -400,7 +400,7 @@ function ChapterText({ c1, c2, k1, k2, verses, s, ranges, twoCols }: { c1: Chapt
   const Zach = ({ v }: { v: number }) => (zach(v) ? <span className="rd-zach" data-testid={`rd-zach-${v}`}>{t('scripture.zachalo', { n: zach(v) })}</span> : null);
   if (k2) {
     return (
-      <div className="rd-text" data-testid="rd-text">
+      <div className="rd-text selectable" data-testid="rd-text">
         {verses.map((v, i) => (
           <Fragment key={v.v}>
             <Zach v={v.v} />
@@ -415,7 +415,7 @@ function ChapterText({ c1, c2, k1, k2, verses, s, ranges, twoCols }: { c1: Chapt
   }
   if (s.byVerse) {
     return (
-      <div className="rd-text" lang={LANG_ATTR[k1]} data-testid="rd-text">
+      <div className="rd-text selectable" lang={LANG_ATTR[k1]} data-testid="rd-text">
         {verses.map((v, i) => (
           <Fragment key={v.v}><Zach v={v.v} /><p className={`rv${hl(v.v)}`} data-v={v.v} data-ra={i} data-testid={`rv-${v.v}`}><VerseBody verse={v} k={k1} s={s} num /></p></Fragment>
         ))}
@@ -428,7 +428,7 @@ function ChapterText({ c1, c2, k1, k2, verses, s, ranges, twoCols }: { c1: Chapt
     if (breaks) paras.push([v]); else paras[paras.length - 1].push(v);
   });
   return (
-    <div className="rd-text rd-text--run" lang={LANG_ATTR[k1]} data-testid="rd-text">
+    <div className="rd-text rd-text--run selectable" lang={LANG_ATTR[k1]} data-testid="rd-text">
       {paras.map((p) => (
         <Fragment key={p[0].v}>
           <Zach v={p[0].v} />
