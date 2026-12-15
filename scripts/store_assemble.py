@@ -9,9 +9,13 @@ The sets: Play phone / tablet7 / tablet10 -> store/screenshots/<lang>/<set>/; Ap
 A 1.0.21 file the line-up does not name leaves the upload set for `<root>/retired/<lang>/<set>/` (it stays in git). A set whose shots are
 not all given is left as it is (its line says SKIPPED). `history|<file>|<set>|<file | extra:<screen>>` = the /app/versions/ frames (uk), half
 size, into store/history/frames/ + manifest.json (alt from store/history/frames/alt_1023.json). --check: the line-up only (no files).
+A set with a fault line of its shoot (store_png.py --nav-fails) is REFUSED. `--keep <lang>/<set>/<NN-name>:<reason>` (CD S402) = ONE named
+frame whose fault lines are excused because its COMMITTED file stays (not the shot); refused when the reason is empty, the committed file is
+missing or no fault line names that exact file - every other line of the set still refuses it.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -56,17 +60,32 @@ def check(sets):
     return bad
 
 
-def refused(src_root, s):
-    """CD S402: the shoot's fault lines for set `s` (scripts/store_png.py --nav-fails, ONE rule) - a set with any is never assembled"""
+def refused(src_root, s, keep=None):
+    """CD S402: the shoot's fault lines for set `s` (scripts/store_png.py --nav-fails, ONE rule) - a set with any is never assembled;
+    the lines naming exactly a kept frame's file (`keep`: {(lang, set, name): reason}) are excused, and each keep must excuse one"""
     r = subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'scripts', 'store_png.py'), '--nav-fails', src_root, s], capture_output=True, text=True, check=True)
-    return [ln for ln in r.stdout.splitlines() if ln]
+    lines = [ln for ln in r.stdout.splitlines() if ln]
+    for (lang, ks, name), reason in (keep or {}).items():
+        if ks != s:
+            continue
+        mine = [ln for ln in lines if re.search(r'/%s/%s/%s\.png:' % (lang, ks, re.escape(name)), ln)]
+        if not reason.strip():
+            lines.insert(0, 'KEEP REFUSED %s/%s/%s: no reason' % (lang, ks, name))
+        elif not os.path.exists(os.path.join(target(ks, lang), name + '.png')):
+            lines.insert(0, 'KEEP REFUSED %s/%s/%s: no committed frame to keep' % (lang, ks, name))
+        elif not mine:
+            lines.insert(0, 'KEEP REFUSED %s/%s/%s: no fault line names this frame' % (lang, ks, name))
+        else:
+            lines = [ln for ln in lines if ln not in mine]
+    return lines
 
 
-def assemble(sets, shots):
+def assemble(sets, shots, keep=None):
+    keep = keep or {}
     out = []
     for s, rows in sets.items():
         src_root = shots.get(s)
-        bad = refused(src_root, s) if src_root else []
+        bad = refused(src_root, s, keep) if src_root else []
         if bad:
             out.append('%s: REFUSED - %d fault line(s) of the shoot, first: %s' % (s, len(bad), bad[0][:160]))
             continue
@@ -79,7 +98,10 @@ def assemble(sets, shots):
             old = {f[:-4]: open(os.path.join(d, f), 'rb').read() for f in os.listdir(d) if f.endswith('.png')} if os.path.isdir(d) else {}
             new = {}
             for name, kind, src in rows:
-                if kind == 'shot':
+                if (lang, s, name) in keep:  # CD S402: the named frame keeps its committed file (its shot has a fault line)
+                    new[name] = old[name]
+                    out.append('%s/%s/%s: KEPT the committed frame - %s' % (lang, s, name, keep[(lang, s, name)]))
+                elif kind == 'shot':
                     new[name] = open(os.path.join(src_root, lang, s, src + '.png'), 'rb').read()
                 else:
                     new[name] = old[src] if src in old else old[name]  # a second run: the copy is already in place under its new name
@@ -139,18 +161,22 @@ def main(a):
     if '--check' in a:
         print('store line-up: %s (%s)' % ('PASS' if not bad else 'FAIL', ', '.join('%s %d' % (s, len(r)) for s, r in sets.items())))
         return 1 if bad else 0
-    shots = {}
+    shots, keep = {}, {}
     i = 0
     while i < len(a):
         if a[i] == '--play':
             for s in PLAY:
                 shots[s] = a[i + 1]
+        elif a[i] == '--keep':
+            path, _, reason = a[i + 1].partition(':')
+            lang, s, name = path.split('/')
+            keep[(lang, s, name)] = reason
         elif a[i] == '--appstore':
             for s in APPSTORE:
                 if os.path.isdir(os.path.join(a[i + 1], 'uk', s)):
                     shots[s] = a[i + 1]
-        i += 2 if a[i] in ('--play', '--appstore') else 1
-    lines = assemble(sets, shots)
+        i += 2 if a[i] in ('--play', '--appstore', '--keep') else 1
+    lines = assemble(sets, shots, keep)
     ok = {s: d for s, d in shots.items() if not any(ln.startswith(s + ': REFUSED') for ln in lines)}  # a refused set gives no history frame
     for line in lines + history(hist, ok):
         print(line)

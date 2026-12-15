@@ -123,6 +123,17 @@ describe('store verdict and assembly refuse a shoot with fault lines (store_png.
     expect(r.stdout).toMatch(/^uk\/tablet7: SKIPPED/m); // no fault for tablet7: not refused (its shots are simply not given here)
     expect(execFileSync('git', ['status', '--short', 'store'], { encoding: 'utf8' })).toBe('');
   });
+  it.skipIf(!hasSets)('--keep excuses ONE named frame with a reason and its committed file - never another line, never without a reason', () => {
+    const run = (lines: string[], keep: string) => { const d = tmp(); nav(d, lines.map((l) => l.replace('$D', d)));
+      return spawnSync('python3', ['-I', 'scripts/store_assemble.py', '--play', d, '--keep', keep], { encoding: 'utf8' }).stdout; };
+    const card = 'CLEAN FAIL $D/uk/phone/01-home-dark.png: CONTINUE x';
+    expect(run([card], 'uk/phone/01-home-dark:the committed RUN 11 frame is clean')).not.toMatch(/phone: REFUSED/);
+    expect(run([card, 'PHOTOS FAIL $D/uk/phone/08-article-listen.png: WAIT 1'], 'uk/phone/01-home-dark:clean')).toMatch(/^phone: REFUSED - 1 fault line.*PHOTOS FAIL/m);
+    expect(run([card], 'uk/phone/01-home-dark:')).toMatch(/phone: REFUSED .*KEEP REFUSED uk\/phone\/01-home-dark: no reason/);
+    expect(run(['CLEAN FAIL $D/ru/phone/01-home-dark.png: CONTINUE x'], 'uk/phone/01-home-dark:clean')).toMatch(/KEEP REFUSED .*no fault line names this frame|REFUSED - 2/);
+    expect(run([card], 'uk/phone/99-none:clean')).toMatch(/phone: REFUSED/);
+    expect(execFileSync('git', ['status', '--short', 'store'], { encoding: 'utf8' })).toBe('');
+  });
   it.skipIf(!hasSets)('a fault line naming no set (LANG FAIL ru) refuses every set of that shoot', () => {
     const d = tmp(); nav(d, ['LANG FAIL ru']);
     const r = spawnSync('python3', ['-I', 'scripts/store_assemble.py', '--play', d], { encoding: 'utf8' });
