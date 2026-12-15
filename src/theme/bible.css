@@ -32,6 +32,8 @@
 .rd-page { --background: var(--rd-bg); color: var(--rd-ink); }
 .rd-line { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 4px; padding: 4px 8px; min-height: 52px;
   background: var(--rd-bg); border-bottom: 1px solid var(--rd-hair); box-sizing: border-box; }
+/* RUN 10 (App Store 02, iPhone): the header hidden on scroll -> the line is the page's top: it keeps the notch / status bar itself */
+.rd--bare .rd-line { padding-top: calc(4px + var(--inok-safe-top, 0px)); }
 .rd-line button { font: inherit; color: var(--rd-ink); background: none; border: 0; }
 .rd-round { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border-radius: 50%;
   border: 1px solid var(--rd-hair) !important; font-size: 20px; }

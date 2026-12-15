@@ -78,6 +78,10 @@
     "max_bytes": 12000
   },
   "ref/REF_gotchas_8.md": {
+    "max_bytes": 12000,
+    "note": "cloud_50 RUN 10: a CLOSED part (REF_gotchas_9 opened)"
+  },
+  "ref/REF_gotchas_9.md": {
     "max_bytes": 12000
   },
   "ref/DECISIONS_31.md": {

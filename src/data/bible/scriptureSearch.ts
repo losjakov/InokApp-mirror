@@ -1,7 +1,7 @@
 import type { Db } from '@/data/db/types';
 import workerUrl from './searchWorker.ts?worker&url';
 import { buildIndex, search, type SearchResult, type SIndex, type SVerse } from './search';
-import { bundledManifest, chapterOf } from './store';
+import { bundledManifest, textChapters } from './store';
 import { partText } from './refs';
 import type { BibleManifest, TextKey } from './types';
 
@@ -21,9 +21,10 @@ export function versesOf(db: Db, key: TextKey): Promise<TextVerses> {
     if (!p) {
       p = (async () => {
         const verses: SVerse[] = [];
+        const chapter = await textChapters(db, key);
         for (const b of [...m.books].sort((a, c) => a.ord - c.ord)) {
           for (let ch = 1; ch <= b.chapters; ch++) {
-            const c = await chapterOf(db, key, b.code, ch);
+            const c = await chapter(b.code, ch);
             for (const v of c?.verses ?? []) if (!v.supplied) verses.push({ code: b.code, ch, v: v.v, raw: v.parts.map((x) => partText(x, key, false)).join(' ') });
           }
         }

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * reuses that one index (no second «index» message) - so the first search only searches. */
 vi.mock('@/data/bible/store', () => ({
   bundledManifest: () => Promise.resolve({ texts: [{ key: 'uk', version: 'v1' }], books: [{ code: 'mt', ord: 1, chapters: 1 }] }),
-  chapterOf: () => Promise.resolve({ verses: [{ v: 3, parts: ['Блаженні вбогі духом'] }] }),
+  textChapters: () => Promise.resolve(() => Promise.resolve({ verses: [{ v: 3, parts: ['Блаженні вбогі духом'] }] })),
 }));
 vi.mock('@/data/bible/refs', () => ({ partText: (x: string) => x }));
 vi.mock('@/data/bible/searchWorker.ts?worker&url', () => ({ default: 'w.js' }));

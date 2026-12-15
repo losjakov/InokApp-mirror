@@ -160,6 +160,24 @@ test.describe('A-250 one-frame swap', () => {
 });
 
 // the device walk (scripts/swap_walk.js, Android + iPhone) is the same walk as here: it must read clean in the browser first
+test.describe('RUN 10 the reader line under a notch', () => {
+  test.use({ viewport: { width: 393, height: 852 }, userAgent: ANDROID_UA });
+  // RUN 10 App Store 02-scripture (iPhone 6.3" + 6.9"): the header hidden on scroll -> the fixed «‹ Мф. 5 › Aa» line at y 0, under the Dynamic
+  // Island. With the header hidden the line keeps the safe area itself (the notch = --safe-area-inset-top, as the iOS bridge sets it)
+  test('the header hidden: every button of the line below the top safe area', async ({ page }) => {
+    await localPictures(page);
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.documentElement.style.setProperty('--safe-area-inset-top', '59px')));
+    await page.goto('/bible/mt/5');
+    const v = onShown(page, 'bible-chapter');
+    await expect(v.locator('[data-v="7"]')).toBeVisible({ timeout: 30_000 });
+    await page.evaluate(async () => { const c = Array.from(document.querySelectorAll('ion-content.rd-page')).pop() as HTMLIonContentElement; const sc = await c.getScrollElement();
+      for (let i = 1; i <= 8; i++) { sc.scrollTop = i * 60; sc.dispatchEvent(new Event('scroll')); await new Promise((r) => setTimeout(r, 80)); } });
+    await expect(page.locator('.pghdr--hidden').first()).toBeAttached({ timeout: 5_000 });
+    const top = await v.getByTestId('rd-prev').evaluate((e) => e.getBoundingClientRect().top);
+    expect(top, 'the line\'s buttons start below the notch').toBeGreaterThanOrEqual(59);
+  });
+});
+
 test.describe('A-250 device walk in the browser', () => {
   test.use({ viewport: profiles['phone-light'].viewport, deviceScaleFactor: 1, locale: 'uk-UA', userAgent: ANDROID_UA });
   test('swap_walk.js: the calendar block 1 › + 1 ‹, a chapter 3 › + Back', async ({ page }) => {

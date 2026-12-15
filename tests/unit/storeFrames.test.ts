@@ -75,6 +75,15 @@ describe('store frame actions on a device: asked again like the browser ring, an
     expect(lib).toMatch(/SCRIPTURE FAIL \$f: the quoted verse 3/);
     expect(lib).toMatch(/:READER FAIL' 'the scripture frame without its quote in view \(cloud_50 R2\):SCRIPTURE FAIL'; do/);
   });
+  it('RUN 10 (every phone 02-scripture: verse 3 and its ❝ under the reader\'s fixed line): the place and the check use the line\'s bottom', async () => {
+    // @ts-expect-error - plain .mjs
+    const { ACTIONS } = await import('../../scripts/store_checks.mjs');
+    expect(ACTIONS.readerFrame).toMatch(/\[data-testid="rd-line"\]/);
+    expect(ACTIONS.readerFrame).toMatch(/const edge = \(\) =>/);
+    const lib = readFileSync(new URL('../../scripts/store_lib.sh', import.meta.url), 'utf8');
+    expect(lib).toMatch(/data-testid=rd-line/);
+    expect(lib).toMatch(/v3\.getBoundingClientRect\(\)\.top >= line/);
+  });
   it('wholeRows: the page measured = the one rowsWhole reads (the LAST shown), each none carries its reason', async () => {
     // @ts-expect-error - plain .mjs
     const { ACTIONS } = await import('../../scripts/store_checks.mjs');

@@ -98,3 +98,26 @@ describe('T9 fresh corrections', () => {
     await expect(refreshTexts(db2, 1e12)).resolves.toBe(0);
   });
 });
+
+// cloud_50 T4 (RUN 10, API 31: the cold first Scripture search 1875 ms - a query per chapter, a bridge round trip each on a phone)
+describe('T4 the whole text for the search index', () => {
+  it('textChapters: the kept corrections in ONE query (never a query per chapter), the same chapters as chapterOf; a correction wins', async () => {
+    const { textChapters } = await import('@/data/bible/store');
+    const { db } = await freshDb();
+    await chapterOf(db, 'uk', 'Mt', 5); // unpacked
+    const fixed = { v: 1, verses: [{ v: 1, parts: [{ text: 'X', text_plain: 'X' }] }] };
+    await db.run('INSERT OR REPLACE INTO cache (key, json, fetched_at) VALUES (?, ?, 0)', ['bible:fix:uk:Mk.2', JSON.stringify({ hash: 'h', chapter: fixed })]);
+    const q = vi.spyOn(db, 'query');
+    const chapter = await textChapters(db, 'uk');
+    const before = q.mock.calls.filter((c) => /FROM cache/.test(String(c[0]))).length;
+    let n = 0;
+    for (const b of MAN.books) for (let ch = 1; ch <= b.chapters; ch++) if (await chapter(b.code, ch)) n++;
+    const perChapter = q.mock.calls.filter((c) => /FROM cache WHERE key = \?/.test(String(c[0])) && /^bible:fix:/.test(String((c[1] as unknown[])?.[0]))).length;
+    expect(before, "the unpacked mark + the corrections: two queries for the whole text").toBeLessThanOrEqual(2);
+    expect(perChapter, 'no fix query per chapter').toBe(0);
+    expect(q.mock.calls.length - before, 'reading 260 chapters adds no query at all').toBe(0);
+    expect(n).toBe(260);
+    expect((await chapter('Mk', 2))?.verses[0].parts[0].text).toBe('X');
+    expect((await chapter('Mt', 5))?.verses).toEqual((await chapterOf(db, 'uk', 'Mt', 5))?.verses);
+  });
+});

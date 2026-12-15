@@ -86,11 +86,11 @@ export async function isUnpacked(db: Db, key: TextKey): Promise<boolean> {
 }
 
 const books = new Map<string, Record<string, Chapter>>(); // the last books read (memory)
-async function bookOf(db: Db, key: TextKey, code: string): Promise<Record<string, Chapter> | null> {
+export async function bookOf(db: Db, key: TextKey, code: string, unpacked = false): Promise<Record<string, Chapter> | null> {
   const mk = `${key}|${code}`;
   const hit = books.get(mk);
   if (hit) return hit;
-  if (!(await isUnpacked(db, key))) await unpack(db, key);
+  if (!unpacked && !(await isUnpacked(db, key))) await unpack(db, key);
   let raw = await fs().read(bookPath(key, code));
   if (raw == null) { await unpack(db, key); raw = await fs().read(bookPath(key, code)); } // the OS cleared the folder: unpacked again
   if (raw == null) return null;
@@ -103,8 +103,20 @@ async function bookOf(db: Db, key: TextKey, code: string): Promise<Record<string
 /** THE chapter of a text: the kept correction, else the unpacked bundled one; null = no such chapter */
 export async function chapterOf(db: Db, key: TextKey, code: string, ch: number): Promise<Chapter | null> {
   const fix = await cacheGet<Fix>(db, fixKey(key, code, ch));
-  if (fix?.value?.chapter) return fix.value.chapter;
-  return (await bookOf(db, key, code))?.[String(ch)] ?? null;
+  return pickChapter(fix?.value?.chapter, fix?.value?.chapter ? null : await bookOf(db, key, code), ch);
+}
+/** ONE rule: the kept correction wins over the bundled chapter */
+const pickChapter = (fix: Chapter | undefined, book: Record<string, Chapter> | null, ch: number): Chapter | null => fix ?? book?.[String(ch)] ?? null;
+
+/** cloud_50 T4 (RUN 10, API 31: the cold first search 1875 ms): the WHOLE text for the search's index - the kept corrections in ONE query,
+ *  each book read once - never a query per chapter (a native bridge round trip each). (code, ch) -> the chapter, by the same rule. */
+export async function textChapters(db: Db, key: TextKey): Promise<(code: string, ch: number) => Promise<Chapter | null>> {
+  const p = fixKey(key, '', 0).slice(0, -2); // «bible:fix:<key>:»
+  const rows = await db.query<{ key: string; json: string }>('SELECT key, json FROM cache WHERE substr(key, 1, ?) = ?', [p.length, p]);
+  if (!(await isUnpacked(db, key))) await unpack(db, key); // once for the text, not per book
+  const fixes = new Map<string, Chapter>();
+  for (const r of rows) { try { const f = JSON.parse(r.json) as Fix; if (f?.chapter) fixes.set(r.key.slice(p.length), f.chapter); } catch { /* a broken row = the bundled chapter */ } }
+  return async (code, ch) => pickChapter(fixes.get(`${code}.${ch}`), fixes.has(`${code}.${ch}`) ? null : await bookOf(db, key, code, true), ch);
 }
 
 /** the hash the phone holds for a chapter: the kept correction's, else the bundled one's */

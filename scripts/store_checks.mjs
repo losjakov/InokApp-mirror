@@ -185,12 +185,14 @@ export const ACTIONS = {
     // a phone shows verse 1 + its cs over a whole screen: start the frame at verse 3 (the quotes ❝ 5:3 and 5:8 in view; emulator
     // 49280407518 phone frame had 5:3 under the edge); a tablet's two columns start at the top
     const c = pg.querySelector('ion-content'); const v3 = pg.querySelector('[data-v="3"]');
+    // RUN 10 (every phone 02: verse 3 and its ❝ under the reader's FIXED line «‹ Мф. 5 › Aa»): the top edge = that line's bottom
+    const edge = () => { const l = pg.querySelector('[data-testid="rd-line"]'); return l ? l.getBoundingClientRect().bottom : (c ? c.getBoundingClientRect().top : 0); };
     // cloud_50 R2 (ru phone 02 stood at verse 1 after an ok): the place is set, then checked 600 ms later, up to 3 times
     for (let k = 0; k < 3; k++) {
-      if (innerWidth < 600 && c && v3) { const sc = await c.getScrollElement(); sc.scrollTop += v3.getBoundingClientRect().top - sc.getBoundingClientRect().top - 8; }
+      if (innerWidth < 600 && c && v3) { const sc = await c.getScrollElement(); sc.scrollTop += v3.getBoundingClientRect().top - edge() - 8; }
       else c?.scrollToTop(0);
       await wait(600);
-      if (!(innerWidth < 600 && v3) || Math.abs(v3.getBoundingClientRect().top - (c ? c.getBoundingClientRect().top : 0)) < 120) break;
+      if (!(innerWidth < 600 && v3) || Math.abs(v3.getBoundingClientRect().top - edge() - 8) < 40) break;
     }
     return ready() ? 'ok' : 'none: marks ' + !!pg.querySelector('.q-u') + ' cs ' + !!pg.querySelector('[lang="cu-Cyrs"]');
   })()`,

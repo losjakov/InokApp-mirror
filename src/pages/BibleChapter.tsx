@@ -325,7 +325,7 @@ export function BibleChapterPage() {
   return (
     <IonPage>
       <PageHeader title={book ? bookLabel(book, lang) : t('scripture.title')} name={book ? bookLong(book, lang) : undefined} hidden={hdrHidden} end={doc ? <SpeakerButton docKey={doc.key} /> : undefined} />
-      <IonContent ref={content} scrollEvents onIonScroll={(e) => onScroll(e.detail.scrollTop)} className={`rd-page rd--${ground}`} data-testid="bible-chapter"
+      <IonContent ref={content} scrollEvents onIonScroll={(e) => onScroll(e.detail.scrollTop)} className={`rd-page rd--${ground}${hdrHidden ? ' rd--bare' : ''}`} data-testid="bible-chapter"
         data-book={book?.code} data-ch={ch} data-text={k1 ?? ''} data-second={k2 ?? ''} data-ground={ground}>
         <div className="rd-line" slot="fixed" data-testid="rd-line">
           <button type="button" className="rd-round" disabled={!prev} onClick={() => go(-1)} aria-label={t('scripture.prev')} data-testid="rd-prev"><IonIcon icon={chevronBack} aria-hidden="true" /></button>

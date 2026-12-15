@@ -117,6 +117,10 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
           expect(await check('articleTop'), `${lang} ${name}: the article's top beside the list (A-79 5)`).toBe('ok');
           expect(await check('listTop'), `${lang} ${name}: the list starts on a whole row (NOTE 7)`).toBe('ok');
         }
+        if (steps?.includes('do:readerFrame') && device === 'phone') // RUN 10: verse 3 and its ❝ below the reader's fixed line (store_lib SCRIPTURE)
+          expect(await page.evaluate(() => { const pg = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden)')).filter((p) => p.querySelector('[data-testid=bible-chapter]')).pop();
+            const v3 = pg?.querySelector('[data-v="3"]'); const l = pg?.querySelector('[data-testid=rd-line]');
+            return v3 && l ? Math.round(v3.getBoundingClientRect().top - l.getBoundingClientRect().bottom) : -999; }), `${lang} ${name}: verse 3 below the reader's line`).toBeGreaterThanOrEqual(0);
         if (steps?.includes('do:wholeRows')) expect(await check('rowsWhole'), `${lang} ${name}: no row cut by the tab bar (NOTE 9)`).toBe('ok');
         if (name.includes('map')) expect(await check('mapview'), `${lang} ${name}: the view on Ukraine, the canvas sized (D16)`).toBe('ok');
         expect(await check('crash'), `${lang} ${name}: never the crash screen (E11)`).toBe('none');
