@@ -188,9 +188,15 @@ export const ACTIONS = {
     // RUN 10 (every phone 02: verse 3 and its ❝ under the reader's FIXED line «‹ Мф. 5 › Aa»): the top edge = that line's bottom
     const edge = () => { const l = pg.querySelector('[data-testid="rd-line"]'); return l ? l.getBoundingClientRect().bottom : (c ? c.getBoundingClientRect().top : 0); };
     // cloud_50 R2 (ru phone 02 stood at verse 1 after an ok): the place is set, then checked 600 ms later, up to 3 times
+    // RUN 11 (App Store iphone63: «out 62 line 115»): scrolling DOWN hides the header and the content moves up by it (+ the notch), so
+    // the place is reached in two DOWNWARD moves - short of it first (the header hides), then the rest with the header already gone; an
+    // upward move would bring the header back
     for (let k = 0; k < 3; k++) {
-      if (innerWidth < 600 && c && v3) { const sc = await c.getScrollElement(); sc.scrollTop += v3.getBoundingClientRect().top - edge() - 8; }
-      else c?.scrollToTop(0);
+      if (innerWidth < 600 && c && v3) {
+        const sc = await c.getScrollElement();
+        sc.scrollTop += v3.getBoundingClientRect().top - edge() - 8 - 160; await wait(600);
+        sc.scrollTop += v3.getBoundingClientRect().top - edge() - 8;
+      } else c?.scrollToTop(0);
       await wait(600);
       if (!(innerWidth < 600 && v3) || Math.abs(v3.getBoundingClientRect().top - edge() - 8) < 40) break;
     }

@@ -178,6 +178,28 @@ test.describe('RUN 10 the reader line under a notch', () => {
   });
 });
 
+test.describe('RUN 11 the store scripture frame under a notch', () => {
+  test.use({ viewport: { width: 402, height: 874 }, userAgent: ANDROID_UA });
+  // RUN 11 App Store iphone63 / iphone: «SCRIPTURE FAIL … out 62 line 115» - readerFrame placed verse 3 under the line while the header was
+  // shown; the scroll hid the header, the content moved up by the header (with the notch) -> verse 3 under the line
+  test('readerFrame (the frames\' own action) leaves verse 3 just below the reader line with a 59 px notch', async ({ page }) => {
+    // @ts-expect-error - plain .mjs
+    const { ACTIONS } = await import('../scripts/store_checks.mjs');
+    await localPictures(page);
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.documentElement.style.setProperty('--safe-area-inset-top', '59px')));
+    await page.goto('/bible/mt/5');
+    const v = onShown(page, 'bible-chapter');
+    await expect(v.locator('[data-v="3"]')).toBeVisible({ timeout: 30_000 });
+    expect(await page.evaluate(async (x) => String(await (0, eval)(x)), ACTIONS.seedQuotes)).toBe('ok');
+    await expect.poll(() => page.evaluate(async (x) => String(await (0, eval)(x)), ACTIONS.readerFrame), { timeout: 30_000 }).toBe('ok');
+    await page.waitForTimeout(800);
+    const gap = await page.evaluate(() => { const pg = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden)')).filter((p) => p.querySelector('[data-testid=bible-chapter]')).pop()!;
+      return Math.round(pg.querySelector('[data-v="3"]')!.getBoundingClientRect().top - pg.querySelector('[data-testid=rd-line]')!.getBoundingClientRect().bottom); });
+    expect(gap, 'verse 3 below the line').toBeGreaterThanOrEqual(0);
+    expect(gap, 'and right under it (the frame starts at verse 3)').toBeLessThanOrEqual(60);
+  });
+});
+
 test.describe('A-250 device walk in the browser', () => {
   test.use({ viewport: profiles['phone-light'].viewport, deviceScaleFactor: 1, locale: 'uk-UA', userAgent: ANDROID_UA });
   test('swap_walk.js: the calendar block 1 › + 1 ‹, a chapter 3 › + Back', async ({ page }) => {
