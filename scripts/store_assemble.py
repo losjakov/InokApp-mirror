@@ -13,6 +13,7 @@ size, into store/history/frames/ + manifest.json (alt from store/history/frames/
 import json
 import os
 import shutil
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -55,10 +56,20 @@ def check(sets):
     return bad
 
 
+def refused(src_root, s):
+    """CD S402: the shoot's fault lines for set `s` (scripts/store_png.py --nav-fails, ONE rule) - a set with any is never assembled"""
+    r = subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'scripts', 'store_png.py'), '--nav-fails', src_root, s], capture_output=True, text=True, check=True)
+    return [ln for ln in r.stdout.splitlines() if ln]
+
+
 def assemble(sets, shots):
     out = []
     for s, rows in sets.items():
         src_root = shots.get(s)
+        bad = refused(src_root, s) if src_root else []
+        if bad:
+            out.append('%s: REFUSED - %d fault line(s) of the shoot, first: %s' % (s, len(bad), bad[0][:160]))
+            continue
         for lang in LANGS:
             d = target(s, lang)
             need = [os.path.join(src_root, lang, s, src + '.png') for _, kind, src in rows if kind == 'shot'] if src_root else []
@@ -139,9 +150,11 @@ def main(a):
                 if os.path.isdir(os.path.join(a[i + 1], 'uk', s)):
                     shots[s] = a[i + 1]
         i += 2 if a[i] in ('--play', '--appstore') else 1
-    for line in assemble(sets, shots) + history(hist, shots):
+    lines = assemble(sets, shots)
+    ok = {s: d for s, d in shots.items() if not any(ln.startswith(s + ': REFUSED') for ln in lines)}  # a refused set gives no history frame
+    for line in lines + history(hist, ok):
         print(line)
-    return 1 if bad else 0
+    return 1 if bad or any(': REFUSED' in ln for ln in lines) else 0
 
 
 if __name__ == '__main__':

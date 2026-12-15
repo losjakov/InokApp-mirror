@@ -80,6 +80,8 @@ shot_frame() { # file name path ready steps
   case "$name" in *map*) v=$(check mapview); echo "mapview $f: $v" >> "$S/demo.txt"; [ "$v" = ok ] || echo "MAP VIEW FAIL $f: $v" >> "$S/nav.txt"
     v=$(check mapbox); [ "$v" = none ] || echo "$v" > "$f.maprect";; esac   # D16: store_png.py reads the box and refuses a canvas painted in part
   crash=$(check crash); [ "$crash" = none ] || echo "CRASH FAIL $f: $crash" >> "$S/nav.txt"   # E11: the crash screen is never a frame
+  # CD S402 (emulator 49491576017 uk tablet7 07: the card came back while the reading went on) - dismissed again RIGHT before the check + shot
+  node "$NAVJS" "do" clearReading >> "$S/nav.txt" 2>&1 || echo "STEP FAIL $f: do:clearReading" >> "$S/nav.txt"
   clean=$(check cleanTop); [ "$clean" = ok ] || echo "CLEAN FAIL $f: $clean" >> "$S/nav.txt"   # CLOUD_RULES 8b: no leftover card, home at its top, no location-off words
   capture "$f"
   # each verdict its own variable (CD S402: the crash verdict overwritten by cleanTop deleted every frame)
@@ -100,10 +102,19 @@ extra_frame() { # screen file [tablet]
   shot_frame "$2" "$name" "$path" "$ready" "$steps"
 }
 
+# CD S402 (emulator 49491576017: every article frame «Фото завантажиться через Wi-Fi» - photos:'any' written into Preferences did not hold
+# on a METERED network): the mode READ BACK, as stored AND as the app holds it, before each language's frames - not 'any' = the shoot stops
+photos_any() { # label
+  local p; nav go /more/settings; node "$NAVJS" wait '[data-testid="photos-mode"]' >> "$S/nav.txt" 2>&1; p=$(check photoMode)   # go-after-tap: the click before is set_lang's language button (units_ok goes on by routes), no route change
+  echo "photos $1: $p" >> "$S/demo.txt"
+  [ "$p" = "stored any app any" ] || { echo "PHOTOS MODE FAIL $1: $p" >> "$S/nav.txt"; return 1; }
+}
+
 shoot_frames() { # set dir lang
   local set=$1 d=$2 lang=$3 line name path ready steps
   mkdir -p "$d"
   # read first (adb / simctl inside the loop must not eat the list from stdin); a read loop, not mapfile - macOS bash 3.2 has none (ios run 2)
+  photos_any "$set/$lang" || return 1
   FR=(); while IFS= read -r line; do FR+=("$line"); done < <(frames "$set")
   for line in "${FR[@]}"; do
     IFS='|' read -r name path ready steps <<< "$line"
@@ -136,7 +147,8 @@ store_summary() {
     'colours wrong:COLOUR FAIL' 'crash screen in a frame (E11):CRASH FAIL' 'map view not on Ukraine / canvas not sized (D16):MAP VIEW FAIL' \
     'list beside the article starts on a cut row (NOTE 7):LIST TOP FAIL' 'a home frame ends on a cut row (NOTE 9):ROWS CUT FAIL' \
     '«Я тут був» frame without its three marks (cloud_41):VISITED FAIL' 'the read-aloud bar over a frame that does not read (cloud_50 R2):READER FAIL' 'the scripture frame without its quote in view (cloud_50 R2):SCRIPTURE FAIL' \
-    'a leftover continue card / home not at its top / location-off words (CLOUD_RULES 8b):CLEAN FAIL'; do
+    'a leftover continue card / home not at its top / location-off words (CLOUD_RULES 8b):CLEAN FAIL' \
+    'the photo mode not «any» after the restart (CD S402):PHOTOS MODE FAIL'; do
     echo "${w%%:*}: $(grep -cE "^(${w#*:})" "$S/nav.txt" 2>/dev/null || true)"
   done
   echo "on air at the minute of the frames: $(grep '^live on air' "$S/demo.txt" | sed 's/.*: //' | tr '\n' ' ')"

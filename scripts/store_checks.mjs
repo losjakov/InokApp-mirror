@@ -158,6 +158,15 @@ export const CHECKS = {
     const h = Array.from(document.querySelectorAll('[data-testid="home-live"]')).find((e) => e.getClientRects().length > 0 && !e.closest('.ion-page-hidden'));
     const m = h && h.textContent.match(/\((\d+)\)/); return h ? (m ? m[1] : '0') : 'none';
   })()`,
+  /** CD S402 (emulator 49491576017: «Фото завантажиться через Wi-Fi» on every article frame, the network metered): the photo mode as STORED
+   *  (Preferences) and as the APP holds it («Налаштування» open: the select's value) - 'stored <mode> app <mode>'; the shoot needs 'stored any app any' */
+  photoMode: `(async () => {
+    const P = window.Capacitor?.Plugins?.Preferences;
+    const v = P ? (await P.get({ key: 'settings' })).value : localStorage.getItem('CapacitorStorage.settings');
+    let stored = 'none'; try { stored = (v && JSON.parse(v).photos) || 'none'; } catch { stored = 'unreadable'; }
+    const sel = Array.from(document.querySelectorAll('[data-testid="photos-mode"]')).find((e) => e.getClientRects().length > 0 && !e.closest('.ion-page-hidden'));
+    return 'stored ' + stored + ' app ' + (sel ? sel.value : 'none');
+  })()`,
   /** cloud_50 S402 (B, CLOUD_RULES 8b): the frame is clean - no «Продовжити читання» card left from a pass before (its title in another
    *  language), «Головна» at its top (the four buttons whole), no location-off words - 'ok' | the faults joined by '; ' */
   cleanTop: `(() => {
@@ -168,9 +177,17 @@ export const CHECKS = {
     const home = Array.from(document.querySelectorAll('.home__list')).find(vis);
     const sc = home?.closest('ion-content')?.shadowRoot?.querySelector('.inner-scroll');
     if (sc && sc.scrollTop > 1) bad.push('SCROLLED ' + Math.round(sc.scrollTop));
+    // CD S402 (emulator 49491576017: 9 «LOCATION OFF» below the fold): only words INSIDE the viewport (and their scroller's box) count
     const words = ${NO_LOC};
-    const txt = Array.from(document.querySelectorAll('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden)')).map((p) => p.innerText).join(' ');
-    if (words.some((w) => txt.includes(w))) bad.push('LOCATION OFF');
+    for (const pg of Array.from(document.querySelectorAll('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden)'))) {
+      const tw = document.createTreeWalker(pg, NodeFilter.SHOW_TEXT);
+      for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+        if (!words.some((w) => n.textContent.includes(w))) continue;
+        const rg = document.createRange(); rg.selectNodeContents(n); const r = rg.getBoundingClientRect();
+        const c = (n.parentElement.closest('ion-content') || document.documentElement).getBoundingClientRect();
+        if (r.height > 0 && r.bottom > Math.max(0, c.top) && r.top < Math.min(innerHeight, c.bottom)) { bad.push('LOCATION OFF'); break; }
+      }
+    }
     return bad.length ? bad.join('; ') : 'ok';
   })()`,
 };

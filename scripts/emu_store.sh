@@ -55,6 +55,10 @@ adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8
 nav eval "(async () => { const P = Capacitor.Plugins.Preferences; const v = (await P.get({ key: 'settings' })).value;
   const s = Object.assign(v ? JSON.parse(v) : {}, { lang: 'uk', theme: 'light', photos: 'any', asked: ['articles', 'streams', 'hint_monastery', 'hint_article'], ownDevice: true });
   await P.set({ key: 'settings', value: JSON.stringify(s) }); return 'ok'; })()"
+# CD S402 (emulator 49491576017: photos:'any' lost): Capacitor Preferences writes with SharedPreferences.apply() - to disk LATER; the
+# force-stop came in the same second. The stop waits until the FILE holds the mode (<= 20 s); photos_any reads it back after every restart
+for _ in $(seq 1 20); do adb exec-out cat "/data/data/$PKG/shared_prefs/CapacitorStorage.xml" 2>/dev/null | grep -q 'photos&quot;:&quot;any' && break; sleep 1; done
+echo "settings on disk before the stop: $(adb exec-out cat "/data/data/$PKG/shared_prefs/CapacitorStorage.xml" 2>/dev/null | grep -o 'photos&quot;:&quot;[a-z]*' | head -1)" >> "$S/demo.txt"
 adb shell am force-stop $PKG; sleep 3; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 12
 # N8: the status bar as SystemUI describes it (uiautomator content-desc): Wi-Fi full, battery 100, no mobile icon
 statusbar() {
@@ -92,7 +96,7 @@ shoot_set() { # set W H density
 }
 
 shoot_set phone 1080 1920 480 && shoot_set tablet7 1920 1080 320 && shoot_set tablet10 1920 1080 240 \
-  || echo "store shots STOPPED early: $(grep -E '^(FIRST FRAME|UNITS|COLOUR) FAIL' "$S/nav.txt" | tail -1)" | tee -a "$S/demo.txt"
+  || echo "store shots STOPPED early: $(grep -E '^(FIRST FRAME|UNITS|COLOUR|PHOTOS MODE) FAIL' "$S/nav.txt" | tail -1)" | tee -a "$S/demo.txt"
 adb shell wm size reset; adb shell wm density reset; demo exit
 
 # A-69: the launcher - the label under the icon is the whole «inok.info» (the app list, uk system language as the emulator's)

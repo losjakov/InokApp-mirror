@@ -95,6 +95,8 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
     for (const lang of ['uk', 'ru', 'en'] as const) {
       await go('/more/language'); await tap(`[data-testid="lang-${lang}"]`);
       await expect.poll(() => check('lang')).toBe(lang);
+      await go('/more/settings'); await expect(onTop('[data-testid="photos-mode"]')).toBeVisible();
+      expect(await page.evaluate(async (x) => String(await (0, eval)(x)), CHECKS.photoMode), `${lang}: the photo mode stored AND held by the app (CD S402)`).toBe('stored any app any');
       for (const path of ['/monasteries/242', '/monasteries']) {
         await go(path); await expect(onTop(path === '/monasteries' ? '[data-testid^="mrow-"]' : '[data-testid="card"] .card__sub')).toBeVisible();
         expect(await check('units'), `${lang} ${path}`).toBe('ok');
@@ -147,3 +149,24 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
     }
   });
 });
+
+// CD S402 (emulator 49491576017: 9 «CLEAN FAIL LOCATION OFF» with the words below the fold): cleanTop judges only the viewport
+test.describe('store cleanTop: location-off words', () => {
+  test.use({ userAgent: ANDROID_UA, viewport: { width: 360, height: 640 }, colorScheme: 'light', locale: 'uk-UA', permissions: [] });
+  test('below the fold = ok; scrolled into view = LOCATION OFF', async ({ page }) => {
+    const check = () => page.evaluate((x) => String((0, eval)(x)), CHECKS.cleanTop);
+    await page.addInitScript(() => { localStorage.setItem('CapacitorStorage.settings', JSON.stringify({ lang: 'uk', photos: 'any', asked: ['articles', 'streams'] })); });
+    await page.goto('/home');
+    await expect(page.locator('.ion-page:not(.ion-page-hidden) [data-testid="home-near"]')).toBeVisible({ timeout: 20_000 });
+    // the app's own words (uk.json) at the end of the home list, as on the device frames (the browser grants or refuses no position here)
+    await page.evaluate((w) => { const l = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) .home__list')).pop()!;
+      const p = document.createElement('p'); p.className = 'probe-loc'; p.textContent = w; l.append(p); }, JSON.parse(readFileSync('src/i18n/uk.json', 'utf8'))['monasteries.no_location']);
+    const words = page.locator('.ion-page:not(.ion-page-hidden) .probe-loc');
+    const below = await words.evaluate((e) => e.getBoundingClientRect().top > innerHeight);
+    expect(below, 'the words start below the fold on a 360 x 640 phone').toBe(true);
+    expect(await check()).toBe('ok');
+    await words.evaluate((e) => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(400);
+    expect(await check()).toContain('LOCATION OFF');
+  });
+});
+

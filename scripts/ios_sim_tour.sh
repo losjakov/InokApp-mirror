@@ -839,6 +839,7 @@ appstore() { # set(phone|tablet) dir-name
   ev "(async () => { const P = Capacitor.Plugins.Preferences; const v = (await P.get({ key: 'settings' })).value;
     const s = Object.assign(v ? JSON.parse(v) : {}, { theme: 'light', photos: 'any', asked: ['articles', 'streams', 'hint_monastery', 'hint_article'], ownDevice: true });
     await P.set({ key: 'settings', value: JSON.stringify(s) }); return 'ok'; })()" > /dev/null
+  sleep 3   # CD S402: the write reaches the store before the relaunch; photos_any (store_lib) reads the mode back per language
   launch
   # cloud_40 (A-129, C1): THE device's own layout numbers for the browser frames 04 / 05 - the safe-area insets (env), the root text size
   # (WKWebView follows -apple-system-body), the CSS viewport and the scale; the join (scripts/appstore_join.py) cuts the marks at THESE edges

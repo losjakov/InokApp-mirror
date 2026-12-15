@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 // @ts-expect-error - a plain .mjs of scripts/ (no types; the screens import it the same way, outside tsconfig)
 import { CHECKS } from '../../scripts/store_checks.mjs';
 
@@ -73,6 +73,63 @@ describe('store shot_frame RUN in bash (scripts/store_lib.sh)', () => {
   it('a cleanTop fault keeps the frame and writes CLEAN FAIL', () => { const o = runShot({ cleanTop: 'CONTINUE x' }); expect(o).toMatch(/^KEPT/); expect(o).toMatch(/CLEAN FAIL .*CONTINUE x/); });
 });
 
+// CD S402 (emulator 49491576017): the photo mode read back before each language, the card dismissed RIGHT before the shot, every fault line
+// red in the verdict and a refused set in the assembly - the shell RUN with stubs (node answers CHECK_<name>; every node call logged)
+const runLib = (body: string, answers: Record<string, string> = {}) => {
+  const env = Object.fromEntries(Object.entries(answers).map(([k, v]) => [`CHECK_${k}`, v]));
+  const script = `set -u; ROOT="$PWD"; S=$(mktemp -d); ART=1; LOG="$S/calls"
+    demo_all() { :; }; capture() { echo "capture $1" >> "$LOG"; echo png > "$1"; }
+    source scripts/store_lib.sh
+    sleep() { :; }
+    node() { echo "$2 \${3:-}" >> "$LOG"; if [ "$2" = check ]; then local n="CHECK_$3"; echo "\${!n:-ok}"; elif [ "$2" = eval ]; then echo "eval: none"; fi; return 0; }
+    ${body}`;
+  return execFileSync('bash', ['-c', script], { encoding: 'utf8', env: { ...process.env, CHECK_photos: 'ok', CHECK_overlays: 'clear', CHECK_crash: 'none', CHECK_photoMode: 'stored any app any', CHECK_lang: 'uk', CHECK_theme: 'dark', ...env } });
+};
+describe('store shoot RUN in bash: photo mode, the card before the shot (scripts/store_lib.sh)', () => {
+  const shoot = 'shoot_frames tablet "$S/uk/tablet7" uk; echo "rc=$?"; ls "$S/uk/tablet7" 2>/dev/null | wc -l; grep -h "FAIL" "$S/nav.txt" || true';
+  it('photos not «any» after the restart: the language stops before ANY frame, PHOTOS MODE FAIL', () => {
+    const o = runLib(shoot, { photoMode: 'stored wifi app wifi' });
+    expect(o).toMatch(/^rc=1\n0\n/); expect(o).toMatch(/PHOTOS MODE FAIL tablet\/uk: stored wifi app wifi/);
+  });
+  it('the stored mode right but the app holding another (or the reverse) stops it too', () => {
+    expect(runLib(shoot, { photoMode: 'stored any app wifi' })).toMatch(/^rc=1\n0\n/);
+    expect(runLib(shoot, { photoMode: 'stored wifi app any' })).toMatch(/^rc=1\n0\n/);
+  });
+  it('photos «any» in both: the frames are shot', () => { expect(runLib(shoot)).toMatch(/^rc=0\n[1-9]/); });
+  it('the continue card is dismissed again AFTER the long read-backs, right before cleanTop and the capture', () => {
+    const calls = runLib('shot_frame "$S/07.png" 07-publications-article /articles ready -; cat "$LOG"').split('\n');
+    const i = (x: string) => calls.lastIndexOf(x);
+    expect(i('do clearReading')).toBeGreaterThan(i('check photos'));
+    expect(i('do clearReading')).toBeGreaterThan(i('check crash'));
+    expect(i('check cleanTop')).toBe(i('do clearReading') + 1);
+    expect(calls.findIndex((c) => c.startsWith('capture'))).toBe(i('check cleanTop') + 1);
+  });
+});
+describe('store verdict and assembly refuse a shoot with fault lines (store_png.py, store_assemble.py)', () => {
+  const tmp = () => execFileSync('mktemp', ['-d'], { encoding: 'utf8' }).trim();
+  const nav = (d: string, lines: string[]) => execFileSync('bash', ['-c', `mkdir -p "${d}/uk/phone" && printf '%s\\n' "$@" > "${d}/nav.txt"`, '_', ...lines]);
+  it('a FAIL line of nav.txt is in the verdict', () => {
+    const d = tmp(); nav(d, ['go /home: ok', `PHOTOS FAIL ${d}/uk/phone/08-article-listen.png: WAIT 1`]);
+    const o = execFileSync('python3', ['-I', 'scripts/store_png.py', d], { encoding: 'utf8' });
+    expect(o).toContain('shoot: PHOTOS FAIL'); expect(o).toMatch(/store screenshots: FAIL/);
+  });
+  // the public mirror snapshot carries no upload sets and no .git (scripts/mirror_snapshot.py): the assembly is proven in the repository
+  const hasSets = existsSync('store/screenshots/uk/phone/01-home-dark.png') && existsSync('.git');
+  it.skipIf(!hasSets)('the assembly refuses the set with a fault line (exit 1, nothing written), keeps a set without', () => {
+    const d = tmp(); nav(d, [`CLEAN FAIL ${d}/uk/phone/01-home-dark.png: CONTINUE x`]);
+    const r = spawnSync('python3', ['-I', 'scripts/store_assemble.py', '--play', d], { encoding: 'utf8' });
+    expect(r.status).toBe(1);
+    expect(r.stdout).toMatch(/^phone: REFUSED - 1 fault line/m);
+    expect(r.stdout).toMatch(/^uk\/tablet7: SKIPPED/m); // no fault for tablet7: not refused (its shots are simply not given here)
+    expect(execFileSync('git', ['status', '--short', 'store'], { encoding: 'utf8' })).toBe('');
+  });
+  it.skipIf(!hasSets)('a fault line naming no set (LANG FAIL ru) refuses every set of that shoot', () => {
+    const d = tmp(); nav(d, ['LANG FAIL ru']);
+    const r = spawnSync('python3', ['-I', 'scripts/store_assemble.py', '--play', d], { encoding: 'utf8' });
+    expect(r.stdout.match(/: REFUSED/g)?.length).toBe(3);
+  });
+});
+
 describe('store frame actions on a device: asked again like the browser ring, and every refusal says why', () => {
   it('emu_nav `do` asks up to 6 times (3 s apart) while the action answers none; the browser ring polls the same action', () => {
     const nav = readFileSync(new URL('../../scripts/emu_nav.mjs', import.meta.url), 'utf8');
@@ -107,7 +164,7 @@ describe('store frame actions on a device: asked again like the browser ring, an
     const lib = readFileSync(new URL('../../scripts/store_lib.sh', import.meta.url), 'utf8');
     expect(lib).toMatch(/node "\$NAVJS" "do" clearReading >> "\$S\/nav\.txt" 2>&1 \|\| echo "STEP FAIL \$f: do:clearReading"/);
     expect(lib).toMatch(/clean=\$\(check cleanTop\); \[ "\$clean" = ok \] \|\| echo "CLEAN FAIL \$f: \$clean"/);
-    expect(lib).toMatch(/\(CLOUD_RULES 8b\):CLEAN FAIL'; do/);
+    expect(lib).toMatch(/\(CLOUD_RULES 8b\):CLEAN FAIL' \\/);
     expect(lib.indexOf('do" clearReading')).toBeLessThan(lib.indexOf('check cleanTop'));
     // the tablet home is shot at its top (no wholeRows scroll that cut the four buttons)
     expect(readFileSync(new URL('../../scripts/store_frames.txt', import.meta.url), 'utf8')).toMatch(/^tablet\|01-home-dark\|[^\n]*\|-$/m);

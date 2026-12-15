@@ -9,7 +9,24 @@ its box written beside it (`<file>.png.maprect` = "x y w h" in the PNG's pixels,
 (white over more than MAP_WHITE_MAX of the box); and the counts = the shot lines of scripts/store_frames.txt in each of uk / ru / en (--appstore <dir>: iphone 1320 x 2868, iphone63 1206 x 2622, ipad 2064 x 2752). The last line says PASS or FAIL. Needs Pillow (apt python3-pil).
 """
 import os
+import re
 import sys
+
+# CD S402 (emulator 49491576017: «store screenshots: PASS» beside 9 PHOTOS FAIL): THE fault lines of a shoot (scripts/store_lib.sh writes
+# them to nav.txt: `<WORD> FAIL <file or set>: …`, MISSING, NOT DRAWN) - each one turns the verdict red; store_assemble.py refuses their set
+FAIL_RE = re.compile(r'^(MISSING|NOT DRAWN|[A-Z][A-Z ]* FAIL)\b')
+
+
+def nav_fails(root, only=None):
+    """the fault lines of the shoot beside <root> (nav.txt in it or its parent); `only` = a set: its lines + the lines naming no set"""
+    for d in (root, os.path.dirname(os.path.abspath(root))):
+        p = os.path.join(d, 'nav.txt')
+        if os.path.isfile(p):
+            with open(p, encoding='utf-8', errors='replace') as f:
+                lines = [ln.rstrip('\n') for ln in f if FAIL_RE.match(ln)]
+            sets = ('phone', 'tablet7', 'tablet10', 'iphone', 'iphone63', 'ipad')
+            return [ln for ln in lines if only is None or '/%s/' % only in ln or not any('/%s/' % s in ln for s in sets)]
+    return []
 
 # cloud_50 T9 (A-251): the count of each set = its SHOT lines in scripts/store_frames.txt (`phone|` for Play phone + iPhones, `tablet|` for the
 # Play tablets + iPad); the rest of an upload set is copied by scripts/store_assemble.py. --appstore = the iOS simulator's set (ios_sim_tour.sh)
@@ -116,6 +133,9 @@ def main(root, sets=SETS):
             if len(extra) != HISTORY[name]:
                 fails += 1
                 print('history/%s: %d files, not %d - FAIL' % (name, len(extra), HISTORY[name]))
+    for ln in nav_fails(root):
+        fails += 1
+        print('shoot: ' + ln)
     rule = ('exact 9:16 / 16:9, short side >= 1080' if sets == SETS else 'exact iPhone 6.9" / iPad 13" size') + ', 24-bit PNG without alpha, <= 8 MB, ' \
         + ' / '.join(str(n) for _, _, n in sets.values()) + ' x uk ru en'
     print('store screenshots: %s (rules: %s)' % ('PASS' if not fails else 'FAIL (%d)' % fails, rule))
@@ -148,6 +168,9 @@ if __name__ == '__main__':
     a = sys.argv[1:]
     if a[:1] == ['--paint']:  # one file: its paint problems (unit test, the browser ring)
         print('; '.join(paint(a[1])) or 'ok')
+        sys.exit(0)
+    if a[:1] == ['--nav-fails']:  # <dir> [set]: the shoot's fault lines (store_assemble.py refuses a set with any)
+        print('\n'.join(nav_fails(a[1], a[2] if len(a) > 2 else None)))
         sys.exit(0)
     if a[:1] == ['--appstore']:  # [iphone|ipad ...]: one device's set (a CI job per device, cloud_38)
         only = ' '.join(a[2:]).split() or list(APPSTORE)
