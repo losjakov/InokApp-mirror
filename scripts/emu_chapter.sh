@@ -15,6 +15,7 @@
 #  T8 (A-251 (7)): InokPdf.make -> the cache file has a «N / M · inok.info» footer stream on every page (>= 2 pages).
 #  T6 (A-249): the native voices of every engine per language; a reading with the chosen voice (logcat «InokSpeech start ... now=<id>»); a
 #     voice not on the phone -> «missing»; the sheet on the bar (screenshot) (scripts/voice_check.js, the same check as on the iPhone).
+#  RECREATE (RUN 9): the activity re-created during the first import -> the database opens again, Home shows the calendar.
 # Output: $OUT/chapter.txt (+ chapter_*.png); the last line = «chapter ok» | «chapter FAIL:<steps>».
 #   bash scripts/emu_chapter.sh <out-dir>
 set -u
@@ -148,19 +149,39 @@ case "$SH" in [1-9]*' rows') step t6-sheet ok;; *) step t6-sheet "FAIL:$SH";; es
 fresh 12; adb logcat -c 2>/dev/null || true
 MM=""
 for pth in "/more/commission?at=contacts" /more/eparchies/1 "/more/commission?at=contacts" /more/eparchies/1; do
-  node "$NAV" go "$pth" >> "$L" 2>&1; sleep 8
-  MM="$MM $(ev "(() => { const pg = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden)')).pop(); if (!pg) return 'no-page';
-    const k = pg.querySelector('[data-testid=minimap-frame]') ? 'frame' : pg.querySelector('[data-testid=minimap-stub]') ? 'stub' : 'none';
-    return k + '/' + pg.querySelectorAll('.minimap canvas, [data-testid=minimap-canvas] canvas').length; })()")"
+  # RUN 9 (API 31): the FIRST cold visit read «none/1» at a fixed 8 s (run 8: frame at 8 s) - the map holds its one context until its first
+  # frame (tiles from the network). So the walk waits for the CONDITION (a frame or the stub, <= 30 s) and records how long it took
+  node "$NAV" go "$pth" >> "$L" 2>&1; T0=$(date +%s)
+  for _ in $(seq 1 30); do sleep 1
+    MS=$(ev "(() => { const pg = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden)')).pop(); if (!pg) return 'no-page';
+      const k = pg.querySelector('[data-testid=minimap-frame]') ? 'frame' : pg.querySelector('[data-testid=minimap-stub]') ? 'stub' : 'none';
+      return k + '/' + pg.querySelectorAll('.minimap canvas, [data-testid=minimap-canvas] canvas').length; })()")
+    case "$MS" in frame/*|stub/*) break;; esac
+  done
+  MM="$MM $MS@$(( $(date +%s) - T0 ))s"
 done
 adb exec-out screencap -p > "$OUT/a254_minimap.png"
 RG=$(adb logcat -d 2>/dev/null | grep -a -c "render process gone" || true)
 echo "a254 minimap:$MM; render process gone: ${RG:-0}" >> "$L"
 # a picture (or the stub where this emulator has no WebGL) and never a live canvas left; no render death
-case "$MM|${RG:-0}" in *none*|*/[1-9]*|*no-page*) step a254-minimap "FAIL:$MM gone=${RG:-0}";; *'|0') step a254-minimap ok;; *) step a254-minimap "FAIL:$MM gone=${RG:-0}";; esac
+case "$MM|${RG:-0}" in *none*|*/[1-9]@*|*no-page*) step a254-minimap "FAIL:$MM gone=${RG:-0}";; *'|0') step a254-minimap ok;; *) step a254-minimap "FAIL:$MM gone=${RG:-0}";; esac
 # ---- T3 facts (cloud_50 R1, the same probe as the iPhone walk: scripts/sel_facts.js): a planted range in a chapter -> OUR bar of 5
 node "$NAV" go /bible/mt/5 >> "$L" 2>&1; waitfor '[data-testid=bible-chapter] [data-v]' 30; sleep 2
 SF=$(ev "$(sed 's/__MODE__/plant/' "$ROOT/scripts/sel_facts.js")"); ev "(getSelection().removeAllRanges(), 'ok')" > /dev/null
 echo "t3 facts planted: $SF" >> "$L"
 case "$SF" in 'bar=5 '*) step t3-facts ok;; *) step t3-facts "FAIL:$SF";; esac
+# ---- RUN 9 lesson (API 34: the activity re-created during the first import -> «database is locked», a blank home): the app's data cleared,
+#      launched, and while the import runs the activity is re-created twice (font scale: not in configChanges); the old connection must be
+#      ended with the activity (MainActivity «database closed with the activity»), the new open must succeed, Home must show the calendar
+adb shell am force-stop "$PKG"; adb shell pm clear "$PKG" > /dev/null; adb logcat -c 2>/dev/null || true
+adb shell am start -n "$PKG/.MainActivity" > /dev/null
+for _ in $(seq 1 40); do adb logcat -d 2>/dev/null | grep -a -q "file path .*inokSQLite.db" && break; sleep 0.25; done
+sleep 0.5; adb shell settings put system font_scale 1.15; sleep 2; adb shell settings put system font_scale 1.0
+waitfor '[data-testid=calendar] [data-testid=cal-heading]' 90 && RH=home || RH=no-home
+adb exec-out screencap -p > "$OUT/recreate_import.png"
+RC=$(adb logcat -d 2>/dev/null | grep -a -c "database closed with the activity" || true)
+RL=$(adb logcat -d 2>/dev/null | grep -a -c "Failed to open database" || true)
+RT=$(adb logcat -d 2>/dev/null | grep -a "database closed with the activity\|database locked on open" | sed 's/.*InokBoot: //' | head -3 | tr '\n' ' ')
+echo "recreate during import: $RH closed=${RC:-0} failed-opens=${RL:-0} [$RT]" >> "$L"
+[ "$RH" = home ] && [ "${RC:-0}" -ge 1 ] && step recreate-import ok || step recreate-import "FAIL:$RH closed=${RC:-0} failed=${RL:-0}"
 [ "$RES" = ok ] && echo "chapter ok" >> "$L" || echo "chapter $RES" >> "$L"

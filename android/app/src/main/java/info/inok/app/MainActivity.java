@@ -19,6 +19,9 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.PluginHandle;
+import com.getcapacitor.community.database.sqlite.CapacitorSQLite;
+import com.getcapacitor.community.database.sqlite.CapacitorSQLitePlugin;
 import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
@@ -55,6 +58,46 @@ public class MainActivity extends BridgeActivity {
         // cloud_27: ONLY the qa build (R8, not debuggable; android/app/src/qa/res) keeps its WebView inspectable for the emulator's
         // DevTools steps (scripts/emu_nav.mjs); main = false, so release never does. After super.onCreate: Capacitor sets it there too.
         if (getResources().getBoolean(R.bool.inok_webview_inspectable)) WebView.setWebContentsDebuggingEnabled(true);
+    }
+
+    private static final String DB_NAME = "inok";
+
+    /** cloud_50 RUN 9 (API 34): the system may re-create this activity at any moment (runtime overlays, asset paths - not declarable in
+     *  configChanges). The old bridge's SQLite connection outlives it; a transaction left open there (the first import) locks the file
+     *  and the new bridge's open fails («database is locked»), the home stays blank. So the old connection ends here, ON the old plugin
+     *  thread (a transaction belongs to the thread that began it), before the bridge quits that thread. tests/unit/dbRecreate.test.ts */
+    @Override
+    public void onDestroy() {
+        closeDatabaseOnPluginThread();
+        super.onDestroy();
+    }
+
+    private void closeDatabaseOnPluginThread() {
+        PluginHandle h = bridge == null ? null : bridge.getPlugin("CapacitorSQLite");
+        if (h == null) return;
+        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        bridge.execute(() -> {
+            try {
+                java.lang.reflect.Field f = CapacitorSQLitePlugin.class.getDeclaredField("implementation");
+                f.setAccessible(true);
+                CapacitorSQLite db = (CapacitorSQLite) f.get(h.getInstance());
+                if (db != null && db.isDBOpen(DB_NAME, false)) {
+                    boolean tx = db.isTransactionActive(DB_NAME);
+                    if (tx) db.rollbackTransaction(DB_NAME);
+                    db.closeConnection(DB_NAME, false);
+                    Log.i("InokBoot", "database closed with the activity (open transaction rolled back: " + tx + ")");
+                }
+            } catch (Exception e) {
+                Log.w("InokBoot", "database close with the activity: " + e);
+            } finally {
+                done.countDown();
+            }
+        });
+        try {
+            if (!done.await(2, java.util.concurrent.TimeUnit.SECONDS)) Log.w("InokBoot", "database close with the activity: plugin thread busy > 2 s");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private String navJs;

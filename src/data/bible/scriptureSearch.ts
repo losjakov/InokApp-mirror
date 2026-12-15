@@ -41,17 +41,33 @@ let worker: Worker | null | undefined;
 let seq = 0;
 type Answer = { ok?: boolean; missing?: boolean; r?: SearchResult; error?: string };
 const waiting = new Map<number, (m: Answer) => void>();
-const sent = new Set<string>();
+/** text id -> the worker has (or is building) its index: ONE promise, shared by the warm-up and the first search */
+const indexed = new Map<string, Promise<boolean>>();
 function theWorker(): Worker | null {
   if (worker !== undefined) return worker;
   try {
     worker = new Worker(workerUrl, { type: 'module' });
     worker.onmessage = (e: MessageEvent<Answer & { id: number }>) => { const f = waiting.get(e.data.id); waiting.delete(e.data.id); f?.(e.data); };
-    worker.onerror = () => { worker = null; for (const f of waiting.values()) f({ error: 'worker' }); waiting.clear(); };
+    worker.onerror = () => { worker = null; indexed.clear(); for (const f of waiting.values()) f({ error: 'worker' }); waiting.clear(); };
   } catch { worker = null; }
   return worker;
 }
-const ask = (w: Worker, m: object) => new Promise<{ ok?: boolean; missing?: boolean; r?: SearchResult; error?: string }>((res) => { const id = ++seq; waiting.set(id, res); w.postMessage({ ...m, id }); });
+const ask = (w: Worker, m: object) => new Promise<Answer>((res) => { const id = ++seq; waiting.set(id, res); w.postMessage({ ...m, id }); });
+function ensureIndexed(w: Worker, t: TextVerses, again = false): Promise<boolean> {
+  const id = `${t.key}|${t.version}`;
+  let p = again ? undefined : indexed.get(id);
+  if (!p) {
+    p = ask(w, { op: 'index', key: t.key, version: t.version, verses: t.verses }).then((b) => !!b.ok);
+    indexed.set(id, p);
+  }
+  return p;
+}
+/** cloud_50 T4 (RUN 9: the first search 2066 ms on the newest iPad, 1619 on the oldest - CD: a warm-up, not a threshold): «Святе Письмо»
+ *  opens -> the shown text's verses are read and its index built in the worker while the person looks at the books; the first search then
+ *  only searches. Errors are the search's to report (it retries the same steps). */
+export function warmScripture(db: Db, key: TextKey): void {
+  void versesOf(db, key).then((t) => { const w = theWorker(); if (w) return ensureIndexed(w, t); return undefined; }).catch(() => undefined);
+}
 const local = new Map<string, SIndex>();
 function onMain(t: TextVerses, q: string, codes: string[] | null): SearchResult {
   const id = `${t.key}|${t.version}`;
@@ -65,10 +81,9 @@ export async function searchScripture(db: Db, key: TextKey, q: string, codes: st
   const t = await versesOf(db, key);
   const w = theWorker();
   if (w) {
-    const id = `${t.key}|${t.version}`;
     const m = { op: 'search', key: t.key, version: t.version, q, codes };
-    let a = sent.has(id) ? await ask(w, m) : { missing: true } as { missing?: boolean; r?: SearchResult; error?: string };
-    if (a.missing) { sent.add(id); const b = await ask(w, { op: 'index', key: t.key, version: t.version, verses: t.verses }); if (b.ok) a = await ask(w, m); }
+    let a: Answer = (await ensureIndexed(w, t)) ? await ask(w, m) : { missing: true };
+    if (a.missing && (await ensureIndexed(w, t, true))) a = await ask(w, m);
     if (a.r) return { r: a.r, verses: t.verses };
   }
   return { r: onMain(t, q, codes), verses: t.verses };

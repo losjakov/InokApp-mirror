@@ -66,6 +66,9 @@ export default function MiniMapCanvas({ styleUrl, houses, place, onStub, onCredi
     if (!keepLive()) {
       c.map.on('idle', () => { // after inokMap's own `idle` handler: `data-drawn` 1 = every tile and our houses are in the frame
         if (done || el.dataset.drawn !== '1') return;
+        // cloud_50 RUN 9: a context lost during the first frame may reach `idle` before its own event - the stub, never a blank picture
+        const g = (c.map as unknown as { painter?: { context?: { gl?: WebGLRenderingContext } } }).painter?.context?.gl;
+        if (g?.isContextLost()) { release(); onStub(); return; }
         let src = '';
         try { src = c.map.getCanvas().toDataURL('image/png'); } catch { /* a tainted / lost canvas: the live map stays */ }
         if (!src.startsWith('data:image/png') || src.length < 1000) return;

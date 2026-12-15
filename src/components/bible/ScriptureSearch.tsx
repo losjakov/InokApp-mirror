@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { SearchField } from '@/components/SearchField';
 import { ChipButton } from '@/components/ChipButton';
 import { useManifest } from '@/components/bible/useBible';
-import { searchScripture } from '@/data/bible/scriptureSearch';
+import { searchScripture, warmScripture } from '@/data/bible/scriptureSearch';
 import { markRanges, type SearchResult, type SVerse } from '@/data/bible/search';
 import { bookByCode, chapterPath, LANG_ATTR, refLabel } from '@/data/bible/refs';
 import type { BookGroup, TextKey } from '@/data/bible/types';
@@ -48,6 +48,7 @@ export function ScriptureSearch({ books }: { books: ReactNode }) {
   const codes = useMemo(() => (scope === 'all' || !m ? null : m.books.filter((b) => b.group === GROUP_OF[scope]).map((b) => b.code)), [scope, m]);
   const ask = q.trim();
   const seqRef = useRef(0);
+  useEffect(() => { if (db) warmScripture(db, key); }, [db, key]);
   useEffect(() => {
     if (!db || !ask) return;
     const n = ++seqRef.current;

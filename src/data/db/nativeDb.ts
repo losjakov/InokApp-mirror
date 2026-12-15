@@ -14,7 +14,7 @@ export async function openNativeDb(): Promise<Db> {
     consistent && exists
       ? await sqlite.retrieveConnection(DB_NAME, false)
       : await sqlite.createConnection(DB_NAME, false, 'no-encryption', 1, false);
-  await conn.open();
+  await openRetryingLock(conn);
   const userAttached = await attachUser(conn);
   const file = await conn.getUrl().then((u) => decodeURIComponent((u.url ?? '').replace(/^file:\/\//, '')) || undefined, () => undefined);
   const tx = txQueue({ begin: () => conn.beginTransaction().then(() => undefined), commit: () => conn.commitTransaction().then(() => undefined),
@@ -37,6 +37,22 @@ export async function openNativeDb(): Promise<Db> {
       await sqlite.closeConnection(DB_NAME, false);
     },
   };
+}
+
+/** cloud_50 RUN 9 (API 34): a re-created activity's old connection may still be finishing a statement when the new bridge opens; MainActivity
+ *  ends it on its own thread, so a «database is locked» open is tried again a few times instead of leaving the home blank. */
+const LOCK_RETRIES = 4;
+async function openRetryingLock(conn: SQLiteDBConnection): Promise<void> {
+  for (let i = 0; ; i++) {
+    try {
+      await conn.open();
+      return;
+    } catch (e) {
+      if (i >= LOCK_RETRIES || !/locked/i.test(String(e))) throw e;
+      console.warn(`InokBoot: database locked on open, try ${i + 2} of ${LOCK_RETRIES + 1}`);
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
 }
 
 /** cloud_49 (A-232 (1), T1): «inok_user» = the file beside «inok» named as the plugin names its own (`<name>SQLite.db`: Android

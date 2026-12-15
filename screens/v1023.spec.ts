@@ -643,8 +643,15 @@ const glWatch = (p: Page, loseMini = false) => p.addInitScript((lose) => {
     const g = orig.call(this, t, o) as WebGLRenderingContext | null;
     if (g && /webgl/.test(t) && !all.some((x) => x.g === g)) {
       all.push({ g, c: this });
-      // the planted iPhone loss: a mini-map's context lost 300 ms after it was made (before its frame)
-      if (lose && this.closest('[data-testid=minimap-canvas]')) setTimeout(() => g.getExtension('WEBGL_lose_context')?.loseContext(), 300);
+      // the planted iPhone loss: a mini-map's context lost at its FIRST draw call (before its frame) - never a timer (screens RUN 9: a
+      // 300 ms timer raced the CI runner's first frame)
+      if (lose && this.closest('[data-testid=minimap-canvas]')) {
+        const gx = g as unknown as Record<string, (...a: unknown[]) => unknown>;
+        for (const k of ['drawElements', 'drawArrays']) {
+          const f = gx[k].bind(g); let once = false;
+          gx[k] = (...a: unknown[]) => { if (!once) { once = true; g.getExtension('WEBGL_lose_context')?.loseContext(); } return f(...a); };
+        }
+      }
     }
     return g;
   };
