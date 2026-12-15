@@ -80,6 +80,7 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
       let j; try { j = await (await r.fetch()).json(); } catch { await r.abort().catch(() => {}); return; }
       await r.fulfill({ json: j.items.some((x: { id: number }) => x.id === id) ? j : { ...j, items: [...j.items, { ...j.items[0], id }] } }); });
     await page.addInitScript(() => { if (!sessionStorage.getItem('ring')) { localStorage.setItem('CapacitorStorage.settings', JSON.stringify({ lang: 'en', photos: 'any', asked: ['articles', 'streams'] })); sessionStorage.setItem('ring', '1'); } });
+    await page.clock.install(); // cloud_50 S402 (B): the article frame's reading «goes on» > 20 s, as on the device
     await page.goto('/home');
     await expect(onTop('[data-testid="home-near"]')).toBeVisible({ timeout: 20_000 });
     const list = frames(device as 'phone' | 'tablet');
@@ -108,6 +109,7 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
           if (name.includes('map')) await expect(page.getByTestId('map').locator('visible=true')).toHaveAttribute('data-drawn', '1', { timeout: 30_000 });
           await expect.poll(() => act(step.slice(3) as keyof typeof ACTIONS), { timeout: 30_000, message: `${lang} ${name}: ${step}` }).toBe('ok');
         }
+        expect(await act('clearReading'), `${lang} ${name}: the continue cards dismissed, home at its top`).toBe('ok');
         if (steps?.includes('do:fitLavras')) {
           await expect(page.getByTestId('map').locator('visible=true')).toHaveAttribute('data-drawn', '1', { timeout: 30_000 });
           expect(await check('lavras'), `${lang} ${name}: the three lavras whole`).toBe('ok');
@@ -124,6 +126,7 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
         if (steps?.includes('do:wholeRows')) expect(await check('rowsWhole'), `${lang} ${name}: no row cut by the tab bar (NOTE 9)`).toBe('ok');
         if (name.includes('map')) expect(await check('mapview'), `${lang} ${name}: the view on Ukraine, the canvas sized (D16)`).toBe('ok');
         expect(await check('crash'), `${lang} ${name}: never the crash screen (E11)`).toBe('none');
+        expect(await check('cleanTop'), `${lang} ${name}: no continue card, home at its top, no location-off words (CLOUD_RULES 8b)`).toBe('ok');
         if (name.includes('card')) { expect(await check('eye'), `${lang} card: the gold eye`).toBe('ok'); // cloud_47 (screens 47247136302): read before the config came = 'site' once; a 'site' that STAYS still fails
           await expect.poll(() => check('gallery'), { timeout: 15_000, message: `${lang} card: the gallery in the app` }).toBe('in-app'); }
         if (name.includes('article')) expect(await check('stars'), `${lang} article: the stars' token`).toBe('ok');
@@ -133,6 +136,13 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
         expect(await check('lang'), `${lang} ${name}`).toBe(lang);
         expect(await check('theme'), `${lang} ${name}`).toBe(dark ? 'dark' : 'light');
         if (dark) await theme('light');
+        if (name.includes('article')) { // cloud_50 S402 (B; Play tablet ru / en 01 + 07): on the device the reading of this frame went on past the
+          // first screen for > 20 s - an unfinished place whose card (its title in THIS language) stood in the next language's frames
+          await page.evaluate(async () => { const a = Array.from(document.querySelectorAll('[data-testid="article"]')).filter((e) => e.getClientRects().length).pop()!;
+            const el = (a.closest('.split__pane') as HTMLElement | null) ?? await (a.closest('ion-content') as HTMLIonContentElement).getScrollElement();
+            el.scrollTop = el.scrollHeight * 0.45; el.dispatchEvent(new Event('scroll')); });
+          await page.clock.fastForward(21_000); await page.waitForTimeout(1500);
+        }
       }
     }
   });

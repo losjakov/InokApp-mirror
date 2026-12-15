@@ -44,7 +44,7 @@ units_ok() {
 }
 
 shot_frame() { # file name path ready steps
-  local f=$1 name=$2 path=$3 ready=$4 steps=${5:--} v
+  local f=$1 name=$2 path=$3 ready=$4 steps=${5:--} v crash clean
   # cloud_50 R2 (emulator 49399279578, the first image WITH a voice): the reading started by a raPara2 frame went on - its bar and «До місця
   # читання» lay over every later frame and language. Every frame starts with the reading stopped; only a raPara2 frame shows the bar
   node "$NAVJS" eval "((document.querySelector('[data-testid=ra-stop]') || {}).click?.(), 'stopped')" >> "$S/nav.txt" 2>&1; sleep 1
@@ -58,6 +58,9 @@ shot_frame() { # file name path ready steps
       case "$step" in do:*) node "$NAVJS" "do" "${step#do:}" >> "$S/nav.txt" 2>&1 || echo "STEP FAIL $f: $step" >> "$S/nav.txt";; *) nav click "$step";; esac; sleep 2
     done
   fi
+  # cloud_50 S402 (B, CLOUD_RULES 8b): a frame's reading left an unfinished place - its «Продовжити читання» card (the title in the language
+  # of that pass) stood on the next passes' 01 / 07 (Play tablets ru / en); every frame: the cards dismissed, «Головна» at its top
+  node "$NAVJS" "do" clearReading >> "$S/nav.txt" 2>&1 || echo "STEP FAIL $f: do:clearReading" >> "$S/nav.txt"
   demo_all; sleep 2
   node "$NAVJS" drawn >> "$S/nav.txt" 2>&1 || echo "NOT DRAWN $f" >> "$S/nav.txt"   # D61: MapLibre `idle`, never a timer
   v=$(waitcheck photos ok 30) || echo "PHOTOS FAIL $f: $v" >> "$S/nav.txt"         # A-122: every picture in view loaded
@@ -76,9 +79,11 @@ shot_frame() { # file name path ready steps
   case "$steps" in *do:showSelected*) v=$(check listTop); echo "listTop $f: $v" >> "$S/demo.txt"; [ "$v" = ok ] || echo "LIST TOP FAIL $f: $v" >> "$S/nav.txt";; esac
   case "$name" in *map*) v=$(check mapview); echo "mapview $f: $v" >> "$S/demo.txt"; [ "$v" = ok ] || echo "MAP VIEW FAIL $f: $v" >> "$S/nav.txt"
     v=$(check mapbox); [ "$v" = none ] || echo "$v" > "$f.maprect";; esac   # D16: store_png.py reads the box and refuses a canvas painted in part
-  v=$(check crash); [ "$v" = none ] || echo "CRASH FAIL $f: $v" >> "$S/nav.txt"   # E11: the crash screen is never a frame
+  crash=$(check crash); [ "$crash" = none ] || echo "CRASH FAIL $f: $crash" >> "$S/nav.txt"   # E11: the crash screen is never a frame
+  clean=$(check cleanTop); [ "$clean" = ok ] || echo "CLEAN FAIL $f: $clean" >> "$S/nav.txt"   # CLOUD_RULES 8b: no leftover card, home at its top, no location-off words
   capture "$f"
-  [ "$v" = none ] || rm -f "$f"   # E11: a crash frame is not kept (the set is then short: store_png.py says FAIL)
+  # each verdict its own variable (CD S402: the crash verdict overwritten by cleanTop deleted every frame)
+  [ "$crash" = none ] || rm -f "$f"   # E11: a crash frame is not kept (the set is then short: store_png.py says FAIL)
 }
 
 # one set in one language: every frame of store_frames.txt for `set`, in its order; the «-dark» frames in the dark theme
@@ -130,7 +135,8 @@ store_summary() {
     'unit words / first frames wrong:UNITS FAIL|FIRST FRAME FAIL' 'lavras cut / steps failed:LAVRAS FAIL|STEP FAIL' 'article top cut:ARTICLE TOP FAIL' \
     'colours wrong:COLOUR FAIL' 'crash screen in a frame (E11):CRASH FAIL' 'map view not on Ukraine / canvas not sized (D16):MAP VIEW FAIL' \
     'list beside the article starts on a cut row (NOTE 7):LIST TOP FAIL' 'a home frame ends on a cut row (NOTE 9):ROWS CUT FAIL' \
-    '«Я тут був» frame without its three marks (cloud_41):VISITED FAIL' 'the read-aloud bar over a frame that does not read (cloud_50 R2):READER FAIL' 'the scripture frame without its quote in view (cloud_50 R2):SCRIPTURE FAIL'; do
+    '«Я тут був» frame without its three marks (cloud_41):VISITED FAIL' 'the read-aloud bar over a frame that does not read (cloud_50 R2):READER FAIL' 'the scripture frame without its quote in view (cloud_50 R2):SCRIPTURE FAIL' \
+    'a leftover continue card / home not at its top / location-off words (CLOUD_RULES 8b):CLEAN FAIL'; do
     echo "${w%%:*}: $(grep -cE "^(${w#*:})" "$S/nav.txt" 2>/dev/null || true)"
   done
   echo "on air at the minute of the frames: $(grep '^live on air' "$S/demo.txt" | sed 's/.*: //' | tr '\n' ' ')"

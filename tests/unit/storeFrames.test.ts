@@ -32,7 +32,7 @@ describe('store frame read-backs (scripts/store_checks.mjs, scripts/store_lib.sh
   it('the crash screen, the map box / view and the list top are read on every frame', () => {
     expect(Object.keys(CHECKS as object)).toEqual(expect.arrayContaining(['crash', 'mapbox', 'mapview', 'listTop']));
     const lib = readFileSync(new URL('../../scripts/store_lib.sh', import.meta.url), 'utf8');
-    expect(lib).toMatch(/v=\$\(check crash\); \[ "\$v" = none \] \|\| echo "CRASH FAIL/);
+    expect(lib).toMatch(/crash=\$\(check crash\); \[ "\$crash" = none \] \|\| echo "CRASH FAIL/);
     expect(lib).toContain('> "$f.maprect"');
     expect(lib).toContain('MAP VIEW FAIL');
     expect(lib).toContain('LIST TOP FAIL');
@@ -54,6 +54,25 @@ describe('store frame read-backs (scripts/store_checks.mjs, scripts/store_lib.sh
 });
 
 // cloud_40 (NOTE 3 of REVIEW cloud_39, E14): the Android WebView's tablet home frames failed `do wholeRows` with a bare 'none', asked ONCE
+// CD S402 review of 2dbb11b2: `v=$(check cleanTop)` overwrote the crash verdict and the E11 `rm` deleted EVERY frame - a regex over the script
+// cannot see that; shot_frame is RUN in bash with nav / check / capture stubbed (node answers from CHECK_<name>), per frame verdicts
+const runShot = (answers: Record<string, string>) => {
+  const env = Object.fromEntries(Object.entries(answers).map(([k, v]) => [`CHECK_${k}`, v]));
+  const script = `set -u; ROOT="$PWD"; S=$(mktemp -d); ART=1
+    demo_all() { :; }; capture() { echo png > "$1"; }
+    source scripts/store_lib.sh
+    sleep() { :; }
+    node() { if [ "$2" = check ]; then local n="CHECK_$3"; echo "\${!n:-ok}"; elif [ "$2" = eval ]; then echo "eval: none"; fi; return 0; }
+    shot_frame "$S/01-home-dark.png" 01-home-dark /home ready -
+    [ -e "$S/01-home-dark.png" ] && echo KEPT || echo GONE; cat "$S/nav.txt" 2>/dev/null | grep FAIL || true`;
+  return execFileSync('bash', ['-c', script], { encoding: 'utf8', env: { ...process.env, CHECK_photos: 'ok', CHECK_overlays: 'clear', CHECK_crash: 'none', ...env } });
+};
+describe('store shot_frame RUN in bash (scripts/store_lib.sh)', () => {
+  it('a clean frame stays', () => { expect(runShot({}).trim()).toBe('KEPT'); });
+  it('a crash frame is removed (E11) and named', () => { const o = runShot({ crash: 'crash E-Boot-1' }); expect(o).toMatch(/^GONE/); expect(o).toMatch(/CRASH FAIL/); });
+  it('a cleanTop fault keeps the frame and writes CLEAN FAIL', () => { const o = runShot({ cleanTop: 'CONTINUE x' }); expect(o).toMatch(/^KEPT/); expect(o).toMatch(/CLEAN FAIL .*CONTINUE x/); });
+});
+
 describe('store frame actions on a device: asked again like the browser ring, and every refusal says why', () => {
   it('emu_nav `do` asks up to 6 times (3 s apart) while the action answers none; the browser ring polls the same action', () => {
     const nav = readFileSync(new URL('../../scripts/emu_nav.mjs', import.meta.url), 'utf8');
@@ -73,7 +92,7 @@ describe('store frame actions on a device: asked again like the browser ring, an
     expect(body.indexOf("data-testid=ra-stop")).toBeLessThan(body.indexOf('nav go "$path"'));
     expect(lib).toMatch(/READER FAIL \$f: the read-aloud bar over a frame that does not read/);
     expect(lib).toMatch(/SCRIPTURE FAIL \$f: the quoted verse 3/);
-    expect(lib).toMatch(/:READER FAIL' 'the scripture frame without its quote in view \(cloud_50 R2\):SCRIPTURE FAIL'; do/);
+    expect(lib).toMatch(/:READER FAIL' 'the scripture frame without its quote in view \(cloud_50 R2\):SCRIPTURE FAIL' \\/);
   });
   it('RUN 10 (every phone 02-scripture: verse 3 and its ❝ under the reader\'s fixed line): the place and the check use the line\'s bottom', async () => {
     // @ts-expect-error - plain .mjs
@@ -83,6 +102,19 @@ describe('store frame actions on a device: asked again like the browser ring, an
     const lib = readFileSync(new URL('../../scripts/store_lib.sh', import.meta.url), 'utf8');
     expect(lib).toMatch(/data-testid=rd-line/);
     expect(lib).toMatch(/v3\.getBoundingClientRect\(\)\.top >= line/);
+  });
+  it('cloud_50 S402 (B, CLOUD_RULES 8b): every frame dismisses the leftover continue cards and puts home at its top, then FAILs on a card / a scroll / location-off words', async () => {
+    const lib = readFileSync(new URL('../../scripts/store_lib.sh', import.meta.url), 'utf8');
+    expect(lib).toMatch(/node "\$NAVJS" "do" clearReading >> "\$S\/nav\.txt" 2>&1 \|\| echo "STEP FAIL \$f: do:clearReading"/);
+    expect(lib).toMatch(/clean=\$\(check cleanTop\); \[ "\$clean" = ok \] \|\| echo "CLEAN FAIL \$f: \$clean"/);
+    expect(lib).toMatch(/\(CLOUD_RULES 8b\):CLEAN FAIL'; do/);
+    expect(lib.indexOf('do" clearReading')).toBeLessThan(lib.indexOf('check cleanTop'));
+    // the tablet home is shot at its top (no wholeRows scroll that cut the four buttons)
+    expect(readFileSync(new URL('../../scripts/store_frames.txt', import.meta.url), 'utf8')).toMatch(/^tablet\|01-home-dark\|[^\n]*\|-$/m);
+    // @ts-expect-error - plain .mjs
+    const { ACTIONS, CHECKS } = await import('../../scripts/store_checks.mjs');
+    expect(CHECKS.cleanTop).toContain('Місцезнаходження недоступне');
+    for (const id of ['continue', 'home-continue']) { expect(CHECKS.cleanTop).toContain(`[data-testid="${id}"]`); expect(ACTIONS.clearReading).toContain(`[data-testid="${id}-dismiss"]`); }
   });
   it('wholeRows: the page measured = the one rowsWhole reads (the LAST shown), each none carries its reason', async () => {
     // @ts-expect-error - plain .mjs

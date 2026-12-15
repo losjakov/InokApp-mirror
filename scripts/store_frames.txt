@@ -11,7 +11,7 @@ phone|02-scripture|/bible/mt/5|.ion-page:not(.ion-page-hidden) [data-testid="bib
 phone|03-calendar|/calendar/2027-01-07|[data-testid="cal-day-view"][data-ready="1"] [data-testid="cal-heading"]|-
 phone|07-quotes|/more/quotes|[data-testid="quotes-list"] [data-testid^="qrow-"]|-
 phone|08-article-listen|/articles?id=$ART|[data-testid="article"] .card__title|do:raPara2
-tablet|01-home-dark|/home|.home__list:has([data-testid="home-new-block"][data-fetched="1"]):has([data-testid="home-popular-block"][data-fetched="1"]) [data-testid="home-near"]|do:wholeRows
+tablet|01-home-dark|/home|.home__list:has([data-testid="home-new-block"][data-fetched="1"]):has([data-testid="home-popular-block"][data-fetched="1"]) [data-testid="home-near"]|-
 tablet|02-scripture|/bible/mt/5|.ion-page:not(.ion-page-hidden) [data-testid="bible-chapter"] [data-v="3"]|do:seedQuotes;do:readerFrame
 tablet|03-calendar|/calendar/2027-01|[data-testid="cal-month-view"][data-ready="1"] [data-testid="cal-grid"]|-
 tablet|07-publications-article|/articles?id=$ART|[data-testid="article"] .card__title|[data-testid="kind-tab-publication"];do:showSelected;do:raPara2

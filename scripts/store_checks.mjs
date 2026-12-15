@@ -4,6 +4,8 @@
 import { readFileSync } from 'node:fs';
 
 // cloud_50 T9 (A-251): THE quotes of the frames (one file for the browser ring, the emulator and the simulator) - put into `seedQuotes`
+// cloud_50 S402 (B, CLOUD_RULES 8b): the location-off words of the three languages - never in a frame (iPhone uk 01 «Місцезнаходження недоступне»)
+const NO_LOC = JSON.stringify(['uk', 'ru', 'en'].map((l) => JSON.parse(readFileSync(new URL(`../src/i18n/${l}.json`, import.meta.url), 'utf8'))['monasteries.no_location']));
 const QUOTES = JSON.stringify(JSON.parse(readFileSync(new URL('../screens/fixtures/quotes_1023.json', import.meta.url), 'utf8')));
 export const CHECKS = {
   /** cloud_48 T8 (A-197 (2)): the card's SHOWN cover hashed in the page = the version the export gave it (`cover_large.sha256`, the slot's
@@ -156,10 +158,36 @@ export const CHECKS = {
     const h = Array.from(document.querySelectorAll('[data-testid="home-live"]')).find((e) => e.getClientRects().length > 0 && !e.closest('.ion-page-hidden'));
     const m = h && h.textContent.match(/\((\d+)\)/); return h ? (m ? m[1] : '0') : 'none';
   })()`,
+  /** cloud_50 S402 (B, CLOUD_RULES 8b): the frame is clean - no «Продовжити читання» card left from a pass before (its title in another
+   *  language), «Головна» at its top (the four buttons whole), no location-off words - 'ok' | the faults joined by '; ' */
+  cleanTop: `(() => {
+    const vis = (e) => e.getClientRects().length > 0 && !e.closest('.ion-page-hidden');
+    const bad = [];
+    const card = Array.from(document.querySelectorAll('[data-testid="continue"], [data-testid="home-continue"]')).find(vis);
+    if (card) bad.push('CONTINUE ' + (card.querySelector('.continue__title')?.textContent || '').trim().slice(0, 60));
+    const home = Array.from(document.querySelectorAll('.home__list')).find(vis);
+    const sc = home?.closest('ion-content')?.shadowRoot?.querySelector('.inner-scroll');
+    if (sc && sc.scrollTop > 1) bad.push('SCROLLED ' + Math.round(sc.scrollTop));
+    const words = ${NO_LOC};
+    const txt = Array.from(document.querySelectorAll('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden)')).map((p) => p.innerText).join(' ');
+    if (words.some((w) => txt.includes(w))) bad.push('LOCATION OFF');
+    return bad.length ? bad.join('; ') : 'ok';
+  })()`,
 };
 
 /** A-78 4: what a store frame DOES before its shot (scripts/emu_nav.mjs `do <name>`; the browser ring runs the same) - 'ok' | 'none' */
 export const ACTIONS = {
+  /** cloud_50 S402 (B, CLOUD_RULES 8b): before every shot - each «Продовжити читання» card on the page on top dismissed (its ✕: the place left
+   *  by a frame's reading, its title in the language of the pass before), «Головна» back at its top - 'ok' | 'none: <what stayed>' */
+  clearReading: `(async () => {
+    const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    const vis = (e) => e.getClientRects().length > 0 && !e.closest('.ion-page-hidden');
+    const xs = () => Array.from(document.querySelectorAll('[data-testid="continue-dismiss"], [data-testid="home-continue-dismiss"]')).filter(vis);
+    for (let i = 0; i < 10 && xs().length; i++) { xs()[0].click(); await wait(500); }
+    for (const h of Array.from(document.querySelectorAll('.home__list')).filter(vis)) await h.closest('ion-content')?.scrollToTop(0);
+    await wait(300);
+    return xs().length ? 'none: ' + xs().length + ' cards stay' : 'ok';
+  })()`,
   /** cloud_50 T9: the fixture's quotes of the app's language, the list emptied first (the app's copy-file import, src/state/quotes.tsx) */
   seedQuotes: `(async () => {
     const F = ${QUOTES}; const l = document.documentElement.lang; const file = F[l] || F.uk;
