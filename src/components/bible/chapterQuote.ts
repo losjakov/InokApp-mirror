@@ -46,5 +46,3 @@ export function savedMarks(qs: Quote[], code: string, ch: number, k: TextKey, ve
   return out;
 }
 
-/** «2 вірші» / «2 стиха» / «2 verses» (the plural of the app's language) */
-export const pickedRange = (picked: number[]): [number, number] | null => (picked.length ? [Math.min(...picked), Math.max(...picked)] : null);

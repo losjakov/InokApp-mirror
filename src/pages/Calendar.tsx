@@ -1,12 +1,11 @@
-import { IonContent, IonIcon, IonLabel, IonPage, IonSegment, IonSegmentButton } from '@ionic/react';
-import { calendarClearOutline } from 'ionicons/icons';
+import { IonContent, IonLabel, IonPage, IonSegment, IonSegmentButton } from '@ionic/react';
 import { useRef, useState, type ReactNode } from 'react';
 import { useSwipe } from '@/components/useSwipe';
 import { useParams } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { ShareFooter } from '@/components/ShareFooter';
 import { NetNotice } from '@/components/NetNotice';
-import { CalBody, CalHeading, CalStep, plainDateLine } from '@/components/CalDay';
+import { CalBody, CalHead, CalStep, DatePick, plainDateLine } from '@/components/CalDay';
 import { useCal } from '@/components/useCal';
 import { useViewsEye } from '@/components/ViewsEye';
 import { kyivToday } from '@/data/live/streams';
@@ -86,29 +85,12 @@ function DayView({ date, today, go }: ViewProps) {
   const swipe = useSwipe((d) => step(d)?.());
   return (
     <div ref={root} className="calpage__day" data-testid="cal-day-view" data-date={shown} data-ready={sw.ready ? '1' : '0'} {...swipe}>
-      <CalStep line={day?.date_line.text ?? plainDateLine(shown, lang)} red={day?.red}
+      <CalHead line={day?.date_line.text ?? plainDateLine(shown, lang)} day={day}
         onPrev={step(-1)} onNext={step(1)} prevLabel={t('calendar.prev_day')} nextLabel={t('calendar.next_day')}
-        onToday={date !== today ? () => go('day', today) : null} testId="cal-page-day" busy={sw.slow}>
-        <div className="calpage__tools">
-          <DatePick date={date} range={range} onPick={(d) => go('day', d)} />
-          {eye}
-        </div>
-      </CalStep>
-      {day ? <><CalHeading day={day} /><CalBody day={day} /><ShareFooter title={day.date_line.text} url={day.site_url} /></> : <Missing got={sw.ready ? got : null} testId="calendar-offline" />}
+        onToday={date !== today ? () => go('day', today) : null} testId="cal-page-day" busy={sw.slow}
+        under={eye} pick={<DatePick date={date} range={range} onPick={(d) => go('day', d)} />} />
+      {day ? <><CalBody day={day} /><ShareFooter title={day.date_line.text} url={day.site_url} /></> : <Missing got={sw.ready ? got : null} testId="calendar-offline" />}
     </div>
-  );
-}
-
-/** the SYSTEM date picker (Android / iOS native) bounded by the site's range: a real date input under the icon (no own picker) */
-function DatePick({ date, range, onPick }: { date: string; range: CalRange | null; onPick: (d: string) => void }) {
-  const { t } = useApp();
-  return (
-    <label className="cal-pick" data-testid="cal-pick">
-      <IonIcon icon={calendarClearOutline} aria-hidden="true" />
-      <span className="cal-pick__word">{t('calendar.pick')}</span>
-      <input type="date" value={date} min={range?.first} max={range?.last} aria-label={t('calendar.pick')}
-        onChange={(e) => { const d = e.target.value; if (/^\d{4}-\d{2}-\d{2}$/.test(d) && inRange(d, range)) onPick(d); }} data-testid="cal-pick-input" />
-    </label>
   );
 }
 

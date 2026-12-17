@@ -73,6 +73,11 @@ export async function listArticles(db: Db, lang: Lang, kind?: string | null, lim
   return rows.map((r) => JSON.parse(r.json) as Article);
 }
 
+/** Q19: the cached article in exactly this language (no other language's copy) */
+export async function cachedIn(db: Db, id: number, lang: Lang): Promise<Article | null> {
+  const r = await db.query<{ json: string }>('SELECT json FROM article WHERE id = ? AND lang = ? LIMIT 1', [id, lang]);
+  return r[0] ? JSON.parse(r[0].json) as Article : null;
+}
 export async function getArticle(db: Db, id: number, lang: Lang): Promise<Article | null> {
   const r = await db.query<{ json: string }>('SELECT json FROM article WHERE id = ? ORDER BY lang = ? DESC LIMIT 1', [id, lang]);
   if (r[0]) return JSON.parse(r[0].json) as Article;

@@ -7,14 +7,20 @@ import { useApp } from '@/state/AppContext';
 
 /** A-250: a once-read pack stays in memory - a new chapter page (each chapter is a history entry) draws its arrows and verses in its
  * FIRST frame instead of one frame without the manifest (the walk saw a blank frame and the arrows off on every ›) */
-function usePack<T>(read: () => Promise<T>, kept: { v: T | null }): T | null {
+function usePack<T>(read: () => Promise<T>, kept: { v: T | null }, loud = true): T | null {
   const [v, setV] = useState<T | null>(kept.v);
-  useEffect(() => { if (kept.v) return; let on = true; void read().then((x) => { kept.v = x; if (on) setV(x); }, () => undefined); return () => { on = false; }; }, [read, kept]);
+  const [bad, setBad] = useState<unknown>(null);
+  useEffect(() => { if (kept.v) return; let on = true; void read().then((x) => { kept.v = x; if (on) setV(x); }, (e: unknown) => { if (on) setBad(e ?? new Error('pack')); }); return () => { on = false; }; }, [read, kept]);
+  // Q8 (A-268): a broken bundled pack = the screen's own error card (A-245, RouteGuard) with its buttons, never a wait for ever
+  // (not `loud`: a screen that only ADDS the text's source - the quotes - stays and shows the words without it)
+  if (bad && loud) throw bad instanceof Error ? bad : new Error(String(bad));
   return v ?? kept.v;
 }
 const keptManifest: { v: BibleManifest | null } = { v: null };
 const keptIntros: { v: IntroPack | null } = { v: null };
 export const useManifest = (): BibleManifest | null => usePack(bundledManifest, keptManifest);
+/** Q8: the manifest for a screen OUTSIDE the Bible (the quotes, the app-wide share host): a broken pack = null, never that screen's error */
+export const useManifestQuiet = (): BibleManifest | null => usePack(bundledManifest, keptManifest, false);
 export const useIntros = (): IntroPack | null => usePack(intros, keptIntros);
 
 /**

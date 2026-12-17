@@ -203,3 +203,41 @@ describe.skipIf(!hasPil)('App Store join (scripts/appstore_join.py)', () => {
     expect(execFileSync('python3', ['-I', PYJ, '--self-test'], { encoding: 'utf8' }).trim()).toMatch(/^appstore_join self-test: PASS/);
   });
 });
+
+// cloud_51 T12 (A-268, SPEC §3): the 1.0.24 line-up as the owner's order a268_8; every copied frame = its 1.0.23 source byte for byte
+describe('store line-up 1.0.24 (scripts/store_frames.txt, scripts/store_assemble.py)', () => {
+  // the public mirror's snapshot carries no store pictures (REF_public_mirror): the file checks run where the sets are (preflight, home)
+  const sets = existsSync('store/screenshots/uk/phone/01-home-dark.png');
+  const FRAMES = readFileSync(new URL('../../scripts/store_frames.txt', import.meta.url), 'utf8');
+  const set = (s: string) => FRAMES.split('\n').filter((l) => l.startsWith(`set|${s}|`)).map((l) => l.split('|').slice(2).join('|'));
+  it('the order of each set (monasteries second, «Трансляції», «Мої закладки»; no card)', () => {
+    expect(set('phone')).toEqual(['01-home-dark|shot:01-home-dark', '02-monasteries|copy:06-monasteries', '03-scripture|shot:03-scripture', '04-calendar|shot:04-calendar',
+      '05-bookmarks|shot:05-bookmarks', '06-streams|shot:06-streams', '07-map|copy:05-map', '08-article-listen|shot:08-article-listen']);
+    for (const s of ['tablet7', 'tablet10']) expect(set(s).map((r) => r.split('|')[0])).toEqual(['01-home-dark', '02-monasteries', '03-scripture', '04-calendar', '05-bookmarks', '06-streams', '07-map', '08-publications-article']);
+    expect(set('tablet7')[3]).toBe('04-calendar|copy:03-calendar');
+    for (const s of ['iphone', 'iphone63']) expect(set(s).slice(8)).toEqual(['09-quotes|shot:09-quotes', '10-visited|copy:09-visited']);
+    expect(set('ipad').map((r) => r.split('|')[0])).toEqual(['01-home-dark', '02-monasteries', '03-scripture', '04-calendar', '05-bible-bookmarks', '06-streams', '07-map', '08-publications-article', '09-quotes', '10-chronicle']);
+    expect(FRAMES).not.toMatch(/card\|/);
+    expect(FRAMES).not.toMatch(/raPara2|1-0-23/);
+    if (sets) expect(execFileSync('python3', ['-I', new URL('../../scripts/store_assemble.py', import.meta.url).pathname, '--check'], { encoding: 'utf8' })).toMatch(/store line-up: PASS/);
+  });
+  it.skipIf(!sets)('every copied frame (where it stands now: its new name, or its source before the assembly) = its source in 2c468f2b', async () => {
+    const { createHash } = await import('node:crypto');
+    const C = JSON.parse(readFileSync(new URL('./store_copies_1024.json', import.meta.url), 'utf8')) as { files: Record<string, { source: string; sha256: string }> };
+    expect(Object.keys(C.files).length).toBe(54);
+    for (const [to, { source, sha256 }] of Object.entries(C.files)) {
+      const p = new URL(`../../${existsSync(new URL(`../../${to}`, import.meta.url)) ? to : source}`, import.meta.url);
+      expect(createHash('sha256').update(readFileSync(p)).digest('hex'), to).toBe(sha256);
+    }
+  });
+  it('the article frames use raLead with its fault line; «Трансляції» has its own', async () => {
+    // @ts-expect-error - plain .mjs
+    const { ACTIONS, CHECKS } = await import('../../scripts/store_checks.mjs');
+    expect(ACTIONS.raLead).toContain('.aview__lead [data-ra]');
+    expect(ACTIONS.raLead).not.toContain('WheelEvent'); // the follow is never stopped: «↓ До місця читання» cannot show
+    expect(CHECKS.raLeadFrame).toContain('[data-testid="ra-back"]');
+    const lib = readFileSync(new URL('../../scripts/store_lib.sh', import.meta.url), 'utf8');
+    expect(lib).toMatch(/\*do:raLead\*\) v=\$\(check raLeadFrame\)/);
+    expect(lib).toMatch(/\*streams\*\) v=\$\(check streamsTop\)/);
+  });
+});

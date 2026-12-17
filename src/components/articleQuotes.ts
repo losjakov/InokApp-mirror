@@ -7,6 +7,7 @@ import { quotePath, selectedText, useAddQuote, useQuotable, useQuotes } from '@/
 import { useToast } from '@/components/toast';
 import { LIGHT_MS, holdPlace, scrollToThird, unwrapQuotes, wrapQuote } from '@/components/quoteRange';
 import { useApp } from '@/state/AppContext';
+import { APP_OWN } from '@/state/readAloudText';
 import type { Lang } from '@/i18n';
 
 /**
@@ -19,7 +20,7 @@ import type { Lang } from '@/i18n';
 export const BLOCKS = '.aview__lead > *, .aview__body > *';
 export const blockText = (el: Element): string => {
   const c = el.cloneNode(true) as Element;
-  c.querySelectorAll('.q-mark, .q-para').forEach((x) => x.remove());
+  c.querySelectorAll(`.q-mark, .q-para, ${APP_OWN}`).forEach((x) => x.remove()); // A-265: the app's own words are never a quote's
   return (c.textContent ?? '').replace(/\s+/g, ' ').trim();
 };
 export interface QuoteNav { id: number; anchor: PublicationAnchor; place: string; text: string }

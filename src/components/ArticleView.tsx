@@ -97,7 +97,7 @@ export function ArticleView({ id }: { id: number }) {
   const [doc, setDoc] = useState<ReadDoc | null>(null);
   useEffect(() => {
     if (!a || !root.current) { setDoc(null); return; }
-    const bl = readableBlocks(root.current, 'h1.card__title, .aview__lead > *, .aview__body > *');
+    const bl = readableBlocks(root.current, 'h1.card__title, .aview__subtitle, .aview__lead > *, .aview__body > *');
     setDoc(bl.length > 1 ? { key: `a${a.id}`, title: a.title, lang, paras: bl.map((x) => x.text), unit: 'para' } : null);
   }, [a, lang]);
   useReadable(doc, root);
@@ -129,8 +129,8 @@ export function ArticleView({ id }: { id: number }) {
       {video && <VideoButton video={video} />}
       <ListenButton doc={doc} />{/* T15: at the start of the text */}
       {/* A-40: the lead (анонс) after the date and before the text, one block as on the site; the body alone below it */}
-      {lead && <HtmlLite html={lead} className="aview__lead selectable" photoKey={`a${a.id}`} />}
-      {a.body && <HtmlLite html={a.body} className="history aview__body selectable" photoKey={`a${a.id}`} />}
+      {lead && <HtmlLite blocks html={lead} className="aview__lead selectable" photoKey={`a${a.id}`} />}
+      {a.body && <HtmlLite blocks html={a.body} className="history aview__body selectable" photoKey={`a${a.id}`} />}
       {readOnSite(a) && <IonButton fill="outline" expand="block" onClick={site} data-testid="read-site">{t('articles.read_site')}</IonButton>}
       {/* cloud_47 (T5, boards 01 / 04): the item's tags - THE collapsed block, after the text and before the rating; a chip = the tag screen */}
       {/* A-214 (cloud_49 T5): a news item's theme chip(s) after its tags and a divider, grey, derived; a tap = «Новини» with «Тема: … ✕» */}

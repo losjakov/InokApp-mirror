@@ -16,8 +16,9 @@ export const LAST_SEEN_MS = 2_000;
 const DAY = 86_400_000;
 
 /** what a row / the continue card needs of an article (no body) - the place outlives the 30-item feed cache */
-export type Snap = Pick<Article, 'id' | 'kind' | 'title' | 'subtitle' | 'cover' | 'published_at' | 'site_url'>;
-export const snapOf = (a: Article): Snap => ({ id: a.id, kind: a.kind, title: a.title, subtitle: a.subtitle ?? null, cover: a.cover ?? null, published_at: a.published_at, site_url: a.site_url });
+/** `lang` (Q19, 1.0.24): the language of the shown words; absent in a place written by 1.0.23 */
+export type Snap = Pick<Article, 'id' | 'kind' | 'title' | 'subtitle' | 'cover' | 'published_at' | 'site_url'> & { lang?: Lang };
+export const snapOf = (a: Article, lang?: Lang): Snap => ({ id: a.id, kind: a.kind, title: a.title, subtitle: a.subtitle ?? null, cover: a.cover ?? null, published_at: a.published_at, site_url: a.site_url, lang });
 
 export interface Place { id: number; kind: string; snap: Snap; anchor: number; frac: number; pct: number; started: boolean; finished: boolean; dismissed: boolean; opened_at: number }
 type PlaceRow = Omit<Place, 'snap' | 'started' | 'finished' | 'dismissed'> & { snap: string; started: number; finished: number; dismissed: number };
@@ -35,10 +36,10 @@ export async function getPlace(db: Db, id: number): Promise<Place | null> {
 }
 
 /** An article opened: its snapshot and «opened now» (a dismissed one comes back to «continue» by being opened again); the last 50 stay. */
-export async function noteOpened(db: Db, a: Article, now: number = Date.now()): Promise<void> {
+export async function noteOpened(db: Db, a: Article, now: number = Date.now(), lang?: Lang): Promise<void> {
   if (!keepsPlace(a.kind)) return;
   await db.run(`INSERT INTO reading(id, kind, snap, opened_at) VALUES (?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, snap = excluded.snap, opened_at = excluded.opened_at, dismissed = 0`, [a.id, a.kind, JSON.stringify(snapOf(a)), now]);
+    ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, snap = excluded.snap, opened_at = excluded.opened_at, dismissed = 0`, [a.id, a.kind, JSON.stringify(snapOf(a, lang)), now]);
   await db.run(`DELETE FROM reading WHERE id > 0 AND id NOT IN (SELECT id FROM reading WHERE id > 0 ORDER BY opened_at DESC, id DESC LIMIT ${PLACES_KEPT})`);
 }
 
@@ -56,6 +57,14 @@ export async function setFinished(db: Db, a: Article | Snap, finished: boolean, 
   else await db.run('UPDATE reading SET finished = 0, started = 0, pct = 0, anchor = 0, frac = 0 WHERE id = ?', [a.id]);
 }
 
+/** Q19 (A-268): the shown words of a place follow the app's language - the snapshot gets the title / subtitle of `a` (the same article in
+ *  `lang`) and that language; nothing else of the place changes. true = the shown words changed */
+export async function retitlePlace(db: Db, p: Place, a: Pick<Article, 'title' | 'subtitle'>, lang: Lang): Promise<boolean> {
+  const same = p.snap.title === a.title && (p.snap.subtitle ?? null) === (a.subtitle ?? null);
+  if (same && p.snap.lang === lang) return false;
+  await db.run('UPDATE reading SET snap = ? WHERE id = ?', [JSON.stringify({ ...p.snap, title: a.title, subtitle: a.subtitle ?? null, lang }), p.id]);
+  return !same;
+}
 /** ✕ on the continue card: out of «continue» (the place itself is kept - opening the article resumes there and brings it back) */
 export const dismissPlace = (db: Db, id: number): Promise<void> => db.run('UPDATE reading SET dismissed = 1 WHERE id = ?', [id]).then(() => undefined);
 

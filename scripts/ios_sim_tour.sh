@@ -672,6 +672,32 @@ a3_cloud50() {
   case "$f2" in 'bar=5 '*) a3 "T3 facts - the same without the native menu calls (R1)" PASS "$f2";; *) a3 "T3 facts - the same without the native menu calls (R1)" FAIL "${f2:-no answer}";; esac
   case "$f3" in 'bar=5 '*) a3 "T3 our selection bar - a REAL long press (R1)" PASS "$f3";; NOT-PROVABLE*) a3 "T3 our selection bar - a REAL long press (R1)" NOT-PROVABLE "${f3#NOT-PROVABLE: }";;
     *) a3 "T3 our selection bar - a REAL long press (R1)" FAIL "${f3:-no answer}";; esac
+  # cloud_51 T9 (A-264 (2)): a plain TAP on the WORDS of verse 2 opens the verse menu, nothing selected (A-138: the same as the emulator's
+  # t9-tap). A real finger = idb ui tap (no duration); without idb the page's own pointerdown + click at the same point (NOT a gesture proof)
+  local t9xy t9 t9how="script click"
+  ev "(getSelection().removeAllRanges(), document.querySelector('[data-testid=qpick-close]')?.click(), 'ok')" > /dev/null; sleep 1
+  t9xy=$(ask "(() => { const e = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=rv-2]'); if (!e) return 'none'; e.scrollIntoView({ block: 'center' }); const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (n.data.trim().length > 12 && !n.parentElement.closest('button')) break; if (!n) return 'none'; const r = document.createRange(); r.selectNodeContents(n); const q = r.getClientRects()[0]; return Math.round(q.left + Math.min(40, q.width / 2)) + ',' + Math.round(q.top + q.height / 2); })()")
+  sleep 1
+  if [ -n "${IDB:-}" ] && [[ "$t9xy" =~ ^[0-9]+,[0-9]+$ ]]; then
+    (idb_companion --udid "$U" > "$OUT/idb_companion_t9.txt" 2>&1 &) ; sleep 6
+    "$IDB" connect localhost 10882 >> "$OUT/nav.txt" 2>&1
+    "$IDB" ui tap --udid "$U" "${t9xy%,*}" "${t9xy#*,}" >> "$OUT/nav.txt" 2>&1 && t9how="idb tap"; sleep 2; pkill -f "idb_companion --udid $U" 2>/dev/null
+  fi
+  if [ "$t9how" = "script click" ] && [[ "$t9xy" =~ ^[0-9]+,[0-9]+$ ]]; then
+    ev "(() => { const x = ${t9xy%,*}, y = ${t9xy#*,}; const el = document.elementFromPoint(x, y); el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: x, clientY: y })); el.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y, detail: 1 })); return 'clicked'; })()" > /dev/null; sleep 2
+  fi
+  t9=$(ask "(() => { const h = document.querySelector('[data-testid=qpick-head]'); return (h ? h.textContent : 'no menu') + ' sel=' + getSelection().toString().trim().length + ' lit=' + Array.from(document.querySelectorAll('.rv--pick')).map((e) => e.dataset.v).join(','); })()")
+  shot "$OUT/a3-verse-tap__$TAG.png"
+  case "$t9" in *':2 '*'sel=0 lit=2') a3 "T9 a tap on a verse's words = the verse menu (A-264 (2))" PASS "$t9how: $t9";; *) a3 "T9 a tap on a verse's words = the verse menu (A-264 (2))" FAIL "$t9how at ${t9xy:-?}: ${t9:-no answer}";; esac
+  ev "(document.querySelector('[data-testid=qpick-close]')?.click(), 'ok')" > /dev/null
+  # cloud_51 T10 (A-264): a bookmark made through the verse menu is in «inok_user» after a relaunch (the same step as the emulator's t10-kept)
+  local b1 b2
+  b1=$(ask "(() => { const t = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=rv-2]'); if (!t) return 'no verse'; t.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 1, clientY: 1 })); return new Promise((ok) => setTimeout(() => { const b = document.querySelector('[data-testid=qpick-mark]'); if (!b) return ok('no Закладка'); b.click(); setTimeout(() => { const d = document.querySelector('[data-testid=bm-new-top-done]'); if (!d) return ok('no sheet'); d.click(); setTimeout(() => ok(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=bm-mark-2]').length + ' ribbon'), 1500); }, 1200); }, 800)); })()")
+  shot "$OUT/a3-bookmark-made__$TAG.png"
+  launch; nav go /bible/mt/5; node "$NAVJS" wait '[data-testid="bible-chapter"] [data-v]' >> "$OUT/nav.txt" 2>&1; sleep 3
+  b2=$(ask "document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=bm-mark-2]').length + ' ribbon after the relaunch'")
+  shot "$OUT/a3-bookmark-kept__$TAG.png"
+  case "$b1|$b2" in '1 ribbon|1 ribbon after the relaunch') a3 "T10 a bookmark kept over a relaunch (A-264)" PASS "$b1; $b2";; *) a3 "T10 a bookmark kept over a relaunch (A-264)" FAIL "${b1:-no answer}; ${b2:-no answer}";; esac
   local bs; launch; nav go /bible; node "$NAVJS" wait '[data-testid="bs-field"]' >> "$OUT/nav.txt" 2>&1; sleep 2
   bs=$(ask "$(cat "$ROOT/scripts/bsearch_check.js")"); shot "$OUT/a3-bsearch__$TAG.png"
   if [ "${bs%% *}" = ok ]; then a3 "T4 Scripture search first <= 1.5 s, next <= 300 ms (A-247)" PASS "$bs"; else a3 "T4 Scripture search first <= 1.5 s, next <= 300 ms (A-247)" FAIL "${bs:-no answer}"; fi

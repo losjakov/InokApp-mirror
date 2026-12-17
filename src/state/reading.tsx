@@ -1,8 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Article } from '@/data/api/types';
-import { getArticle, keepSavedPictures } from '@/data/repo/articles';
-import { continueList, dismissPlace, listPlaces, listSaved, saveArticle, setFinished, unsaveArticle, type Place, type Snap } from '@/data/repo/reading';
+import { cachedIn, fetchArticle, getArticle, keepSavedPictures } from '@/data/repo/articles';
+import { continueList, dismissPlace, listPlaces, listSaved, retitlePlace, saveArticle, setFinished, unsaveArticle, type Place, type Snap } from '@/data/repo/reading';
 import { useApp } from './AppContext';
+
+/** Q19: the (id, language) pairs already asked of the site in this run (asked again at the next start) */
+const ASKED = new Set<string>();
 
 /** A-141: what every article list and both continue cards read - the saved ids, the places by id, the continue list - ONE source. */
 export interface Reading {
@@ -30,6 +33,27 @@ export function ReadingProvider({ children }: { children: ReactNode }) {
     void Promise.all([listSaved(db), listPlaces(db)]).then(([s, p]) => { if (on) { setSaved(new Set(s.map((a) => a.id))); setPlaces(p); } });
     return () => { on = false; };
   }, [db, tick]);
+  // Q19 (A-268): on a language change and at the start, the places SHOWN (the card, «Недочитані»: at most 5) take the words of the new language -
+  // the cached article in it, else ONE fetch per (id, language) in this run, one at a time; offline / 404 / an error = the old words, no message
+  const shownIds = continueList(places).slice(0, 5).map((p) => p.id).join(',');
+  useEffect(() => {
+    if (!db || !shownIds) return;
+    let on = true;
+    void (async () => {
+      let changed = false;
+      for (const id of shownIds.split(',').map(Number)) {
+        if (!on) return;
+        const p = places.find((x) => x.id === id);
+        if (!p || p.snap.lang === lang) continue; // nothing changed: no read, no request
+        let a = await cachedIn(db, id, lang).catch(() => null);
+        const k = `${id}|${lang}`;
+        if (!a && !ASKED.has(k)) { ASKED.add(k); a = await fetchArticle(db, id, lang).catch(() => null); }
+        if (a && on && await retitlePlace(db, p, a, lang).catch(() => false)) changed = true;
+      }
+      if (changed && on) reload();
+    })();
+    return () => { on = false; };
+  }, [db, lang, shownIds]); // eslint-disable-line react-hooks/exhaustive-deps -- `places` is read for the ids above only
   // a place written by the article view shows in the rows when the person comes back (the list re-reads on focus of the app / a route)
   useEffect(() => { const h = () => reload(); window.addEventListener('inok-reading', h); return () => window.removeEventListener('inok-reading', h); }, [reload]);
   const toggleSaved = useCallback(async (id: number, known?: Article) => {

@@ -21,14 +21,15 @@ const SAVE_MS = 700;
  * A−/A+ and a rotation re-place the SAME anchor (the text reflows, the reader stays at his paragraph). A video keeps nothing (4).
  */
 export function useReadingPlace(a: Article | null | undefined, root: RefObject<HTMLElement | null>, scale: number): { resumed: boolean; fromStart: () => void } {
-  const { db } = useApp();
+  const { db, lang } = useApp();
   const [resumed, setResumed] = useState(false);
   const st = useRef({ id: 0, el: null as HTMLElement | null, anchor: { anchor: 0, frac: 0 }, opened: 0, scrolledPast: false, started: false, finished: false,
     lastSeenSince: 0, pct: 0, restoring: false });
   const id = a && keepsPlace(a.kind) ? a.id : null;
   const kind = a?.kind;
   const aRef = useRef(a);
-  useEffect(() => { aRef.current = a; });
+  const langRef = useRef(lang); // Q19: the snapshot's language, read when the place is noted (no re-run of the place's effect on a switch)
+  useEffect(() => { aRef.current = a; langRef.current = lang; });
 
   useEffect(() => {
     const art = root.current;
@@ -84,7 +85,7 @@ export function useReadingPlace(a: Article | null | undefined, root: RefObject<H
       if (!on || !el) return;
       s.el = el;
       const cur = aRef.current;
-      if (cur) await noteOpened(db, cur);
+      if (cur) await noteOpened(db, cur, Date.now(), langRef.current);
       const back = resumeOf(await getPlace(db, id));
       if (!on) return;
       if (back) { // straight to the place: twice (the pictures above may settle the layout after the first frame)

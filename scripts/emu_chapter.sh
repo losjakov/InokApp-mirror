@@ -10,8 +10,8 @@
 #  T5 (A-248): a quoted verse - the WebView draws the 3 px underline, ❝ first, no ground; the toast with a button shown at 5 s; the native
 #     screen-reader answer (scripts/quote_check.js, the same check as on the iPhone).
 #  T1 (A-267, was T3 A-246): a long press at the top, the middle and the bottom of a chapter and an article, and in the second text -> OUR
-#     bar, the selection kept, NO system menu: 0 PopupWindow windows in `dumpsys window windows` (+ the frame, looked at); the CONTROL: the
-#     search field's long press shows the system's menu (>= 1). «В цитати» from the bar saves (❝); the translators (PROCESS_TEXT).
+#     bar, the selection kept, NO system menu: only the 2 handles' PopupWindow windows in `dumpsys window windows` (+ the frame, looked
+#     at); the CONTROL: the search field's long press shows the system's menu (handles + toolbar >= 3). «В цитати» from the bar saves (❝); the translators (PROCESS_TEXT).
 #  T4 (A-247): the Scripture search's speed (scripts/bsearch_check.js): first <= 1.5 s, next <= 300 ms.
 #  T8 (A-251 (7)): InokPdf.make -> the cache file has a «N / M · inok.info» footer stream on every page (>= 2 pages).
 #  T6 (A-249): the native voices of every engine per language; a reading with the chosen voice (logcat «InokSpeech start ... now=<id>»); a
@@ -96,21 +96,25 @@ case "$Q" in 'n='[1-9]*' line=underline thick=3px mark=first bg=rgba(0,0,0,0) to
 # ---- T3 (A-246): a REAL long press (the system's selection + its ActionMode) in a reading text
 wv_top() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null > "$OUT/ui_$1.xml"; grep -o 'android.webkit.WebView"[^>]*bounds="\[[0-9]*,[0-9]*\]' "$OUT/ui_$1.xml" | head -1 | sed 's/.*bounds="\[[0-9]*,\([0-9]*\)\]/\1/'; }
 # A-267 (cloud_51): the old check counted `floating_toolbar` in `uiautomator dump` - BLIND (it never sees another window; the 1.0.23 frames
-# showed both menus while it wrote 0). Now: the app's PopupWindow windows in `dumpsys window windows` (the floating toolbar is one) + the frame.
-popups() { adb shell dumpsys window windows 2>/dev/null | grep -a -c "PopupWindow" || true; }
+# showed both menus while it wrote 0). Now: the PopupWindow WINDOWS in `dumpsys window windows` + the frame. RUN 1 (emulator 50144429109,
+# API 31): the two selection HANDLES are PopupWindows too (the frame: only our bar, yet «7» = every line naming one) -> count the
+# `Window #N` lines only; ours = the handles alone (<= 2); the CONTROL (the system's menu) = handles + its toolbar (>= 3).
+popups() { adb shell dumpsys window windows 2>/dev/null | grep -a "Window #" | grep -a -c "PopupWindow" || true; }
 press_at() { # <name> <css> <where: top|middle|bottom> -> long press on the element placed at that third of the screen; facts into the log
   local xy top x y r bar pw
-  xy=$(ev "(() => { const e = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) $2')).find((x) => x.getClientRects().length > 0); if (!e) return 'none'; getSelection().removeAllRanges(); e.scrollIntoView({ block: '$3' === 'top' ? 'start' : '$3' === 'bottom' ? 'end' : 'center' }); const sc = e.closest('ion-content'); if ('$3' === 'top' && sc) sc.scrollByPoint(0, -120, 0); if ('$3' === 'bottom' && sc) sc.scrollByPoint(0, 60, 0); const q = e.getBoundingClientRect(); return Math.round(q.left + 30) + ' ' + Math.round(q.top + 10) + ' ' + devicePixelRatio; })()")
-  sleep 1; top=$(wv_top "$1-before"); [ -n "$top" ] || top=0
+  ev "(() => { const e = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) $2')).find((x) => x.getClientRects().length > 0); if (!e) return 'none'; getSelection().removeAllRanges(); e.scrollIntoView({ block: '$3' === 'top' ? 'start' : '$3' === 'bottom' ? 'end' : 'center' }); const sc = e.closest('ion-content'); if ('$3' === 'top' && sc) sc.scrollByPoint(0, -120, 0); if ('$3' === 'bottom' && sc) sc.scrollByPoint(0, 60, 0); return 'placed'; })()" >> "$L"
+  sleep 1 # RUN 1: the rect read in the same call was from BEFORE the scroll -> the bottom press missed the text («no bar sel=0»)
+  xy=$(ev "(() => { const e = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) $2')).find((x) => x.getClientRects().length > 0); if (!e) return 'none'; const q = Array.from(e.getClientRects()).find((r) => r.top >= 0 && r.bottom <= innerHeight) ?? e.getBoundingClientRect(); return Math.round(q.left + 30) + ' ' + Math.round(q.top + q.height / 2) + ' ' + devicePixelRatio; })()")
+  top=$(wv_top "$1-before"); [ -n "$top" ] || top=0
   read -r x y r <<< "$xy"
-  if [ "$xy" = none ] || [ -z "${r:-}" ]; then step "t1-$1" "FAIL:no text"; return; fi
+  if [ "$xy" = none ] || [ -z "${r:-}" ]; then adb exec-out screencap -p > "$OUT/select_$1.png"; step "t1-$1" "FAIL:no text ($(ev "JSON.stringify([location.pathname, document.querySelectorAll('.rv__b').length, document.querySelectorAll('[data-v]').length])"))"; return; fi
   x=$(python3 -c "print(round($x*$r))"); y=$(python3 -c "print(round($top+$y*$r))")
   adb shell input swipe "$x" "$y" "$x" "$y" 1400; sleep 3
   adb exec-out screencap -p > "$OUT/select_$1.png"
   bar=$(ev "(() => { const b = document.querySelector('[data-testid=selbar]'); const s = getSelection().toString().trim().length; return (b ? b.querySelectorAll('button').length + ' buttons' : 'no bar') + ' sel=' + s + ' told=' + window.__inokOwnSel; })()")
   pw=$(popups); adb shell dumpsys window windows 2>/dev/null | grep -a "Window #\|PopupWindow" > "$OUT/windows_$1.txt" || true
   echo "select $1 ($3): long press at $x,$y -> $bar; PopupWindow windows=$pw (windows_$1.txt, select_$1.png)" >> "$L"
-  case "$bar|$pw" in [1-9]' buttons sel='[1-9]*'told=true|0') step "t1-$1" ok;; *) step "t1-$1" "FAIL:$bar/popups=$pw";; esac
+  case "$bar|$pw" in [1-9]' buttons sel='[1-9]*'told=true|'[0-2]) step "t1-$1" ok;; *) step "t1-$1" "FAIL:$bar/popups=$pw";; esac
 }
 sel_step() { # <name> <path> <css of the text>: top, middle and bottom of the text
   fresh 12; node "$NAV" go "$2" >> "$L" 2>&1; waitfor "$3" 30; sleep 3
@@ -122,13 +126,42 @@ sel_step chapter /bible/mt/5 '[data-testid=bible-chapter] [data-v="5"]'
 SQ=$(ev "(() => { const b = document.querySelector('[data-testid=selbar-add]'); if (!b) return 'no bar'; b.click(); return new Promise((ok) => setTimeout(() => ok(document.querySelectorAll('.ion-page:not(.ion-page-hidden) .q-mark').length + ' marks'), 1500)); })()")
 echo "select chapter -> В цитати: $SQ" >> "$L"
 case "$SQ" in [1-9]*' marks') step t3-quote ok;; *) step t3-quote "FAIL:$SQ";; esac
+# ---- cloud_51 T9 (A-264 (2)): a plain TAP of a real finger (adb input tap) on the WORDS of verse 2 opens the verse menu, nothing selected;
+# then a long press on verse 3 = the selection bar and NO verse menu (one listener decides: never both). RED on v1.0.23: a tap = nothing.
+ev "(getSelection().removeAllRanges(), document.querySelector('[data-testid=qpick-close]')?.click(), 'cleared')" >> "$L"; sleep 1
+TXY=$(ev "(() => { const e = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=rv-2]'); if (!e) return 'none'; e.scrollIntoView({ block: 'center' }); const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (n.data.trim().length > 12 && !n.parentElement.closest('button')) break; if (!n) return 'none'; const r = document.createRange(); r.selectNodeContents(n); const q = r.getClientRects()[0]; return (q.left + Math.min(40, q.width / 2)) + ' ' + (q.top + q.height / 2) + ' ' + devicePixelRatio; })()")
+sleep 1; TXY=$(ev "(() => { const e = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=rv-2]'); const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (n.data.trim().length > 12 && !n.parentElement.closest('button')) break; const r = document.createRange(); r.selectNodeContents(n); const q = r.getClientRects()[0]; return (q.left + Math.min(40, q.width / 2)) + ' ' + (q.top + q.height / 2) + ' ' + devicePixelRatio; })()")
+TT=$(wv_top tap); [ -n "$TT" ] || TT=0
+read -r tx ty tr <<< "$TXY"
+if [ -n "${tr:-}" ]; then adb shell input tap "$(python3 -c "print(round($tx*$tr))")" "$(python3 -c "print(round($TT+$ty*$tr))")"; sleep 2; fi
+adb exec-out screencap -p > "$OUT/t9_tap.png"
+TV=$(ev "(() => { const h = document.querySelector('[data-testid=qpick-head]'); return (h ? h.textContent : 'no menu') + ' sel=' + getSelection().toString().trim().length + ' lit=' + Array.from(document.querySelectorAll('.rv--pick')).map((e) => e.dataset.v).join(','); })()")
+echo "T9 tap on the words of verse 2: $TV (t9_tap.png)" >> "$L"
+case "$TV" in *':2 '*'sel=0 lit=2') step t9-tap ok;; *) step t9-tap "FAIL:$TV";; esac
+ev "(document.querySelector('[data-testid=qpick-close]')?.click(), 'closed')" >> "$L"; sleep 1
+press_at t9-press '[data-testid=bible-chapter] [data-testid=rv-3]' middle
+TM=$(ev "document.querySelector('[data-testid=qpick]') ? 'verse menu too' : 'bar only'")
+echo "T9 long press on verse 3: $TM" >> "$L"
+case "$TM" in 'bar only') step t9-press-one ok;; *) step t9-press-one "FAIL:$TM";; esac
+ev "(getSelection().removeAllRanges(), 'cleared')" >> "$L"
+# ---- cloud_51 T10 (A-264): a bookmark made through the verse menu («Закладка» -> «Готово») is written to «inok_user» (SQLite) and is
+# still there after the app is killed (force-stop + start): the ribbon before verse 2's number. RED on v1.0.23: no «Закладка».
+BK=$(ev "(() => { const t = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=rv-2]'); if (!t) return 'no verse'; t.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 1, clientY: 1 })); return new Promise((ok) => setTimeout(() => { const b = document.querySelector('[data-testid=qpick-mark]'); if (!b) return ok('no Закладка'); b.click(); setTimeout(() => { const d = document.querySelector('[data-testid=bm-new-top-done]'); if (!d) return ok('no sheet'); d.click(); setTimeout(() => ok(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=bm-mark-2]').length + ' ribbon'), 1500); }, 1200); }, 800)); })()")
+adb exec-out screencap -p > "$OUT/t10_made.png"
+fresh 12; node "$NAV" go /bible/mt/5 >> "$L" 2>&1; waitfor '[data-testid=bible-chapter] [data-v]' 30; sleep 3
+BK2=$(ev "document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=bm-mark-2]').length + ' ribbon after the restart'")
+adb exec-out screencap -p > "$OUT/t10_after_restart.png"
+echo "T10 bookmark: made -> $BK; $BK2 (t10_made.png, t10_after_restart.png)" >> "$L"
+case "$BK|$BK2" in '1 ribbon|1 ribbon after the restart') step t10-kept ok;; *) step t10-kept "FAIL:$BK / $BK2";; esac
 sel_step article "/articles?id=2866" '[data-testid=article] .aview__body p'
 # both texts: cs + ru kept, the long press in the SECOND column
 ev "Capacitor.Plugins.Preferences.set({ key: 'reader.v1', value: JSON.stringify({ text: 'cs', second: 'ru' }) }).then(() => 'kept cs+ru')" >> "$L"
+sleep 3 # RUN 1: «no text» - the kept value may not be on disk yet when force-stop comes (SharedPreferences.apply is async)
 fresh 12; node "$NAV" go /bible/mt/5 >> "$L" 2>&1; waitfor '[data-testid=bible-chapter] [data-v]' 30; sleep 3
 press_at chapter-second '[data-testid=bible-chapter] .rv__b' middle
 ev "Capacitor.Plugins.Preferences.remove({ key: 'reader.v1' }).then(() => 'reader settings cleared')" >> "$L"
-# the CONTROL: the search field keeps the system's own menu (>= 1 PopupWindow) - proves the count can see a menu at all
+sleep 3; fresh 12 # RUN 1: the running app kept cs+ru in memory -> t3-facts later found «no text»
+# the CONTROL: the search field keeps the system's own menu (handles + toolbar >= 3 PopupWindow windows) - proves the count sees a menu
 fresh 12; node "$NAV" go /bible >> "$L" 2>&1; waitfor '[data-testid=bs-field] input' 30; sleep 2
 FXY=$(ev "(() => { const i = document.querySelector('[data-testid=bs-field] input'); i.focus(); const q = i.getBoundingClientRect(); return Math.round((q.left + 20) * devicePixelRatio) + ' ' + Math.round((q.top + q.height / 2) * devicePixelRatio); })()")
 adb shell input text blazhenni; sleep 1
@@ -136,7 +169,7 @@ read -r fx fy <<< "$FXY"; FT=$(wv_top field); [ -n "$FT" ] || FT=0
 adb shell input swipe "$fx" "$((fy + FT))" "$fx" "$((fy + FT))" 1400; sleep 3
 adb exec-out screencap -p > "$OUT/select_field.png"; FP=$(popups)
 echo "control: long press in the search field -> PopupWindow windows=$FP told=$(ev "String(window.__inokOwnSel)") (select_field.png)" >> "$L"
-case "$FP" in [1-9]*) step t1-control ok;; *) step t1-control "FAIL:no system menu in the search field (popups=$FP)";; esac
+case "$FP" in [3-9]|[1-9][0-9]) step t1-control ok;; *) step t1-control "FAIL:no system menu in the search field (popups=$FP)";; esac
 TR=$(ev "Capacitor.Plugins.InokQuote.translators().then((r) => String(r.n)).catch((x) => 'error ' + x.message)")
 echo "translators (PROCESS_TEXT apps): $TR" >> "$L"
 case "$TR" in [0-9]*) step t3-translators ok;; *) step t3-translators "FAIL:$TR";; esac
@@ -152,6 +185,19 @@ adb exec-out cat "/data/data/$PKG/cache/shared/t8-footer.pdf" > "$OUT/t8-footer.
 echo "pdf: $PD footers=$PN" >> "$L"
 adb logcat -d 2>/dev/null | grep -a "InokPdf" | tail -2 >> "$L" || true # «footer not added: <why>»
 case "$PD|$PN" in file://*'|'[2-9]*) step t8-pdf ok;; *) step t8-pdf "FAIL:$PD footers=$PN";; esac
+# ---- T4 (A-262 (5)): a step of 9 000 characters (over the engine's 4 000) is said WHOLE: its pieces one after another in ONE step (the
+# log «step 0 piece k/n done»), then the next step; pause / resume inside it start the step again; nothing silent (no «failed» line)
+fresh 12; adb logcat -c 2>/dev/null || true
+LONG=$(python3 -c "print(' '.join(['Речення номер %d має кілька слів, щоб було довше.' % i for i in range(190)]))")
+ev "Capacitor.Plugins.InokSpeech.start({ paras: ['$LONG', 'Кінець.'], index: 0, lang: 'uk', rate: 3, title: 'T4' }).then(() => 'started ' + '$LONG'.length)" >> "$L"
+P1=""; for _ in $(seq 1 90); do P1=$(adb logcat -d 2>/dev/null | grep -a "InokSpeech: step 0 piece 1/" | head -1); [ -n "$P1" ] && break; sleep 2; done
+ev "Capacitor.Plugins.InokSpeech.pause().then(() => 'paused')" >> "$L"; sleep 2; ev "Capacitor.Plugins.InokSpeech.resume().then(() => 'resumed')" >> "$L"
+P2=""; for _ in $(seq 1 150); do P2=$(adb logcat -d 2>/dev/null | grep -a "InokSpeech: step 0 piece 2/" | tail -1); [ -n "$P2" ] && break; sleep 2; done
+FAILED=$(adb logcat -d 2>/dev/null | grep -a -c "InokSpeech: step .* failed" || true)
+adb logcat -d 2>/dev/null | grep -a "InokSpeech: step" | tail -6 >> "$L"
+ev "Capacitor.Plugins.InokSpeech.stop().then(() => 'stopped')" >> "$L"
+echo "long step: first piece [$P1] second piece [$P2] failed lines=$FAILED" >> "$L"
+case "$P1|$P2|$FAILED" in *'piece 1/'*'|'*'piece 2/'*'|0') step t4-long ok;; *) step t4-long "FAIL:pieces [$P1] [$P2] failed=$FAILED";; esac
 # ---- T6 (A-249): voices + the chosen voice used
 fresh 12; adb logcat -c 2>/dev/null || true
 VC=$(ev "$(cat "$ROOT/scripts/voice_check.js")")

@@ -1,89 +1,100 @@
 # store_frames.txt - THE line-up of the store screenshots (A-120 (4), A-122; one source, A-15): Google Play (scripts/emu_store.sh on the
 # Android emulator), the App Store (scripts/ios_sim_tour.sh on the iOS simulator) and the browser ring (screens/store.spec.ts) read it.
-# cloud_50 T9 (A-251, SPEC §3): 1.0.23 SHOOTS only the re-shot (*) and new frames - the `phone|` / `tablet|` lines below; every other frame of
-# an upload set is the 1.0.21 file COPIED byte for byte (never re-shot) by scripts/store_assemble.py from the `set|` lines at the end.
+# cloud_51 T12 (A-268, SPEC §3, the owner's order a268_8): 1.0.24 SHOOTS only the `phone|` / `tablet|` lines below; every other frame of an
+# upload set is the file of the SAME set in git (1.0.23's set) COPIED byte for byte (never re-shot) by scripts/store_assemble.py (`set|` lines).
 # cloud_39 (screens run 2: a home frame cut by rows that came AFTER wholeRows): a home frame waits for BOTH A-128 blocks' first answer (`data-fetched`)
 # set|file|path|the element that proves it is drawn|steps before the shot (`;`-separated: a css click or `do:<action>` of store_checks.mjs; - none)
 # A file ending in «-dark» is shot in the DARK theme (switched in the app, read back), every other one light. $ART = the article (3641, A-251).
-# The scripture frame imports the fixture quotes first (screens/fixtures/quotes_1023.json, do:seedQuotes) - their ❝ + underline show in it.
+# The scripture frame imports the fixture quotes first (screens/fixtures/quotes_1024.json, do:seedQuotes) - their ❝ + underline show in it.
+# The scripture frame imports the fixture quotes AND bookmarks first (the first bookmark at Mt 5:5 - its ribbon in view); «Мої закладки» and the
+# iPad's /bible block import the bookmarks (screens/fixtures/bookmarks_1024.json, days relative to the run); the quotes frame reads the quotes
+# the scripture frame imported. The article frames: do:raLead (the lead's first paragraph lit, the title above, «До місця читання» never in view).
 phone|01-home-dark|/home|.home__list:has([data-testid="home-new-block"][data-fetched="1"]):has([data-testid="home-popular-block"][data-fetched="1"]) [data-testid="home-near"]|-
-phone|02-scripture|/bible/mt/5|.ion-page:not(.ion-page-hidden) [data-testid="bible-chapter"] [data-v="3"]|do:seedQuotes;do:readerFrame
-phone|03-calendar|/calendar/2027-01-07|[data-testid="cal-day-view"][data-ready="1"] [data-testid="cal-heading"]|-
-phone|07-quotes|/more/quotes|[data-testid="quotes-list"] [data-testid^="qrow-"]|-
-phone|08-article-listen|/articles?id=$ART|[data-testid="article"] .card__title|do:raPara2
+phone|03-scripture|/bible/mt/5|.ion-page:not(.ion-page-hidden) [data-testid="bible-chapter"] [data-v="3"]|do:seedQuotes;do:seedBookmarks55;do:readerFrame
+phone|04-calendar|/calendar/2027-01-07|[data-testid="cal-day-view"][data-ready="1"] [data-testid="cal-heading"]|-
+phone|05-bookmarks|/more/bookmarks|[data-testid="bm-page-add"]|do:seedBookmarks
+phone|06-streams|/streams|[data-testid="channels"]|-
+phone|08-article-listen|/articles?id=$ART|[data-testid="article"] .card__title|do:raLead
+phone|09-quotes|/more/quotes|[data-testid="quotes-list"] [data-testid^="qrow-"]|-
 tablet|01-home-dark|/home|.home__list:has([data-testid="home-new-block"][data-fetched="1"]):has([data-testid="home-popular-block"][data-fetched="1"]) [data-testid="home-near"]|-
-tablet|02-scripture|/bible/mt/5|.ion-page:not(.ion-page-hidden) [data-testid="bible-chapter"] [data-v="3"]|do:seedQuotes;do:readerFrame
-tablet|03-calendar|/calendar/2027-01|[data-testid="cal-month-view"][data-ready="1"] [data-testid="cal-grid"]|-
-tablet|07-publications-article|/articles?id=$ART|[data-testid="article"] .card__title|[data-testid="kind-tab-publication"];do:showSelected;do:raPara2
-tablet|08-quotes|/more/quotes|[data-testid="quotes-list"] [data-testid^="qrow-"]|-
-# `extra|` = a frame OUTSIDE the upload sets, by its screen's name (`extra_frame <screen> <file> [tablet]`, scripts/store_lib.sh): 1.0.23's
+tablet|03-scripture|/bible/mt/5|.ion-page:not(.ion-page-hidden) [data-testid="bible-chapter"] [data-v="3"]|do:seedQuotes;do:seedBookmarks55;do:readerFrame
+tablet|05-bookmarks|/more/bookmarks|[data-testid="bm-page-add"]|do:seedBookmarks
+tablet|05-bible-bookmarks|/bible|[data-testid="bs-field"]|do:seedBookmarks
+tablet|06-streams|/streams|[data-testid="channels"]|-
+tablet|08-publications-article|/articles?id=$ART|[data-testid="article"] .card__title|[data-testid="kind-tab-publication"];do:showSelected;do:raLead
+tablet|09-quotes|/more/quotes|[data-testid="quotes-list"] [data-testid^="qrow-"]|-
+# `extra|` = a frame OUTSIDE the upload sets, by its screen's name (`extra_frame <screen> <file> [tablet]`, scripts/store_lib.sh): the
 # /app/versions/ «search» frame (A-251 (3)) - Android phone + iPhone 6.3", uk
 extra|search|/bible|[data-testid="bs-field"]|do:searchBlessed
-# `set|<store set>|<NN-name>|shot:<file of the shot set> | copy:<1.0.21 file of the same set>` = THE upload sets of 1.0.23 (SPEC §3), each x uk ru en.
-# Play phone 8 · Play tablets 7" / 10" 8 · iPhone 6.9" / 6.3" 10 · iPad 13" 10. A file of a 1.0.21 set not named here = out of the upload set
-# (moved to store/screenshots/retired/ or store/ios/screenshots/retired/ by store_assemble.py: it stays in git).
+# `set|<store set>|<NN-name>|shot:<file of the shot set> | copy:<the file of the same set in git>` = THE upload sets of 1.0.24, each x uk ru en.
+# Play phone 8 · Play tablets 7" / 10" 8 · iPhone 6.9" / 6.3" 10 · iPad 13" 10. A file of the set in git not named here = out of the upload set
+# (moved to <root>/retired/ by store_assemble.py: it stays in git) - unless a new shot of the SAME screen replaces it (02-scripture -> 03-scripture).
 set|phone|01-home-dark|shot:01-home-dark
-set|phone|02-scripture|shot:02-scripture
-set|phone|03-calendar|shot:03-calendar
-set|phone|04-card|copy:03-card
-set|phone|05-map|copy:05-map
-set|phone|06-monasteries|copy:06-monasteries
-set|phone|07-quotes|shot:07-quotes
+set|phone|02-monasteries|copy:06-monasteries
+set|phone|03-scripture|shot:03-scripture
+set|phone|04-calendar|shot:04-calendar
+set|phone|05-bookmarks|shot:05-bookmarks
+set|phone|06-streams|shot:06-streams
+set|phone|07-map|copy:05-map
 set|phone|08-article-listen|shot:08-article-listen
 set|tablet7|01-home-dark|shot:01-home-dark
-set|tablet7|02-scripture|shot:02-scripture
-set|tablet7|03-calendar|shot:03-calendar
-set|tablet7|04-card|copy:03-card
-set|tablet7|05-map|copy:05-map
-set|tablet7|06-monasteries|copy:06-monasteries
-set|tablet7|07-publications-article|shot:07-publications-article
-set|tablet7|08-quotes|shot:08-quotes
+set|tablet7|02-monasteries|copy:06-monasteries
+set|tablet7|03-scripture|shot:03-scripture
+set|tablet7|04-calendar|copy:03-calendar
+set|tablet7|05-bookmarks|shot:05-bookmarks
+set|tablet7|06-streams|shot:06-streams
+set|tablet7|07-map|copy:05-map
+set|tablet7|08-publications-article|shot:08-publications-article
 set|tablet10|01-home-dark|shot:01-home-dark
-set|tablet10|02-scripture|shot:02-scripture
-set|tablet10|03-calendar|shot:03-calendar
-set|tablet10|04-card|copy:03-card
-set|tablet10|05-map|copy:05-map
-set|tablet10|06-monasteries|copy:06-monasteries
-set|tablet10|07-publications-article|shot:07-publications-article
-set|tablet10|08-quotes|shot:08-quotes
+set|tablet10|02-monasteries|copy:06-monasteries
+set|tablet10|03-scripture|shot:03-scripture
+set|tablet10|04-calendar|copy:03-calendar
+set|tablet10|05-bookmarks|shot:05-bookmarks
+set|tablet10|06-streams|shot:06-streams
+set|tablet10|07-map|copy:05-map
+set|tablet10|08-publications-article|shot:08-publications-article
 set|iphone|01-home-dark|shot:01-home-dark
-set|iphone|02-scripture|shot:02-scripture
-set|iphone|03-calendar|shot:03-calendar
-set|iphone|04-card|copy:03-card
-set|iphone|05-map|copy:05-map
-set|iphone|06-monasteries|copy:06-monasteries
-set|iphone|07-article-listen|shot:08-article-listen
-set|iphone|08-quotes|shot:07-quotes
-set|iphone|09-visited|copy:09-visited
-set|iphone|10-tags|copy:10-tags
+set|iphone|02-monasteries|copy:06-monasteries
+set|iphone|03-scripture|shot:03-scripture
+set|iphone|04-calendar|shot:04-calendar
+set|iphone|05-bookmarks|shot:05-bookmarks
+set|iphone|06-streams|shot:06-streams
+set|iphone|07-map|copy:05-map
+set|iphone|08-article-listen|shot:08-article-listen
+set|iphone|09-quotes|shot:09-quotes
+set|iphone|10-visited|copy:09-visited
 set|iphone63|01-home-dark|shot:01-home-dark
-set|iphone63|02-scripture|shot:02-scripture
-set|iphone63|03-calendar|shot:03-calendar
-set|iphone63|04-card|copy:03-card
-set|iphone63|05-map|copy:05-map
-set|iphone63|06-monasteries|copy:06-monasteries
-set|iphone63|07-article-listen|shot:08-article-listen
-set|iphone63|08-quotes|shot:07-quotes
-set|iphone63|09-visited|copy:09-visited
-set|iphone63|10-tags|copy:10-tags
+set|iphone63|02-monasteries|copy:06-monasteries
+set|iphone63|03-scripture|shot:03-scripture
+set|iphone63|04-calendar|shot:04-calendar
+set|iphone63|05-bookmarks|shot:05-bookmarks
+set|iphone63|06-streams|shot:06-streams
+set|iphone63|07-map|copy:05-map
+set|iphone63|08-article-listen|shot:08-article-listen
+set|iphone63|09-quotes|shot:09-quotes
+set|iphone63|10-visited|copy:09-visited
 set|ipad|01-home-dark|shot:01-home-dark
-set|ipad|02-scripture|shot:02-scripture
-set|ipad|03-calendar|shot:03-calendar
-set|ipad|04-card|copy:03-card
-set|ipad|05-map|copy:05-map
-set|ipad|06-monasteries|copy:06-monasteries
-set|ipad|07-publications-article|shot:07-publications-article
-set|ipad|08-quotes|shot:08-quotes
-set|ipad|09-visited|copy:08-visited
+set|ipad|02-monasteries|copy:06-monasteries
+set|ipad|03-scripture|shot:03-scripture
+set|ipad|04-calendar|copy:03-calendar
+set|ipad|05-bible-bookmarks|shot:05-bible-bookmarks
+set|ipad|06-streams|shot:06-streams
+set|ipad|07-map|copy:05-map
+set|ipad|08-publications-article|shot:08-publications-article
+set|ipad|09-quotes|shot:09-quotes
 set|ipad|10-chronicle|copy:10-chronicle
-# `history|<file of store/history/frames/>|<set>|<file of that set's uk shot | extra:<screen>>` = 1.0.23's /app/versions/ entry (A-251 (3))
-history|1-0-23-scripture-android|phone|02-scripture
-history|1-0-23-search-android|phone|extra:search
-history|1-0-23-calendar-android|phone|03-calendar
-history|1-0-23-quotes-android|phone|07-quotes
-history|1-0-23-listen-android|phone|08-article-listen
-history|1-0-23-scripture-iphone|iphone63|02-scripture
-history|1-0-23-search-iphone|iphone63|extra:search
-history|1-0-23-calendar-iphone|iphone63|03-calendar
-history|1-0-23-quotes-iphone|iphone63|07-quotes
-history|1-0-23-listen-iphone|iphone63|08-article-listen
+# `site|<set>|<file of store/site_extra/<lang>/<set>/>|shot:<file of that set's shot>` = a frame for the site's /app/ only (never uploaded)
+site|phone|11-quotes|shot:09-quotes
+# `history|<file of store/history/frames/>|<set>|<file of that set's uk shot | extra:<screen>>` = 1.0.24's /app/versions/ entry
+history|1-0-24-scripture-android|phone|03-scripture
+history|1-0-24-search-android|phone|extra:search
+history|1-0-24-calendar-android|phone|04-calendar
+history|1-0-24-bookmarks-android|phone|05-bookmarks
+history|1-0-24-quotes-android|phone|09-quotes
+history|1-0-24-listen-android|phone|08-article-listen
+history|1-0-24-scripture-iphone|iphone63|03-scripture
+history|1-0-24-search-iphone|iphone63|extra:search
+history|1-0-24-calendar-iphone|iphone63|04-calendar
+history|1-0-24-bookmarks-iphone|iphone63|05-bookmarks
+history|1-0-24-quotes-iphone|iphone63|09-quotes
+history|1-0-24-listen-iphone|iphone63|08-article-listen

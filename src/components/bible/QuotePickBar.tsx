@@ -1,6 +1,8 @@
 import { IonIcon } from '@ionic/react';
 import { closeOutline } from 'ionicons/icons';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useBackCloses } from '@/app/nav';
 import { useApp } from '@/state/AppContext';
 import { ActionRow, type Acts } from '@/components/SelectionBar';
 
@@ -9,12 +11,22 @@ import { ActionRow, type Acts } from '@/components/SelectionBar';
  * are THE selection bar's (one list, one icon set: Копіювати · В цитати · З коментарем · Поділитися · Ще). A dock above the tab bar (the
  * read-aloud player's place and look: `.ra-bar`), in ion-app.
  */
-export function QuotePickBar({ head, acts, onClose }: { head: string; acts: Acts; onClose(): void }) {
+export function QuotePickBar({ head, acts, onClose, mark }: { head: string; acts: Acts; onClose(): void; mark?: ReactNode }) {
   const { t } = useApp();
+  // T9 (A-264 (2g)): the menu stands ABOVE the read-aloud player (its pause stays reachable); Back closes the menu first
+  const [up, setUp] = useState(0);
+  useEffect(() => {
+    const on = () => setUp(document.querySelector<HTMLElement>('[data-testid="ra-bar"]')?.offsetHeight ?? 0);
+    on();
+    const h = window.setInterval(on, 300);
+    return () => window.clearInterval(h);
+  }, []);
+  useBackCloses(true, onClose, 150);
   return createPortal(
-    <div className="ra-bar qpick" role="region" aria-label={head} data-testid="qpick">
+    <div className="ra-bar qpick" style={up ? { marginBottom: up } : undefined} role="region" aria-label={head} data-testid="qpick">
       <div className="qpick__head">
         <p className="ra-bar__line" data-testid="qpick-head">{head}</p>
+        {mark}
         <button type="button" className="ra-btn" onClick={onClose} aria-label={t('common.close')} data-testid="qpick-close"><IonIcon icon={closeOutline} aria-hidden="true" /></button>
       </div>
       <div role="toolbar" aria-label={head}><ActionRow acts={acts} testId="qpick" /></div>

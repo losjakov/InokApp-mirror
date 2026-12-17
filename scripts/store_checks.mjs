@@ -6,7 +6,9 @@ import { readFileSync } from 'node:fs';
 // cloud_50 T9 (A-251): THE quotes of the frames (one file for the browser ring, the emulator and the simulator) - put into `seedQuotes`
 // cloud_50 S402 (B, CLOUD_RULES 8b): the location-off words of the three languages - never in a frame (iPhone uk 01 «Місцезнаходження недоступне»)
 const NO_LOC = JSON.stringify(['uk', 'ru', 'en'].map((l) => JSON.parse(readFileSync(new URL(`../src/i18n/${l}.json`, import.meta.url), 'utf8'))['monasteries.no_location']));
-const QUOTES = JSON.stringify(JSON.parse(readFileSync(new URL('../screens/fixtures/quotes_1023.json', import.meta.url), 'utf8')));
+const QUOTES = JSON.stringify(JSON.parse(readFileSync(new URL('../screens/fixtures/quotes_1024.json', import.meta.url), 'utf8')));
+// cloud_51 T12 (A-268, SPEC §3): THE bookmarks of the frames - put into `seedBookmarks` (days relative to the run, the app's own `localDay`)
+const BOOKMARKS = JSON.stringify(JSON.parse(readFileSync(new URL('../screens/fixtures/bookmarks_1024.json', import.meta.url), 'utf8')));
 export const CHECKS = {
   /** cloud_48 T8 (A-197 (2)): the card's SHOWN cover hashed in the page = the version the export gave it (`cover_large.sha256`, the slot's
    *  `data-version`) - 'match <sha>' | 'MISMATCH shown <sha> export <sha>' | 'none: <why>'. Async: emu_nav awaits it (the device runs only) */
@@ -153,6 +155,31 @@ export const CHECKS = {
     const cut = (sc) => atoms.some(([t, b]) => (t - sc < top - 1 && b - sc > top + 1) || (t - sc < bottom - 1 && b - sc > bottom + 1));
     return cut(0) ? 'CUT at ' + Math.round(bottom) : 'ok';
   })()`,
+  /** cloud_51 T12 (SPEC §3, article frames): the lead's first paragraph lit, the article's title above it, «↓ До місця читання» NOT in view
+   *  (CD's miss in 1.0.23: the pill lay over the words read) and the lit paragraph not cut by the header - 'ok' | 'FAIL <why>' */
+  raLeadFrame: `(() => {
+    const a = Array.from(document.querySelectorAll('[data-testid="article"]')).filter((e) => e.getClientRects().length > 0 && !e.closest('.ion-page-hidden')).pop();
+    if (!a) return 'FAIL no article';
+    const back = Array.from(document.querySelectorAll('[data-testid="ra-back"]')).find((e) => e.getClientRects().length > 0);
+    if (back && back.getBoundingClientRect().top < innerHeight) return 'FAIL «до місця читання» in view';
+    const lit = a.querySelector('.ra-hl'); if (!lit) return 'FAIL nothing lit';
+    const title = a.querySelector('.card__title'); const pg = Array.from(document.querySelectorAll('ion-tabs ion-router-outlet > .ion-page')).filter((p) => !p.classList.contains('ion-page-hidden')).pop();
+    const l = lit.getBoundingClientRect(); const edge = pg?.querySelector('ion-header')?.getBoundingClientRect().bottom ?? 0; // = articleTop's edge
+    if (l.top < edge - 1) return 'FAIL the lit paragraph cut by the header (' + Math.round(l.top) + ' < ' + Math.round(edge) + ')';
+    if (title && title.getBoundingClientRect().bottom > l.top + 1) return 'FAIL the lit paragraph not under the title';
+    if (title && title.getBoundingClientRect().top < edge - 1) return 'FAIL the title cut by the header';
+    return lit.closest('.aview__lead') || !a.querySelector('.aview__lead [data-ra]') ? 'ok' : 'FAIL lit outside the lead';
+  })()`,
+  /** cloud_51 T12 (SPEC §3, «Трансляції»): the page at its top, >= 1 live channel, no soft question / toast / error in view - 'ok N' | 'FAIL <why>' */
+  streamsTop: `(() => {
+    const pg = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden)')).filter((p) => p.querySelector('[data-testid="channels"]')).pop();
+    if (!pg) return 'FAIL no channels';
+    const n = pg.querySelectorAll('[data-testid="live-avatar"]').length;
+    if (n < 1) return 'FAIL 0 live';
+    const vis = (e) => e.getClientRects().length > 0;
+    if (Array.from(document.querySelectorAll('ion-alert, ion-toast, [data-testid="crash-screen"], [data-testid="streams-stale"]')).some(vis)) return 'FAIL a question / toast / error in view';
+    return 'ok ' + n;
+  })()`,
   /** A-122 (B3): «Зараз в ефірі» as it is at the minute of the frame - the number of broadcasts on «Головна» ('0' when none) */
   live: `(() => {
     const h = Array.from(document.querySelectorAll('[data-testid="home-live"]')).find((e) => e.getClientRects().length > 0 && !e.closest('.ion-page-hidden'));
@@ -212,6 +239,50 @@ export const ACTIONS = {
     for (let i = 0; i < 40 && !window.__inokQuotesSeeded; i++) await new Promise((ok) => setTimeout(ok, 150));
     return window.__inokQuotesSeeded === String(file.quotes.length) ? 'ok' : 'none: ' + window.__inokQuotesSeeded;
   })()`,
+  /** cloud_51 T12: the fixture's bookmarks of the app's language (the list emptied first; the app's own import seam, src/state/bookmarks.tsx) */
+  seedBookmarks: `(async () => {
+    const F = ${BOOKMARKS}; const l = document.documentElement.lang; const bookmarks = F[l] || F.uk;
+    window.__inokBookmarksSeeded = ''; window.dispatchEvent(new CustomEvent('inok-bookmarks-import', { detail: { bookmarks, clear: true, rel: true } }));
+    for (let i = 0; i < 40 && !window.__inokBookmarksSeeded; i++) await new Promise((ok) => setTimeout(ok, 150));
+    return window.__inokBookmarksSeeded === String(bookmarks.length) ? 'ok' : 'none: ' + window.__inokBookmarksSeeded;
+  })()`,
+  /** cloud_51 T12 (SPEC §3, scripture frame): the same bookmarks, the first one at Mt 5:5 - its ribbon in the chapter's frame */
+  seedBookmarks55: `(async () => {
+    const F = ${BOOKMARKS}; const l = document.documentElement.lang; const bookmarks = (F[l] || F.uk).map((b, i) => (i ? b : { ...b, code: 'Mt', ch: 5, v: 5 }));
+    window.__inokBookmarksSeeded = ''; window.dispatchEvent(new CustomEvent('inok-bookmarks-import', { detail: { bookmarks, clear: true, rel: true } }));
+    for (let i = 0; i < 40 && !window.__inokBookmarksSeeded; i++) await new Promise((ok) => setTimeout(ok, 150));
+    return window.__inokBookmarksSeeded === String(bookmarks.length) ? 'ok' : 'none: ' + window.__inokBookmarksSeeded;
+  })()`,
+  /** cloud_51 T12 (SPEC §3, article frames; replaces raPara2 - after A-262 paragraph 2 is the subtitle): reading aloud, stepped to the FIRST
+   *  paragraph of the lead and paused there, the article's title at the top of the text, the follow NOT stopped (no wheel: «↓ До місця читання»
+   *  never shows). Paused: a voice going on moves the lit paragraph and the follow with it (browser ring + QUESTIONS cloud_51) */
+  raLead: `(async () => {
+    const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    const vis = (e) => e.getClientRects().length > 0 && !e.closest('.ion-page-hidden');
+    const a = Array.from(document.querySelectorAll('[data-testid="article"]')).filter(vis).pop(); if (!a) return 'none: no article';
+    const first = a.querySelector('.aview__lead [data-ra]') || a.querySelector('.aview__body [data-ra]'); if (!first) return 'none: no lead';
+    const want = first.getAttribute('data-ra');
+    const top = () => Array.from(document.querySelectorAll('[data-testid="ra-listen"]')).filter(vis).pop();
+    if (!document.querySelector('[data-testid="ra-bar"]')) { const b = top(); if (!b) return 'none: no listen'; b.click(); await wait(2500); }
+    if (!document.querySelector('[data-testid="ra-bar"]')) return 'none: no bar';
+    const lit = () => Array.from(a.querySelectorAll('.ra-hl')).map((e) => e.getAttribute('data-ra'));
+    // stepped to it and PAUSED there (the voice would go on to the next paragraph and the follow with it - the title would leave the frame)
+    const state = () => document.querySelector('[data-testid="ra-bar"]')?.getAttribute('data-state');
+    for (let i = 0; i < 60; i++) {
+      if (lit().includes(want)) { if (state() !== 'playing') break; document.querySelector('[data-testid="ra-toggle"]')?.click(); await wait(500); continue; }
+      const at = Number(lit()[0] ?? -1); document.querySelector(at > Number(want) ? '[data-testid="ra-prev"]' : '[data-testid="ra-next"]')?.click(); await wait(700); }
+    const ok = lit().includes(want) && state() !== 'playing' && !!document.querySelector('[data-testid="ra-voice"]');
+    await wait(1500); // the follow's own smooth scroll to the lit paragraph (ReadAloud: centre, once per step) ends first
+    // the title at the top of the text: the article's own scroller to the title (a programmatic scroll; the follow stays on)
+    const pane = a.closest('.split__pane'); const sc = pane || await a.closest('ion-content')?.getScrollElement();
+    const title = a.querySelector('.card__title');
+    // the edge = the shown page's header bottom (a content under a translucent header starts at 0); twice - a header that hides on a downward
+    // scroll moves the text by its own height (readerFrame RUN 11)
+    const edge = () => { const pg = Array.from(document.querySelectorAll('ion-tabs ion-router-outlet > .ion-page')).filter((p) => !p.classList.contains('ion-page-hidden')).pop(); // = articleTop's edge
+      return pg?.querySelector('ion-header')?.getBoundingClientRect().bottom ?? 0; };
+    for (let k = 0; k < 2 && sc && title; k++) { sc.scrollTop += title.getBoundingClientRect().top - edge() - 8; await wait(600); }
+    return ok ? 'ok' : 'none: lit ' + lit().join(',') + ' want ' + want;
+  })()`,
   /** cloud_50 T9 (scripture frame): the reader = the app language's text + Church Slavonic «поруч», by verses; ok once the fixture's ❝ marks
    *  and the cs lines are drawn (Mt 5:3) */
   readerFrame: `(async () => {
@@ -246,24 +317,6 @@ export const ACTIONS = {
       if (!(innerWidth < 600 && v3) || Math.abs(v3.getBoundingClientRect().top - edge() - 8) < 40) break;
     }
     return ready() ? 'ok' : 'none: marks ' + !!pg.querySelector('.q-u') + ' cs ' + !!pg.querySelector('[lang="cu-Cyrs"]');
-  })()`,
-  /** cloud_50 T9 (article frames, A-249): reading aloud, paragraph 2 lit, the bar with ⚙ - «❚❚ Пауза · абзац 2» */
-  raPara2: `(async () => {
-    const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
-    const top = () => Array.from(document.querySelectorAll('[data-testid="ra-listen"]')).filter((e) => e.getClientRects().length).pop();
-    if (!document.querySelector('[data-testid="ra-bar"]')) { const b = top(); if (!b) return 'none: no listen'; b.click(); await wait(2500); }
-    if (!document.querySelector('[data-testid="ra-bar"]')) return 'none: no bar';
-    const lit = () => Array.from(document.querySelectorAll('.ra-hl')).filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-ra'));
-    for (let i = 0; i < 60 && !lit().includes('1'); i++) { // step toward paragraph 2 (index 1) from wherever the reading is
-      const at = Number(lit()[0] ?? -1); document.querySelector(at > 1 ? '[data-testid="ra-prev"]' : '[data-testid="ra-next"]')?.click(); await wait(at > 3 ? 120 : 700); }
-    const ok = lit().includes('1') && !!document.querySelector('[data-testid="ra-voice"]'); const at = lit().join(',');
-    // the frame starts at the article's title (A-79 5): its own scroller back to the top - paragraph 2 lit just below it
-    for (const a of Array.from(document.querySelectorAll('[data-testid="article"]')).filter((e) => e.getClientRects().length)) {
-      a.closest('ion-content')?.dispatchEvent(new WheelEvent('wheel', { deltaY: -1 })); // «follow» off, as a person's own scroll (ReadAloud.tsx)
-      const pane = a.closest('.split__pane'); if (pane) pane.scrollTop = 0; else await a.closest('ion-content')?.scrollToTop(0);
-    }
-    await wait(400);
-    return ok ? 'ok' : 'none: lit ' + at;
   })()`,
   /** cloud_50 T9 (the /app/versions/ «search» frame): the Scripture search for «блаженні» / «блаженны» / «blessed» with its marks */
   searchBlessed: `(async () => {

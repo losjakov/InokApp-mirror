@@ -1,7 +1,12 @@
 import { IonButton, IonCheckbox, IonContent, IonIcon, IonNote, IonPage, IonTextarea, useIonActionSheet, useIonAlert } from '@ionic/react';
+import { useManifestQuiet } from '@/components/bible/useBible';
+import { useBookmarks } from '@/state/bookmarks';
+import { addCopyBookmarks, planBookmarks } from '@/data/repo/bookmarks';
 import { chatbubbleOutline, ellipsisVertical } from 'ionicons/icons';
 import { Preferences } from '@capacitor/preferences';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useListEntry } from '@/app/nav';
+import { AllLink } from '@/components/AllLink';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { SearchField } from '@/components/SearchField';
@@ -10,7 +15,7 @@ import { SplitContent, useListDetail } from '@/components/SplitContent';
 import { FormSheet } from '@/components/FormSheet';
 import { useToast } from '@/components/toast';
 import {
-  addComment, applyMerge, copyFileName, deleteComment, deleteQuote, editComment, parseCopyFile, planMerge, quoteFrom, quoteShareText, reminder,
+  addComment, applyMerge, copyFileName, deleteComment, deleteQuote, editComment, parseCopyFile, planMerge, quoteFrom, quoteShareText, quoteText, reminder,
   toCopyFile, viewQuotes, type Quote, type QuoteFilter, type QuoteSort,
 } from '@/data/repo/quotes';
 import type { TextKey } from '@/data/bible/types';
@@ -44,6 +49,7 @@ export function QuotesPage() {
   const [filter, setFilter] = useState<QuoteFilter>('all');
   const [sort, setSort] = useState<QuoteSort>('new');
   const [book, setBook] = useState<string | null>(null);
+  useListEntry(() => { setQ(''); setFilter('all'); setSort('new'); setBook(null); }); // A-260: «Усі цитати ›» = the list as if just opened
   const tools = useQuoteTools();
   const shown = useMemo(() => viewQuotes(quotes, { q, filter, sort, book }), [quotes, q, filter, sort, book]);
   const books = useMemo(() => {
@@ -53,7 +59,7 @@ export function QuotesPage() {
   }, [quotes]);
   const sel = selected != null ? quotes.find((x) => x.id === selected) ?? null : null;
   const shownSel = sel ?? (wide ? shown[0] ?? null : null); // 600 dp: the pane is never blank while there is a quote
-  if (!wide && selected != null) return <IonPage><PageHeader title={t('more.quotes')} /><IonContent>{sel ? <QuoteCard q={sel} /> : null}</IonContent></IonPage>;
+  if (!wide && selected != null) return <IonPage><PageHeader title={t('more.quotes')} /><IonContent>{sel ? <QuoteCard q={sel} all /> : null}</IonContent></IonPage>;
 
   const chip = (f: QuoteFilter, label: string) => (
     <ChipButton key={f} pressed={filter === f} className={filter === f ? 'chip--on' : undefined} onClick={() => { setFilter(f); setBook(null); if (f !== 'scripture') setSort('new'); }}
@@ -103,7 +109,7 @@ function QuoteRow({ q, onOpen, selected }: { q: Quote; onOpen: () => void; selec
   const last = q.comments[q.comments.length - 1];
   return (
     <button type="button" className={`qrow${selected ? ' qrow--on' : ''}`} onClick={onOpen} aria-current={selected ? 'true' : undefined} data-testid={`qrow-${q.id}`}>
-      <span className="qrow__place">{q.place}{q.kind === 'scripture' ? ` · ${q.title}` : ''}{q.removed && <span className="qrow__gone" data-testid="qrow-gone"> · {t('quotes.removed')}</span>}</span>
+      <span className="qrow__place">{q.place}{q.kind === 'scripture' ? ` · ${quoteText(q, t)}` : ''}{q.removed && <span className="qrow__gone" data-testid="qrow-gone"> · {t('quotes.removed')}</span>}</span>
       <span className="qrow__text" lang={q.textKey ? LANG_ATTR[q.textKey as TextKey] : q.lang}>{q.text}</span>
       {last && <span className="qrow__com"><IonIcon icon={chatbubbleOutline} aria-hidden="true" /> {q.comments.length} · {last.text}</span>}
     </button>
@@ -129,9 +135,12 @@ function Reminder({ n, onSave }: { n: number; onSave: () => void }) {
   );
 }
 
-/** the ⋯ menu's actions: the copy file (save / restore with its summary), the PDF, «Як не втратити цитати» */
-function useQuoteTools(): { menu: () => void; save: () => void; node: React.ReactNode } {
+/** the ⋯ menu's actions: the copy file (save / restore with its summary), the PDF, «Як не втратити цитати»; cloud_51 T10 (A-264 (12)): the
+ *  file carries the bookmarks too, and «Мої закладки» shows the same two items (`copyOnly`) */
+export function useQuoteTools(copyOnly = false): { menu: () => void; save: () => void; node: React.ReactNode } {
   const { t, lang, db } = useApp();
+  const bms = useBookmarks();
+  const man = useManifestQuiet();
   const { quotes, reload } = useQuotes();
   const [sheet] = useIonActionSheet();
   const [alert] = useIonAlert();
@@ -139,7 +148,7 @@ function useQuoteTools(): { menu: () => void; save: () => void; node: React.Reac
   const file = useRef<HTMLInputElement>(null);
   const [help, setHelp] = useState(false);
   const save = async () => {
-    const bytes = new TextEncoder().encode(JSON.stringify(toCopyFile(quotes, APP_VERSION), null, 1));
+    const bytes = new TextEncoder().encode(JSON.stringify(toCopyFile(quotes, APP_VERSION, new Date(), bms.all), null, 1));
     const r = await shareFile({ bytes, name: copyFileName(), mime: 'application/json', title: t('quotes.copy_title') }).catch(() => 'cancel' as const);
     if (r === 'shared') { await Preferences.set({ key: COPY_AT, value: String(Date.now()) }).catch(() => undefined); window.dispatchEvent(new Event('inok-quotes-copy')); }
   };
@@ -147,25 +156,36 @@ function useQuoteTools(): { menu: () => void; save: () => void; node: React.Reac
     const p = parseCopyFile(text);
     if (!p.ok) { void alert({ message: t(p.why === 'newer' ? 'quotes.newer' : 'quotes.foreign'), buttons: [t('common.close')], htmlAttributes: { 'data-testid': 'quotes-restore-bad' } }); return; }
     const plan = await planMerge(db, p.file);
-    if (!plan.fresh.length) { void alert({ message: t('quotes.restore_all'), buttons: [t('common.close')], htmlAttributes: { 'data-testid': 'quotes-restore-all' } }); return; }
+    const fb = p.file.bookmarks ?? [];
+    const bFresh = planBookmarks(bms.all, fb);
+    // A-264 (12m): «Усі цитати … вже є» ends the work only when the file brings no new bookmark either
+    if (!plan.fresh.length && !bFresh.length) { void alert({ message: t('quotes.restore_all'), buttons: [t('common.close')], htmlAttributes: { 'data-testid': 'quotes-restore-all' } }); return; }
     const a = plan.fresh.length;
+    const sum = [plan.n ? t('quotes.restore_sum', { n: plan.n, date: longDate(plan.date, lang), a, b: plan.known.length }) : '',
+      fb.length ? t('bookmarks.restore_sum', { n: fb.length, a: bFresh.length }) : ''].filter(Boolean).join(' ');
     void alert({
-      message: t('quotes.restore_sum', { n: plan.n, date: longDate(plan.date, lang), a, b: plan.known.length }), htmlAttributes: { 'data-testid': 'quotes-restore-sum' },
-      buttons: [{ text: t('common.cancel'), role: 'cancel' }, { text: t('quotes.restore_add', { a }), handler: () => { void applyMerge(db, plan).then((k) => { reload(); toast(t('quotes.restored', { a: k }), { testId: 'quotes-restored' }); }); } }],
+      message: sum, htmlAttributes: { 'data-testid': 'quotes-restore-sum' },
+      buttons: [{ text: t('common.cancel'), role: 'cancel' }, { text: t('quotes.restore_add', { a: a + bFresh.length }), handler: () => {
+        void (async () => {
+          const k = await applyMerge(db, plan);
+          if (bFresh.length) { await addCopyBookmarks(db, bFresh); bms.reload(); }
+          reload(); toast(t('quotes.restored', { a: k + bFresh.length }), { testId: 'quotes-restored' });
+        })();
+      } }],
     });
   };
   const pdf = async () => {
     toast(t('quotes.pdf_wait'), { testId: 'quotes-pdf-wait' });
-    const ok = await quotesPdf(quotes, t, lang).catch(() => false);
+    const ok = await quotesPdf(quotes, t, lang, man).catch(() => false);
     if (!ok) toast(t('quotes.pdf_error'), { testId: 'quotes-pdf-error' });
   };
   const menu = () => void sheet({
     htmlAttributes: { 'data-testid': 'quotes-menu-sheet' },
     buttons: [
-      ...(quotes.length ? [{ text: t('quotes.m_save'), handler: () => void save() }] : []),
+      ...(quotes.length || bms.all.length ? [{ text: t('quotes.m_save'), handler: () => void save() }] : []),
       { text: t('quotes.m_restore'), handler: () => file.current?.click() },
-      ...(quotes.length ? [{ text: t('quotes.pdf'), handler: () => void pdf() }] : []),
-      { text: t('quotes.m_help'), handler: () => setHelp(true) },
+      ...(quotes.length && !copyOnly ? [{ text: t('quotes.pdf'), handler: () => void pdf() }] : []),
+      ...(copyOnly ? [] : [{ text: t('quotes.m_help'), handler: () => setHelp(true) }]),
       { text: t('common.cancel'), role: 'cancel' },
     ],
   });
@@ -174,7 +194,7 @@ function useQuoteTools(): { menu: () => void; save: () => void; node: React.Reac
       {/* the system's own file chooser (Android's WebView file chooser, iOS's document picker) - one path on both, no storage permission */}
       <input ref={file} type="file" accept=".json,application/json" className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="quotes-file"
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void f.text().then(restore); }} />
-      <FormSheet open={help} onClose={() => setHelp(false)} title={t('quotes.help_title')} testId="quotes-help">
+      <FormSheet open={help} onClose={() => setHelp(false)} title={t('quotes.help_title')} testId="quotes-help" done={t('common.close')}>
         <p>{t('quotes.help_1')}</p>
         <HelpSteps />
         <div className="form-sheet__actions"><IonButton onClick={() => setHelp(false)} data-testid="quotes-help-close">{t('common.close')}</IonButton></div>
@@ -186,7 +206,7 @@ function useQuoteTools(): { menu: () => void; save: () => void; node: React.Reac
 
 /** the card: the full quote, ALL its comments (each dated; add / edit / delete - a delete asked), «Перейти до місця в тексті», «Поділитися»,
  *  «Видалити цитату» (asked) */
-export function QuoteCard({ q }: { q: Quote }) {
+export function QuoteCard({ q, all = false }: { q: Quote; all?: boolean }) {
   const { t, lang, db } = useApp();
   const { reload } = useQuotes();
   const navigate = useNavigate();
@@ -211,8 +231,8 @@ export function QuoteCard({ q }: { q: Quote }) {
   };
   return (
     <article className="qcard" data-testid="quote-card">
-      <p className="qcard__line">{t('quotes.added_line', { text: q.title, date: longDate(q.created, lang) })}</p>
-      <h2 className="qcard__place">{q.place}</h2>
+      <p className="qcard__line">{t('quotes.added_line', { text: q.kind === 'scripture' ? quoteText(q, t) : q.title, date: longDate(q.created, lang) })}</p>
+      {all ? <AllLink to={QUOTES_PATH} label={t('quotes.all')} testId="all-quotes"><h2 className="qcard__place">{q.place}</h2></AllLink> : <h2 className="qcard__place">{q.place}</h2>}
       {q.removed && <p className="qrow__gone" data-testid="quote-removed">{t('quotes.removed')}</p>}
       <blockquote className="q-quote selectable" lang={q.textKey ? LANG_ATTR[q.textKey as TextKey] : q.lang} data-testid="quote-text">{q.text}</blockquote>
       <IonButton expand="block" onClick={go} data-testid="quote-goto">{t('quotes.goto')}</IonButton>
@@ -256,9 +276,10 @@ function CommentEditor({ edit, setEdit, onSave }: { edit: { id: number | null; t
 /** T22 (A-234): «Поділитися цитатою» - the words + «— place, text» + the exact link; the comments only when ticked (off on every open) */
 function QuoteShare({ q, open, onClose }: { q: Quote; open: boolean; onClose: () => void }) {
   const { t } = useApp();
+  const man = useManifestQuiet();
   const toast = useToast();
   const [withC, setWithC] = useState(false);
-  const text = quoteShareText(q, quoteFrom(q, t), withC);
+  const text = quoteShareText(q, quoteFrom(q, t, man), withC);
   const close = () => { setWithC(false); onClose(); };
   return (
     <FormSheet open={open} onClose={close} title={t('quotes.share_title')} testId="quote-share-sheet">

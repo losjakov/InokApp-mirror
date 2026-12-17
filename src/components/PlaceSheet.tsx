@@ -30,8 +30,9 @@ export async function namedPlaces(db: Parameters<typeof getEparchy>[0], lang: Pa
 export function PlaceSheet({ open, title, places, value, onPick, onClose, testId }: {
   open: boolean; title: string; places: Place[]; value: number | null; onPick: (id: number | null) => void; onClose: () => void; testId: string;
 }) {
+  const { t } = useApp();
   return (
-    <FormSheet open={open} onClose={onClose} title={title} testId={testId}>
+    <FormSheet open={open} onClose={onClose} title={title} testId={testId} done={t('common.close')}>
       {open && <PlaceList places={places} value={value} onPick={onPick} testId={testId} />}
     </FormSheet>
   );

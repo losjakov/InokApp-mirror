@@ -1,6 +1,6 @@
 import { IonButton, IonChip, IonContent, IonIcon, IonLabel, IonList, IonPage, IonSegment, IonSegmentButton } from '@ionic/react';
 import { SearchField } from '@/components/SearchField';
-import { chevronForward, closeCircle, documentTextOutline, searchOutline, star, swapVerticalOutline } from 'ionicons/icons';
+import { chevronForward, closeCircle, closeOutline, documentTextOutline, searchOutline, star, swapVerticalOutline } from 'ionicons/icons';
 import { ChipButton } from '@/components/ChipButton';
 import { PlaceSheet, namedPlaces, type Place } from '@/components/PlaceSheet';
 import { useOnline } from '@/components/SiteFormButton';
@@ -31,7 +31,7 @@ import { SplitContent } from '@/components/SplitContent';
 import { StatusNote } from '@/components/StatusNote';
 import { sitePageUrl } from '@/data/links/sitePages';
 import { useWide } from '@/state/useWide';
-import { useListEntry } from '@/app/nav';
+import { useBackCloses, useListEntry } from '@/app/nav';
 import { useReading } from '@/state/reading';
 import { ContinueReading } from '@/components/ContinueReading';
 import { continueOver, SAVED } from '@/data/repo/reading';
@@ -185,6 +185,7 @@ export function ArticlesPage() {
   const sortSheet = useSortSheet();
   const openSort = () => sortSheet({ sorts, news: kind === 'news', sort, onPick: setSort });
   const closeSearch = () => { setSearching(false); setTyped(''); setQ(''); };
+  useBackCloses(searching, closeSearch); // the system Back folds the search first
   // A-138 (amendment): a site section link (`/articles/publications|video|news/`) = its kind tab as if just opened: no search, the default
   // order (A-97: the order is kept only while the app runs), no home-block entry, the top of the list
   useListEntry((e) => { closeSearch(); sessionSort = 'published'; setSortS('published'); setEntryView(null); setOwnKind(e.kind ?? ENTRY_KIND); setPlace({ epa: null, mon: null }); setTheme(e.theme ?? null); });
@@ -297,9 +298,10 @@ export function ArticlesPage() {
     </IonButton>
   );
   const header = searching && canQuery
-    ? <PageHeader title={t('articles.title')} end={<>{sortBtn}{refresh.button}</>} search={
-        <SearchField ref={searchbar} value={typed} placeholder={t('articles.search')} debounce={0} showClearButton="always" inputmode="search"
-          onIonInput={(e) => setTyped(e.detail.value ?? '')} onIonClear={closeSearch} data-testid="articles-search" />} />
+    // A-259 (6): the open search = field + sort + ONE ✕ (always shown, even empty: clears AND folds); the arrow and «Оновити» come back folded
+    ? <PageHeader title={t('articles.title')} noBack end={<>{sortBtn}<IonButton onClick={closeSearch} aria-label={t('common.close')} data-testid="search-close"><IonIcon slot="icon-only" icon={closeOutline} aria-hidden="true" /></IonButton></>} search={
+        <SearchField ref={searchbar} value={typed} placeholder={t('articles.search')} debounce={0} showClearButton="never" inputmode="search"
+          onIonInput={(e) => setTyped(e.detail.value ?? '')} data-testid="articles-search" />} />
     : <PageHeader title={t('articles.title')} fit end={<>
         {canQuery && <IonButton onClick={() => setSearching(true)} aria-label={t('articles.search_open')} data-testid="search-open"><IonIcon slot="icon-only" icon={searchOutline} aria-hidden="true" /></IonButton>}
         {sortBtn}{refresh.button}{wide && id != null && <><SpeakerButton docKey={`a${id}`} /><TextSizeButtons /><ArticleStar id={id} /></>}</>} />;

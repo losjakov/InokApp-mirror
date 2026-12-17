@@ -1,0 +1,18 @@
+{
+  "_": "cloud_51 T10/T12 (SPEC §3 Seeds): the frames' bookmarks, days RELATIVE to the run (the app's seam `inok-bookmarks-import` with `rel`: ago = days since the last move, read = chapters read on that day before the place)",
+  "uk": [
+    { "name": "Євангеліє", "color": 1, "scope": "gospel", "code": "Mt", "ch": 11, "v": 1, "portion": 1, "rule": null, "ago": 0, "read": 1 },
+    { "name": "Апостол", "color": 2, "scope": "apostol", "code": "Act", "ch": 5, "v": 1, "portion": 2, "rule": null, "ago": 1, "read": 2 },
+    { "name": "З дітьми", "color": 3, "scope": null, "code": "Lk", "ch": 2, "v": 8, "portion": 0, "rule": null, "ago": 5, "read": 0 }
+  ],
+  "ru": [
+    { "name": "Евангелие", "color": 1, "scope": "gospel", "code": "Mt", "ch": 11, "v": 1, "portion": 1, "rule": null, "ago": 0, "read": 1 },
+    { "name": "Апостол", "color": 2, "scope": "apostol", "code": "Act", "ch": 5, "v": 1, "portion": 2, "rule": null, "ago": 1, "read": 2 },
+    { "name": "С детьми", "color": 3, "scope": null, "code": "Lk", "ch": 2, "v": 8, "portion": 0, "rule": null, "ago": 5, "read": 0 }
+  ],
+  "en": [
+    { "name": "Gospel", "color": 1, "scope": "gospel", "code": "Mt", "ch": 11, "v": 1, "portion": 1, "rule": null, "ago": 0, "read": 1 },
+    { "name": "Apostle", "color": 2, "scope": "apostol", "code": "Act", "ch": 5, "v": 1, "portion": 2, "rule": null, "ago": 1, "read": 2 },
+    { "name": "With children", "color": 3, "scope": null, "code": "Lk", "ch": 2, "v": 8, "portion": 0, "rule": null, "ago": 5, "read": 0 }
+  ]
+}

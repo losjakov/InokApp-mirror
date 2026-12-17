@@ -45,6 +45,9 @@ export const keyOf = (t: OfferedText, civil: boolean): TextKey => (t === 'cs' &&
 export const groundOf = (s: Pick<ReaderSettings, 'ground'>, dark: boolean): Ground => s.ground ?? (dark ? 'dark' : 'white');
 
 let current: ReaderSettings | null = null;
+/** A-266: has the person ever kept a choice (`reader.v1` present)? A link's `?lang=` counts only while not */
+let kept = false;
+export const readerKept = (): boolean => kept;
 const users = new Set<(s: ReaderSettings) => void>();
 let loading: Promise<ReaderSettings> | null = null;
 export async function loadReader(lang: Lang): Promise<ReaderSettings> {
@@ -52,6 +55,7 @@ export async function loadReader(lang: Lang): Promise<ReaderSettings> {
   loading ??= Preferences.get({ key: KEY }).then((r) => {
     let raw: unknown = null;
     try { raw = r.value ? JSON.parse(r.value) : null; } catch { raw = null; }
+    kept = !!raw;
     current = readerFrom(raw, lang);
     return current;
   }, () => (current = readerDefaults(lang)));
@@ -59,13 +63,13 @@ export async function loadReader(lang: Lang): Promise<ReaderSettings> {
 }
 export async function saveReader(patch: Partial<ReaderSettings>, lang: Lang): Promise<ReaderSettings> {
   const next = readerFrom({ ...(await loadReader(lang)), ...patch }, lang);
-  current = next;
+  current = next; kept = true;
   users.forEach((f) => f(next));
   await Preferences.set({ key: KEY, value: JSON.stringify(next) });
   return next;
 }
 /** tests: forget the run's copy (a new app start) */
-export const resetReaderMemory = (): void => { current = null; loading = null; };
+export const resetReaderMemory = (): void => { current = null; loading = null; kept = false; };
 
 /** the reader's settings (null until read) + the one way to change them */
 export function useReaderSettings(lang: Lang): [ReaderSettings | null, (p: Partial<ReaderSettings>) => void] {
@@ -77,4 +81,21 @@ export function useReaderSettings(lang: Lang): [ReaderSettings | null, (p: Parti
     return () => { on = false; users.delete(setS); };
   }, [lang]);
   return [s, (p) => void saveReader(p, lang)];
+}
+
+/**
+ * A-266 (cloud_51): what one opening of a chapter shows over the kept settings - a pure rule for every door (unit-tested):
+ *  - `link` (`?lang=` of a calendar / publication / outside link) only while nothing is kept: that text first;
+ *  - `want` (the text a quote / a search result was taken from): open as the first or the second -> nothing changes; not open -> it stands
+ *    SECOND for this opening (instead of the person's second, if any); the person's first stays on top.
+ * null = the kept settings as they are.
+ */
+export function doorText(s: ReaderSettings, want: TextKey | null, link: string | null): Partial<ReaderSettings> | null {
+  if (want) {
+    const t = (want === 'csg' ? 'cs' : want) as OfferedText;
+    if (!OFFERED.includes(t) || t === s.text || t === s.second) return null;
+    return { second: t };
+  }
+  if (link && OFFERED.includes(link as OfferedText)) return link === s.text ? null : { text: link as OfferedText, second: s.second === link ? null : s.second };
+  return null;
 }

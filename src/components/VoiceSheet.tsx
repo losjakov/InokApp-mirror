@@ -36,7 +36,7 @@ export function VoiceSheet({ open, lang, onClose }: { open: boolean; lang: Speec
     </li>
   );
   return (
-    <FormSheet open={open} onClose={onClose} title={t('read.channel')} testId="voice-sheet">
+    <FormSheet open={open} onClose={onClose} title={t('read.channel')} testId="voice-sheet" done={t('chron.done')}>
       <p className="vs-for" data-testid="voice-for">{t(`read.voice_for_${lang}`)}</p>
       <ul className="vs-list" role="list" aria-label={t(`read.voice_for_${lang}`)} data-testid="voice-list">
         {row('default', null, t('read.voice_default'), t('read.voice_default_sub'), 0)}

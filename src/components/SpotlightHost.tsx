@@ -24,7 +24,7 @@ export function SpotlightHost(): null {
   }, [on, db, lang, exportVersion]);
   useEffect(() => {
     if (!on) return;
-    void savedList().then((l) => spotlight('saved', savedItems(l.map(snapOf))));
+    void savedList().then((l) => spotlight('saved', savedItems(l.map((x) => snapOf(x)))));
   }, [on, saved, savedList]);
   return null;
 }

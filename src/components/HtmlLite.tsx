@@ -21,9 +21,9 @@ const isGallery = (el: Element) => el.tagName === 'DIV' && el.getAttribute('clas
  * cache and the ONE placeholder (CoverImage); a tap opens the full-screen viewer — for a gallery picture wrapped in `<a href>` to
  * the full file, the viewer shows that file, never the browser. `photoKey` groups the pictures with their article (eviction, A-19).
  */
-export function HtmlLite({ html, className, photoKey }: { html: string; className?: string; photoKey?: string }) {
+export function HtmlLite({ html, className, photoKey, blocks }: { html: string; className?: string; photoKey?: string; blocks?: boolean }) {
   const follow = useFollowLink();
-  const tree = useMemo(() => render(sanitize(html), photoKey ?? 'html'), [html, photoKey]);
+  const tree = useMemo(() => render(blocks ? asParagraphs(sanitize(html, true)) : sanitize(html), photoKey ?? 'html'), [html, photoKey, blocks]);
   return (
     <>
       <div
@@ -42,13 +42,18 @@ export function HtmlLite({ html, className, photoKey }: { html: string; classNam
   );
 }
 
-export function sanitize(html: string): string {
+export function sanitize(html: string, blocks = false): string {
   if (typeof DOMParser === 'undefined') return html.replace(/<[^>]+>/g, '');
   const doc = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html');
   const walk = (el: Element) => {
     for (const child of Array.from(el.children)) {
       walk(child);
       if ((!ALLOWED.has(child.tagName) && !isGallery(child)) || (child.tagName === 'IMG' && !isSitePicture(child.getAttribute('src') ?? ''))) {
+        // A-262 (`blocks`, an article's lead / body only): an unwrapped BLOCK (div, blockquote, a table cell ...) leaves its edge as a <br>, so
+        // its words never run into the neighbour's
+        const edge = (n: ChildNode | null) => blocks && FOREIGN_BLOCK.test(child.tagName) && !!n && n.nodeName !== 'BR' && !standsAlone(n);
+        if (edge(child.previousSibling)) child.before(doc.createElement('br'));
+        if (edge(child.nextSibling)) child.after(doc.createElement('br'));
         child.replaceWith(...Array.from(child.childNodes)); // a foreign picture is dropped (contract §3, R-18)
         continue;
       }
@@ -79,6 +84,36 @@ export function sanitize(html: string): string {
       while (n && ((n.nodeType === 3 && !n.textContent?.trim()) || (n as Element).tagName === 'BR')) { const x = n; n = n[dir]; x.remove(); }
     }
   }
+  return root.innerHTML;
+}
+
+/** the HTML standard's block-level elements html-lite does not keep (unwrapped): each one ends a line. What is not a block is inline. */
+const FOREIGN_BLOCK = /^(DIV|BLOCKQUOTE|SECTION|ARTICLE|ASIDE|HEADER|FOOTER|NAV|MAIN|ADDRESS|CENTER|PRE|FIGURE|FIGCAPTION|TABLE|THEAD|TBODY|TFOOT|TR|TD|TH|CAPTION|DL|DT|DD|HR|FORM|FIELDSET|DETAILS|SUMMARY|DIALOG|LEGEND)$/;
+/** a block of its own (html-lite's kept blocks, a picture, a line break); everything else is a part of a line */
+const standsAlone = (n: ChildNode): boolean => n.nodeType === 1 && (/^(P|UL|OL|LI|H[1-6]|DIV|IMG|BR)$/.test(n.nodeName) || !!(n as Element).querySelector('img'));
+/**
+ * A-262 (cloud_51), ONE rule for an article's lead and body: by the HTML standard a run of text / inline elements outside any block IS a
+ * paragraph, though no <p> stands round it («text<br>text», a paragraph that lost its tags, a bold line between two paragraphs). Each run
+ * becomes a real <p>; a <br> between runs ends it and goes (the paragraph's own margin stands for it). So what walks the text by blocks
+ * (reading aloud, quotes, the reading place) sees ALL of it. Calendar, histories, tags, the chronicle: never called (byte for byte as before).
+ */
+export function asParagraphs(safe: string): string {
+  if (typeof DOMParser === 'undefined') return safe;
+  const doc = new DOMParser().parseFromString(`<div>${safe}</div>`, 'text/html');
+  const root = doc.body.firstElementChild!;
+  let run: ChildNode[] = []; let after = false;
+  const close = (): boolean => {
+    const text = run.some((n) => n.textContent?.trim());
+    if (text) { const p = doc.createElement('p'); run[0].before(p); p.append(...run); }
+    run = []; return text;
+  };
+  for (const n of Array.from(root.childNodes)) {
+    if (!standsAlone(n)) { run.push(n); continue; }
+    const text = close();
+    after = n.nodeName === 'BR' && (text || after);
+    if (after) n.remove();
+  }
+  close();
   return root.innerHTML;
 }
 

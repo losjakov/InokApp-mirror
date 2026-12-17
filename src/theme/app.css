@@ -289,7 +289,6 @@ ion-tab-button { position: relative; }
 /* A-25 #5: the calendar's paragraphs as /live/ on a phone (the emphasis comes in the markup), tight; the 16:00 note muted above */
 .cal__body p { margin: 0 0 4px; }
 .cal__body p:last-child { margin-bottom: 0; }
-.cal .more-btn { padding: 8px 0 2px; } /* D41: THE more button inside the calendar's tile */
 .cal__source { margin: 6px 0 0; text-align: right; font-size: 13px; color: var(--ion-color-step-650, var(--ion-background-color-step-650, var(--ion-color-medium-shade))); } /* A-152: >= 4.5:1 light and dark (axe) */
 .cal__source a { color: inherit; text-decoration: underline; }
 .cal__note { margin: 0 0 4px; font-size: var(--inok-type-caption); color: var(--ion-color-medium); }
@@ -631,10 +630,12 @@ ion-searchbar .searchbar-clear-button { min-width: 24px; }
 .arow__read { margin-top: 4px; }
 .arow__done { color: var(--inok-visited); font-size: var(--inok-type-secondary); }
 .arow__saved { color: var(--ion-color-primary); /* owner 19.11 (cloud_42 mock-up fav_star_colors, B): HIS mark in the app colour, the readers rating stays gold */ margin-inline-end: 4px; }
-.resume-pill { white-space: nowrap; position: fixed; left: 16px; right: 16px; margin: 0 auto; width: fit-content; top: calc(var(--inok-safe-top, 0px) + 64px); z-index: 20; display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; padding: 4px 6px 4px 14px; border-radius: 20px; background: rgba(30, 40, 48, .92); color: #fff; font-size: var(--inok-type-secondary);
+.resume-pill { white-space: nowrap; position: fixed; left: 16px; right: 16px; margin: 0 auto; width: fit-content; top: calc(var(--inok-safe-top, 0px) + 64px); z-index: 20; display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; padding: 4px 6px 4px 14px; border-radius: 20px; background: #1e2830; color: #fff; font-size: var(--inok-type-secondary);
   transition: opacity .4s; }
 .resume-pill--gone { opacity: 0; pointer-events: none; }
-.resume-pill__btn { min-height: 40px; padding: 0 8px; background: none; border: 0; color: #9fd8f0; text-decoration: underline; font: inherit; }
+/* cloud_51: the button carries the pill's own (opaque) ground - axe read the page's white under a fixed pill once the article's runs became
+ * paragraphs (A-262), 1.54:1; the pill is the same colour, nothing changes to the eye */
+.resume-pill__btn { min-height: 40px; padding: 0 8px; background: inherit; border-radius: 16px; border: 0; color: #9fd8f0; text-decoration: underline; font: inherit; }
 .aview__gone { margin: 0 16px 8px; padding: 8px 12px; border-radius: 8px; background: var(--inok-tile-bg); font-size: var(--inok-type-secondary); color: var(--ion-text-color); }
 /* A-142: a held finger on a row is the quick-actions sheet on BOTH platforms - not iOS's text callout / selection, nor Android's */
 .mrow { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -673,7 +674,17 @@ ion-item.row--back::part(native), .row--back:not(ion-item) { animation: row-back
 .aview__stars .aview__star--was { outline: 2px solid var(--ion-color-primary); outline-offset: -2px; border-radius: 8px; }
 /* cloud_47 (boards 03, 12): THE bottom sheet of a short form (FormSheet.tsx) - docked at the bottom, its own height, at most 85 % */
 ion-modal.form-sheet { --height: auto; --width: 100%; --max-width: 640px; --border-radius: 16px 16px 0 0; align-items: flex-end; }
-.form-sheet__body { max-height: 85vh; overflow-y: auto; padding: 8px 20px calc(16px + var(--ion-safe-area-bottom, 0px)); background: var(--ion-background-color, #fff); color: var(--ion-text-color); }
+/* A-263: the head stands, the body scrolls, the bottom safe area outside the scroller (nothing under the phone's buttons or the home bar) */
+.form-sheet__body { max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; padding: 0 0 var(--ion-safe-area-bottom, 0px); background: var(--ion-background-color, #fff); color: var(--ion-text-color); }
+.form-sheet__top { flex: none; padding: 8px 20px 6px; border-bottom: 1px solid transparent; }
+.form-sheet__top--off { border-bottom-color: var(--ion-color-step-150, var(--ion-background-color-step-150, #d7dadc)); }
+.form-sheet__head { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; min-height: 44px; }
+.form-sheet__top .form-sheet__grip { margin-bottom: 4px; }
+.form-sheet__head .form-sheet__title { margin: 0; flex: 1 1 min-content; overflow-wrap: normal; }
+.form-sheet__done { flex: none; min-width: 48px; min-height: 48px; margin: -2px -12px -2px auto; padding: 0 12px; border: 0; border-radius: 8px; background: none;
+  color: var(--ion-color-primary); font: inherit; font-weight: 600; }
+.form-sheet__done:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: -2px; }
+.form-sheet__scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 0 20px 16px; }
 .form-sheet__grip { width: 36px; height: 5px; margin: 0 auto 12px; border-radius: 3px; background: var(--ion-color-medium); opacity: 0.4; }
 .form-sheet__title { margin: 0 0 10px; font-size: var(--inok-type-heading); font-weight: 600; }
 .form-sheet__text { margin: 0 0 12px; line-height: 1.45; }
@@ -836,7 +847,8 @@ h2.more__group { margin: 14px 16px 2px; font-size: var(--inok-type-caption); fon
 .social__lbtn--instagram .social__logo { color: #E4405F; } .social__lbtn--youtube .social__logo { color: #FF0000; }
 .social__lbtn--viber .social__logo { color: #7360F2; } .social__lbtn--tiktok .social__logo, .social__lbtn--x .social__logo { color: var(--ion-text-color); }
 /* cloud_49 T6 (A-218 / A-219): the calendar block and page - text 17-18 (was 15), arrows 44, reading rows 48, red = --inok-red + a word */
-.cal--block { font-size: var(--inok-type-title); line-height: 1.45; cursor: default; }
+.cal--block, .calpage__day { font-size: var(--inok-type-secondary); line-height: 1.5; } /* A-261 (3) */
+.cal--block { cursor: default; }
 .cal--red { color: var(--inok-red); }
 .cal-step { position: relative; display: flex; align-items: center; gap: 4px; }
 .cal-step__arrow { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 22px; background: transparent; color: var(--ion-color-primary); font-size: 22px; cursor: pointer; }
@@ -844,23 +856,36 @@ h2.more__group { margin: 14px 16px 2px; font-size: var(--inok-type-caption); fon
 .cal-step__mid { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .cal-step__line { margin: 0; font-weight: 600; }
 .cal-step__today { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--ion-color-primary); font: inherit; font-size: var(--inok-type-secondary); font-weight: 600; text-decoration: underline; cursor: pointer; }
-.cal-heading { margin: 6px 0 0; font-size: 1.125rem; font-weight: 700; text-align: center; }
+/* A-261: THE day's head (block + «День») - the date in its lines between the arrows, the tools under them; one secondary type */
+.cal-hd { position: relative; display: flex; align-items: flex-start; gap: 4px; }
+.cal-hd__side { flex: 0 0 44px; display: flex; flex-direction: column; align-items: center; }
+.cal-hd__side > .cal-step__arrow:first-child { height: 4.5em; min-height: 44px; }
+.cal-hd__mid { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.cal-hd__date { margin: 0; font-weight: 700; }
+.cal-hd__date > span { display: block; }
+.cal-hd__date > span:nth-child(2) { font-weight: 400; }
+.cal-hd__week { margin: 4px 0 0; }
+.cal-hd__week p { margin: 0; }
+.cal-hd__week strong { font-weight: inherit; }
+.cal-hd__week.cal--red * { color: inherit; }
+.cal-hd .cal-pick { width: 44px; height: 44px; padding: 0; justify-content: center; font-size: 22px; }
+.cal-hd .views { min-height: 44px; display: flex; align-items: center; }
 .cal-body { margin-top: 8px; }
-.cal-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; justify-content: center; }
-.cal-chip { padding: 4px 10px; border-radius: 14px; border: 1px solid var(--inok-divider); background: var(--ion-background-color); font-size: var(--inok-type-secondary); }
-.cal-week p { margin: 0 0 6px; }
-.cal-sec { margin-top: 10px; }
-.cal-sec__h { margin: 0 0 4px; font-size: var(--inok-type-secondary); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ion-color-step-650, var(--ion-background-color-step-650, var(--ion-color-medium-shade))); }
+.cal-body p { margin: 0 0 6px; }
+.cal-saints { margin-bottom: 6px; }
+.cal-rw { margin: 0; padding: 0; list-style: none; }
+.cal-rw__row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 12px; min-height: 44px; padding: 4px 0; border-bottom: 1px solid var(--inok-divider); color: var(--ion-text-color); text-decoration: none; line-height: 1.4; }
+.cal-rw__left { flex: 1 1 9em; display: flex; flex-direction: column; min-width: 0; } /* 200 %: the ref goes under, never a word cut */
+.cal-rw__z { font-size: 0.8125rem; color: var(--ion-color-step-650, var(--ion-background-color-step-650, var(--ion-color-medium-shade))); }
+.cal-rw__ref { flex: 0 0 auto; margin-inline-start: auto; white-space: nowrap; color: var(--ion-color-primary); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+.cal-rw__row--plain .cal-rw__ref { color: inherit; text-decoration: none; }
+.cal-rw__note { padding: 6px 0; border-bottom: 1px solid var(--inok-divider); font-size: 0.8125rem; color: var(--ion-color-step-650, var(--ion-background-color-step-650, var(--ion-color-medium-shade))); }
+.cal-bt { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 2px; }
+.cal-bt ion-button { flex: 1 1 8.5rem; margin: 0; min-height: 44px; --padding-start: 6px; --padding-end: 6px; font-size: var(--inok-type-secondary); white-space: normal; }
 .cal-saints { line-height: 1.5; }
 .cal-readings { margin: 0; padding: 0; list-style: none; }
-.cal-reading { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 4px; border: 0; border-bottom: 1px solid var(--inok-divider); background: transparent; color: var(--ion-text-color); font: inherit; text-align: start; cursor: pointer; }
-.cal-reading ion-icon { flex: 0 0 auto; color: var(--ion-color-primary); font-size: 20px; }
-.cal-reading--plain { cursor: default; padding-inline-start: 34px; }
-.cal-reading__note { padding: 4px 4px 4px 34px; font-size: var(--inok-type-secondary); color: var(--ion-color-step-650, var(--ion-background-color-step-650, var(--ion-color-medium-shade))); }
-.cal-full { margin: 4px 0 0; --color: var(--ion-color-primary); font-weight: 600; min-height: 48px; }
 .calpage__in { max-width: 760px; margin: 0 auto; padding: 8px 12px 16px; font-size: var(--inok-type-title); line-height: 1.45; }
 .calpage__in > ion-segment { margin-bottom: 8px; }
-.calpage__tools { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
 .calpage__range { padding: 24px 8px; text-align: center; }
 .cal-pick { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; color: var(--ion-color-primary); font-size: var(--inok-type-secondary); font-weight: 600; }
 .cal-pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; } /* the system picker opens on the tap */
@@ -914,3 +939,8 @@ h2.more__group { margin: 14px 16px 2px; font-size: var(--inok-type-caption); fon
 .swap-bar span { position: absolute; top: 0; bottom: 0; width: 30%; background: var(--ion-color-primary); animation: swap-bar 1.1s linear infinite; }
 @keyframes swap-bar { from { left: -30%; } to { left: 100%; } }
 @media (prefers-reduced-motion: reduce) { .swap-bar span { animation: none; left: 0; width: 100%; opacity: 0.5; } }
+/* A-260: THE «Усі … ›» row - the heading left, the link right; too narrow -> the link goes under it (never cut) */
+.all-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; }
+.all-row > :first-child:not(.all-row__a) { flex: 1 1 auto; min-width: 0; }
+.all-row__a { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 48px; margin-inline-start: auto; padding: 0 16px; color: var(--ion-color-primary); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.all-row__a:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: -2px; border-radius: 8px; }

@@ -1,0 +1,221 @@
+{
+ "about": "cloud_51 T12 (SPEC \u00a73): every copied frame of the 1.0.24 sets = its source in 2c468f2b (1.0.23 set) byte for byte; tests/unit/storeFrames.test.ts",
+ "files": {
+  "store/screenshots/uk/phone/02-monasteries.png": {
+   "source": "store/screenshots/uk/phone/06-monasteries.png",
+   "sha256": "87af2f5d36b7422c59ee98dbae482815f1d072fedcc2ca6e89f8bfce79e57904"
+  },
+  "store/screenshots/ru/phone/02-monasteries.png": {
+   "source": "store/screenshots/ru/phone/06-monasteries.png",
+   "sha256": "69c0e2bdccc68f716607e370a495e852c46118a05e391db42183e269d76a001c"
+  },
+  "store/screenshots/en/phone/02-monasteries.png": {
+   "source": "store/screenshots/en/phone/06-monasteries.png",
+   "sha256": "67df23567c6a0b3ca2672d2c0ce8f2fc4e0eca4be50812bbcbb1b4ba5b757ecc"
+  },
+  "store/screenshots/uk/phone/07-map.png": {
+   "source": "store/screenshots/uk/phone/05-map.png",
+   "sha256": "3d5ce12e5a946d97a9e6f3a2bf554befdbc2c9e3a5db01fdd07131186626ef5c"
+  },
+  "store/screenshots/ru/phone/07-map.png": {
+   "source": "store/screenshots/ru/phone/05-map.png",
+   "sha256": "ad060b1017fbd9cb3023ed097b2fa72f00022e848403d0351d1c3cff5d685aa3"
+  },
+  "store/screenshots/en/phone/07-map.png": {
+   "source": "store/screenshots/en/phone/05-map.png",
+   "sha256": "99ab148a29d7e65b2876f77fd4521fb745851ff6d42b9e48b3d8f1b1e3d4e144"
+  },
+  "store/screenshots/uk/tablet7/02-monasteries.png": {
+   "source": "store/screenshots/uk/tablet7/06-monasteries.png",
+   "sha256": "99dba4809958070415929b2e3d732b7018c64994185771f87cad74b5c026e75c"
+  },
+  "store/screenshots/ru/tablet7/02-monasteries.png": {
+   "source": "store/screenshots/ru/tablet7/06-monasteries.png",
+   "sha256": "df7d59dd964765137de854c51bf759c65eefbba2451c5c0689aa1819411fa124"
+  },
+  "store/screenshots/en/tablet7/02-monasteries.png": {
+   "source": "store/screenshots/en/tablet7/06-monasteries.png",
+   "sha256": "69e6672b44f4745533ae4e413ddb970c1561d38555a1246acd0c32910a79da8d"
+  },
+  "store/screenshots/uk/tablet7/04-calendar.png": {
+   "source": "store/screenshots/uk/tablet7/03-calendar.png",
+   "sha256": "f1cc62194fcd1e067d1176681a6ee018b83b8455ebbec90d743d25e235dc797a"
+  },
+  "store/screenshots/ru/tablet7/04-calendar.png": {
+   "source": "store/screenshots/ru/tablet7/03-calendar.png",
+   "sha256": "3bb70e7e60dd65048dc5f636c0f799b5bfe7cbff621b01ed0756d0133f23d425"
+  },
+  "store/screenshots/en/tablet7/04-calendar.png": {
+   "source": "store/screenshots/en/tablet7/03-calendar.png",
+   "sha256": "95bc31e042d73beeb8460c187eedbde83b6fd8cdaa80957a49241fe72fa97f0b"
+  },
+  "store/screenshots/uk/tablet7/07-map.png": {
+   "source": "store/screenshots/uk/tablet7/05-map.png",
+   "sha256": "85156cbb5704502443062b8a66443493a5915c596747aa51c4759e29a94645f8"
+  },
+  "store/screenshots/ru/tablet7/07-map.png": {
+   "source": "store/screenshots/ru/tablet7/05-map.png",
+   "sha256": "03dc78b463e9e34e76eb068509566a32359ab089cca7cd37c45320f33c54a58a"
+  },
+  "store/screenshots/en/tablet7/07-map.png": {
+   "source": "store/screenshots/en/tablet7/05-map.png",
+   "sha256": "17def960c1c8dfae782f50ef65b088cca0d699abed749c3ec640bf79e1dc6674"
+  },
+  "store/screenshots/uk/tablet10/02-monasteries.png": {
+   "source": "store/screenshots/uk/tablet10/06-monasteries.png",
+   "sha256": "7d0a2ac3d3310505dfb8cf982ea11f302b4c6bc777de95c97c5da640593030e9"
+  },
+  "store/screenshots/ru/tablet10/02-monasteries.png": {
+   "source": "store/screenshots/ru/tablet10/06-monasteries.png",
+   "sha256": "af118b51c6fd67acf7a3cd9215a2b9b6ae4bd191c1b620916635a5fc2b1df618"
+  },
+  "store/screenshots/en/tablet10/02-monasteries.png": {
+   "source": "store/screenshots/en/tablet10/06-monasteries.png",
+   "sha256": "75e7cd34bdc901f41d9a6184f48052bf0c32f8fee6e69e2c6516d306b3d21d37"
+  },
+  "store/screenshots/uk/tablet10/04-calendar.png": {
+   "source": "store/screenshots/uk/tablet10/03-calendar.png",
+   "sha256": "87037612aede2b45e72db8c4d0d0f506d7a6fd359954d383bcd33d243cd195f2"
+  },
+  "store/screenshots/ru/tablet10/04-calendar.png": {
+   "source": "store/screenshots/ru/tablet10/03-calendar.png",
+   "sha256": "1274580637a229dbf798778819f141ba73f1b0c552de085995610e2006637d95"
+  },
+  "store/screenshots/en/tablet10/04-calendar.png": {
+   "source": "store/screenshots/en/tablet10/03-calendar.png",
+   "sha256": "0aecd64fbf071beb39ee7f8909c2f7bf3357f7ab1c4ceeb61de95bebabbad665"
+  },
+  "store/screenshots/uk/tablet10/07-map.png": {
+   "source": "store/screenshots/uk/tablet10/05-map.png",
+   "sha256": "2ea5e4cc2bc22d5f31efc1ce6c256c40cc0bfa5aa20e7ef57f2d7fbdc4cf9335"
+  },
+  "store/screenshots/ru/tablet10/07-map.png": {
+   "source": "store/screenshots/ru/tablet10/05-map.png",
+   "sha256": "62043b75598a244cb8db8f0d3de4c0d0d0a4b0ddd8f8c9c2048260d668d8886a"
+  },
+  "store/screenshots/en/tablet10/07-map.png": {
+   "source": "store/screenshots/en/tablet10/05-map.png",
+   "sha256": "9d0657a9773e73828f2ce86885df76e61d1db4aa55cd414fb6252e3f78d374bc"
+  },
+  "store/ios/screenshots/uk/iphone/02-monasteries.png": {
+   "source": "store/ios/screenshots/uk/iphone/06-monasteries.png",
+   "sha256": "60fcced8f40564603cb950fd21f1cc40bd685f26a4701e52fa53ca51010b78f4"
+  },
+  "store/ios/screenshots/ru/iphone/02-monasteries.png": {
+   "source": "store/ios/screenshots/ru/iphone/06-monasteries.png",
+   "sha256": "f634feb47824e0a942e2db9fc7f8d7a35427a9beaa64b4d2897fb51796c724a3"
+  },
+  "store/ios/screenshots/en/iphone/02-monasteries.png": {
+   "source": "store/ios/screenshots/en/iphone/06-monasteries.png",
+   "sha256": "c66ed767b092143c4098c28edcb3fb5eff54183f4a1e248c2d8eed7433126dec"
+  },
+  "store/ios/screenshots/uk/iphone/07-map.png": {
+   "source": "store/ios/screenshots/uk/iphone/05-map.png",
+   "sha256": "99aa3df2aa7dea3388c7cbfaf194e6115bff08ef5b90daf77b37b77b4988c966"
+  },
+  "store/ios/screenshots/ru/iphone/07-map.png": {
+   "source": "store/ios/screenshots/ru/iphone/05-map.png",
+   "sha256": "71ae2e9a3d8a5889bc5c287a97adec599a5ae27c86ae51aabdb5149167492c6e"
+  },
+  "store/ios/screenshots/en/iphone/07-map.png": {
+   "source": "store/ios/screenshots/en/iphone/05-map.png",
+   "sha256": "847d7154f0c65c1550d5821c34fdf6cd39be6c9f0e71986134ab26e08791ac5d"
+  },
+  "store/ios/screenshots/uk/iphone/10-visited.png": {
+   "source": "store/ios/screenshots/uk/iphone/09-visited.png",
+   "sha256": "7d750e84d5c1137a1b7593a11f33402a26aa0dd2101b92cc17b57bf48a153b3b"
+  },
+  "store/ios/screenshots/ru/iphone/10-visited.png": {
+   "source": "store/ios/screenshots/ru/iphone/09-visited.png",
+   "sha256": "84ee75e4e540ec2b597cba7e1fb00e6043256d5519b9e24e58861760ebf8ce21"
+  },
+  "store/ios/screenshots/en/iphone/10-visited.png": {
+   "source": "store/ios/screenshots/en/iphone/09-visited.png",
+   "sha256": "12deb93d60b2980356383b63315227f05dc5dd1d220cdb42e9a78b8c66b56a5c"
+  },
+  "store/ios/screenshots/uk/iphone63/02-monasteries.png": {
+   "source": "store/ios/screenshots/uk/iphone63/06-monasteries.png",
+   "sha256": "63ab924727ffdf90d7f98e613f2ae727e8c98ade05ee8317bc4b9df24320dc09"
+  },
+  "store/ios/screenshots/ru/iphone63/02-monasteries.png": {
+   "source": "store/ios/screenshots/ru/iphone63/06-monasteries.png",
+   "sha256": "599ac579031092b7e02b0ab8b2edd95fb97edca88b6d11ea33c1dd23a8fe5239"
+  },
+  "store/ios/screenshots/en/iphone63/02-monasteries.png": {
+   "source": "store/ios/screenshots/en/iphone63/06-monasteries.png",
+   "sha256": "5ab3031ffcac5ca210360fc7bfc7cd80a1792c0e3dbb6ed9d74d0ea39c9e3e53"
+  },
+  "store/ios/screenshots/uk/iphone63/07-map.png": {
+   "source": "store/ios/screenshots/uk/iphone63/05-map.png",
+   "sha256": "629445112873d1f302c34212b7e53b2c2f81a19f6981210e55a039e24b18834a"
+  },
+  "store/ios/screenshots/ru/iphone63/07-map.png": {
+   "source": "store/ios/screenshots/ru/iphone63/05-map.png",
+   "sha256": "bf90ac2d27fb59b573c438729bf1afea3038a4824a6dc50c257168c285d60bd7"
+  },
+  "store/ios/screenshots/en/iphone63/07-map.png": {
+   "source": "store/ios/screenshots/en/iphone63/05-map.png",
+   "sha256": "dafda2714af6f5e08897e97385f2d0783a282c851516642800e0bc9e0bf48773"
+  },
+  "store/ios/screenshots/uk/iphone63/10-visited.png": {
+   "source": "store/ios/screenshots/uk/iphone63/09-visited.png",
+   "sha256": "448dbfa8cbca1cd6071aa41f9831a1e33aa2e26c2101cd5202b44fb27f905e3b"
+  },
+  "store/ios/screenshots/ru/iphone63/10-visited.png": {
+   "source": "store/ios/screenshots/ru/iphone63/09-visited.png",
+   "sha256": "b1d58731049a3a47b32dddf0108470f2ec27b7bd7744d9cec06ae6618928ac40"
+  },
+  "store/ios/screenshots/en/iphone63/10-visited.png": {
+   "source": "store/ios/screenshots/en/iphone63/09-visited.png",
+   "sha256": "af69503f789c24736be85391b6380b3cf71de151e33ece01af77b7fc92152e60"
+  },
+  "store/ios/screenshots/uk/ipad/02-monasteries.png": {
+   "source": "store/ios/screenshots/uk/ipad/06-monasteries.png",
+   "sha256": "2ef91a884643f4d91c33dd754ae7a16b71ce333ff11859fde772afab75b75c31"
+  },
+  "store/ios/screenshots/ru/ipad/02-monasteries.png": {
+   "source": "store/ios/screenshots/ru/ipad/06-monasteries.png",
+   "sha256": "4dcbd74cf480409a9622a287a4ec86d17be5c60edb0b6afe46c773018ae13e97"
+  },
+  "store/ios/screenshots/en/ipad/02-monasteries.png": {
+   "source": "store/ios/screenshots/en/ipad/06-monasteries.png",
+   "sha256": "82074a6549a63db16058f7ff9fff48d118e1f60f78335907fd1cfb9761f0ecca"
+  },
+  "store/ios/screenshots/uk/ipad/04-calendar.png": {
+   "source": "store/ios/screenshots/uk/ipad/03-calendar.png",
+   "sha256": "cceda5c9ac3a6ac99d14792a0aa5e38f386eb0aaf3083495e94d8d5287bc830b"
+  },
+  "store/ios/screenshots/ru/ipad/04-calendar.png": {
+   "source": "store/ios/screenshots/ru/ipad/03-calendar.png",
+   "sha256": "bafa50aa21aae0563a09508b6cdd513d7c808af29da84052f57dc4168aeab6ad"
+  },
+  "store/ios/screenshots/en/ipad/04-calendar.png": {
+   "source": "store/ios/screenshots/en/ipad/03-calendar.png",
+   "sha256": "4db1ef37c413845472b81c0a4a3d281a5ba899f984592132533142d2a385fc9e"
+  },
+  "store/ios/screenshots/uk/ipad/07-map.png": {
+   "source": "store/ios/screenshots/uk/ipad/05-map.png",
+   "sha256": "899eb74c9ed32eac58d1e2a2ec26fb6d8ed3b86751755d0bd4c39bb89281c2da"
+  },
+  "store/ios/screenshots/ru/ipad/07-map.png": {
+   "source": "store/ios/screenshots/ru/ipad/05-map.png",
+   "sha256": "a7aa6f2605ebd0cea78ab47312f28ebc24596390067425e470e4df4635646f1c"
+  },
+  "store/ios/screenshots/en/ipad/07-map.png": {
+   "source": "store/ios/screenshots/en/ipad/05-map.png",
+   "sha256": "27cba1566f4b70962abc7b6e0f1ca1adcd3efad8731286d9ea8f30fdffaba0b5"
+  },
+  "store/ios/screenshots/uk/ipad/10-chronicle.png": {
+   "source": "store/ios/screenshots/uk/ipad/10-chronicle.png",
+   "sha256": "6cfe9870aa0667a2b9dacb2b84a60f41f127617d7867538c637a85e2627a970a"
+  },
+  "store/ios/screenshots/ru/ipad/10-chronicle.png": {
+   "source": "store/ios/screenshots/ru/ipad/10-chronicle.png",
+   "sha256": "e25193ed362de70ec7698a4209d9c7914a350ae5657dbb79e889af95cc7f75ac"
+  },
+  "store/ios/screenshots/en/ipad/10-chronicle.png": {
+   "source": "store/ios/screenshots/en/ipad/10-chronicle.png",
+   "sha256": "b790f0c957736c9b2465e0c69586e0466f0cc0600c82d0e178a1ded23fc170d1"
+  }
+ }
+}

@@ -23,17 +23,30 @@
   color: var(--ion-color-primary); background: var(--inok-tile-bg); border: 1px solid var(--inok-tile-border, rgba(13,92,122,.25)); text-decoration: none; }
 .bible__about { margin: 0 16px; line-height: 1.5; }
 .bible__about p { margin: 0 0 10px; }
+.bible__about .bible__gh { margin-inline: 0; } /* A-259 (5): «Про книгу» stood 16 px deeper than «Глави» (the margin twice) */
 @media (min-width: 600px) { .bible { max-width: 760px; margin: 0 auto; } }
 
 /* the chapter: the ground (the site's three; A-238 lines) */
 .rd--white { --rd-bg: #ffffff; --rd-ink: #1d2428; --rd-muted: #5f6b73; --rd-outline: #8b969d; --rd-hair: #e3e8eb; --rd-hl: #eef4f8; --rd-accent: #0d5c7a; }
 .rd--sepia { --rd-bg: #f5edda; --rd-ink: #3b2f1e; --rd-muted: #6b5a3f; --rd-outline: #968260; --rd-hair: #e6dbc2; --rd-hl: #ece0c3; --rd-accent: #7a4f12; }
 .rd--dark  { --rd-bg: #17191b; --rd-ink: #dfe3e6; --rd-muted: #a5adb3; --rd-outline: #5d666d; --rd-hair: #2c3135; --rd-hl: #22303a; --rd-accent: #8cc8e0; }
-.rd-page { --background: var(--rd-bg); color: var(--rd-ink); }
+/* A-258: the reader's page takes its colours from its OWN ground only, whatever the app's theme: Ionic's documented `--color` of ion-content
+   (the words, both texts, a saved quote, the reading's heading) + the reading block's pills, the listen button, its hint, the spinner. Nothing
+   inside .rd-page reads an --ion-* colour; the overlays with their own ground (the panel, the selection bar, the player) keep the app's. */
+.rd-page { --background: var(--rd-bg); --color: var(--rd-ink); color: var(--rd-ink); }
+.rd-page .rpanel__pill { color: var(--rd-ink); border-color: var(--rd-outline); }
+.rd-page .rpanel__pill--on { color: var(--rd-bg); background: var(--rd-accent); border-color: var(--rd-accent); }
+.rd-page .rpanel__pill:focus-visible, .rd-page .rpanel__pill:focus { outline-color: var(--rd-accent); }
+.rd-page .ra-listen { --color: var(--rd-accent); --border-color: var(--rd-outline); }
+.rd-page .ra-hint { color: var(--rd-muted); }
+.rd-page ion-spinner { color: var(--rd-accent); }
 .rd-line { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 4px; padding: 4px 8px; min-height: 52px;
   background: var(--rd-bg); border-bottom: 1px solid var(--rd-hair); box-sizing: border-box; }
 /* RUN 10 (App Store 02, iPhone): the header hidden on scroll -> the line is the page's top: it keeps the notch / status bar itself */
-.rd--bare .rd-line { padding-top: calc(4px + var(--inok-safe-top, 0px)); }
+.rd--bare .rd-line { padding-top: calc(4px + var(--inok-safe-top, 0px));
+  /* A-258 (3) «А»: the status bar's part is the header's colour (one token), so the clock stays readable on every ground; the line below it
+     keeps the ground. A phone with no top inset (Android 14's window colour already there) draws no strip: 0 px of it */
+  background: linear-gradient(to bottom, var(--inok-toolbar-bg) var(--inok-safe-top, 0px), var(--rd-bg) var(--inok-safe-top, 0px)); }
 .rd-line button { font: inherit; color: var(--rd-ink); background: none; border: 0; }
 .rd-round { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border-radius: 50%;
   border: 1px solid var(--rd-hair) !important; font-size: 20px; }
@@ -84,8 +97,11 @@
 .rpanel__pill:focus-visible, .rpanel__pill:focus { outline: 2px solid var(--ion-color-primary); outline-offset: 2px; }
 .rpanel__size { display: flex; gap: 12px; }
 .rpanel__size ion-button { flex: 1 1 0; min-height: 48px; font-size: 1.1rem; }
-.rpanel__sample { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--rd-bg); color: var(--rd-ink); line-height: 1.6;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; border: 1px solid var(--rd-hair); }
+/* A-258 (4): the bottom padding is a BORDER in the ground's colour - a padding let the tops of line 4 show under the third; the hairline frame
+   is drawn outside as a shadow */
+.rpanel__sample { margin: 8px 0 0; padding: 8px 10px 0; border-radius: 8px; background: var(--rd-bg); color: var(--rd-ink); line-height: 1.6;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; border: 0; border-bottom: 8px solid var(--rd-bg);
+  box-shadow: 0 0 0 1px var(--rd-hair); }
 .rpanel__sample.rd--loose { line-height: 1.95; }
 .rpanel__toggle { min-height: 48px; }
 .rpanel__about summary { min-height: 44px; display: flex; align-items: center; color: var(--ion-color-primary); cursor: pointer; }
@@ -101,8 +117,16 @@
 .q-mark { display: inline-block; min-width: 24px; min-height: 24px; margin: 0 2px 0 -2px; padding: 0; border: 0; background: none; color: var(--rd-accent, var(--ion-color-primary));
   font-size: 1em; line-height: 1; vertical-align: baseline; cursor: pointer; }
 .qpick { padding-top: 6px; z-index: 31; }
-.qpick__head { display: flex; align-items: center; gap: 8px; }
-.qpick__head .ra-bar__line { flex: 1; font-weight: 600; }
+.qpick__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+.qpick__head .ra-bar__line { flex: 1 1 min-content; min-width: 5.5em; font-weight: 600; white-space: normal; }
+/* cloud_51 T9 (A-264 (2)): two texts = only the tapped text is lit; the numbers OFF = the number stays for screen readers and the keyboard
+   (seen on focus); no grey flash of the whole text on a tap; at 200 % the row's words are capped as the tab bar's (A-264 (2k)) */
+.rd-row.rv--pick, .rd-row.rv--pick2 { background: none; box-shadow: none; }
+.rd-row.rv--pick .rv__a, .rd-row.rv--pick2 .rv__b { background: var(--rd-hl); box-shadow: -6px 0 0 var(--rd-hl), 6px 0 0 var(--rd-hl); }
+.rd-n--hid { position: absolute; width: 1px; min-width: 1px; height: 1px; min-height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.rd-n--hid:focus-visible { position: static; width: auto; min-width: 24px; height: auto; min-height: 24px; clip-path: none; }
+.rd-text { -webkit-tap-highlight-color: transparent; }
+.selbar__word { font-size: min(1em, calc(12px * var(--inok-chrome-max))); }
 /* A-246: ONE action row (the selection bar + the verse bar): icon + its word, 48 dp, the main «В цитати» filled; light / dark from the app's tokens */
 .selbar__acts { display: flex; gap: 2px; padding: 4px 0 6px; }
 .selbar__btn { flex: 1 1 0; min-width: 0; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px;
@@ -186,3 +210,78 @@
 /* A-243: a book label never breaks inside a word on the chapter screen */
 .rd-label, .rd-reading__h, .rd-arrows ion-button { overflow-wrap: normal; word-break: normal; hyphens: none; }
 .q-host { position: relative; } /* the hidden «В цитати — цей абзац» is placed on its own paragraph, out of its text line */
+/* cloud_51 T8 (A-259): the find in a chapter - the glass before ‹ (no ring), the line's content replaced while open; the reader's ground tokens */
+.rd-round.rd-glass { border: 0 !important; }
+.rd-find { flex-wrap: wrap; row-gap: 0; }
+.rd-find__box { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 10px; border: 1px solid var(--rd-outline);
+  border-radius: 22px; color: var(--rd-muted); box-sizing: border-box; }
+.rd-find__box:focus-within { border-color: var(--rd-accent); box-shadow: 0 0 0 1px var(--rd-accent); }
+.rd-find__box input { flex: 1 1 0; min-width: 0; border: 0; background: none; color: var(--rd-ink); font: inherit; font-size: 16px; outline: 0; -webkit-appearance: none; appearance: none; }
+.rd-find__box input::-webkit-search-cancel-button { display: none; }
+.rd-find__box input::placeholder { color: var(--rd-muted); opacity: 1; }
+.rd-find__n { flex: none; font-size: 14px; white-space: nowrap; }
+.rd-find__b { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; font-size: 22px; }
+.rd-find__b:disabled { opacity: 0.35; }
+.rd-find__strip { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; padding: 0 8px; font-size: 14px; color: var(--rd-muted); }
+.rd-line .rd-find__strip button { min-height: 44px; padding: 0; color: var(--rd-accent); font-weight: 600; }
+mark.f-hit { background: var(--q-flash); color: var(--q-flash-ink); border-radius: 2px; }
+mark.f-hit.f-hit--cur { background: #ff9f1c; color: #1d2428; outline: 2px solid var(--rd-ink); outline-offset: 1px; } /* the current: colour AND the frame */
+
+/* cloud_51 T10 (A-264): the bookmarks. Ribbon colours: ONE set per ground kind (>= 3:1 on white / sepia; the lighter set on the dark grounds and
+   the app's dark); colour is never the only sign (the name is spoken and shown). J15: «✓ сьогодні» / «✓ тут» = one green token (>= 4.5:1). */
+:root { --bm-1: #b3261e; --bm-2: #0c6486; --bm-3: #2e7d32; --bm-4: #8a5a00; --bm-5: #6a3fa0; --bm-ok: #1b7a3a; }
+.ion-palette-dark, .rd--dark { --bm-1: #ff8a80; --bm-2: #8cc8e0; --bm-3: #81c784; --bm-4: #e0b060; --bm-5: #c9a4f0; --bm-ok: #81c784; }
+.rd--white, .rd--sepia { --bm-1: #b3261e; --bm-2: #0c6486; --bm-3: #2e7d32; --bm-4: #8a5a00; --bm-5: #6a3fa0; --bm-ok: #1b7a3a; }
+.bm-rib { flex: none; }
+.bm-rib--1, .bm-tone--1 { color: var(--bm-1); } .bm-rib--2, .bm-tone--2 { color: var(--bm-2); } .bm-rib--3, .bm-tone--3 { color: var(--bm-3); }
+.bm-rib--4, .bm-tone--4 { color: var(--bm-4); } .bm-rib--5, .bm-tone--5 { color: var(--bm-5); }
+.bm-mark { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; margin: -4px 0; padding: 0 2px; border: 0;
+  background: none; vertical-align: -3px; line-height: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* the verse menu's «Закладка»: outlined, beside the head; at 200 % its word is capped as the tab bar's and the head wraps (A-264 (2k)) */
+.qpick__mark { flex: none; display: inline-flex; align-items: center; min-height: 48px; padding: 0 2px; border: 0; background: none; color: var(--ion-color-primary);
+  font: inherit; font-size: min(var(--inok-type-secondary), calc(14px * var(--inok-chrome-max))); font-weight: 600; cursor: pointer; }
+.qpick__mark span { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border: 1.5px solid currentColor; border-radius: 20px; }
+.qpick__mark ion-icon { font-size: 18px; }
+/* the sheet */
+.bm-sub { margin: 0 0 8px; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
+.bm-row { display: flex; align-items: center; gap: 8px; min-height: 56px; border-bottom: 1px solid var(--ion-color-step-150, var(--ion-background-color-step-150, #e3e6e9)); }
+.bm-row__go, .bm-srow, .bm-card__go { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 0; border: 0; background: none;
+  color: var(--ion-text-color); font: inherit; text-align: start; cursor: pointer; }
+.bm-row__t, .bm-srow__t, .bm-card__t { display: flex; flex-direction: column; min-width: 0; }
+.bm-row__t span, .bm-srow__t span, .bm-card__t span { color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
+.bm-btn { flex: none; min-height: 44px; padding: 6px 14px; border: 1.5px solid var(--ion-color-primary); border-radius: 22px; background: none; color: var(--ion-color-primary);
+  font: inherit; font-size: var(--inok-type-secondary); font-weight: 600; cursor: pointer; }
+.bm-btn--on { background: var(--ion-color-primary); color: var(--ion-color-primary-contrast); }
+.bm-here, .bm-day--ok { color: var(--bm-ok); font-weight: 600; font-size: var(--inok-type-secondary); }
+.bm-add { display: flex; align-items: center; gap: 8px; min-height: 48px; margin-top: 4px; padding: 0; border: 0; background: none; color: var(--ion-color-primary);
+  font: inherit; font-weight: 600; cursor: pointer; }
+.bm-add ion-icon { font-size: 22px; }
+.bm-lab { margin-top: 14px; }
+.bm-own { margin-top: 8px; }
+.bm-cols { display: flex; flex-wrap: wrap; gap: 6px; }
+.bm-col { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 2px solid transparent; border-radius: 24px; background: none; cursor: pointer; }
+.bm-col--on { border-color: var(--ion-text-color); }
+/* the chapter's end */
+.bm-end { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0 4px; padding: 12px 14px; border: 1px solid var(--rd-hair, #e3e8eb); border-radius: 14px;
+  color: var(--rd-ink, var(--ion-text-color)); font-family: system-ui, sans-serif; font-size: var(--inok-type-secondary); }
+.bm-end__t { flex: 1 1 12em; display: flex; flex-direction: column; gap: 2px; }
+.bm-end__t span { color: var(--rd-muted, var(--ion-color-medium)); }
+.rd-page .bm-btn { border-color: var(--rd-accent); color: var(--rd-accent); }
+.rd-page .bm-btn--on { background: var(--rd-accent); color: var(--rd-bg); }
+/* the start page, «Мої закладки» */
+.bm-start .all-row { margin: 0; }
+.bm-srow { width: 100%; }
+.bm-day { flex: 0 1 auto; margin-inline-start: auto; overflow-wrap: break-word; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
+.bm-page { padding: 8px 16px 24px; }
+.bm-note { margin: 4px 0 10px; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
+.bm-card { margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--ion-color-step-150, var(--ion-background-color-step-150, #e3e6e9)); border-radius: 14px; }
+.bm-card__top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.bm-card__top .bm-day { order: 3; min-width: 0; max-width: calc(100% - 38px); margin-inline-start: 38px; } /* J2: at 200 % its own line, never cut */
+.bm-dots { flex: none; width: 44px; height: 44px; border: 0; background: none; color: var(--ion-color-medium); font-size: 20px; cursor: pointer; }
+.bm-bar { height: 4px; margin: 6px 0 4px; border-radius: 2px; background: var(--ion-color-step-150, var(--ion-background-color-step-150, #e3e6e9)); overflow: hidden; }
+.bm-bar i { display: block; height: 100%; background: currentColor; }
+.bm-card__sub { margin: 0; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
+.bm-empty { text-align: center; padding: 16px 8px 4px; color: var(--ion-color-medium); }
+.bm-empty h2 { margin: 8px 0 6px; color: var(--ion-text-color); font-size: 1.125rem; }
+.bm-opt h2 { margin: 4px 0 6px; font-size: 1rem; }
+.bm-opt p { margin: 0 0 10px; font-size: var(--inok-type-secondary); }

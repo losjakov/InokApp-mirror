@@ -1,7 +1,11 @@
 import { IonContent, IonIcon, IonPage } from '@ionic/react';
+import { StartBookmarks } from '@/components/bible/Bookmarks';
+import { FEATURES_1024 } from '@/app/features1024';
 import { bookOutline, chevronForward } from 'ionicons/icons';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { BIBLE_PATH } from '@/app/nav';
+import { AllLink } from '@/components/AllLink';
 import { PageHeader } from '@/components/PageHeader';
 import { Busy } from '@/components/Busy';
 import { ShareFooter } from '@/components/ShareFooter';
@@ -14,6 +18,7 @@ import { SITE_URL } from '@/data/api/client';
 import { siteUrl } from '@/native/intents';
 import { tCount } from '@/i18n';
 import { useApp } from '@/state/AppContext';
+import { useReaderSettings } from '@/state/readerSettings';
 
 const GROUPS: readonly BookGroup[] = ['gospel', 'apostol', 'rev'];
 
@@ -33,6 +38,7 @@ export function BiblePage() {
           {!m ? <div className="bible__wait"><Busy /></div> : (
             <ScriptureSearch books={<>
               <ContinueBible />
+              {FEATURES_1024.bookmarks && <StartBookmarks />}
               {GROUPS.map((g) => (
                 <section key={g} className="bible__group" aria-labelledby={`bg-${g}`} data-testid={`bible-group-${g}`}>
                   <h2 id={`bg-${g}`} className="list-heading bible__gh">{t(`scripture.group_${g}`)}</h2>
@@ -67,15 +73,17 @@ export function ContinueBible({ testId = 'bible-continue' }: { testId?: string }
   const navigate = useNavigate();
   const [p, setP] = useState<BiblePlace | null>(null);
   useEffect(() => { let on = true; if (db) void getBiblePlace(db).then((x) => { if (on) setP(x); }); return () => { on = false; }; }, [db]);
+  const [rs] = useReaderSettings(lang);
   const book = p && m ? m.books.find((b) => b.code === p.code) : null;
-  if (!p || !book) return null;
-  const name = t(`scripture.name_${p.text === 'csg' ? 'cs' : p.text}`);
+  if (!p || !book || !rs) return null;
+  // A-266: the place gives only book, chapter, verse; the card names the texts the person reads NOW (their «Аа» opens it)
+  const name = [rs.text, rs.second].filter(Boolean).map((x) => t(`scripture.name_${x}`)).join(' + ');
   return (
     <section className="continue" data-testid={testId} aria-labelledby={`${testId}-h`}>
       <div className="continue__head"><h2 className="continue__h" id={`${testId}-h`}>{t('reading.continue')}</h2></div>
       <div className="continue__card">
         <button type="button" className="continue__open" data-testid={`${testId}-open`}
-          onClick={() => navigate(chapterPath(book.slug, p.ch), { state: { v: p.v, text: p.text } })}>
+          onClick={() => navigate(chapterPath(book.slug, p.ch), { state: { v: p.v } })}>
           <span className="bible__cicon"><IonIcon icon={bookOutline} aria-hidden="true" /></span>
           <span className="continue__text">
             <span className="continue__title">{refLabel(book, lang, p.ch, [[p.v, p.v]])}</span>
@@ -101,8 +109,8 @@ export function BibleBookPage() {
       <IonContent>
         <div className="bible" data-testid="bible-book" data-book={book?.code}>
           {!m ? <div className="bible__wait"><Busy /></div> : !book ? null : (
-            <>
-              <h2 className="list-heading bible__gh">{t('scripture.chapters')}</h2>
+            <ScriptureSearch book={book} books={<>
+              <AllLink to={BIBLE_PATH} label={t('scripture.all_books')} testId="all-books"><h2 className="list-heading bible__gh">{t('scripture.chapters')}</h2></AllLink>
               <ul className="bible__tiles" aria-label={t('scripture.chapters')}>
                 {Array.from({ length: book.chapters }, (_, i) => i + 1).map((n) => (
                   <li key={n}><Link className="bible__tile" to={chapterPath(book.slug, n)} aria-label={t('scripture.chapter_of', { book: book.names[lang].long, n })}
@@ -116,7 +124,7 @@ export function BibleBookPage() {
                 </section>
               )}
               <ShareFooter title={book.names[lang].long} url={siteUrl(`${SITE_URL}bible/${book.slug}/`, lang)} />
-            </>
+            </>} />
           )}
         </div>
       </IonContent>

@@ -75,7 +75,8 @@ CREATE INDEX IF NOT EXISTS ix_article_date ON article(lang, published_at);
  *  this name, so every query keeps its unqualified table names (SQLite looks in main, then the attached database). Only this file goes
  *  into the system backup (android/app/src/main/res/xml/backup_*.xml; iOS: the other files carry «do not back up»). Kept by an import and
  *  by A-132's reset. «Обрані» (cloud_01), «Я тут був» (cloud_41, A-133), the saved articles and the reading places (cloud_42, A-141), the
- *  person's own ratings and hidden comments; T18 (A-232 (1)): the quotes and their comments - born here (nothing to move, not in USER_TABLES). */
+ *  person's own ratings and hidden comments; T18 (A-232 (1)): the quotes and their comments - born here (nothing to move, not in USER_TABLES);
+ *  cloud_51 T10 (A-264 (1)): the bookmarks - born here too. */
 export const USER_DB = 'inok_user';
 export const USER_TABLES = ['favourite', 'visited', 'saved_article', 'reading', 'article_rating', 'comment_hidden'] as const;
 
@@ -93,6 +94,8 @@ CREATE TABLE IF NOT EXISTS ${schema}quote(id INTEGER PRIMARY KEY, kind TEXT NOT 
   place TEXT NOT NULL DEFAULT '', site_url TEXT NOT NULL DEFAULT '', sort_key TEXT NOT NULL DEFAULT '');
 CREATE INDEX IF NOT EXISTS ${schema}quote_akey ON quote(akey);
 CREATE TABLE IF NOT EXISTS ${schema}quote_comment(id INTEGER PRIMARY KEY, quote_id INTEGER NOT NULL, created INTEGER NOT NULL, edited INTEGER, text TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS ${schema}bookmark(id INTEGER PRIMARY KEY, name TEXT NOT NULL, color INTEGER NOT NULL, scope TEXT, book TEXT NOT NULL, ch INTEGER NOT NULL,
+  v INTEGER NOT NULL, created INTEGER NOT NULL, moved_at INTEGER NOT NULL, prev TEXT, portion INTEGER NOT NULL DEFAULT 0, rule TEXT, day TEXT, day_from TEXT);
 `;
 
 export interface MoveResult { table: string; old: number; copied: number; missing: number; dropped: boolean }

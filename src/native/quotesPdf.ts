@@ -1,4 +1,6 @@
 import { registerPlugin } from '@capacitor/core';
+import { quoteText } from '@/data/repo/quotes';
+import type { BibleManifest } from '@/data/bible/types';
 import { Share } from '@capacitor/share';
 import gentiumUrl from '@/assets/fonts/gentium-grc.ttf?url';
 import monomakhUrl from '@/assets/fonts/monomakh-cs.ttf?url';
@@ -31,9 +33,9 @@ const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'
 export const pdfTitle = (n: number, t: T, lang: Lang, now: Date = new Date()): string =>
   t('quotes.pdf_title', { date: longDate(now.toISOString(), lang), count: tCount(t, lang, 'quotes.count', n) });
 
-export function pdfHtml(qs: Quote[], t: T, lang: Lang, fonts: { gentium: string; monomakh: string } | null, now: Date = new Date()): string {
+export function pdfHtml(qs: Quote[], t: T, lang: Lang, fonts: { gentium: string; monomakh: string } | null, now: Date = new Date(), m: Pick<BibleManifest, 'texts'> | null = null): string {
   const { scripture, publications } = pdfOrder(qs);
-  const block = (q: Quote) => `<section class="q"><p class="place">${esc(q.place)}${q.kind === 'scripture' ? ` · ${esc(q.title)}` : ''}</p>
+  const block = (q: Quote) => `<section class="q"><p class="place">${esc(q.place)}${q.kind === 'scripture' ? ` · ${esc(quoteText(q, t, m))}` : ''}</p>
 <p class="meta">${esc(longDate(q.created, lang))}${q.removed ? ` · ${esc(t('quotes.removed'))}` : ''}</p>
 <blockquote lang="${q.textKey ? LANG_ATTR[q.textKey as TextKey] : q.lang}">${esc(q.text)}</blockquote>
 ${q.comments.map((c) => `<p class="c"><span class="d">${esc(longDate(c.edited ?? c.created, lang))}</span> ${esc(c.text)}</p>`).join('\n')}</section>`;
@@ -61,9 +63,9 @@ async function dataUrl(url: string): Promise<string> {
 export const pdfName = (now: Date = new Date()): string => `inok-quotes-${now.toISOString().slice(0, 10)}.pdf`;
 
 /** true = made and handed to the sheet (a cancel of the sheet included); false = it could not be made (-> «Не вдалося створити PDF…») */
-export async function quotesPdf(qs: Quote[], t: T, lang: Lang): Promise<boolean> {
+export async function quotesPdf(qs: Quote[], t: T, lang: Lang, m: Pick<BibleManifest, 'texts'> | null = null): Promise<boolean> {
   const fonts = await Promise.all([dataUrl(gentiumUrl), dataUrl(monomakhUrl)]).then(([gentium, monomakh]) => ({ gentium, monomakh })).catch(() => null);
-  const html = pdfHtml(qs, t, lang, fonts);
+  const html = pdfHtml(qs, t, lang, fonts, new Date(), m);
   if (!isNative()) {
     const f = document.createElement('iframe');
     f.className = 'sr-only'; f.setAttribute('aria-hidden', 'true'); f.dataset.testid = 'quotes-pdf-frame';

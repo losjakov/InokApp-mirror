@@ -7,7 +7,7 @@ import { linkTarget } from '@/data/links/router';
 import { biblePath } from '@/app/linkRoute';
 import { dataSource } from '@/data/source';
 import { viewsPath, viewLine } from '@/data/repo/views';
-import { dayChips } from '@/components/CalDay';
+import { dayLead } from '@/components/CalDay';
 import { lead, monthLine, viewOfKey, weekdays } from '@/pages/Calendar';
 import type { CalDay } from '@/data/api/types';
 
@@ -130,8 +130,8 @@ describe('the page, the links, the eye', () => {
     expect(viewsPath({ kind: 'article', id: 5 })).toBe('articles/5/views');
     expect(viewsPath({ kind: 'monastery', code: 37 })).toBe('monasteries/37/views');
   });
-  it('the chips: глас, піст, the food lines as the site prints them', () => {
-    expect(dayChips(fx['day|2026-12-13|uk'])).toEqual(['Глас 3', 'Різдвяний піст', 'Риба, морепродукти та олія', 'Дозволяється вино']);
+  it('A-261 (4): the chips are one paragraph «Глас N. Піст. food.» in this order', () => {
+    expect(dayLead(fx['day|2026-12-13|uk'])).toEqual({ tone: 'Глас 3.', fast: 'Різдвяний піст.', food: 'Риба, морепродукти та олія. Дозволяється вино.' });
   });
   it('no read-aloud anywhere on the calendar (A-222 amended); CalendarStrip is gone (ONE component)', () => {
     const src = ['src/components/CalendarBlock.tsx', 'src/components/CalDay.tsx', 'src/pages/Calendar.tsx'].map((p) => readFileSync(p, 'utf8')).join('\n');

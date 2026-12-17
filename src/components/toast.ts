@@ -34,20 +34,24 @@ export const FLASH_MS = 2000;
  * «Додано…»): Ionic's `present` ignores a second toast of the hook while the first is up (gotcha cloud_25), so the shown one is dismissed
  * first. Ionic's toast is `role="status"` + `aria-live="polite"`: TalkBack reads it without moving the focus.
  */
+/** T9 (A-264 (2j)): ONE host for the whole app - every hook's message waits on the same chain and first dismisses ANY shown message (not
+ *  only its own hook's): two hooks on one screen (quotes + bookmarks) never lay one message over another; a banner (`app-banner`) stays */
+let chain: Promise<unknown> = Promise.resolve();
+const dismissShown = (): Promise<unknown> => Promise.all(Array.from(document.querySelectorAll<HTMLElement & { dismiss?: () => Promise<boolean> }>('ion-toast.app-toast:not(.app-banner)'))
+  .map((el) => el.dismiss?.()));
 export function useToast(): (message: string, o?: { duration?: number; cssClass?: string; testId?: string; action?: { text: string; handler: () => void } }) => void {
-  const [present, dismiss] = useIonToast();
+  const [present] = useIonToast();
   const { t } = useApp();
-  const chain = useRef<Promise<unknown>>(Promise.resolve());
   return useCallback((message, o) => {
     const ms = toastMs(o, readerNow());
-    chain.current = chain.current.then(() => dismiss()).catch(() => {}).then(() => present({
+    chain = chain.then(dismissShown).catch(() => {}).then(() => present({
       message, duration: ms, cssClass: ['app-toast', o?.cssClass].filter(Boolean).join(' '), position: 'bottom', positionAnchor: toastAnchor(),
       htmlAttributes: o?.testId ? { 'data-testid': o.testId } : undefined,
       // A-125: «Повторити» on a failed network tap - the action button of the same snackbar (one look); A-248: + ✕ when it has no timer
       buttons: o?.action ? [{ text: o.action.text, handler: o.action.handler, htmlAttributes: { 'data-testid': `${o.testId ?? 'toast'}-retry` } },
         ...(ms === 0 ? [{ icon: closeOutline, role: 'cancel', htmlAttributes: { 'aria-label': t('common.close'), 'data-testid': `${o.testId ?? 'toast'}-close` } }] : [])] : undefined,
     }));
-  }, [present, dismiss, t]);
+  }, [present, t]);
 }
 
 /**

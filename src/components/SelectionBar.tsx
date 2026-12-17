@@ -1,4 +1,6 @@
 import { IonIcon, useIonActionSheet } from '@ionic/react';
+import type { Translate } from '@/i18n';
+import type { BibleManifest } from '@/data/bible/types';
 import { chatbubbleOutline, copyOutline, ellipsisHorizontal, shareOutline, shareSocialOutline } from 'ionicons/icons';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -64,9 +66,9 @@ export function ActionRow({ acts, testId }: { acts: Acts; testId: string }) {
 }
 
 /** A-234's composer for a quote not yet saved: the words + «— place» + the exact link (no comments) */
-export function shareNew(q: NewQuote, t: (k: string, p?: Record<string, string | number>) => string): Promise<void> {
+export function shareNew(q: NewQuote, t: Translate, m: Pick<BibleManifest, 'texts'> | null): Promise<void> {
   const full = { ...q, kind: q.anchor.kind, comments: [] } as unknown as Quote;
-  return shareTextLink(t('quotes.share_title'), quoteShareText(full, quoteFrom(full, t), false), q.url);
+  return shareTextLink(t('quotes.share_title'), quoteShareText(full, quoteFrom(full, t, m), false), q.url);
 }
 export async function copyWords(words: string, done: () => void): Promise<void> { if (await copyText(words)) done(); }
 

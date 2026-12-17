@@ -1,3 +1,4 @@
+import { inAppOwn } from '@/state/readAloudText';
 import { locateQuote, type PublicationAnchor } from '@/data/repo/quotes';
 
 /**
@@ -43,7 +44,7 @@ export function fragmentIn(shown: string, words: string, hint: number): [number,
 
 const textNodes = (block: Element): Text[] => {
   const out: Text[] = []; const w = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
-  for (let n = w.nextNode(); n; n = w.nextNode()) if (!(n.parentElement?.closest(SKIP_MARKS))) out.push(n as Text);
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (!(n.parentElement?.closest(SKIP_MARKS)) && !inAppOwn(n, block)) out.push(n as Text); // A-265
   return out;
 };
 /** wraps the quote's words of a publication block (found by its TextQuoteSelector) -> the spans (first = the first word); [] = not found */

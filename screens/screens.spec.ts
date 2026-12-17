@@ -1063,18 +1063,19 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(p.getByTestId('calendar-tomorrow')).toHaveCount(name === 'calendar-evening' ? 1 : 0);
       if (name === 'calendar-evening') await expect(p.getByTestId('calendar-tomorrow')).toContainText(/^(Після 16:00 за київським часом|После 16:00 по киевскому времени|After 4 pm Kyiv time) /); // D59: words, no zone id
       for (const id of ['cal-day-prev', 'cal-day-next']) { const bb = await cal.getByTestId(id).boundingBox(); expect(bb!.width).toBeGreaterThanOrEqual(44); expect(bb!.height).toBeGreaterThanOrEqual(44); }
-      expect(await cal.getByTestId('cal-day-line').evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), 'block text 17-18').toBeGreaterThanOrEqual(17);
+      expect(await cal.getByTestId('cal-day-line').evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), 'A-261 (3): the secondary type').toBe(14);
       await expect(cal.getByTestId('calendar-full')).toHaveText((await words(p, ['calendar.full']))[0]);
       if (name === 'calendar-open') {
-        // D41: THE more button (MoreButton: outline, full width, in .more-btn); on «Головна» it folds back
+        // A-261 (6): «Розгорнути» + «Весь календар» = two outline buttons in one row; on «Головна» it folds back
         const tg = cal.getByTestId('calendar-toggle');
-        expect(await tg.evaluate((b) => [b.tagName, b.getAttribute('fill'), b.getAttribute('expand'), !!b.closest('.more-btn')].join())).toBe('ION-BUTTON,outline,block,true');
+        expect(await tg.evaluate((b) => [b.tagName, b.getAttribute('fill'), !!b.closest('.cal-bt')].join())).toBe('ION-BUTTON,outline,true');
+        await expect(tg).toHaveText(/^(Розгорнути|Развернуть|Show more)$/);
         await tg.click();
-        await expect(cal.getByTestId('cal-chips').locator('li')).not.toHaveCount(0);
+        await expect(cal.getByTestId('cal-lead')).toContainText(/^(Глас|Tone) 5\./);
         await expect(cal.locator('.cal-saints strong')).not.toHaveCount(0); // the source's emphasis
         const rows = cal.getByTestId('cal-reading');
         await expect(rows).not.toHaveCount(0);
-        for (const r of await rows.all()) expect((await r.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+        for (const r of await rows.all()) expect((await r.boundingBox())!.height).toBeGreaterThanOrEqual(44); // A-261 (5)
         await expect(rows.first()).toHaveAttribute('data-url', /^https:\/\/inok\.info\/bible\/[a-z0-9]+\/\d+\/\?r=/);
         await expect(tg).toHaveText(/Згорнути|Свернуть|Show less/);
         await expect(tg.locator('button')).toHaveAttribute('aria-expanded', 'true');
@@ -1353,7 +1354,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(v.getByTestId('cal-heading')).toBeVisible({ timeout: 15_000 });
       const [d, m, y] = await words(p, ['calendar.day', 'calendar.month', 'calendar.year']);
       await expect(onShown(p, 'cal-views').locator('ion-segment-button')).toHaveText([d, m, y]);
-      await expect(v.getByTestId('cal-chips').locator('li')).not.toHaveCount(0); // the page folds nothing (A-219)
+      await expect(v.getByTestId('cal-lead')).toBeVisible(); // the page folds nothing (A-219)
       await expect(v.getByTestId('cal-reading')).not.toHaveCount(0);
       await expect(v.getByTestId('cal-page-day-today')).toHaveCount(0);
       await expect(v.getByTestId('views')).toHaveAttribute('data-views', '57'); // the day's eye: calendar/<date>/views
@@ -1657,7 +1658,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
     name: `font200-${tag}`, path, font: 200, only: ['phone-light', 'phone-dark'], ready: async (p: Page) => {
       await expect(p.getByTestId(id).locator('visible=true').first()).toBeAttached({ timeout: 15_000 });
       if (['settings', 'sections', 'tags', 'tags-result', 'card-social', 'calendar-day', 'calendar-month', 'calendar-year'].includes(tag)) {
-        const cut = await p.locator(`${SHOWN} :is(.tagchip, .section-card, .wide-link, .social__lbtn, ion-item, .tags__bar-in, .cal-reading, .cal-list__row, .cal-tile, .cal-step)`).evaluateAll((es) => es
+        const cut = await p.locator(`${SHOWN} :is(.tagchip, .section-card, .wide-link, .social__lbtn, ion-item, .tags__bar-in, .cal-rw__row, .cal-list__row, .cal-tile, .cal-step, .cal-hd)`).evaluateAll((es) => es
           .filter((e) => (e as HTMLElement).scrollWidth > (e as HTMLElement).clientWidth + 1 || e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.getAttribute('data-testid') ?? e.className));
         expect(cut, '200 %: every chip / card / button inside its box and the screen').toEqual([]);
         expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways page').toBe(true);
@@ -2629,7 +2630,10 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       const field = p.locator(SHOWN).getByTestId('articles-search').locator('input');
       await field.fill('лавр');
       await expect(onShown(p, 'kinds')).toHaveAttribute('data-query', /лавр/, { timeout: 5000 });
-      await p.locator(SHOWN).getByTestId('articles-search').locator('.searchbar-clear-button').click(); // «×»: the search closes
+      // A-259 (6): ONE «✕» at the header's end (the field's own cross is gone), no arrow while open: one tap clears AND folds
+      await expect(p.locator(SHOWN).getByTestId('articles-search').locator('.searchbar-clear-button')).toBeHidden();
+      await expect(onShown(p, 'back')).toHaveCount(0);
+      await onShown(p, 'search-close').click();
       await expect(onShown(p, 'page-title')).toBeVisible();
       await expect(onShown(p, 'articles').locator('[data-testid^="arow-"]')).toHaveCount(10);
       await expect(onShown(p, 'kinds')).not.toHaveAttribute('data-query', /./);
@@ -4551,7 +4555,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(onShown(p, 'more-donate')).toBeVisible({ timeout: 15_000 }); // the config read (the row comes from it)
       const seq = await p.locator(`${SHOWN} [data-testid="more-list"] :is(h2, ion-item)`).evaluateAll((es) => es.map((e) => e.tagName === 'H2' ? `#${e.textContent!.trim()}` : e.getAttribute('data-testid')!.replace('more-', '')));
       const [mine, settingsW, about] = await words(p, ['more.group_mine', 'more.settings', 'more.group_about']);
-      expect(seq).toEqual(['sections', `#${mine}`, 'favourites', 'visited', 'quotes', `#${settingsW}`, 'settings', `#${about}`, 'commission', 'about', 'donate']);
+      expect(seq).toEqual(['sections', `#${mine}`, 'favourites', 'visited', 'bookmarks', 'quotes', `#${settingsW}`, 'settings', `#${about}`, 'commission', 'about', 'donate']);
       for (const gone of ['home', 'theme', 'photos', 'incognito', 'update', 'language', 'notifications', 'eparchies', 'chronicle', 'contacts']) await expect(p.getByTestId(`more-${gone}`)).toHaveCount(0);
       // the reader hears the group words as level-2 headings; «Інші розділи» = the title + the names of the cards SHOWN (cloud_49 T3, ONE helper with «Головна»)
       await expect(p.locator(SHOWN).getByRole('heading', { level: 2 })).toHaveText([mine, settingsW, about]);
@@ -5997,7 +6001,9 @@ for (const [profile, cfg] of Object.entries(profiles)) {
           || (at === '/articles' && await page.locator(SHOWN).getByTestId('articles-search').count() > 0) || (/^\/more\/quotes(\/|$)/.test(at) && await page.locator(SHOWN).getByTestId('quotes-search').count() > 0); // A-97 (+ cloud_49 «Мої цитати»): the search took the toolbar
         await expect(page.getByTestId('toolbar-logo').locator('visible=true')).toHaveCount(isList ? 0 : 1);
         // A-25 #6: the back arrow on every screen but «Головна» — one, in the visible header
-        await expect(page.getByTestId('back').locator('visible=true')).toHaveCount(at === '/home' ? 0 : 1);
+        // A-259 (6, cloud_51): an OPEN publications search has its own ✕ at the end instead (the arrow would lose the search)
+        const searchOpen = at === '/articles' && await page.locator(SHOWN).getByTestId('search-close').count() > 0;
+        await expect(page.getByTestId('back').locator('visible=true')).toHaveCount(at === '/home' || searchOpen ? 0 : 1);
         // D15/D18: the tab's live dot is ONE colour on every screen and theme — the DRAWN pixel, not the CSS value
         if (await page.getByTestId('tab-live').count()) { const px = await dotPixel(page); // cloud_47 (screens 47247136302): [197, 39, 39] once - the dot's edge smoothing; within 2 per channel = THE colour
           if (px) { const want = [198, 40, 40]; expect(px.every((v, i) => Math.abs(v - want[i]) <= 2) ? want : px, `${s.name}: live dot pixel`).toEqual(want); } }
@@ -6005,7 +6011,7 @@ for (const [profile, cfg] of Object.entries(profiles)) {
         const rf = await page.locator('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden)').evaluate((pg) => ({
           puller: pg.querySelectorAll('ion-refresher').length, button: Array.from(pg.querySelectorAll('ion-header [data-testid="refresh"]')).filter((b) => b.getBoundingClientRect().width > 0).length }));
         const changing = at === '/home' || at === '/streams' || (at === '/articles' && (cfg.viewport.width >= 600 || !new URL(page.url()).searchParams.has('id')));
-        expect(rf, 'refresh: gesture + header button together, only where content changes').toEqual(changing ? { puller: 1, button: 1 } : { puller: 0, button: 0 });
+        expect(rf, 'refresh: gesture + header button together, only where content changes').toEqual(changing ? { puller: 1, button: searchOpen ? 0 : 1 } : { puller: 0, button: 0 }); // A-259 (6): the open search keeps the gesture, «Оновити» folds with the arrow
         // D47: whatever is drawn over a map (scope chip, banners, the house card) is THE `.over-map` surface: opaque, with its shadow
         const seeThrough = await page.locator('.map-pane').evaluateAll((panes) => panes.flatMap((pane) => Array.from(pane.children)
           .filter((c) => !c.classList.contains('map-canvas') && c.getBoundingClientRect().width > 0).flatMap((c) => {

@@ -1,5 +1,9 @@
 import type { Db } from '@/data/db/types';
-import type { Lang } from '@/i18n';
+import { textName, textWithSource } from '@/data/bible/refs';
+import type { BibleManifest, TextKey } from '@/data/bible/types';
+import { goodCopyBookmark, toCopyBookmarks, type CopyBookmark } from '@/data/repo/bookmarks';
+import type { Bookmark } from '@/data/bible/bookmarks';
+import type { Lang, Translate } from '@/i18n';
 
 /**
  * cloud_49 T18 (A-232 (1), A-233 (5)): THE person's own quotes - ONLY on the phone («inok_user», restored with the system backup; nothing is
@@ -121,11 +125,13 @@ export const pdfOrder = (qs: Quote[]): { scripture: Quote[]; publications: Quote
 
 // ---- the copy file
 export interface CopyQuote extends Omit<Quote, 'id' | 'comments'> { comments: Omit<QuoteComment, 'id'>[] }
-export interface CopyFile { format: typeof QUOTE_FORMAT; version: number; exported_at: string; app_version: string; quotes: CopyQuote[] }
+/** cloud_51 T10 (A-264 (12)): + the optional key `bookmarks`; the version stays 1 (1.0.22 / 1.0.23 read the file and ignore the key) */
+export interface CopyFile { format: typeof QUOTE_FORMAT; version: number; exported_at: string; app_version: string; quotes: CopyQuote[]; bookmarks?: CopyBookmark[] }
 
-export function toCopyFile(qs: Quote[], appVersion: string, now: Date = new Date()): CopyFile {
+export function toCopyFile(qs: Quote[], appVersion: string, now: Date = new Date(), bookmarks: Bookmark[] = []): CopyFile {
   return { format: QUOTE_FORMAT, version: QUOTE_FILE_VERSION, exported_at: now.toISOString(), app_version: appVersion,
-    quotes: qs.map(({ id: _i, comments, ...q }) => ({ ...q, comments: comments.map(({ id: _c, ...c }) => c) })) };
+    quotes: qs.map(({ id: _i, comments, ...q }) => ({ ...q, comments: comments.map(({ id: _c, ...c }) => c) })),
+    ...(bookmarks.length ? { bookmarks: toCopyBookmarks(bookmarks) } : {}) };
 }
 export const copyFileName = (now: Date = new Date()): string => `inok-quotes-${now.toISOString().slice(0, 10)}.json`;
 
@@ -136,7 +142,8 @@ export function parseCopyFile(text: string): ParseResult {
   if (!d || d.format !== QUOTE_FORMAT || !Number.isInteger(d.version) || !Array.isArray(d.quotes)) return { ok: false, why: 'foreign' };
   if (d.version! > QUOTE_FILE_VERSION) return { ok: false, why: 'newer' };
   const good = d.quotes.every((q) => q && typeof q.text === 'string' && q.anchor && (q.anchor.kind === 'scripture' || q.anchor.kind === 'publication') && Array.isArray(q.comments));
-  return good ? { ok: true, file: d as CopyFile } : { ok: false, why: 'foreign' };
+  if (!good) return { ok: false, why: 'foreign' };
+  return { ok: true, file: { ...(d as CopyFile), bookmarks: Array.isArray(d.bookmarks) ? d.bookmarks.filter(goodCopyBookmark) : [] } };
 }
 
 export interface MergePlan { n: number; date: string; fresh: CopyQuote[]; known: { id: number; q: CopyQuote }[] }
@@ -186,5 +193,9 @@ export function quoteShareText(q: Quote, from: string, withComments: boolean): s
   if (withComments && q.comments.length) lines.push('', ...q.comments.map((c) => c.text));
   return lines.join('\n');
 }
-export const quoteFrom = (q: Quote, t: (k: string, p?: Record<string, string | number>) => string): string =>
-  q.kind === 'scripture' ? t('quotes.share_from', { place: q.place, text: q.title }) : `— ${q.title} · inok.info`;
+export const quoteFrom = (q: Quote, t: Translate, m?: Pick<BibleManifest, 'texts'> | null): string =>
+  q.kind === 'scripture' ? t('quotes.share_from', { place: q.place, text: quoteText(q, t, m) }) : `— ${q.title} · inok.info`;
+/** Q18 (A-268): which text a Scripture quote is from, in the INTERFACE's language (the stored `title` is never rewritten: old copy files keep
+ *  it, and a quote without a text key shows it); `m` given = + the source (share, copy, PDF) */
+export const quoteText = (q: Pick<Quote, 'textKey' | 'title'>, t: Translate, m?: Pick<BibleManifest, 'texts'> | null): string =>
+  !q.textKey ? q.title : m !== undefined ? textWithSource(t, q.textKey as TextKey, m) : textName(t, q.textKey as TextKey);

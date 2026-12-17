@@ -1,18 +1,19 @@
-import { IonIcon } from '@ionic/react';
-import { chevronBack, chevronForward, bookOutline } from 'ionicons/icons';
+import { IonButton, IonIcon } from '@ionic/react';
+import { calendarClearOutline, chevronBack, chevronForward } from 'ionicons/icons';
 import type { ReactNode } from 'react';
-import type { CalDay as Day } from '@/data/api/types';
+import type { CalDay as Day, CalRange, CalReading } from '@/data/api/types';
+import { inRange } from '@/data/repo/calendar';
 import { useFollowLink } from '@/app/links';
 import { openLink } from '@/native/intents';
 import { useApp } from '@/state/AppContext';
 import { HtmlLite } from './HtmlLite';
 
 /**
- * cloud_49 T6 (A-218 / A-219): THE parts of a calendar day - the block of «Головна» / «Трансляції» and the page's «День» draw the same:
- * `CalStep` = ‹ the line › with 44-pt arrows (the day, the month or the year), «Сьогодні» under it only while another one is shown;
- * `CalHeading` = the main commemoration, red on a red day + the spoken word «свято»; `CalBody` = the chips (глас, піст, the food lines),
- * the week line, «Святі дня» (html-lite emphasis), «Читання дня» rows >= 48 pt (label · ref · zachalo) opening `target.site_url` through
- * THE link router (no target = plain text), the source line.
+ * cloud_51 T6 (A-261): THE parts of a calendar day - the block of «Головна» / «Трансляції» and the page's «День» draw the same:
+ * `CalHead` = ‹ | the date in its lines (`dateLines`), «Сьогодні» only while another day is shown, the week line (no week = the main
+ * commemoration) | › with what each place puts under the arrows (the page: the eye / the picker; the block: the picker);
+ * `CalBody` = «Глас N. Піст. food» as one paragraph, the saints, the reading rows (the WHOLE row one link: label + zachalo | ref), each
+ * line's note, the source. `CalStep` stays for the month and the year (one line between the arrows).
  */
 /** the date line when the day's own line is not known yet - a written date, never the ISO key (A-250) */
 export const plainDateLine = (date: string, lang: string): string =>
@@ -48,50 +49,103 @@ export function CalStep({ line, red, onPrev, onNext, prevLabel, nextLabel, onTod
   );
 }
 
-export function CalHeading({ day }: { day: Day }) {
+/** A-261 (2): the site's date line cut into the lines of the head - «1 листопада 2026 р. | (19 жовтня ст. ст.) | неділя»,
+ *  «November 2, 2026 | (October 20, Old Style) | Monday»; a text of another shape stays one line */
+export const dateLines = (line: string): string[] => {
+  const m = /^(.*?)\s*(\([^)]*\))\s*,?\s*(.*)$/.exec(line.trim());
+  if (!m || !m[1]) return [line];
+  if (m[3]) return [m[1], m[2], m[3]];
+  const en = /^([^,\d]+),\s*(.+)$/.exec(m[1]);
+  return en ? [en[2], m[2], en[1]] : [m[1], m[2]];
+};
+
+/** A-261 (1): the day's head of the block and of «День» - the arrows stay at the sides, the date in the middle */
+export function CalHead({ line, day, onPrev, onNext, prevLabel, nextLabel, onToday, testId, busy = false, under, pick }: {
+  line: string; day: Day | null; onPrev: (() => void) | null; onNext: (() => void) | null; prevLabel: string; nextLabel: string;
+  onToday: (() => void) | null; testId: string; busy?: boolean; under?: ReactNode; pick?: ReactNode;
+}) {
   const { t } = useApp();
-  if (!day.main) return null;
+  const red = day?.red ? ' cal--red' : '';
+  const week = day?.week ?? null;
+  const main = !week && day?.main ? day.main : null;
   return (
-    <p className={`cal-heading selectable${day.red ? ' cal--red' : ''}`} lang={day.main.lang} data-testid="cal-heading">
-      {day.main.text}{day.red && <span className="sr-only">, {t('calendar.feast')}</span>}
-    </p>
+    <div className={`cal-hd${onToday ? ' cal-hd--away' : ''}`} data-testid={testId}>
+      <div className="cal-hd__side">
+        <button type="button" className="cal-step__arrow" onClick={onPrev ?? undefined} disabled={!onPrev} aria-label={prevLabel} data-testid={`${testId}-prev`}><IonIcon icon={chevronBack} aria-hidden="true" /></button>
+        {under}
+      </div>
+      <div className="cal-hd__mid">
+        {/* A-250 (6): the new day is said politely after the swap; the focus stays on the arrow pressed */}
+        <p className={`cal-hd__date${red}`} aria-live="polite" data-testid={`${testId}-line`}>
+          {dateLines(line).map((l, i) => <span key={i}>{l}</span>)}{day?.red && <span className="sr-only">{t('calendar.feast')}</span>}
+        </p>
+        {onToday && <button type="button" className="cal-step__today" onClick={onToday} data-testid={`${testId}-today`}>{t('calendar.today')}</button>}
+        {week && <div className={`cal-hd__week cal-heading selectable${red}`} lang={week.lang} data-testid="cal-heading"><HtmlLite html={week.html} className="cal-week" /></div>}
+        {main && <p className={`cal-hd__week cal-heading selectable${red}`} lang={main.lang} data-testid="cal-heading">{main.text}</p>}
+      </div>
+      <div className="cal-hd__side">
+        <button type="button" className="cal-step__arrow" onClick={onNext ?? undefined} disabled={!onNext} aria-label={nextLabel} data-testid={`${testId}-next`}><IonIcon icon={chevronForward} aria-hidden="true" /></button>
+        {pick}
+      </div>
+      <SwapBar on={busy} testId={`${testId}-busy`} />
+    </div>
   );
 }
 
-export const dayChips = (day: Day): string[] => [day.tone?.text, day.fast?.name, ...(day.fast?.food ?? [])].filter((x): x is string => !!x);
+/** the SYSTEM date picker (Android / iOS native) bounded by the site's range: a real date input under the icon (no own picker) */
+export function DatePick({ date, range, onPick }: { date: string; range: CalRange | null; onPick: (d: string) => void }) {
+  const { t } = useApp();
+  return (
+    <label className="cal-pick" data-testid="cal-pick">
+      <IonIcon icon={calendarClearOutline} aria-hidden="true" />
+      <input type="date" value={date} min={range?.first} max={range?.last} aria-label={t('calendar.pick')}
+        onChange={(e) => { const d = e.target.value; if (/^\d{4}-\d{2}-\d{2}$/.test(d) && inRange(d, range)) onPick(d); }} data-testid="cal-pick-input" />
+    </label>
+  );
+}
+
+const dot = (x: string): string => (/[.!?…]$/.test(x.trim()) ? x.trim() : `${x.trim()}.`);
+/** A-261 (4): «Глас N. **Піст.** food.» - the pieces of the one opening paragraph, in this order (the fast's name is the bold one) */
+export const dayLead = (day: Day): { tone: string | null; fast: string | null; food: string | null } => {
+  const food = (day.fast?.food ?? []).filter(Boolean).map(dot).join(' ');
+  return { tone: day.tone?.text ? dot(day.tone.text) : null, fast: day.fast?.name ? dot(day.fast.name) : null, food: food || null };
+};
 
 export function CalBody({ day }: { day: Day }) {
   const { t, lang } = useApp();
   const follow = useFollowLink();
-  const chips = dayChips(day);
+  const lead = dayLead(day);
+  const row = (r: CalReading) => {
+    const parts = (
+      <>
+        <span className="cal-rw__left"><span>{r.label.join(', ')}</span>{r.zachalo && <span className="cal-rw__z">{r.zachalo}</span>}</span>
+        <span className="cal-rw__ref">{r.ref}</span>
+      </>
+    );
+    return r.target
+      ? <a className="cal-rw__row" href={r.target.site_url} onClick={(e) => { e.preventDefault(); void follow(r.target!.site_url); }} data-testid="cal-reading" data-url={r.target.site_url}>{parts}</a>
+      : <span className="cal-rw__row cal-rw__row--plain" data-testid="cal-reading-plain">{parts}</span>;
+  };
   return (
     <div className="cal-body" data-testid="cal-body">
-      {chips.length > 0 && <ul className="cal-chips" data-testid="cal-chips">{chips.map((c, i) => <li key={i} className="cal-chip">{c}</li>)}</ul>}
-      {day.week && <div lang={day.week.lang}><HtmlLite html={day.week.html} className="cal-week" /></div>}
+      {(lead.tone || lead.fast || lead.food) && (
+        <p className="cal-lead" lang={day.tone?.lang ?? day.fast?.lang} data-testid="cal-lead">
+          {[lead.tone, lead.fast && <strong key="f">{lead.fast}</strong>, lead.food].filter(Boolean).flatMap((x, i) => (i ? [' ', x] : [x]))}
+        </p>
+      )}
       {day.saints && (
-        <section className="cal-sec" aria-labelledby="cal-saints-h">
-          <h3 id="cal-saints-h" className="cal-sec__h">{t('calendar.saints')}</h3>
+        <section aria-labelledby="cal-saints-h">
+          <h2 id="cal-saints-h" className="sr-only">{t('calendar.saints')}</h2>
           <div lang={day.saints.lang}><HtmlLite html={day.saints.html} className="cal-saints selectable" /></div>
         </section>
       )}
       {!!day.readings?.lines.length && (
-        <section className="cal-sec" aria-labelledby="cal-readings-h" lang={day.readings.lang}>
-          <h3 id="cal-readings-h" className="cal-sec__h">{t('calendar.readings')}</h3>
-          <ul className="cal-readings" data-testid="cal-readings">
+        <section aria-labelledby="cal-readings-h" lang={day.readings.lang}>
+          <h2 id="cal-readings-h" className="sr-only">{t('calendar.readings')}</h2>
+          <ul className="cal-rw" data-testid="cal-readings">
             {day.readings.lines.flatMap((l, i) => [
-              ...l.items.map((r, j) => {
-                const words = [r.label.join(' · '), r.ref, r.zachalo].filter(Boolean).join(' · ');
-                return (
-                  <li key={`${i}-${j}`}>
-                    {r.target
-                      ? <button type="button" className="cal-reading" onClick={() => void follow(r.target!.site_url)} data-testid="cal-reading" data-url={r.target.site_url}>
-                          <IonIcon icon={bookOutline} aria-hidden="true" /><span>{words}</span>
-                        </button>
-                      : <span className="cal-reading cal-reading--plain" data-testid="cal-reading-plain">{words}</span>}
-                  </li>
-                );
-              }),
-              ...(l.note ? [<li key={`${i}-n`} className="cal-reading__note">{l.note}</li>] : []),
+              ...l.items.map((r, j) => <li key={`${i}-${j}`}>{row(r)}</li>),
+              ...(l.note ? [<li key={`${i}-n`} className="cal-rw__note" data-testid="cal-note">{l.note}</li>] : []),
             ])}
           </ul>
         </section>
@@ -101,6 +155,17 @@ export function CalBody({ day }: { day: Day }) {
           <a href={day.source.url} onClick={(e) => { e.preventDefault(); void openLink(day.source!.url, lang); }} aria-label={`${t('calendar.source')}${day.source.name}`} data-testid="calendar-source-link">{day.source.name}</a>
         </p>
       )}
+    </div>
+  );
+}
+
+/** A-261 (6): «Розгорнути» / «Згорнути» + «Весь календар» - two equal outline buttons in one row (wrapping at 200 %) */
+export function CalButtons({ open, onToggle, onFull }: { open: boolean; onToggle: (() => void) | null; onFull: () => void }) {
+  const { t } = useApp();
+  return (
+    <div className="cal-bt">
+      {onToggle && <IonButton fill="outline" onClick={onToggle} aria-expanded={String(open) as 'true' | 'false'} data-testid="calendar-toggle">{t(open ? 'common.collapse' : 'common.expand')}</IonButton>}
+      <IonButton fill="outline" onClick={onFull} data-testid="calendar-full">{t('calendar.full')}</IonButton>
     </div>
   );
 }

@@ -1,16 +1,13 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { IonButton, IonIcon } from '@ionic/react';
-import { calendarOutline } from 'ionicons/icons';
 import { calendarStrip, calendarView, kyivToday } from '@/data/live/streams';
 import { addDays, inRange, prefetchOnce } from '@/data/repo/calendar';
 import { calendarPath } from '@/app/linkRoute';
 import { openLink } from '@/native/intents';
 import { useApp } from '@/state/AppContext';
-import { CalBody, CalHeading, CalStep, plainDateLine } from './CalDay';
+import { CalBody, CalButtons, CalHead, DatePick, plainDateLine } from './CalDay';
 import { useHoldHeight } from './useSwap';
 import { HtmlLite } from './HtmlLite';
-import { MoreButton } from './MoreButton';
 import { NetNotice } from './NetNotice';
 import { useCal } from './useCal';
 
@@ -20,9 +17,8 @@ export const CALENDAR_SOURCE = 'https://blagovist.info/';
 /**
  * cloud_49 T6 (A-218 + the «Сьогодні» amendment): THE calendar block of «Головна» and «Трансляції» (replaces CalendarStrip). Its own day =
  * the site's day (`live.status.calendar.date` - after 16:00 Kyiv already tomorrow, and the block says so), else the Kyiv day.
- * Folded: the date line with ‹ › (any day of the range; «Сьогодні» only off its own day), the heading (red + «свято» on a red day);
- * «Читати повністю» unfolds the chips, the week, «Святі дня», «Читання дня», the source; «Весь календар» under it ALWAYS (the page on the
- * shown day). Offline: kept days; a day not kept = the standing offline notice. Nothing kept and the site silent on its own day = the
+ * Folded: THE day's head (`CalHead`: ‹ the date in its lines + the week line › and the picker under ›; «Сьогодні» only off its own day);
+ * «Розгорнути» unfolds `CalBody`; «Весь календар» beside it ALWAYS (the page on the shown day) - A-261. Offline: kept days; a day not kept = the standing offline notice. Nothing kept and the site silent on its own day = the
  * old `live.status.calendar` text (old builds' field, never removed). No read-aloud here (A-222 (3)).
  */
 export function CalendarBlock() {
@@ -41,29 +37,24 @@ export function CalendarBlock() {
   const range = day?.range ?? (got && 'outside' in got ? got.outside : null);
   const step = (n: number) => { const d = addDays(date, n); return inRange(d, range) ? () => setPicked(d === own ? null : d) : null; };
   const box = useHoldHeight<HTMLElement>(sw.vkey);
-  const full = (
-    <IonButton className="cal-full" fill="clear" expand="block" onClick={() => navigate(calendarPath(date))} data-testid="calendar-full">
-      <IonIcon slot="start" icon={calendarOutline} aria-hidden="true" />{t('calendar.full')}
-    </IonButton>
-  );
-  if (!day && shown === own && got && sw.ready) return <LegacyCalendar>{full}</LegacyCalendar>;
+  const full = () => navigate(calendarPath(date));
+  if (!day && shown === own && got && sw.ready) return <LegacyCalendar onFull={full} />;
   return (
     <section ref={box} className="streams__cal cal cal--block" aria-label={t('streams.calendar')} data-testid="calendar" data-date={shown} data-ready={sw.ready ? '1' : '0'}>
       {shown > kyivToday() && shown === own && <p className="cal__note" data-testid="calendar-tomorrow">{t('calendar.tomorrow')}</p>}
-      <CalStep line={day?.date_line.text ?? plainDateLine(shown, lang)} red={day?.red} onPrev={step(-1)} onNext={step(1)} prevLabel={t('calendar.prev_day')} nextLabel={t('calendar.next_day')}
-        onToday={date !== own ? () => setPicked(null) : null} testId="cal-day" busy={sw.slow} />
-      {day && <CalHeading day={day} />}
+      <CalHead line={day?.date_line.text ?? plainDateLine(shown, lang)} day={day} onPrev={step(-1)} onNext={step(1)} prevLabel={t('calendar.prev_day')} nextLabel={t('calendar.next_day')}
+        onToday={date !== own ? () => setPicked(null) : null} testId="cal-day" busy={sw.slow}
+        pick={<DatePick date={date} range={range} onPick={(d) => setPicked(d === own ? null : d)} />} />
       {!day && got && 'offline' in got && <NetNotice failure="offline" testId="calendar-offline" />}
       {!day && got && 'outside' in got && <p className="cal__note" data-testid="calendar-range">{t('calendar.range', { first: got.outside.first, last: got.outside.last })}</p>}
       {day && open && <CalBody day={day} />}
-      {day && <MoreButton label={open ? t('common.collapse') : t('card.read_full')} onClick={() => setOpen((o) => !o)} expanded={open} testId="calendar-toggle" />}
-      {full}
+      <CalButtons open={open} onToggle={day ? () => setOpen((o) => !o) : null} onFull={full} />
     </section>
   );
 }
 
 /** the pre-R-80 rendering of `live.status.calendar` (A-25 #5 / D7): the /live/ paragraphs folded / unfolded, else the one-line strip */
-function LegacyCalendar({ children }: { children: ReactNode }) {
+function LegacyCalendar({ onFull }: { onFull: () => void }) {
   const { t, lang, live } = useApp();
   const [open, setOpen] = useState(false);
   const cal = live?.status.calendar ?? null;
@@ -81,10 +72,7 @@ function LegacyCalendar({ children }: { children: ReactNode }) {
           <a href={CALENDAR_SOURCE} onClick={(e) => { e.preventDefault(); void openLink(CALENDAR_SOURCE, lang); }} aria-label={`${t('calendar.source')}blagovist.info`} data-testid="calendar-source-link">blagovist.info</a>
         </p>
       )}
-      {(view ? view.paragraphs.length > view.summary : !!line?.rest) && (
-        <MoreButton label={open ? t('common.collapse') : t('card.read_full')} onClick={() => setOpen((o) => !o)} expanded={open} testId="calendar-toggle" />
-      )}
-      {children}
+      <CalButtons open={open} onToggle={(view ? view.paragraphs.length > view.summary : !!line?.rest) ? () => setOpen((o) => !o) : null} onFull={onFull} />
     </section>
   );
 }

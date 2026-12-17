@@ -16,7 +16,9 @@ import logo from '@/assets/brand/inok.svg?url'; // ONE brand source: the launche
 /** NOTE 4: the smallest size a header title shrinks to so that no word is broken inside (the type scale's secondary size) */
 const TITLE_MIN_PX = 14;
 
-export function PageHeader({ title, name, end, search, fit, hidden }: { title: string; end?: ReactNode; search?: ReactNode;
+export function PageHeader({ title, name, end, search, fit, hidden, noBack }: { title: string; end?: ReactNode; search?: ReactNode;
+  /** cloud_51 T8 (A-259 (6)): an open search's own ✕ stands at the end - no arrow beside the field (it would leave the list and lose the search) */
+  noBack?: boolean;
   /** A-243: the full name a short title stands for (the toolbar's and the heading's accessible name; `title` = what is shown) */
   name?: string;
   /** A-97: the title's TEXT is dropped (never cut, never wrapped) where it does not fit beside the buttons - the toolbar keeps its name */
@@ -47,7 +49,7 @@ export function PageHeader({ title, name, end, search, fit, hidden }: { title: s
   return (
     <IonHeader className={hidden ? 'pghdr--hidden' : undefined} data-hidden={hidden ? '1' : undefined}>
       <IonToolbar color="primary" className={search ? 'toolbar--search' : undefined} aria-label={name ?? title}>
-        {(!atHome || !search) && (
+        {(!atHome || !search) && !noBack && (
           <IonButtons slot="start">
             {!atHome && <IonButton onClick={goBack} aria-label={t('common.back')} data-testid="back"><IonIcon slot="icon-only" ios={chevronBack} md={arrowBackSharp} aria-hidden="true" /></IonButton>}
             {!search && (atHome

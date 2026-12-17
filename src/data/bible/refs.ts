@@ -1,4 +1,4 @@
-import type { Lang } from '@/i18n';
+import type { Lang, Translate } from '@/i18n';
 import { SITE_URL } from '@/data/api/client';
 import type { BibleBook, BibleManifest, Part, TextKey } from './types';
 
@@ -47,6 +47,16 @@ export const partText = (p: Part, key: TextKey, stress: boolean): string => (key
 export const LANG_ATTR: Record<TextKey, string> = { uk: 'uk', ru: 'ru', en: 'en', cs: 'cu-Cyrs', csg: 'cu', grc: 'grc' };
 /** «Джерело: blagovist.info» -> the site it names (a link opened in the browser) */
 export const sourceUrl = (line: string): string | null => { const m = /([a-z0-9.-]+\.[a-z]{2,})\s*$/i.exec(line); return m ? `https://${m[1]}/` : null; };
+/** Q18 (A-268): ONE name of a Scripture text in the INTERFACE's language - the quote's row, its card, the verse menu's head (csg = the same
+ *  text in civil letters: `name_cs`) */
+export const textName = (t: Translate, k: TextKey): string => t(`scripture.name_${k === 'csg' ? 'cs' : k}`);
+/** Q18: share / copy / PDF - the short name AND the source the text names («Українська (blagovist.info)»; the attribution stays), the host
+ *  from the manifest's `source_line` (never typed); a text without a source line = the name alone */
+export function textWithSource(t: Translate, k: TextKey, m: Pick<BibleManifest, 'texts'> | null | undefined): string {
+  const line = m?.texts.find((x) => x.key === k)?.source_line;
+  const u = line ? sourceUrl(line) : null;
+  return u ? `${textName(t, k)} (${u.replace(/^https:\/\/|\/$/g, '')})` : textName(t, k);
+}
 /** the chapter's page on inok.info (contract R-81 `site_url` form: /bible/<slug>/<ch>/) - «Поділитися» */
 export const chapterSiteUrl = (slug: string, ch: number): string => `${SITE_URL}bible/${slug}/${ch}/`;
 /** «Про текст»: the manifest's `edition` as a reader sees it - the named edition, never the build's note («not named by the source…») */

@@ -45,7 +45,7 @@ export function ReaderPanel({ open, onClose, s, set, sample, hasReading, groundS
   const first = keyOf(s.text, s.civil);
   const sampleText = sample?.parts.map((p) => partText(p, first, s.stress)).join(' ') ?? '';
   return (
-    <FormSheet open={open} onClose={onClose} title={t('scripture.settings')} testId="reader-panel">
+    <FormSheet open={open} onClose={onClose} title={t('scripture.settings')} testId="reader-panel" done={t('chron.done')}>
       <div className="rpanel">
         <Choice label={t('scripture.text')} value={s.text} items={texts} testId="rp-text"
           onPick={(v) => set({ text: v, second: s.second === v ? null : s.second })} />

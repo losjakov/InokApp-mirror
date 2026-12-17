@@ -11,7 +11,7 @@ import { DIRECTORY_TABLES } from '@/data/db/schema';
 export const RESET_TABLES: readonly string[] = [...DIRECTORY_TABLES, 'monastery_fts', 'cache', 'article'];
 export const RESET_META: readonly string[] = ['export_version', 'contract_version', 'imported_at', 'last_check'];
 /** never cleared by a reset (the unit pins it) */
-export const KEPT_TABLES: readonly string[] = ['favourite', 'visited', 'settings', 'article_rating', 'comment_hidden', 'meta', 'saved_article', 'reading'];
+export const KEPT_TABLES: readonly string[] = ['favourite', 'visited', 'settings', 'article_rating', 'comment_hidden', 'meta', 'saved_article', 'reading', 'quote', 'quote_comment', 'bookmark'];
 
 export async function resetData(db: Db): Promise<void> {
   const have = new Set((await db.query<{ name: string }>("SELECT name FROM sqlite_master WHERE type IN ('table')")).map((r) => r.name));

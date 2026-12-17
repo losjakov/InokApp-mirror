@@ -588,7 +588,7 @@ test.describe('A-247 the Scripture search', () => {
         const hits = res.locator('[data-testid=bs-tier2] .bs__hit');
         expect(await hits.evaluateAll((h) => h.slice(0, 2).map((x) => x.getAttribute('data-testid')))).toEqual(['bs-hit-Mt-5-3', 'bs-hit-Lk-6-20']);
         expect(await hits.first().locator('mark').allTextContents()).toEqual(expect.arrayContaining(['Блаженні']));
-        await expect(hits.first()).toHaveAttribute('aria-label', /^Мф\. 5:3: /);
+        await expect(hits.first()).toHaveAccessibleName(/^Мф\. 5:3/); // cloud_51 T8: the name = the row's own words (axe label-content-name-mismatch)
         await page.screenshot({ path: `${OUT}bsearch-similar__${prof}.png` });
         let ax = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
         expect(ax.violations.map((x) => `${x.id}: ${x.nodes.map((n) => n.target.join(" ") + " " + n.html.slice(0, 80) + " " + n.failureSummary).join(", ")}`)).toEqual([]);

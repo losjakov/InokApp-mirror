@@ -145,6 +145,22 @@ export function useHardwareBack(): void {
 }
 
 /**
+ * cloud_51 T8 (A-259 (4)(6)): THE «Back closes the open search first» - while `open`, the system Back / the Android back gesture
+ * (Ionic's `ionBackButton`) runs `close` and nothing else; folded, Back goes as before (`useHardwareBack`, priority 10).
+ * T9 (A-264 (2g)): the verse menu / selection bar close first (priority 150), then the search (50), then the page.
+ */
+export function useBackCloses(open: boolean, close: () => void, priority = 50): void {
+  const latest = useRef(close);
+  useEffect(() => { latest.current = close; });
+  useEffect(() => {
+    if (!open) return;
+    const onBack = (ev: Event) => (ev as CustomEvent<{ register(p: number, h: (next: () => void) => void): void }>).detail.register(priority, () => latest.current());
+    document.addEventListener('ionBackButton', onBack);
+    return () => document.removeEventListener('ionBackButton', onBack);
+  }, [open, priority]);
+}
+
+/**
  * A-138: a site LIST link reached this list (src/app/linkRoute.ts `ListEntry` in the location's state) -> `apply` resets it as if just
  * opened. Ionic keeps a tab's page mounted, so the reset is said by the entry's mark, once per mark (Back to the same entry: nothing again).
  */

@@ -1,4 +1,5 @@
 import { IonContent, IonItem, IonLabel, IonList, IonNote, IonPage } from '@ionic/react';
+import { AllLink } from '@/components/AllLink';
 import { SearchField } from '@/components/SearchField';
 import { Busy } from '@/components/Busy';
 import { bookOutline, globeOutline, peopleOutline, homeOutline } from 'ionicons/icons';
@@ -91,12 +92,12 @@ function EparchyView({ id }: { id: number }) {
   return (
     <>
       <PageHeader title={t('more.eparchies')} />
-      <IonContent><EparchyDetail id={id} /></IonContent>
+      <IonContent><EparchyDetail id={id} all /></IonContent>
     </>
   );
 }
 
-function EparchyDetail({ id }: { id: number }) {
+function EparchyDetail({ id, all = false }: { id: number; all?: boolean }) {
   const { db, fts, t, lang, dict } = useApp();
   const navigate = useNavigate();
   const [data, setData] = useState<{ e: EparchyRow | null; houses: Row[] } | undefined>(undefined);
@@ -126,6 +127,7 @@ function EparchyDetail({ id }: { id: number }) {
         )}
         <h1 className="card__title" data-testid="eparchy-title">{title}</h1>
         {about && <p className="card__sub">{about}</p>}
+        {all && <AllLink to={EPARCHIES_PATH} label={t('eparchies.all')} testId="all-eparchies" />}
         <section className="infos">
           <InfoRow label={t('eparchies.monasteries')} icon={homeOutline} testId="eparchy-monasteries">{houses.length}</InfoRow>
           {e.residents != null && <InfoRow label={t('eparchies.residents')} icon={peopleOutline} testId="eparchy-residents">{e.residents}</InfoRow>}

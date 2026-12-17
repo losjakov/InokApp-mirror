@@ -1,4 +1,7 @@
 import { UpdateOffer } from '@/components/UpdateOffer';
+import { BookmarksProvider, BOOKMARKS_PATH } from '@/state/bookmarks';
+import { BookmarksPage } from '@/pages/Bookmarks';
+import { FEATURES_1024 } from '@/app/features1024';
 import { overlayOpen } from '@/components/overlays';
 import { maybeAskReview, noteStart } from '@/state/reviewAsk';
 import { requestStoreReview } from '@/native/inAppReview';
@@ -136,6 +139,7 @@ function Tabs() {
         <Route path="/more/favourites" element={<RouteGuard><FavouritesPage /></RouteGuard>} />
         <Route path="/more/visited" element={<RouteGuard><VisitedPage /></RouteGuard>} />
         <Route path={`${QUOTES_PATH}/:id?`} element={<RouteGuard><QuotesPage /></RouteGuard>} />
+        {FEATURES_1024.bookmarks && <Route path={BOOKMARKS_PATH} element={<RouteGuard><BookmarksPage /></RouteGuard>} />}
         <Route path="/more/language" element={<RouteGuard><LanguagePage /></RouteGuard>} />
         <Route path="/more/notifications" element={<RouteGuard><NotificationsPage /></RouteGuard>} />
         <Route path="/more/commission" element={<RouteGuard><CommissionPage /></RouteGuard>} />
@@ -199,6 +203,7 @@ export function App() {
           <ReadingProvider>
           <ReadAloudProvider>
           <QuotesProvider>
+          <BookmarksProvider>
           <RemindersProvider>
           <IonReactRouter>
             <IonRouterOutlet>
@@ -206,6 +211,7 @@ export function App() {
             </IonRouterOutlet>
           </IonReactRouter>
           </RemindersProvider>
+          </BookmarksProvider>
           </QuotesProvider>
           </ReadAloudProvider>
           </ReadingProvider>

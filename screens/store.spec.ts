@@ -53,7 +53,7 @@ for (const [device, cfg] of Object.entries(DEVICES)) test.describe(`store ${devi
  */
 const FRAMES = readFileSync(new URL('../scripts/store_frames.txt', import.meta.url), 'utf8');
 const frames = (set: 'phone' | 'tablet') => FRAMES.split('\n').filter((l) => l.startsWith(`${set}|`)).map((l) => l.replace('$ART', '1832').split('|').slice(1));
-const RING = { phone: { viewport: { width: 360, height: 640 }, n: 5 }, tablet: { viewport: { width: 960, height: 540 }, n: 5 } } as const; // cloud_50 T9: the SHOT frames
+const RING = { phone: { viewport: { width: 360, height: 640 }, n: 7 }, tablet: { viewport: { width: 960, height: 540 }, n: 7 } } as const; // cloud_51 T12: the SHOT frames
 for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${device}`, () => {
   test.use({ userAgent: ANDROID_UA, viewport: cfg.viewport, colorScheme: 'light', locale: 'en-US', geolocation: KYIV, permissions: ['geolocation'] });
   test('the store frame list, read back as the runs do', async ({ page }) => {
@@ -66,7 +66,7 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
     const tap = async (css: string) => { await expect(onTop(css)).toBeVisible({ timeout: 20_000 }); await onTop(css).evaluate((e) => (e as HTMLElement).click()); };
     const theme = async (t: 'light' | 'dark') => { await go('/more/settings'); await tap(`[data-testid="theme-${t}"]`); await expect.poll(() => check('theme')).toBe(t); };
     await localPictures(page);
-    await fakeSpeech(page, true); // the article frames read aloud (do:raPara2)
+    await fakeSpeech(page, true); // the article frames read aloud (do:raLead)
     // the live eye of card 242 (1146 on 08.11.2026) - the frame «card» waits for it
     await page.route('**/fixtures/views.json', async (r) => r.fulfill({ json: { ...JSON.parse(readFileSync('fixtures/views.json', 'utf8')), 'monasteries/242/views': 1146 } }));
     // the live «Статті» list holds 1832 (the fixture's feed does not): the fixture feed + 1832 of the R-39 sample, for `do:showSelected`
@@ -84,9 +84,9 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
     await page.goto('/home');
     await expect(onTop('[data-testid="home-near"]')).toBeVisible({ timeout: 20_000 });
     const list = frames(device as 'phone' | 'tablet');
-    expect(list.map(([f]) => f), `${device} frames (A-251)`).toEqual(device === 'phone'
-      ? ['01-home-dark', '02-scripture', '03-calendar', '07-quotes', '08-article-listen']
-      : ['01-home-dark', '02-scripture', '03-calendar', '07-publications-article', '08-quotes']);
+    expect(list.map(([f]) => f), `${device} frames (A-268)`).toEqual(device === 'phone'
+      ? ['01-home-dark', '03-scripture', '04-calendar', '05-bookmarks', '06-streams', '08-article-listen', '09-quotes']
+      : ['01-home-dark', '03-scripture', '05-bookmarks', '05-bible-bookmarks', '06-streams', '08-publications-article', '09-quotes']);
     expect(list.length).toBe(cfg.n);
     // cloud_50 T9 (A-251 (3)): the frame outside the sets (`extra_frame`): the /app/versions/ «search» frame - walked on the phone
     const extras = FRAMES.split('\n').filter((l) => l.startsWith('extra|')).map((l) => l.split('|').slice(1));
@@ -126,6 +126,11 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
             const v3 = pg?.querySelector('[data-v="3"]'); const l = pg?.querySelector('[data-testid=rd-line]');
             return v3 && l ? Math.round(v3.getBoundingClientRect().top - l.getBoundingClientRect().bottom) : -999; }), `${lang} ${name}: verse 3 below the reader's line`).toBeGreaterThanOrEqual(0);
         if (steps?.includes('do:wholeRows')) expect(await check('rowsWhole'), `${lang} ${name}: no row cut by the tab bar (NOTE 9)`).toBe('ok');
+        // cloud_51 T12 (SPEC §3): the lead's first paragraph lit under the title, «До місця читання» never in view; «Трансляції»: live, nothing over it
+        if (steps?.includes('do:raLead')) expect(await check('raLeadFrame'), `${lang} ${name}: raLead`).toBe('ok');
+        if (name.includes('streams')) expect(await check('streamsTop'), `${lang} ${name}: streams`).toMatch(/^ok \d+$/);
+        if (name.includes('bookmarks')) await expect(onTop(name.includes('bible') ? '[data-testid="bm-start"]' : '[data-testid="bm-card"]'), `${lang} ${name}: the seeded bookmarks`).toBeVisible();
+        if (steps?.includes('do:seedBookmarks55') && device === 'phone') await expect(onTop('[data-testid="bm-mark-5"]'), `${lang} ${name}: the ribbon at 5:5`).toBeInViewport();
         if (name.includes('map')) expect(await check('mapview'), `${lang} ${name}: the view on Ukraine, the canvas sized (D16)`).toBe('ok');
         expect(await check('crash'), `${lang} ${name}: never the crash screen (E11)`).toBe('none');
         expect(await check('cleanTop'), `${lang} ${name}: no continue card, home at its top, no location-off words (CLOUD_RULES 8b)`).toBe('ok');

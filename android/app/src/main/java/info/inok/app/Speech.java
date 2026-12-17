@@ -5,6 +5,7 @@ import android.media.AudioAttributes;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.util.Log;
 import android.speech.tts.Voice;
 import java.io.File;
 import java.util.ArrayList;
@@ -59,7 +60,7 @@ final class Speech implements TextToSpeech.OnInitListener {
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
             @Override public void onStart(String id) { }
             @Override public void onDone(String id) { if (!recorded(id) && !id.startsWith("sample|")) advance(id); }
-            @Override public void onError(String id) { if (!recorded(id) && !id.startsWith("sample|")) advance(id); }
+            @Override public void onError(String id) { if (!recorded(id) && !id.startsWith("sample|")) failed(id); }
         });
     }
     /** A-249 (4): the engine of a chosen voice (a new TextToSpeech only when it differs from the current one) */
@@ -150,7 +151,13 @@ final class Speech implements TextToSpeech.OnInitListener {
                 tts.setLanguage(localeOf(lang));
                 applyVoice();
                 tts.setSpeechRate(rate);
-                tts.speak(paras[index], TextToSpeech.QUEUE_FLUSH, null, my + ":" + index);
+                // A-262 (5): a step over the engine's limit is said in pieces of the SAME step (QUEUE_ADD; the page sees one step); the id
+                // «gen:index:piece/pieces» - only the last piece advances; pause / seek / rate raise `gen` and drop them all
+                java.util.List<String> parts = SpeechCut.pieces(paras[index], maxInput());
+                for (int i = 0; i < parts.size(); i++) {
+                    int r = tts.speak(parts.get(i), i == 0 ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, my + ":" + index + ":" + i + "/" + parts.size());
+                    if (r != TextToSpeech.SUCCESS) { failed(my + ":" + index + ":" + i + "/" + parts.size()); return; }
+                }
             }
             tell("playing");
         });
@@ -187,10 +194,31 @@ final class Speech implements TextToSpeech.OnInitListener {
         return eng + " " + ver + " | available(" + tag + ")=" + tts.isLanguageAvailable(loc) + " | voice " + voice;
     }
 
-    private void advance(String id) {
+    private int maxInput() { try { return TextToSpeech.getMaxSpeechInputLength(); } catch (RuntimeException e) { return 4000; } }
+    /** the step a failed id belongs to was tried once more already */
+    private int retried = -1;
+    /** A-262 (5): an ERROR result or `onError` = the step once more, then the next one, and a line in the log - never a silent skip */
+    private void failed(String id) {
+        boolean again;
         synchronized (this) {
-            int sep = id.indexOf(':');
-            if (sep < 0 || Integer.parseInt(id.substring(0, sep)) != gen || !playing) return;
+            String[] f = id.split(":");
+            if (f.length < 2 || Integer.parseInt(f[0]) != gen || !playing) return;
+            int step = Integer.parseInt(f[1]);
+            again = retried != step;
+            Log.w("InokSpeech", "step " + step + " of " + paras.length + " failed (" + (f.length > 2 ? "piece " + f[2] : "whole") + ", " + paras[step].length() + " chars)" + (again ? ": said once more" : ": skipped after a second failure"));
+            if (again) { retried = step; say(); return; }
+        }
+        advance(id, true);
+    }
+    private void advance(String id) { advance(id, false); }
+    private void advance(String id, boolean force) {
+        synchronized (this) {
+            String[] f = id.split(":");
+            if (f.length < 2 || Integer.parseInt(f[0]) != gen || !playing) return;
+            if (!force && f.length > 2) { // not the last piece of the step: the page's step stays (the device walk reads this line)
+                String[] k = f[2].split("/");
+                if (k.length == 2 && Integer.parseInt(k[0]) + 1 < Integer.parseInt(k[1])) { Log.i("InokSpeech", "step " + f[1] + " piece " + (Integer.parseInt(k[0]) + 1) + "/" + k[1] + " done"); return; }
+            }
             if (index + 1 < paras.length) { index++; say(); return; }
             playing = false; gen++;
         }
