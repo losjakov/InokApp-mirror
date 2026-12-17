@@ -18,10 +18,10 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * A-246 (cloud_50): the reading texts (a Scripture chapter, a publication) have the app's OWN selection bar; while a selection is inside one
- * (`allow` on), the WebView's ActionMode stays alive (the handles stay: never return false / null - Chromium would clear the selection,
- * `showActionModeOrClearOnFailure`) with an EMPTY menu, so no system toolbar is drawn; the mode is invalidated when that state changes (the
- * page tells it after the toolbar may already be built). Everywhere else the menu is the system's, untouched. The old «В цитати» item is gone.
+ * A-246 / A-267: the reading texts (a Scripture chapter, a publication) have the app's OWN selection bar. The page says `allow(true)` at the
+ * finger's `pointerdown` on a reading text (before the long press selects) and again from `selectionchange`; InokWebView then answers the
+ * floating mode with a silent one (no window). A system toolbar already shown when `allow` turns on (TalkBack, a keyboard) is emptied by
+ * `wrap` on `invalidate`; never null / false (Chromium would clear the selection). Everywhere else the menu is the system's, untouched.
  * Also: Перекласти = the phone's ACTION_PROCESS_TEXT apps in one chooser (`translators` counts them: none = the item hidden); A-248 (5)
  * `reader` = the screen reader's state for the toasts.
  */
@@ -29,6 +29,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public class QuotePlugin extends Plugin {
     static volatile boolean allowed;
     private static ActionMode current;
+    /** the live silent mode of InokWebView (null when none): `allow(false)` while it lives keeps it (the selection stays ours until it ends) */
+    static void silent(ActionMode m) { if (m != null || current instanceof InokWebView.SilentMode) current = m; }
 
     @PluginMethod public void allow(PluginCall call) {
         boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));

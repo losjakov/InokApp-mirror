@@ -9,8 +9,9 @@
 #     no ISO date, no page slide (scripts/swap_walk.js, the same walk as on the iPhone).
 #  T5 (A-248): a quoted verse - the WebView draws the 3 px underline, ❝ first, no ground; the toast with a button shown at 5 s; the native
 #     screen-reader answer (scripts/quote_check.js, the same check as on the iPhone).
-#  T3 (A-246): a long press on a word in a chapter and in a publication -> OUR bar (5 buttons), NO system toolbar (uiautomator: no
-#     floating_toolbar item), the selection kept; «В цитати» from the bar saves (❝); the translators the phone offers (PROCESS_TEXT).
+#  T1 (A-267, was T3 A-246): a long press at the top, the middle and the bottom of a chapter and an article, and in the second text -> OUR
+#     bar, the selection kept, NO system menu: 0 PopupWindow windows in `dumpsys window windows` (+ the frame, looked at); the CONTROL: the
+#     search field's long press shows the system's menu (>= 1). «В цитати» from the bar saves (❝); the translators (PROCESS_TEXT).
 #  T4 (A-247): the Scripture search's speed (scripts/bsearch_check.js): first <= 1.5 s, next <= 300 ms.
 #  T8 (A-251 (7)): InokPdf.make -> the cache file has a «N / M · inok.info» footer stream on every page (>= 2 pages).
 #  T6 (A-249): the native voices of every engine per language; a reading with the chosen voice (logcat «InokSpeech start ... now=<id>»); a
@@ -94,26 +95,48 @@ echo "quote: $Q" >> "$L"
 case "$Q" in 'n='[1-9]*' line=underline thick=3px mark=first bg=rgba(0,0,0,0) toast5s=shown reader='o*) step t5-quote ok;; *) step t5-quote "FAIL:$Q";; esac
 # ---- T3 (A-246): a REAL long press (the system's selection + its ActionMode) in a reading text
 wv_top() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null > "$OUT/ui_$1.xml"; grep -o 'android.webkit.WebView"[^>]*bounds="\[[0-9]*,[0-9]*\]' "$OUT/ui_$1.xml" | head -1 | sed 's/.*bounds="\[[0-9]*,\([0-9]*\)\]/\1/'; }
-sel_step() { # <name> <path> <css of the text>
-  fresh 12; node "$NAV" go "$2" >> "$L" 2>&1; waitfor "$3" 30; sleep 3
-  local xy top x y r bar sys
-  xy=$(ev "(() => { const e = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) $3')).pop(); if (!e) return 'none'; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return Math.round(r.left + 30) + ' ' + Math.round(r.top + 10) + ' ' + devicePixelRatio; })()")
+# A-267 (cloud_51): the old check counted `floating_toolbar` in `uiautomator dump` - BLIND (it never sees another window; the 1.0.23 frames
+# showed both menus while it wrote 0). Now: the app's PopupWindow windows in `dumpsys window windows` (the floating toolbar is one) + the frame.
+popups() { adb shell dumpsys window windows 2>/dev/null | grep -a -c "PopupWindow" || true; }
+press_at() { # <name> <css> <where: top|middle|bottom> -> long press on the element placed at that third of the screen; facts into the log
+  local xy top x y r bar pw
+  xy=$(ev "(() => { const e = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) $2')).find((x) => x.getClientRects().length > 0); if (!e) return 'none'; getSelection().removeAllRanges(); e.scrollIntoView({ block: '$3' === 'top' ? 'start' : '$3' === 'bottom' ? 'end' : 'center' }); const sc = e.closest('ion-content'); if ('$3' === 'top' && sc) sc.scrollByPoint(0, -120, 0); if ('$3' === 'bottom' && sc) sc.scrollByPoint(0, 60, 0); const q = e.getBoundingClientRect(); return Math.round(q.left + 30) + ' ' + Math.round(q.top + 10) + ' ' + devicePixelRatio; })()")
   sleep 1; top=$(wv_top "$1-before"); [ -n "$top" ] || top=0
   read -r x y r <<< "$xy"
-  if [ "$xy" = none ] || [ -z "${r:-}" ]; then step "t3-$1" "FAIL:no text"; return; fi
+  if [ "$xy" = none ] || [ -z "${r:-}" ]; then step "t1-$1" "FAIL:no text"; return; fi
   x=$(python3 -c "print(round($x*$r))"); y=$(python3 -c "print(round($top+$y*$r))")
   adb shell input swipe "$x" "$y" "$x" "$y" 1400; sleep 3
   adb exec-out screencap -p > "$OUT/select_$1.png"
-  bar=$(ev "(() => { const b = document.querySelector('[data-testid=selbar]'); const s = getSelection().toString().trim().length; return (b ? b.querySelectorAll('button').length + ' buttons' : 'no bar') + ' sel=' + s; })()")
-  wv_top "$1-after" > /dev/null; sys=$(grep -c 'floating_toolbar' "$OUT/ui_$1-after.xml" || true)
-  echo "select $1: long press at $x,$y -> $bar; system toolbar nodes=$sys" >> "$L"
-  case "$bar|$sys" in '5 buttons sel='[1-9]*'|0') step "t3-$1" ok;; *) step "t3-$1" "FAIL:$bar/sys=$sys";; esac
+  bar=$(ev "(() => { const b = document.querySelector('[data-testid=selbar]'); const s = getSelection().toString().trim().length; return (b ? b.querySelectorAll('button').length + ' buttons' : 'no bar') + ' sel=' + s + ' told=' + window.__inokOwnSel; })()")
+  pw=$(popups); adb shell dumpsys window windows 2>/dev/null | grep -a "Window #\|PopupWindow" > "$OUT/windows_$1.txt" || true
+  echo "select $1 ($3): long press at $x,$y -> $bar; PopupWindow windows=$pw (windows_$1.txt, select_$1.png)" >> "$L"
+  case "$bar|$pw" in [1-9]' buttons sel='[1-9]*'told=true|0') step "t1-$1" ok;; *) step "t1-$1" "FAIL:$bar/popups=$pw";; esac
+}
+sel_step() { # <name> <path> <css of the text>: top, middle and bottom of the text
+  fresh 12; node "$NAV" go "$2" >> "$L" 2>&1; waitfor "$3" 30; sleep 3
+  press_at "$1-top" "$3" top; ev "(getSelection().removeAllRanges(), 'cleared')" >> "$L"; sleep 1
+  press_at "$1-middle" "$3" middle; ev "(getSelection().removeAllRanges(), 'cleared')" >> "$L"; sleep 1
+  press_at "$1" "$3" bottom
 }
 sel_step chapter /bible/mt/5 '[data-testid=bible-chapter] [data-v="5"]'
 SQ=$(ev "(() => { const b = document.querySelector('[data-testid=selbar-add]'); if (!b) return 'no bar'; b.click(); return new Promise((ok) => setTimeout(() => ok(document.querySelectorAll('.ion-page:not(.ion-page-hidden) .q-mark').length + ' marks'), 1500)); })()")
 echo "select chapter -> В цитати: $SQ" >> "$L"
 case "$SQ" in [1-9]*' marks') step t3-quote ok;; *) step t3-quote "FAIL:$SQ";; esac
 sel_step article "/articles?id=2866" '[data-testid=article] .aview__body p'
+# both texts: cs + ru kept, the long press in the SECOND column
+ev "Capacitor.Plugins.Preferences.set({ key: 'reader.v1', value: JSON.stringify({ text: 'cs', second: 'ru' }) }).then(() => 'kept cs+ru')" >> "$L"
+fresh 12; node "$NAV" go /bible/mt/5 >> "$L" 2>&1; waitfor '[data-testid=bible-chapter] [data-v]' 30; sleep 3
+press_at chapter-second '[data-testid=bible-chapter] .rv__b' middle
+ev "Capacitor.Plugins.Preferences.remove({ key: 'reader.v1' }).then(() => 'reader settings cleared')" >> "$L"
+# the CONTROL: the search field keeps the system's own menu (>= 1 PopupWindow) - proves the count can see a menu at all
+fresh 12; node "$NAV" go /bible >> "$L" 2>&1; waitfor '[data-testid=bs-field] input' 30; sleep 2
+FXY=$(ev "(() => { const i = document.querySelector('[data-testid=bs-field] input'); i.focus(); const q = i.getBoundingClientRect(); return Math.round((q.left + 20) * devicePixelRatio) + ' ' + Math.round((q.top + q.height / 2) * devicePixelRatio); })()")
+adb shell input text blazhenni; sleep 1
+read -r fx fy <<< "$FXY"; FT=$(wv_top field); [ -n "$FT" ] || FT=0
+adb shell input swipe "$fx" "$((fy + FT))" "$fx" "$((fy + FT))" 1400; sleep 3
+adb exec-out screencap -p > "$OUT/select_field.png"; FP=$(popups)
+echo "control: long press in the search field -> PopupWindow windows=$FP told=$(ev "String(window.__inokOwnSel)") (select_field.png)" >> "$L"
+case "$FP" in [1-9]*) step t1-control ok;; *) step t1-control "FAIL:no system menu in the search field (popups=$FP)";; esac
 TR=$(ev "Capacitor.Plugins.InokQuote.translators().then((r) => String(r.n)).catch((x) => 'error ' + x.message)")
 echo "translators (PROCESS_TEXT apps): $TR" >> "$L"
 case "$TR" in [0-9]*) step t3-translators ok;; *) step t3-translators "FAIL:$TR";; esac

@@ -77,6 +77,12 @@ export function useQuotable(ref: RefObject<HTMLElement | null>, resolve: Resolve
     return () => { roots.delete(id); };
   }, [ref, kind]);
 }
+/** A-267: is this node inside a registered reading text of the shown page (the finger's `pointerdown`, before any selection exists) */
+export function inReadingText(n: Node | null): boolean {
+  if (!n) return false;
+  for (const r of roots.values()) { const el = r.el(); if (el && el.contains(n) && !el.closest('.ion-page-hidden')) return true; }
+  return false;
+}
 function owner(sel: Selection | null): { el: () => HTMLElement | null; resolve: Resolve; kind: TextKind } | null {
   if (!sel || sel.isCollapsed || !sel.rangeCount || !sel.toString().trim()) return null;
   const n = sel.getRangeAt(0).commonAncestorContainer;
@@ -102,9 +108,13 @@ export function QuoteHost() {
       });
     };
     const onTap = () => { const sel = document.getSelection(); const o = owner(sel); const q = o && sel ? o.resolve(sel) : null; if (q) { void add(q); sel?.removeAllRanges(); } };
+    // A-267: the phone is told BEFORE the long press selects (~0.4 s): a finger down on a reading text -> our menu only; elsewhere the
+    // system's. `selectionchange` above stays the second net (TalkBack, a keyboard selection) and empties a menu already shown.
+    const onDown = (e: PointerEvent) => ownSelection(inReadingText(e.target as Node));
     document.addEventListener('selectionchange', onSel);
+    document.addEventListener('pointerdown', onDown, true);
     window.addEventListener(QUOTE_EVENT, onTap);
-    return () => { cancelAnimationFrame(raf); document.removeEventListener('selectionchange', onSel); window.removeEventListener(QUOTE_EVENT, onTap); };
+    return () => { cancelAnimationFrame(raf); document.removeEventListener('selectionchange', onSel); document.removeEventListener('pointerdown', onDown, true); window.removeEventListener(QUOTE_EVENT, onTap); };
   }, [add]);
   const range = useCallback(() => { const s = document.getSelection(); return s && s.rangeCount && !s.isCollapsed ? s.getRangeAt(0) : null; }, []);
   const close = useCallback(() => { document.getSelection()?.removeAllRanges(); setOwn(null); }, []);

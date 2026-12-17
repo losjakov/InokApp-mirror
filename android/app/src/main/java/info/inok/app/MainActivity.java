@@ -102,11 +102,8 @@ public class MainActivity extends BridgeActivity {
 
     private String navJs;
 
-    /** cloud_49 T19: the WebView's text-selection menu gets «В цитати» after «Копіювати» (QuotePlugin.wrap); every other action mode as it is */
-    @Override
-    public android.view.ActionMode onWindowStartingActionMode(android.view.ActionMode.Callback callback, int type) {
-        return super.onWindowStartingActionMode(QuotePlugin.wrap(callback), type);
-    }
+    // A-267 (cloud_51): no action-mode override here any more - Activity answers null for a FLOATING mode and DecorView then builds the
+    // toolbar with ITS OWN callback (AOSP 8.0 - 16), so a wrapper given here never reached the menu. The view decides: InokWebView.
 
     /** NavOverlap -> the page's --inok-nav-{left,right,bottom}; sent only when it changed (or to a new page). Native log = the proof on a
      *  non-debuggable build (the qa page has no console lines, REF_gotchas_4). */

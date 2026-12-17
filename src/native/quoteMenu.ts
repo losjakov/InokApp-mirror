@@ -22,6 +22,7 @@ let last = '';
 /** the selection is inside a reading text (`on`): the system menu stays empty there */
 export function ownSelection(on: boolean): void {
   const k = String(on);
+  (window as { __inokOwnSel?: boolean }).__inokOwnSel = on; // A-267: the browser / device walks read what the phone was told last
   if (k === last || !isNative()) return;
   // the simulator ring only (cloud_50 R1): the walk plants a selection once WITHOUT the native menu calls - is it the native side that loses it?
   if (import.meta.env.VITE_SIM_DRIVER === '1' && (window as { __inokSelNoNative?: boolean }).__inokSelNoNative) return;
