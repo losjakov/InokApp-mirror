@@ -633,6 +633,17 @@ test.describe('T9 A-264 (2) the verse tap, phone', () => {
     await page.waitForTimeout(300); await page.screenshot({ path: `${OUT}verse-menu-numbers-off__phone-light.png` });
     await axe0(page, '[data-testid=bible-chapter]');
   });
+  test('(b) a click with NO pointer of its own (TalkBack / a switch: a synthetic click) opens the menu even after a touch elsewhere', async ({ page }) => {
+    // RUN 2 (emulator 50178500179, API 31 + 36): t10-kept «no Закладка» - the synthetic click was compared with the LAST touch (a long press
+    // seconds earlier, far away) and dropped; an accessibility click carries no pointerdown of its own
+    await open(page);
+    await tapWords(page, 4); expect((await pickFacts(page)).head).toContain('10:4');
+    await shown(page, '[data-testid=qpick-close]').click(); await page.waitForTimeout(1800);
+    await page.evaluate(() => { const t = [...document.querySelectorAll<HTMLElement>('.ion-page:not(.ion-page-hidden) [data-testid=rv-2]')].find((z) => z.getClientRects().length)!;
+      t.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 1, clientY: 1 })); });
+    await page.waitForTimeout(500);
+    expect((await pickFacts(page)).head, 'the verse menu of verse 2').toContain('10:2');
+  });
   test('03 two taps 1 and 3 = ONE range 1-3 lit = what is copied; inside ends it, the edge takes off, the only one closes', async ({ page }) => {
     await open(page);
     await tapWords(page, 1); await tapWords(page, 3);
@@ -716,6 +727,19 @@ test.describe('T9 A-264 (2h) two texts', () => {
 });
 
 // ---- T10 (A-264): the bookmarks. RED on v1.0.23: no «Закладка» in the verse menu, no header icon, no «Мої закладки», no block on /bible.
+/** the words of `css` (shown page) that a line break cuts inside: a word drawn on two lines = its own range has 2+ line boxes */
+export const brokenWords = (p: Page, css: string) => p.evaluate((sel) => {
+  const out: string[] = [];
+  for (const e of Array.from(document.querySelectorAll(`.ion-page:not(.ion-page-hidden) ${sel}`))) {
+    const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+      const t = n.textContent ?? ''; const re = /\S+/g; let m: RegExpExecArray | null;
+      while ((m = re.exec(t))) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+        const tops = new Set(Array.from(r.getClientRects()).map((x) => Math.round(x.top))); if (tops.size > 1) out.push(m[0]); }
+    }
+  }
+  return out;
+}, css);
 export const seedBookmarks = async (p: Page, lang = 'uk') => {
   const F = JSON.parse(readFileSync(new URL('./fixtures/bookmarks_1024.json', import.meta.url), 'utf8')) as Record<string, unknown>;
   await p.evaluate((bookmarks) => { (window as { __inokBookmarksSeeded?: string }).__inokBookmarksSeeded = '';
@@ -787,11 +811,13 @@ for (const vp of [{ name: 'phone-light', w: 390, h: 844, app: 'light', font: 100
       const cut = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ion-page:not(.ion-page-hidden) .bm-card *')].filter((e) => {
         const c = e.closest('.bm-card')!.getBoundingClientRect(), r = e.getBoundingClientRect(); return (e.children.length === 0 && e.scrollWidth > e.clientWidth + 1) || r.right > c.right + 1; }).length);
       expect(cut, 'nothing cut').toBe(0);
+      expect(await brokenWords(page, '.bm-card__t b'), 'no name broken inside a word').toEqual([]);
       await page.waitForTimeout(500); await page.screenshot({ path: `${OUT}bookmarks__${vp.name}.png`, fullPage: false });
       await axe0(page, '[data-testid=bm-page]');
       const inApp = (to: string) => page.evaluate((u) => { history.pushState({}, '', u); dispatchEvent(new PopStateEvent('popstate')); }, to); // the browser's db lives in the page
       await inApp('/bible');
       await expect(page.locator('.ion-page:not(.ion-page-hidden) [data-testid=bm-srow]')).toHaveCount(3, { timeout: 30_000 });
+      expect(await brokenWords(page, '.bm-srow__t b, .bm-srow__t span'), 'no name broken inside a word (320 @ 200 %: «Єванге|ліє» was)').toEqual([]);
       await page.waitForTimeout(500); await page.screenshot({ path: `${OUT}bible-bookmarks__${vp.name}.png` });
       await axe0(page, '[data-testid=bm-start]');
       await inApp('/more');
@@ -913,5 +939,25 @@ test.describe('T11 A-268 Q19 the continue card follows the language', () => {
     await page.waitForTimeout(2500);
     await expect(shown(page, '[data-testid=continue] .continue__title')).toHaveText('Обитель дитячої радості');
     await expect(page.locator('ion-alert, ion-toast.app-toast:not(.app-banner)')).toHaveCount(0);
+  });
+});
+
+test.describe('RUN 2 device probes (emulator 50178500179)', () => {
+  test.use({ viewport: { width: 360, height: 740 }, userAgent: ANDROID_UA, locale: 'uk-UA' });
+  test('t3-facts: verse 5 cut by a saved quote into short pieces still gets a planted range -> OUR bar of 5 (API 36 said «no text»)', async ({ page }) => {
+    await page.goto('/bible/mt/5');
+    await shown(page, '[data-testid=bible-chapter] [data-v="5"]').waitFor({ timeout: 30_000 });
+    await page.waitForTimeout(800);
+    // a quote in the middle of verse 5 (as the walk's «В цитати» step leaves it): every text node of the verse shorter than 30
+    await page.evaluate(() => { const e = [...document.querySelectorAll<HTMLElement>('.ion-page:not(.ion-page-hidden) [data-testid=rv-5]')].find((z) => z.getClientRects().length)!;
+      const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n: Node | null; while ((n = w.nextNode())) if ((n as Text).data.trim().length > 30) break;
+      const r = document.createRange(); r.setStart(n!, 14); r.setEnd(n!, 24); getSelection()!.removeAllRanges(); getSelection()!.addRange(r); });
+    await page.waitForTimeout(600);
+    await shown(page, '[data-testid=selbar-add]').click(); await page.waitForTimeout(1500);
+    const longest = await page.evaluate(() => { const e = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=rv-5]')!;
+      const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let m = 0, n: Node | null; while ((n = w.nextNode())) m = Math.max(m, (n as Text).data.trim().length); return m; });
+    expect(longest, 'the quote really cut the verse').toBeLessThan(30);
+    const f = await page.evaluate(readFileSync(new URL('../scripts/sel_facts.js', import.meta.url), 'utf8').replace('__MODE__', 'plant')) as string;
+    expect(f).toMatch(/^bar=5 coll=false len=\d+ in=true /);
   });
 });

@@ -674,9 +674,11 @@ a3_cloud50() {
     *) a3 "T3 our selection bar - a REAL long press (R1)" FAIL "${f3:-no answer}";; esac
   # cloud_51 T9 (A-264 (2)): a plain TAP on the WORDS of verse 2 opens the verse menu, nothing selected (A-138: the same as the emulator's
   # t9-tap). A real finger = idb ui tap (no duration); without idb the page's own pointerdown + click at the same point (NOT a gesture proof)
-  local t9xy t9 t9how="script click"
+  local t9xy t9 t9how="script click" t9js
   ev "(getSelection().removeAllRanges(), document.querySelector('[data-testid=qpick-close]')?.click(), 'ok')" > /dev/null; sleep 1
-  t9xy=$(ask "(() => { const e = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=rv-2]'); if (!e) return 'none'; e.scrollIntoView({ block: 'center' }); const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (n.data.trim().length > 12 && !n.parentElement.closest('button')) break; if (!n) return 'none'; const r = document.createRange(); r.selectNodeContents(n); const q = r.getClientRects()[0]; return Math.round(q.left + Math.min(40, q.width / 2)) + ',' + Math.round(q.top + q.height / 2); })()")
+  # RUN 2 lesson (emulator API 31): the point read while the reader's header was coming back -> read until two reads 1 s apart agree
+  t9js="(() => { const e = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=rv-2]'); if (!e) return 'none'; e.scrollIntoView({ block: 'center' }); const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (n.data.trim().length > 12 && !n.parentElement.closest('button')) break; if (!n) return 'none'; const r = document.createRange(); r.selectNodeContents(n); const q = r.getClientRects()[0]; return Math.round(q.left + Math.min(40, q.width / 2)) + ',' + Math.round(q.top + q.height / 2); })()"
+  t9xy=$(ask "$t9js"); local t9b="";  for _ in 1 2 3 4 5; do sleep 1; t9b=$(ask "$t9js"); [ "$t9b" = "$t9xy" ] && break; t9xy="$t9b"; done
   sleep 1
   if [ -n "${IDB:-}" ] && [[ "$t9xy" =~ ^[0-9]+,[0-9]+$ ]]; then
     (idb_companion --udid "$U" > "$OUT/idb_companion_t9.txt" 2>&1 &) ; sleep 6

@@ -270,7 +270,10 @@ mark.f-hit.f-hit--cur { background: #ff9f1c; color: #1d2428; outline: 2px solid 
 .rd-page .bm-btn--on { background: var(--rd-accent); color: var(--rd-bg); }
 /* the start page, «Мої закладки» */
 .bm-start .all-row { margin: 0; }
-.bm-srow { width: 100%; }
+.bm-srow { width: 100%; flex-wrap: wrap; }
+/* cloud_51 (320 px at 200 %: «Єванге|ліє» broken inside the word): the name keeps room for its longest word; the day's mark goes under it */
+.bm-srow__t { flex: 1 1 7em; }
+.bm-srow .bm-day { margin-inline-start: auto; }
 .bm-day { flex: 0 1 auto; margin-inline-start: auto; overflow-wrap: break-word; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
 .bm-page { padding: 8px 16px 24px; }
 .bm-note { margin: 4px 0 10px; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }

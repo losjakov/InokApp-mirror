@@ -61,6 +61,8 @@ final class Speech implements TextToSpeech.OnInitListener {
             @Override public void onStart(String id) { }
             @Override public void onDone(String id) { if (!recorded(id) && !id.startsWith("sample|")) advance(id); }
             @Override public void onError(String id) { if (!recorded(id) && !id.startsWith("sample|")) failed(id); }
+            // RUN 2 (API 31): «step 0 failed (piece 0/3)» twice with no reason in the log -> the engine's own error code is written first
+            @Override public void onError(String id, int code) { if (!id.startsWith("rec|") && !id.startsWith("sample|")) Log.w("InokSpeech", "engine error " + code + " on " + id); onError(id); }
         });
     }
     /** A-249 (4): the engine of a chosen voice (a new TextToSpeech only when it differs from the current one) */
@@ -156,7 +158,7 @@ final class Speech implements TextToSpeech.OnInitListener {
                 java.util.List<String> parts = SpeechCut.pieces(paras[index], maxInput());
                 for (int i = 0; i < parts.size(); i++) {
                     int r = tts.speak(parts.get(i), i == 0 ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, my + ":" + index + ":" + i + "/" + parts.size());
-                    if (r != TextToSpeech.SUCCESS) { failed(my + ":" + index + ":" + i + "/" + parts.size()); return; }
+                    if (r != TextToSpeech.SUCCESS) { Log.w("InokSpeech", "speak() returned " + r + " for piece " + i + "/" + parts.size() + " (" + parts.get(i).length() + " chars, max " + maxInput() + ")"); failed(my + ":" + index + ":" + i + "/" + parts.size()); return; }
                 }
             }
             tell("playing");

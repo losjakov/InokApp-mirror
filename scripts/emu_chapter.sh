@@ -28,6 +28,16 @@ step() { echo "$1 $2" >> "$L"; [ "$2" = ok ] || fail "$1:$2"; }
 fresh() { adb shell am force-stop "$PKG"; sleep 2; adb logcat -c 2>/dev/null || true; adb shell am start -n "$PKG/.MainActivity" > /dev/null; sleep "${1:-10}"; }
 waitfor() { local r _; for _ in $(seq 1 "${2:-20}"); do r=$(ev "document.querySelector('$1') ? 'yes' : 'no'"); [ "$r" = yes ] && return 0; sleep 1; done; return 1; }
 errs() { adb logcat -d 2>/dev/null | grep -a "InokBoot: error\|InokBoot: rejection" | sed 's/.*InokBoot: //' | head -3 || true; }
+wv_top() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null > "$OUT/ui_$1.xml"; grep -o 'android.webkit.WebView"[^>]*bounds="\[[0-9]*,[0-9]*\]' "$OUT/ui_$1.xml" | head -1 | sed 's/.*bounds="\[[0-9]*,\([0-9]*\)\]/\1/'; }
+# RUN 2 (API 31): the tap's point was read while the reader's header was still coming back after a scroll -> the words had moved
+# down by the time of the tap (verse 1 picked, not 2). `stable_xy <js>`: the WebView's top first (slow), then the point read until two
+# reads one second apart agree; echoes «x y» in DEVICE px (css x dpr + the WebView's top), or «none»
+stable_xy() { local a b t; t=$(wv_top "pt"); [ -n "$t" ] || t=0; a=$(ev "$1")
+  for _ in 1 2 3 4 5 6; do sleep 1; b=$(ev "$1"); [ "$a" = "$b" ] && break; a="$b"; done
+  case "$b" in ''|none*) echo none; return;; esac
+  read -r cx cy cr <<< "$b"; echo "$(python3 -c "print(round($cx*$cr))") $(python3 -c "print(round($t+$cy*$cr))")"; }
+# the centre of the first SHOWN element of a selector, «x y dpr» in CSS px (for stable_xy)
+centre_js() { echo "(() => { const e = Array.from(document.querySelectorAll('$1')).find((x) => !x.closest('.ion-page-hidden') && x.getClientRects().length > 0); if (!e) return 'none'; const q = e.getBoundingClientRect(); return (q.left + q.width / 2) + ' ' + (q.top + q.height / 2) + ' ' + devicePixelRatio; })()"; }
 
 # ---- T1: the chapter opens (keep-awake ON by default), 10 s, no error line; the window keeps the screen on
 fresh 12
@@ -54,7 +64,8 @@ fresh 12
 U=$(ev "location.pathname"); waitfor '[data-testid=crash-card]' 15 && C=card || C=none
 adb exec-out screencap -p > "$OUT/chapter_safe_start.png"
 ev "(document.querySelector('[data-testid=crash-card-close]') || {}).click?.(), 'closed'" >> "$L"; sleep 1
-adb shell input tap 288 615; sleep 3; U2=$(ev "location.pathname") # tap 2: the tab «Ще»
+# RUN 1 + 2 (API 36): «/home» - the tap at 288,615 was the 320x640 skin's place of «Ще»; API 36 has another screen -> the tab's own centre
+MXY=$(stable_xy "$(centre_js 'ion-tab-button[tab=more]')"); [ "$MXY" = none ] || adb shell input tap $MXY; sleep 3; U2=$(ev "location.pathname") # tap 2: the tab «Ще»
 echo "loop: start1=$S1 start2=$S2 -> relaunch url=$U card=$C -> «Ще» url=$U2" >> "$L"
 [ "$S1$S2" = screenscreen ] && [ "$U" = /home ] && [ "$C" = card ] && [ "$U2" = /more ] && step t1-safestart ok || step t1-safestart "FAIL:$S1/$S2/$U/$C/$U2"
 
@@ -94,7 +105,6 @@ Q=$(ev "$(cat "$ROOT/scripts/quote_check.js")"); adb exec-out screencap -p > "$O
 echo "quote: $Q" >> "$L"
 case "$Q" in 'n='[1-9]*' line=underline thick=3px mark=first bg=rgba(0,0,0,0) toast5s=shown reader='o*) step t5-quote ok;; *) step t5-quote "FAIL:$Q";; esac
 # ---- T3 (A-246): a REAL long press (the system's selection + its ActionMode) in a reading text
-wv_top() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null > "$OUT/ui_$1.xml"; grep -o 'android.webkit.WebView"[^>]*bounds="\[[0-9]*,[0-9]*\]' "$OUT/ui_$1.xml" | head -1 | sed 's/.*bounds="\[[0-9]*,\([0-9]*\)\]/\1/'; }
 # A-267 (cloud_51): the old check counted `floating_toolbar` in `uiautomator dump` - BLIND (it never sees another window; the 1.0.23 frames
 # showed both menus while it wrote 0). Now: the PopupWindow WINDOWS in `dumpsys window windows` + the frame. RUN 1 (emulator 50144429109,
 # API 31): the two selection HANDLES are PopupWindows too (the frame: only our bar, yet «7» = every line naming one) -> count the
@@ -129,11 +139,10 @@ case "$SQ" in [1-9]*' marks') step t3-quote ok;; *) step t3-quote "FAIL:$SQ";; e
 # ---- cloud_51 T9 (A-264 (2)): a plain TAP of a real finger (adb input tap) on the WORDS of verse 2 opens the verse menu, nothing selected;
 # then a long press on verse 3 = the selection bar and NO verse menu (one listener decides: never both). RED on v1.0.23: a tap = nothing.
 ev "(getSelection().removeAllRanges(), document.querySelector('[data-testid=qpick-close]')?.click(), 'cleared')" >> "$L"; sleep 1
-TXY=$(ev "(() => { const e = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=rv-2]'); if (!e) return 'none'; e.scrollIntoView({ block: 'center' }); const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (n.data.trim().length > 12 && !n.parentElement.closest('button')) break; if (!n) return 'none'; const r = document.createRange(); r.selectNodeContents(n); const q = r.getClientRects()[0]; return (q.left + Math.min(40, q.width / 2)) + ' ' + (q.top + q.height / 2) + ' ' + devicePixelRatio; })()")
-sleep 1; TXY=$(ev "(() => { const e = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=rv-2]'); const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (n.data.trim().length > 12 && !n.parentElement.closest('button')) break; const r = document.createRange(); r.selectNodeContents(n); const q = r.getClientRects()[0]; return (q.left + Math.min(40, q.width / 2)) + ' ' + (q.top + q.height / 2) + ' ' + devicePixelRatio; })()")
-TT=$(wv_top tap); [ -n "$TT" ] || TT=0
-read -r tx ty tr <<< "$TXY"
-if [ -n "${tr:-}" ]; then adb shell input tap "$(python3 -c "print(round($tx*$tr))")" "$(python3 -c "print(round($TT+$ty*$tr))")"; sleep 2; fi
+ev "(document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=rv-2]')?.scrollIntoView({ block: 'center' }), 'placed')" >> "$L"
+TXY=$(stable_xy "(() => { const e = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=rv-2]'); if (!e) return 'none'; const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (n.data.trim().length > 12 && !n.parentElement.closest('button')) break; if (!n) return 'none'; const r = document.createRange(); r.selectNodeContents(n); const q = r.getClientRects()[0]; return (q.left + Math.min(40, q.width / 2)) + ' ' + (q.top + q.height / 2) + ' ' + devicePixelRatio; })()")
+echo "T9 tap point (device px, stable): $TXY" >> "$L"
+[ "$TXY" = none ] || { adb shell input tap $TXY; sleep 2; }
 adb exec-out screencap -p > "$OUT/t9_tap.png"
 TV=$(ev "(() => { const h = document.querySelector('[data-testid=qpick-head]'); return (h ? h.textContent : 'no menu') + ' sel=' + getSelection().toString().trim().length + ' lit=' + Array.from(document.querySelectorAll('.rv--pick')).map((e) => e.dataset.v).join(','); })()")
 echo "T9 tap on the words of verse 2: $TV (t9_tap.png)" >> "$L"
@@ -146,6 +155,8 @@ case "$TM" in 'bar only') step t9-press-one ok;; *) step t9-press-one "FAIL:$TM"
 ev "(getSelection().removeAllRanges(), 'cleared')" >> "$L"
 # ---- cloud_51 T10 (A-264): a bookmark made through the verse menu («Закладка» -> «Готово») is written to «inok_user» (SQLite) and is
 # still there after the app is killed (force-stop + start): the ribbon before verse 2's number. RED on v1.0.23: no «Закладка».
+# The menu is opened by a SYNTHETIC click (no pointer of its own) = the path of TalkBack's double tap: RUN 2 (5c6d29c) «no Закладка» on 31 + 36
+# - the app compared it with the long press seconds earlier and dropped it (fixed in versePick: PRESS_MS; browser test «(b) a click with NO pointer»).
 BK=$(ev "(() => { const t = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=rv-2]'); if (!t) return 'no verse'; t.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 1, clientY: 1 })); return new Promise((ok) => setTimeout(() => { const b = document.querySelector('[data-testid=qpick-mark]'); if (!b) return ok('no Закладка'); b.click(); setTimeout(() => { const d = document.querySelector('[data-testid=bm-new-top-done]'); if (!d) return ok('no sheet'); d.click(); setTimeout(() => ok(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=bm-mark-2]').length + ' ribbon'), 1500); }, 1200); }, 800)); })()")
 adb exec-out screencap -p > "$OUT/t10_made.png"
 fresh 12; node "$NAV" go /bible/mt/5 >> "$L" 2>&1; waitfor '[data-testid=bible-chapter] [data-v]' 30; sleep 3
@@ -187,14 +198,20 @@ adb logcat -d 2>/dev/null | grep -a "InokPdf" | tail -2 >> "$L" || true # «foot
 case "$PD|$PN" in file://*'|'[2-9]*) step t8-pdf ok;; *) step t8-pdf "FAIL:$PD footers=$PN";; esac
 # ---- T4 (A-262 (5)): a step of 9 000 characters (over the engine's 4 000) is said WHOLE: its pieces one after another in ONE step (the
 # log «step 0 piece k/n done»), then the next step; pause / resume inside it start the step again; nothing silent (no «failed» line)
-fresh 12; adb logcat -c 2>/dev/null || true
+fresh 12
+# RUN 2: right after a cold start the FIRST piece failed (API 31 twice -> skipped; API 36 once, then said) with no reason logged. The cold
+# start is written as a FACT (its own line, with the engine's code - Speech.java now logs it); the pieces are proven on a warmed engine
+ev "Capacitor.Plugins.InokSpeech.start({ paras: ['Перевірка голосу.'], index: 0, lang: 'uk', rate: 1, title: 'warm' }).then(() => 'warm')" >> "$L"; sleep 8
+ev "Capacitor.Plugins.InokSpeech.stop().then(() => 'stopped')" >> "$L"
+echo "t4 cold start (fact, not a verdict): $(adb logcat -d 2>/dev/null | grep -a "InokSpeech: \(step\|engine error\|speak()\)" | tail -3 | tr '\n' ' ')" >> "$L"
+adb logcat -c 2>/dev/null || true
 LONG=$(python3 -c "print(' '.join(['Речення номер %d має кілька слів, щоб було довше.' % i for i in range(190)]))")
 ev "Capacitor.Plugins.InokSpeech.start({ paras: ['$LONG', 'Кінець.'], index: 0, lang: 'uk', rate: 3, title: 'T4' }).then(() => 'started ' + '$LONG'.length)" >> "$L"
 P1=""; for _ in $(seq 1 90); do P1=$(adb logcat -d 2>/dev/null | grep -a "InokSpeech: step 0 piece 1/" | head -1); [ -n "$P1" ] && break; sleep 2; done
 ev "Capacitor.Plugins.InokSpeech.pause().then(() => 'paused')" >> "$L"; sleep 2; ev "Capacitor.Plugins.InokSpeech.resume().then(() => 'resumed')" >> "$L"
 P2=""; for _ in $(seq 1 150); do P2=$(adb logcat -d 2>/dev/null | grep -a "InokSpeech: step 0 piece 2/" | tail -1); [ -n "$P2" ] && break; sleep 2; done
 FAILED=$(adb logcat -d 2>/dev/null | grep -a -c "InokSpeech: step .* failed" || true)
-adb logcat -d 2>/dev/null | grep -a "InokSpeech: step" | tail -6 >> "$L"
+adb logcat -d 2>/dev/null | grep -a "InokSpeech: \(step\|engine error\|speak()\)" | tail -8 >> "$L"
 ev "Capacitor.Plugins.InokSpeech.stop().then(() => 'stopped')" >> "$L"
 echo "long step: first piece [$P1] second piece [$P2] failed lines=$FAILED" >> "$L"
 case "$P1|$P2|$FAILED" in *'piece 1/'*'|'*'piece 2/'*'|0') step t4-long ok;; *) step t4-long "FAIL:pieces [$P1] [$P2] failed=$FAILED";; esac

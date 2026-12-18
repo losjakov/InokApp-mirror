@@ -14,8 +14,12 @@
   // ios run 8 (oldest iPad, after the T7 chapter walk): the hidden mt/6 page's verse was taken -> len=0, the press at its empty rect
   const e = Array.from(document.querySelectorAll('[data-testid=bible-chapter] [data-v="5"]')).filter((x) => !x.closest('.ion-page-hidden') && x.getClientRects().length > 0).pop();
   if (!e) return 'no verse';
-  const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, { acceptNode: (t) => (t.textContent.trim().length > 30 ? 1 : 3) });
-  const t = w.nextNode(); if (!t) return 'no text';
+  // RUN 2 (API 36): «no text» - an earlier step's saved quote cut verse 5 into text nodes of < 30 characters each -> the LONGEST text node
+  // of the verse; the plant takes 2..28 of it, or (none that long) from the first words node to the end of the last one
+  const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest('button') ? 3 : 1) }); const all = [];
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (n.textContent.trim().length > 2) all.push(n);
+  const t = all.reduce((a, n) => (!a || n.textContent.length > a.textContent.length ? n : a), null);
+  if (!t || e.textContent.trim().length < 30) return 'no text';
   if (MODE !== 'read') {
     getSelection().removeAllRanges(); await wait(150);
     window.__selChg = 0; window.__selT = t; window.__inokSel = { n: 0, owner: '-' };
@@ -27,7 +31,9 @@
     const b = r.getBoundingClientRect(); return Math.round(b.left + b.width / 2) + ',' + Math.round(b.top + b.height / 2);
   }
   if (MODE === 'plant') {
-    const r = document.createRange(); r.setStart(t, 2); r.setEnd(t, 28); getSelection().addRange(r); await wait(1200);
+    const r = document.createRange();
+    if (t.textContent.length >= 28) { r.setStart(t, 2); r.setEnd(t, 28); } else { r.setStart(all[0], 0); r.setEnd(all[all.length - 1], all[all.length - 1].textContent.length); }
+    getSelection().addRange(r); await wait(1200);
   }
   const sel = getSelection(); const bar = document.querySelector('[data-testid=selbar]');
   const us = [];

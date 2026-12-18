@@ -50,9 +50,12 @@ export const OWN_CONTROLS = 'button, a, input, label, [role="button"]';
  * `onVerse` = a plain tap on a verse; `onSelect` = system-selected words appeared inside the text; `lit()` = the arrival light is on (the tap
  * only ends it). Returns the unsubscribe.
  */
+/** a click later than this after its pointerdown is not that touch's click (a long press ends far sooner: the system's 500 ms + a hold) */
+const PRESS_MS = 1500;
+
 export function listenVerseTap(box: HTMLElement, o: { onVerse(v: number, side: 1 | 2): void; onSelect(): void; lit(): boolean }): () => void {
   let had = hasSelection(), endAt = -1e9;
-  let down = { x: 0, y: 0, sel: false, lit: false };
+  let down = { x: 0, y: 0, sel: false, lit: false, t: -1e9 };
   const onSel = () => {
     if (hasSelection()) {
       had = true;
@@ -60,11 +63,14 @@ export function listenVerseTap(box: HTMLElement, o: { onVerse(v: number, side: 1
       if (a && box.contains(a)) o.onSelect();
     } else if (had) { had = false; endAt = performance.now(); }
   };
-  const onDown = (e: PointerEvent) => { down = { x: e.clientX, y: e.clientY, sel: hasSelection() || performance.now() - endAt < 400, lit: o.lit() }; };
+  const onDown = (e: PointerEvent) => { down = { x: e.clientX, y: e.clientY, sel: hasSelection() || performance.now() - endAt < 400, lit: o.lit(), t: performance.now() }; };
   const onClick = (e: MouseEvent) => {
     const el = e.target as Element | null;
     if (el?.closest(OWN_CONTROLS)) return;
     if (e.detail > 1) return; // the second click of a double click = a word is being selected
+    // a click with no touch of its own (TalkBack / VoiceOver / a switch: a synthetic click, RUN 2 t10-kept) is judged by the page NOW,
+    // never by a touch seconds earlier somewhere else
+    if (performance.now() - down.t > PRESS_MS) down = { x: e.clientX, y: e.clientY, sel: false, lit: o.lit(), t: down.t };
     if (down.sel) { document.getSelection()?.removeAllRanges(); return; } // it ONLY closes the selection (iOS keeps it otherwise: WebKit 199430)
     if (hasSelection()) return; // the end of a mouse drag
     if (down.lit) return; // this tap only ends the arrival light
