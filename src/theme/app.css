@@ -680,7 +680,9 @@ ion-modal.form-sheet { --height: auto; --width: 100%; --max-width: 640px; --bord
 .form-sheet__top--off { border-bottom-color: var(--ion-color-step-150, var(--ion-background-color-step-150, #d7dadc)); }
 .form-sheet__head { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; min-height: 44px; }
 .form-sheet__top .form-sheet__grip { margin-bottom: 4px; }
-.form-sheet__head .form-sheet__title { margin: 0; flex: 1 1 min-content; overflow-wrap: normal; }
+/* RUN 3 (mirror screens, 320 px at 200 %): «Налаштування» = one word wider than the row with the runner's font (42 px out). The title keeps its
+   line logic (min-content basis: «Готово» goes under it when both do not fit) and may shrink to the row; only a word longer than the row breaks */
+.form-sheet__head .form-sheet__title { margin: 0; flex: 1 1 min-content; min-width: 0; max-width: 100%; overflow-wrap: break-word; }
 .form-sheet__done { flex: none; min-width: 48px; min-height: 48px; margin: -2px -12px -2px auto; padding: 0 12px; border: 0; border-radius: 8px; background: none;
   color: var(--ion-color-primary); font: inherit; font-weight: 600; }
 .form-sheet__done:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: -2px; }

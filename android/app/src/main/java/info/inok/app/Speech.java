@@ -136,14 +136,14 @@ final class Speech implements TextToSpeech.OnInitListener {
 
     synchronized void start(String[] ps, int at, String lg, float r, String t) {
         paras = ps; lang = lg; rate = r; title = t;
-        index = Math.max(0, Math.min(at, ps.length - 1));
+        to(at);
         playing = true;
         say();
     }
     synchronized void pause() { if (!playing) return; playing = false; gen++; if (ready) tts.stop(); tell("paused"); }
     synchronized void resume() { if (playing || paras.length == 0) return; playing = true; say(); }
-    synchronized void seek(int i) { index = Math.max(0, Math.min(i, paras.length - 1)); playing = true; say(); }
-    synchronized void stop() { playing = false; gen++; if (ready) tts.stop(); paras = new String[0]; index = 0; tell("stopped"); }
+    synchronized void seek(int i) { to(i); playing = true; say(); }
+    synchronized void stop() { playing = false; gen++; if (ready) tts.stop(); paras = new String[0]; to(0); tell("stopped"); }
 
     private void say() {
         final int my = ++gen;
@@ -199,6 +199,8 @@ final class Speech implements TextToSpeech.OnInitListener {
     private int maxInput() { try { return TextToSpeech.getMaxSpeechInputLength(); } catch (RuntimeException e) { return 4000; } }
     /** the step a failed id belongs to was tried once more already */
     private int retried = -1;
+    /** CD S406 (2): the ONLY way to set the step - a new reading, a seek or the next step forgets the earlier step's retry */
+    private void to(int i) { index = Math.max(0, Math.min(i, paras.length - 1)); retried = -1; }
     /** A-262 (5): an ERROR result or `onError` = the step once more, then the next one, and a line in the log - never a silent skip */
     private void failed(String id) {
         boolean again;
@@ -221,7 +223,7 @@ final class Speech implements TextToSpeech.OnInitListener {
                 String[] k = f[2].split("/");
                 if (k.length == 2 && Integer.parseInt(k[0]) + 1 < Integer.parseInt(k[1])) { Log.i("InokSpeech", "step " + f[1] + " piece " + (Integer.parseInt(k[0]) + 1) + "/" + k[1] + " done"); return; }
             }
-            if (index + 1 < paras.length) { index++; say(); return; }
+            if (index + 1 < paras.length) { to(index + 1); say(); return; }
             playing = false; gen++;
         }
         tell("ended");

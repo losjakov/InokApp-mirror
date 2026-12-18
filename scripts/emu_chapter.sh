@@ -28,7 +28,14 @@ step() { echo "$1 $2" >> "$L"; [ "$2" = ok ] || fail "$1:$2"; }
 fresh() { adb shell am force-stop "$PKG"; sleep 2; adb logcat -c 2>/dev/null || true; adb shell am start -n "$PKG/.MainActivity" > /dev/null; sleep "${1:-10}"; }
 waitfor() { local r _; for _ in $(seq 1 "${2:-20}"); do r=$(ev "document.querySelector('$1') ? 'yes' : 'no'"); [ "$r" = yes ] && return 0; sleep 1; done; return 1; }
 errs() { adb logcat -d 2>/dev/null | grep -a "InokBoot: error\|InokBoot: rejection" | sed 's/.*InokBoot: //' | head -3 || true; }
-wv_top() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null > "$OUT/ui_$1.xml"; grep -o 'android.webkit.WebView"[^>]*bounds="\[[0-9]*,[0-9]*\]' "$OUT/ui_$1.xml" | head -1 | sed 's/.*bounds="\[[0-9]*,\([0-9]*\)\]/\1/'; }
+# RUN 3 (API 31): `uiautomator dump` wrote an EMPTY file once (ui_pt.xml 0 bytes) -> top 0 instead of 24 -> the T9 tap one line high. The dump
+# is tried 3 times; the WebView's top does not move within a run, so the last value read stands in when all 3 fail (written in the log)
+wv_top() { local v="" _ last # called as $(wv_top x) = a subshell: the last top is kept in a FILE, not a variable
+  for _ in 1 2 3; do adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null > "$OUT/ui_$1.xml"
+    v=$(grep -o 'android.webkit.WebView"[^>]*bounds="\[[0-9]*,[0-9]*\]' "$OUT/ui_$1.xml" | head -1 | sed 's/.*bounds="\[[0-9]*,\([0-9]*\)\]/\1/'); [ -n "$v" ] && break; sleep 1; done
+  last=$(cat "$OUT/wvtop.txt" 2>/dev/null)
+  if [ -n "$v" ]; then echo "$v" > "$OUT/wvtop.txt"; else v="$last"; echo "wv_top $1: no dump, the last top ${last:-none} used" >> "$L"; fi
+  printf '%s\n' "$v"; }
 # RUN 2 (API 31): the tap's point was read while the reader's header was still coming back after a scroll -> the words had moved
 # down by the time of the tap (verse 1 picked, not 2). `stable_xy <js>`: the WebView's top first (slow), then the point read until two
 # reads one second apart agree; echoes «x y» in DEVICE px (css x dpr + the WebView's top), or «none»
@@ -136,6 +143,20 @@ sel_step chapter /bible/mt/5 '[data-testid=bible-chapter] [data-v="5"]'
 SQ=$(ev "(() => { const b = document.querySelector('[data-testid=selbar-add]'); if (!b) return 'no bar'; b.click(); return new Promise((ok) => setTimeout(() => ok(document.querySelectorAll('.ion-page:not(.ion-page-hidden) .q-mark').length + ' marks'), 1500)); })()")
 echo "select chapter -> В цитати: $SQ" >> "$L"
 case "$SQ" in [1-9]*' marks') step t3-quote ok;; *) step t3-quote "FAIL:$SQ";; esac
+# ---- CD S406 (1): a real finger on OUR bar's «Поділитися» keeps «ours» told; the system's share sheet, Back -> the selection's windows
+# are the handles alone (<= 2), never the system's toolbar again. RED by code reading on bb2fb6df (the bar's pointerdown sent «system's»).
+press_at t1-share '[data-testid=bible-chapter] [data-testid=rv-6]' middle
+SXY=$(stable_xy "$(centre_js '[data-testid=selbar-share]')")
+echo "t1-share: «Поділитися» at (device px, stable): $SXY" >> "$L"
+if [ "$SXY" = none ]; then step t1-share-back "FAIL:no bar"; else
+  adb shell input tap $SXY; sleep 3; adb exec-out screencap -p > "$OUT/share_sheet.png"
+  adb shell input keyevent KEYCODE_BACK; sleep 3; adb exec-out screencap -p > "$OUT/share_back.png"
+  SB=$(ev "(() => 'told=' + window.__inokOwnSel + ' sel=' + getSelection().toString().trim().length + ' bar=' + document.querySelectorAll('[data-testid=selbar]').length)()")
+  SP=$(popups); adb shell dumpsys window windows 2>/dev/null | grep -a "Window #\|PopupWindow" > "$OUT/windows_share_back.txt" || true
+  echo "t1-share: «Поділитися», Back -> $SB; PopupWindow windows=$SP (share_sheet.png, share_back.png, windows_share_back.txt)" >> "$L"
+  case "$SB|$SP" in 'told=true '*'|'[0-2]) step t1-share-back ok;; *) step t1-share-back "FAIL:$SB/popups=$SP";; esac
+fi
+ev "(getSelection().removeAllRanges(), 'cleared')" >> "$L"; sleep 1
 # ---- cloud_51 T9 (A-264 (2)): a plain TAP of a real finger (adb input tap) on the WORDS of verse 2 opens the verse menu, nothing selected;
 # then a long press on verse 3 = the selection bar and NO verse menu (one listener decides: never both). RED on v1.0.23: a tap = nothing.
 ev "(getSelection().removeAllRanges(), document.querySelector('[data-testid=qpick-close]')?.click(), 'cleared')" >> "$L"; sleep 1
@@ -157,7 +178,8 @@ ev "(getSelection().removeAllRanges(), 'cleared')" >> "$L"
 # still there after the app is killed (force-stop + start): the ribbon before verse 2's number. RED on v1.0.23: no «Закладка».
 # The menu is opened by a SYNTHETIC click (no pointer of its own) = the path of TalkBack's double tap: RUN 2 (5c6d29c) «no Закладка» on 31 + 36
 # - the app compared it with the long press seconds earlier and dropped it (fixed in versePick: PRESS_MS; browser test «(b) a click with NO pointer»).
-BK=$(ev "(() => { const t = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=rv-2]'); if (!t) return 'no verse'; t.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 1, clientY: 1 })); return new Promise((ok) => setTimeout(() => { const b = document.querySelector('[data-testid=qpick-mark]'); if (!b) return ok('no Закладка'); b.click(); setTimeout(() => { const d = document.querySelector('[data-testid=bm-new-top-done]'); if (!d) return ok('no sheet'); d.click(); setTimeout(() => ok(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=bm-mark-2]').length + ' ribbon'), 1500); }, 1200); }, 800)); })()")
+# RUN 3 (API 34): «no sheet» at a fixed 1.2 s while 31 / 36 had it -> the sheet's «Готово» is WAITED for (<= 6 s), never a fixed sleep.
+BK=$(ev "(() => { const t = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=rv-2]'); if (!t) return 'no verse'; t.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 1, clientY: 1 })); return new Promise((ok) => setTimeout(() => { const b = document.querySelector('[data-testid=qpick-mark]'); if (!b) return ok('no Закладка'); b.click(); let k = 0; const w = () => { const d = document.querySelector('[data-testid=bm-new-top-done]'); if (!d) return ++k > 24 ? ok('no sheet') : setTimeout(w, 250); d.click(); setTimeout(() => ok(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=bm-mark-2]').length + ' ribbon'), 1500); }; setTimeout(w, 250); }, 800)); })()")
 adb exec-out screencap -p > "$OUT/t10_made.png"
 fresh 12; node "$NAV" go /bible/mt/5 >> "$L" 2>&1; waitfor '[data-testid=bible-chapter] [data-v]' 30; sleep 3
 BK2=$(ev "document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=bm-mark-2]').length + ' ribbon after the restart'")

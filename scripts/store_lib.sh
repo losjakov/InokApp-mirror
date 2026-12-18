@@ -86,7 +86,12 @@ shot_frame() { # file name path ready steps
   # CD S402 (emulator 49491576017 uk tablet7 07: the card came back while the reading went on) - dismissed again RIGHT before the check + shot
   node "$NAVJS" "do" clearReading >> "$S/nav.txt" 2>&1 || echo "STEP FAIL $f: do:clearReading" >> "$S/nav.txt"
   clean=$(check cleanTop); [ "$clean" = ok ] || echo "CLEAN FAIL $f: $clean" >> "$S/nav.txt"   # CLOUD_RULES 8b: no leftover card, home at its top, no location-off words
+  # CD S406 Q1: the «Слухати» frame is shot with the voice GOING - resumed on the lead's first paragraph <= 1 s before the shot, then the same
+  # RA LEAD read-backs once more (the voice must still be on that paragraph, the follow must not have moved the title)
+  case "$steps" in *do:raLead*) v=$(check raPlay); echo "raPlay $f: $v" >> "$S/demo.txt"; case "$v" in playing*) ;; *) echo "RA LEAD FAIL $f: $v" >> "$S/nav.txt";; esac;; esac
   capture "$f"
+  case "$steps" in *do:raLead*) v=$(check raLeadFrame); s2=$(node "$NAVJS" eval "document.querySelector('[data-testid=ra-bar]')?.getAttribute('data-state')" 2>>"$S/nav.txt"); s2="${s2#eval: }"
+    echo "raLead after the shot $f: $v, $s2" >> "$S/demo.txt"; [ "$v|$s2" = "ok|playing" ] || echo "RA LEAD FAIL $f: after the shot $v, $s2" >> "$S/nav.txt";; esac
   # each verdict its own variable (CD S402: the crash verdict overwritten by cleanTop deleted every frame)
   [ "$crash" = none ] || rm -f "$f"   # E11: a crash frame is not kept (the set is then short: store_png.py says FAIL)
 }

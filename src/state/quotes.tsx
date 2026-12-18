@@ -66,6 +66,8 @@ export function useAddQuote(): (q: NewQuote, withComment?: boolean) => Promise<v
 
 // ---- A-246: the reading texts register here; a selection inside one gets OUR bar (SelectionBar) and the system menu is suppressed there
 type Resolve = (sel: Selection) => NewQuote | null;
+/** our selection bar and its «Ще» sheet (src/components/SelectionBar.tsx: `className="selbar"`, `cssClass: 'selbar-more'`) */
+const OUR_BAR = '.selbar, .selbar-more';
 const roots = new Map<number, { el: () => HTMLElement | null; resolve: Resolve; kind: TextKind }>();
 let seq = 0;
 /** a reading text (a chapter, a publication) whose selection the bar acts on */
@@ -111,7 +113,8 @@ export function QuoteHost() {
     const onTap = () => { const sel = document.getSelection(); const o = owner(sel); const q = o && sel ? o.resolve(sel) : null; if (q) { void add(q); sel?.removeAllRanges(); } };
     // A-267: the phone is told BEFORE the long press selects (~0.4 s): a finger down on a reading text -> our menu only; elsewhere the
     // system's. `selectionchange` above stays the second net (TalkBack, a keyboard selection) and empties a menu already shown.
-    const onDown = (e: PointerEvent) => ownSelection(inReadingText(e.target as Node));
+    // CD S406 (1): a finger on OUR bar / its «Ще» sheet acts on the live selection - not «elsewhere»; the phone's word stays as it was
+    const onDown = (e: PointerEvent) => { const n = e.target as Node; if (n instanceof Element && n.closest(OUR_BAR)) return; ownSelection(inReadingText(n)); };
     document.addEventListener('selectionchange', onSel);
     document.addEventListener('pointerdown', onDown, true);
     window.addEventListener(QUOTE_EVENT, onTap);

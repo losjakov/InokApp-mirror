@@ -39,6 +39,23 @@ test.describe('T1 A-267 told at pointerdown', () => {
     await p.dispatchEvent('pointerdown', { bubbles: true });
     expect(await page.evaluate(() => (window as { __inokOwnSel?: boolean }).__inokOwnSel)).toBe(true);
   });
+  // CD S406 (1): a finger on OUR bar (or its «Ще» sheet) while the selection lives is not «outside a reading text». RED before the fix:
+  // the bar's button sent «system's» -> after «Поділитися» / «Перекласти» and Back a new ActionMode could take the system's path.
+  test('a touch inside our selection bar and its «Ще» sheet keeps «ours»', async ({ page }) => {
+    const told = () => page.evaluate(() => (window as { __inokOwnSel?: boolean }).__inokOwnSel);
+    await page.goto('/bible/mt/5');
+    await shown(page, '[data-testid=bible-chapter] [data-testid=rv-5]').waitFor({ timeout: 30_000 });
+    await selectIn(page, 5, 2, 20);
+    await expect(page.getByTestId('selbar')).toBeVisible();
+    expect(await told()).toBe(true);
+    await page.getByTestId('selbar-share').dispatchEvent('pointerdown', { bubbles: true });
+    expect(await told()).toBe(true);
+    await page.getByTestId('selbar-more').click();
+    const sheet = page.getByTestId('selbar-more-sheet');
+    await expect(sheet.getByTestId('selbar-select-all')).toBeVisible();
+    await sheet.getByTestId('selbar-select-all').dispatchEvent('pointerdown', { bubbles: true });
+    expect(await told()).toBe(true);
+  });
 });
 
 /** every visible text inside `root` against its own painted ground (the first non-transparent background up the tree): the worst ones */
@@ -228,12 +245,14 @@ const sheetFacts = (p: Page) => p.evaluate(() => {
   return { titleIn: h.top >= b.top - 1 && h.bottom <= b.bottom, lastAbove: last.bottom <= innerHeight - inset + 1, wide: body.scrollWidth <= body.clientWidth + 1 && Array.from(body.querySelectorAll<HTMLElement>('*')).every((e) => !e.getClientRects().length || e.getBoundingClientRect().right <= b.right + 1), // RUN 2 mirror: «Церковнослов’янська» 330 px in 280
     done: done ? { w: Math.round(done.width), h: Math.round(done.height), right: Math.round(b.right - done.right), over: done.left < h.right - 3 && done.top < h.bottom - 3 && done.bottom > h.top + 3 } : null };
 });
-for (const vp of [{ name: 'phone', w: 360, h: 640, font: 100 }, { name: '320-font200', w: 320, h: 640, font: 200 }] as const) {
+// RUN 3: the mirror's fonts are wider than this sandbox's -> a third case draws everything in a wide font (DejaVu Sans) so a word that only
+// just fits here is caught here, not in the mirror («Налаштування» 42 px out)
+for (const vp of [{ name: 'phone', w: 360, h: 640, font: 100, wide: '' }, { name: '320-font200', w: 320, h: 640, font: 200, wide: '' }, { name: '320-font200-wide', w: 320, h: 640, font: 200, wide: "* { font-family: 'DejaVu Sans' !important; }" }] as const) {
   test.describe(`T5 A-263 the reader panel's head stands, ${vp.name}`, () => {
     test.use({ viewport: { width: vp.w, height: vp.h }, userAgent: ANDROID_UA, locale: 'uk-UA' });
     test('scrolled to the end: title + «Готово» in the box, nothing under a 48 px inset, the word closes, the setting kept', async ({ page }) => {
       await page.addInitScript((f) => document.addEventListener('DOMContentLoaded', () => {
-        const st = document.createElement('style'); st.textContent = `html { font-size: ${f}% !important; --safe-area-inset-bottom: 48px; }`; document.head.append(st); }), vp.font);
+        const st = document.createElement('style'); st.textContent = `html { font-size: ${f.font}% !important; --safe-area-inset-bottom: 48px; } ${f.wide}`; document.head.append(st); }), { font: vp.font, wide: vp.wide });
       await page.goto('/bible/mt/5');
       await shown(page, '[data-testid=bible-chapter] [data-v="3"]').waitFor({ timeout: 30_000 });
       await shown(page, '[data-testid=rd-settings]').click();
@@ -963,5 +982,34 @@ test.describe('RUN 2 device probes (emulator 50178500179)', () => {
     expect(longest, 'the quote really cut the verse').toBeLessThan(30);
     const f = await page.evaluate(readFileSync(new URL('../scripts/sel_facts.js', import.meta.url), 'utf8').replace('__MODE__', 'plant')) as string;
     expect(f).toMatch(/^bar=5 coll=false len=\d+ in=true /);
+  });
+});
+
+// ---- CD S406 (Q2): the copy-file restore - «Додати {a} цитат» counts quotes ONLY; the bookmarks say their own approved line beside it;
+// 0 new quotes + N bookmarks = the bookmark line alone (button and toast). RED before: the button said «Додати 1 цитат» for a bookmark.
+test.describe('Q2 restore counts', () => {
+  test.use({ viewport: profiles['phone-light'].viewport, userAgent: ANDROID_UA, locale: 'uk-UA' });
+  const T = I18N.uk;
+  const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k]));
+  const BM = { name: 'Ранок', code: 'mt', ch: 5, v: 3, color: 0 };
+  const QT = { text: 'Блаженні чисті серцем, бо вони Бога побачать.', anchor: { kind: 'scripture', code: 'mt', ch: 5, v1: 8, v2: 8, tr: 'ukr' }, comments: [], created_at: '2026-12-01T10:00:00.000Z' };
+  const file = (quotes: unknown[]) => ({ name: 'inok-quotes-2026-12-18.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ format: 'inok-quotes', version: 1, exported_at: '2026-12-18T00:00:00.000Z', app_version: '1.0.24', quotes, bookmarks: [BM] })) });
+  test('0 quotes + 1 bookmark -> the bookmark line alone; 1 quote + 1 bookmark -> «Додати 1 цитат» + the bookmark line in the text', async ({ page }) => {
+    const bm = fill(T['bookmarks.restore_sum'], { n: 1, a: 1 });
+    await page.goto('/more/quotes');
+    await page.getByTestId('quotes-file').waitFor({ state: 'attached', timeout: 30_000 });
+    await page.getByTestId('quotes-file').setInputFiles(file([]));
+    const sum = page.getByTestId('quotes-restore-sum');
+    await expect(sum).toBeVisible();
+    await expect(sum.locator('.alert-message')).toHaveText(bm);
+    await expect(sum.locator('.alert-button:not(.alert-button-role-cancel)')).toHaveText(bm);
+    await sum.locator('.alert-button:not(.alert-button-role-cancel)').click();
+    await expect(page.getByTestId('quotes-restored')).toContainText(bm);
+    await expect(page.getByTestId('quotes-restored')).not.toContainText(fill(T['quotes.restored'], { a: 1 }));
+    await expect(sum).toHaveCount(0);
+    await page.getByTestId('quotes-file').setInputFiles(file([{ ...QT }]));
+    await expect(sum).toBeVisible();
+    await expect(sum.locator('.alert-button:not(.alert-button-role-cancel)')).toHaveText(fill(T['quotes.restore_add'], { a: 1 }));
   });
 });

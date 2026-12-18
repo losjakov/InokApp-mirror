@@ -2,7 +2,6 @@ import { holdScreen } from '@/native/keepAwake';
 import { BookmarkSheet, ChapterEnd, Ribbon } from '@/components/bible/Bookmarks';
 import type { Bookmark } from '@/data/bible/bookmarks';
 import { useBookmarks } from '@/state/bookmarks';
-import { FEATURES_1024 } from '@/app/features1024';
 import { awakeIdle } from '@/state/awakeIdle';
 import { IonButton, IonContent, IonIcon, IonPage, useIonRouter, useIonViewDidEnter, useIonViewWillLeave } from '@ionic/react';
 import { bookmark, bookmarkOutline, caretDown, chevronBack, chevronDown, chevronForward, chevronUp, closeOutline, searchOutline, settingsOutline } from 'ionicons/icons';
@@ -296,7 +295,7 @@ export function BibleChapterPage() {
   const bmAll = useBookmarks().all;
   const chapterBms = useMemo(() => {
     const out = new Map<number, Bookmark[]>();
-    if (FEATURES_1024.bookmarks) for (const b of bmAll) if (b.code === book?.code && b.ch === ch) out.set(b.v, [...(out.get(b.v) ?? []), b]);
+    for (const b of bmAll) if (b.code === book?.code && b.ch === ch) out.set(b.v, [...(out.get(b.v) ?? []), b]);
     return out;
   }, [bmAll, book?.code, ch]);
   const [bmSheet, setBmSheet] = useState<{ v: number; verse: boolean } | null>(null);
@@ -439,7 +438,7 @@ export function BibleChapterPage() {
     <IonPage>
       <PageHeader title={book ? bookLabel(book, lang) : t('scripture.title')} name={book ? bookLong(book, lang) : undefined} hidden={hdrHidden} end={<>
         {doc && <SpeakerButton docKey={doc.key} />}
-        {FEATURES_1024.bookmarks && book && (
+        {book && (
           <IonButton onClick={() => { clearPick(); setBmSheet({ v: placeV.current, verse: false }); }} aria-label={t(chapterBms.size ? 'bookmarks.icon_on_a11y' : 'bookmarks.icon_a11y')} data-testid="bm-icon">
             <IonIcon slot="icon-only" icon={chapterBms.size ? bookmark : bookmarkOutline} aria-hidden="true" /></IonButton>
         )}
@@ -503,7 +502,7 @@ export function BibleChapterPage() {
               </div>
             )}
           </div>
-          {FEATURES_1024.bookmarks && book && c1 && <ChapterEnd book={book} ch={ch} />}
+          {book && c1 && <ChapterEnd book={book} ch={ch} />}
           {book && (
             <div className="rd-arrows">
               <IonButton fill="outline" disabled={!prev} onClick={() => go(-1)} data-testid="rd-prev2" aria-label={prev ? `${bookLabel(prev.book, lang)} ${prev.ch} — ${bookLong(prev.book, lang)} ${prev.ch}` : undefined}>
@@ -519,10 +518,10 @@ export function BibleChapterPage() {
         {range && book && (
           <QuotePickBar head={`${refLabel(book, lang, ch, [range])} · ${tCount(t, lang, 'quotes.verse', range[1] - range[0] + 1)}${side === 2 && kP ? ` · ${textName(t, kP)}` : ''}`}
             acts={{ kind: 'scripture', copy: () => void pickCopy(), add: () => pickQuote(false), comment: () => pickQuote(true), share: pickShare, words: pickWords }} onClose={clearPick}
-            mark={FEATURES_1024.bookmarks ? <button type="button" className="qpick__mark" onClick={() => { const v = range[0]; clearPick(); setBmSheet({ v, verse: true }); }} data-testid="qpick-mark">
-              <span><IonIcon icon={bookmarkOutline} aria-hidden="true" />{t('bookmarks.word')}</span></button> : undefined} />
+            mark={<button type="button" className="qpick__mark" onClick={() => { const v = range[0]; clearPick(); setBmSheet({ v, verse: true }); }} data-testid="qpick-mark">
+              <span><IonIcon icon={bookmarkOutline} aria-hidden="true" />{t('bookmarks.word')}</span></button>} />
         )}
-        {FEATURES_1024.bookmarks && book && <BookmarkSheet open={!!bmSheet} onClose={() => setBmSheet(null)} place={{ code: book.code, ch, v: bmSheet?.v ?? 1 }} verse={!!bmSheet?.verse} book={book} />}
+        {book && <BookmarkSheet open={!!bmSheet} onClose={() => setBmSheet(null)} place={{ code: book.code, ch, v: bmSheet?.v ?? 1 }} verse={!!bmSheet?.verse} book={book} />}
         {s && <ReaderPanel open={panel} onClose={() => setPanel(false)} s={s} set={change} sample={c1?.verses[0] ?? null} hasReading={!!ranges} groundShown={ground} />}
       </IonContent>
     </IonPage>

@@ -37,6 +37,9 @@ export function planBookmarks(have: Bookmark[], file: CopyBookmark[]): CopyBookm
 export async function addCopyBookmarks(db: Db, fresh: CopyBookmark[], now: number = Date.now()): Promise<number> {
   const top = Number((await db.query<{ n: number | null }>('SELECT MAX(id) AS n FROM bookmark'))[0]?.n ?? 0);
   let id = Math.max(top + 1, now);
-  await db.transaction(async () => { for (const b of fresh) await putBookmark(db, { ...b, id: id++, prev: null }); });
+  // CD S406 Q2 test: a file from elsewhere (older / hand-made) may lack the optional fields - one NOT NULL lost the whole restore silently
+  const num = (x: unknown, d: number) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
+  await db.transaction(async () => { for (const b of fresh) await putBookmark(db, { ...b, id: id++, prev: null, scope: b.scope ?? null,
+    created: num(b.created, now), moved: num(b.moved, now), portion: num(b.portion, 0), rule: b.rule === 'optina' ? 'optina' : null, day: b.day ?? null, from: b.from ?? null }); });
   return fresh.length;
 }

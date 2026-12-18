@@ -1,6 +1,5 @@
 import { IonContent, IonIcon, IonPage } from '@ionic/react';
 import { StartBookmarks } from '@/components/bible/Bookmarks';
-import { FEATURES_1024 } from '@/app/features1024';
 import { bookOutline, chevronForward } from 'ionicons/icons';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -38,7 +37,7 @@ export function BiblePage() {
           {!m ? <div className="bible__wait"><Busy /></div> : (
             <ScriptureSearch books={<>
               <ContinueBible />
-              {FEATURES_1024.bookmarks && <StartBookmarks />}
+              <StartBookmarks />
               {GROUPS.map((g) => (
                 <section key={g} className="bible__group" aria-labelledby={`bg-${g}`} data-testid={`bible-group-${g}`}>
                   <h2 id={`bg-${g}`} className="list-heading bible__gh">{t(`scripture.group_${g}`)}</h2>

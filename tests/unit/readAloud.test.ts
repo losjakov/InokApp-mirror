@@ -65,3 +65,12 @@ describe('T16 test recordings (A-231 (1)) - inputs and the monotonic rule', () =
   });
 });
 
+
+describe('CD S406 (2): a failed step\'s one retry is per step, not per number', () => {
+  const j = readFileSync('android/app/src/main/java/info/inok/app/Speech.java', 'utf8');
+  it('the step is set ONLY through to(), and to() forgets the retry', () => {
+    expect(j).toMatch(/private void to\(int i\) \{ index = [^}]*retried = -1; \}/);
+    const rest = j.replace(/private void to\(int i\) \{[^}]*\}/, '');
+    expect(rest).not.toMatch(/\bindex\s*(=|\+\+|\+=)(?!=)/);
+  });
+});

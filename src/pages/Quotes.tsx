@@ -161,15 +161,17 @@ export function useQuoteTools(copyOnly = false): { menu: () => void; save: () =>
     // A-264 (12m): «Усі цитати … вже є» ends the work only when the file brings no new bookmark either
     if (!plan.fresh.length && !bFresh.length) { void alert({ message: t('quotes.restore_all'), buttons: [t('common.close')], htmlAttributes: { 'data-testid': 'quotes-restore-all' } }); return; }
     const a = plan.fresh.length;
+    // CD S406 (Q2): the quote count counts quotes ONLY; the bookmarks have their own approved line beside it; 0 new quotes = that line alone
+    const bmLine = fb.length ? t('bookmarks.restore_sum', { n: fb.length, a: bFresh.length }) : '';
     const sum = [plan.n ? t('quotes.restore_sum', { n: plan.n, date: longDate(plan.date, lang), a, b: plan.known.length }) : '',
-      fb.length ? t('bookmarks.restore_sum', { n: fb.length, a: bFresh.length }) : ''].filter(Boolean).join(' ');
+      bmLine].filter(Boolean).join(' ');
     void alert({
       message: sum, htmlAttributes: { 'data-testid': 'quotes-restore-sum' },
-      buttons: [{ text: t('common.cancel'), role: 'cancel' }, { text: t('quotes.restore_add', { a: a + bFresh.length }), handler: () => {
+      buttons: [{ text: t('common.cancel'), role: 'cancel' }, { text: a ? t('quotes.restore_add', { a }) : bmLine, handler: () => {
         void (async () => {
           const k = await applyMerge(db, plan);
           if (bFresh.length) { await addCopyBookmarks(db, bFresh); bms.reload(); }
-          reload(); toast(t('quotes.restored', { a: k + bFresh.length }), { testId: 'quotes-restored' });
+          reload(); toast([k ? t('quotes.restored', { a: k }) : '', bFresh.length ? bmLine : ''].filter(Boolean).join(' '), { testId: 'quotes-restored' });
         })();
       } }],
     });

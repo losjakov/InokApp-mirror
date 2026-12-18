@@ -1,6 +1,5 @@
 import { IonContent, IonIcon, IonItem, IonLabel, IonList, IonPage } from '@ionic/react';
 import { BOOKMARKS_PATH, useBookmarks } from '@/state/bookmarks';
-import { FEATURES_1024 } from '@/app/features1024';
 import { bookmarkOutline, chatboxEllipsesOutline, checkmarkCircleOutline, heartOutline, informationCircleOutline, openOutline, peopleOutline, settingsOutline, starOutline } from 'ionicons/icons';
 import { Fragment } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -31,7 +30,7 @@ export function MorePage() {
     { head: 'more.group_mine', rows: [{ k: 'favourites', icon: starOutline, to: '/more/favourites' }, { k: 'visited', icon: checkmarkCircleOutline, to: '/more/visited' },
       // cloud_49 T20 (A-233): «Мої цитати» third, with its count
       // cloud_51 T10 (A-264 (9)): «Мої закладки» between «Я тут був» and «Мої цитати», with its count
-      ...(FEATURES_1024.bookmarks ? [{ k: 'bookmarks', icon: bookmarkOutline, to: BOOKMARKS_PATH, title: t('bookmarks.title'), sub: bms.length ? tCount(t, lang, 'bookmarks.count', bms.length) : undefined }] : []),
+      { k: 'bookmarks', icon: bookmarkOutline, to: BOOKMARKS_PATH, title: t('bookmarks.title'), sub: bms.length ? tCount(t, lang, 'bookmarks.count', bms.length) : undefined },
       { k: 'quotes', icon: chatboxEllipsesOutline, to: QUOTES_PATH, sub: quotes.length ? tCount(t, lang, 'quotes.count', quotes.length) : undefined }] },
     { head: 'more.settings', rows: [{ k: 'settings', icon: settingsOutline, to: SETTINGS_PATH, sub: t('more.settings_sub') }] },
     { head: 'more.group_about', rows: [

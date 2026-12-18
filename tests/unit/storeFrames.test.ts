@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 // @ts-expect-error - a plain .mjs of scripts/ (no types; the screens import it the same way, outside tsconfig)
-import { CHECKS } from '../../scripts/store_checks.mjs';
+import { ACTIONS, CHECKS } from '../../scripts/store_checks.mjs';
 
 // cloud_38 (E11, D16, REVIEW cloud_37 NOTE 7): a store frame is REFUSED when it shows the crash screen, when it is blank (one colour over the
 // body - the white WebView paint of iOS 26.5) or when its map canvas is painted only in part (the nine Play `05-map` frames of 1.0.11).
@@ -239,5 +239,23 @@ describe('store line-up 1.0.24 (scripts/store_frames.txt, scripts/store_assemble
     const lib = readFileSync(new URL('../../scripts/store_lib.sh', import.meta.url), 'utf8');
     expect(lib).toMatch(/\*do:raLead\*\) v=\$\(check raLeadFrame\)/);
     expect(lib).toMatch(/\*streams\*\) v=\$\(check streamsTop\)/);
+  });
+});
+
+describe('CD S406 Q1: the «Слухати» frame with the voice going', () => {
+  const lib = readFileSync('scripts/store_lib.sh', 'utf8');
+  it('raPlay resumes right before the shot, the RA LEAD read-backs run again after it', () => {
+    const shot = lib.slice(lib.indexOf('shot_frame() {'), lib.indexOf('\n}\n', lib.indexOf('shot_frame() {')));
+    const play = shot.indexOf('check raPlay'), cap = shot.indexOf('capture "$f"');
+    expect(play).toBeGreaterThan(0);
+    expect(cap).toBeGreaterThan(play);
+    expect(shot.slice(play, cap).split('\n').length).toBeLessThanOrEqual(3); // nothing slow between the resume and the shot
+    expect(shot.slice(cap)).toMatch(/check raLeadFrame[\s\S]*ok\|playing/);
+  });
+});
+
+describe('every read-back and action is valid script (a template literal eats a regex backslash - CD S406 PHOTOS facts, caught here)', () => {
+  it.each(Object.entries({ ...CHECKS, ...ACTIONS }) as [string, string][])('%s parses', (_k, v) => {
+    expect(() => new Function(`return ${v}`)).not.toThrow();
   });
 });

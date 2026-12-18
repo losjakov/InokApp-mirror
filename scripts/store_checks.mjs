@@ -96,17 +96,19 @@ export const CHECKS = {
     const inView = (e) => { const r = e.getBoundingClientRect(); const c = (e.closest('ion-content') || document.documentElement).getBoundingClientRect();
       return r.width > 0 && r.height > 0 && r.bottom > Math.max(0, c.top) && r.top < Math.min(innerHeight, c.bottom) && r.right > 0 && r.left < innerWidth; };
     const slots = pg.flatMap((p) => Array.from(p.querySelectorAll('.aview__cover, .card__cover, .chav__img, .eparchy__map, .mrow__cover, .body-pic'))).filter(inView);
-    let wait = 0, empty = 0, img = 0; const which = [];
+    let wait = 0, empty = 0, img = 0; const which = [], facts = [];
     const who = (s) => which.push((s.closest('[data-testid]')?.dataset.testid || s.className).slice(0, 24));
     for (const s of slots) { // CoverImage's own word (data-photo): none = the item has no picture at all (its plain tile) - never a fault
       const st = s.dataset.photo;
       if (st === 'none') continue;
       if (st === 'wait' || s.querySelector('[data-testid="photo-wait"]')) { wait++; who(s); continue; }
       const im = s.querySelector('img');
-      if (im) { if (!im.complete || !im.naturalWidth) { img++; who(s); } continue; }
+      // CD S406 (PHOTOS arow-2738): the fault says WHICH - pending (the WebView deferred it) or broken (the file), where from, how much in view
+      if (im) { if (!im.complete || !im.naturalWidth) { img++; who(s); const r = s.getBoundingClientRect(), c = (s.closest('ion-content') || document.documentElement).getBoundingClientRect();
+        facts.push((im.complete ? 'broken' : 'pending') + ' nw=' + im.naturalWidth + ' src=' + (im.currentSrc || im.src).split('/').slice(0, 3).join('/') + ' inview=' + Math.round(Math.min(r.bottom, c.bottom, innerHeight) - Math.max(r.top, c.top, 0)) + '/' + Math.round(r.height)); } continue; }
       if (st === 'loading' || !s.children.length) { empty++; who(s); }
     }
-    return wait + empty + img ? 'WAIT ' + wait + '; EMPTY ' + empty + '; IMG ' + img + ' (' + which.slice(0, 3).join(', ') + ')' : 'ok';
+    return wait + empty + img ? 'WAIT ' + wait + '; EMPTY ' + empty + '; IMG ' + img + ' (' + which.slice(0, 3).join(', ') + ')' + (facts.length ? ' [' + facts.slice(0, 3).join('; ') + ']' : '') : 'ok';
   })()`,
   /** A-122 (B3): card 242's «Фотогалерея» opens the app's own viewer (no «opens outside» sign) - 'in-app' | 'site' | 'none' */
   gallery: `(() => {
@@ -169,6 +171,15 @@ export const CHECKS = {
     if (title && title.getBoundingClientRect().bottom > l.top + 1) return 'FAIL the lit paragraph not under the title';
     if (title && title.getBoundingClientRect().top < edge - 1) return 'FAIL the title cut by the header';
     return lit.closest('.aview__lead') || !a.querySelector('.aview__lead [data-ra]') ? 'ok' : 'FAIL lit outside the lead';
+  })()`,
+  /** CD S406 Q1: the «Слухати» frame with the voice GOING (the pause button): raLead left it paused on the lead's first paragraph with the
+   *  title in place; this resumes it (no new step = no follow scroll) RIGHT before the shot - 'playing <lit>' | 'FAIL <why>' */
+  raPlay: `(async () => {
+    const bar = () => document.querySelector('[data-testid="ra-bar"]'); if (!bar()) return 'FAIL no bar';
+    if (bar().getAttribute('data-state') !== 'playing') document.querySelector('[data-testid="ra-toggle"]')?.click();
+    await new Promise((ok) => setTimeout(ok, 250));
+    const lit = Array.from(document.querySelectorAll('.ra-hl')).filter((e) => e.getClientRects().length > 0).map((e) => e.getAttribute('data-ra'));
+    return bar()?.getAttribute('data-state') === 'playing' ? 'playing ' + lit.join(',') : 'FAIL state ' + bar()?.getAttribute('data-state');
   })()`,
   /** cloud_51 T12 (SPEC §3, «Трансляції»): the page at its top, >= 1 live channel, no soft question / toast / error in view - 'ok N' | 'FAIL <why>' */
   streamsTop: `(() => {
