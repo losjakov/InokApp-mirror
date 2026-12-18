@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { BIBLE_ROOT } from '@/data/bible/refs';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { IonTabButton, NavContext } from '@ionic/react';
+import { IonTabButton, NavContext, useIonViewWillEnter, useIonViewWillLeave } from '@ionic/react';
 import { App } from '@capacitor/app';
 import { isNative } from '@/native/platform';
 import { forgetPlaces } from '@/state/returnPlace';
@@ -152,12 +152,17 @@ export function useHardwareBack(): void {
 export function useBackCloses(open: boolean, close: () => void, priority = 50): void {
   const latest = useRef(close);
   useEffect(() => { latest.current = close; });
+  // RUN 2 (screens back-place-articles, mirror 50178497584): «Публікації»'s search stayed open under an article opened from it, and the
+  // system Back folded the HIDDEN list's search instead of leaving the article -> a page's own Back layer only while that page is in front
+  const [front, setFront] = useState(true);
+  useIonViewWillEnter(() => setFront(true));
+  useIonViewWillLeave(() => setFront(false));
   useEffect(() => {
-    if (!open) return;
+    if (!open || !front) return;
     const onBack = (ev: Event) => (ev as CustomEvent<{ register(p: number, h: (next: () => void) => void): void }>).detail.register(priority, () => latest.current());
     document.addEventListener('ionBackButton', onBack);
     return () => document.removeEventListener('ionBackButton', onBack);
-  }, [open, priority]);
+  }, [open, front, priority]);
 }
 
 /**

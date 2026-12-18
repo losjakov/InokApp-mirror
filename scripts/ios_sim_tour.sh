@@ -484,8 +484,8 @@ a3_cloud47() {
   nav go /more; node "$NAVJS" wait '[data-testid="more-list"]' >> "$OUT/nav.txt" 2>&1; sleep 2
   v=$(ask "Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=more-list] ion-item[data-testid^=more-]')).map((e) => e.dataset.testid.replace('more-', '')).join(' ')")
   # cloud_48 (A-196, frame 28): «Інші розділи» first, «Моє», ONE «Налаштування» row, «Про нас»; «Підтримати» when the config names it
-  # cloud_49 T20 (A-233): «Мої цитати» third in «Моє»
-  case "$v" in 'sections favourites visited quotes settings commission about'|'sections favourites visited quotes settings commission about donate') a3 "«Ще» order (A-196 + A-233)" PASS "$v";;
+  # cloud_49 T20 (A-233): «Мої цитати» third in «Моє»; cloud_51 T10: «Мої закладки» after «Переглянуте» (screens more-order; RUN 2 FAIL here)
+  case "$v" in 'sections favourites visited bookmarks quotes settings commission about'|'sections favourites visited bookmarks quotes settings commission about donate') a3 "«Ще» order (A-196 + A-233)" PASS "$v";;
     *) a3 "«Ще» order (A-196 + A-233)" FAIL "${v:-no answer}";; esac
 }
 

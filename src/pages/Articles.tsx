@@ -185,7 +185,9 @@ export function ArticlesPage() {
   const sortSheet = useSortSheet();
   const openSort = () => sortSheet({ sorts, news: kind === 'news', sort, onPick: setSort });
   const closeSearch = () => { setSearching(false); setTyped(''); setQ(''); };
-  useBackCloses(searching, closeSearch); // the system Back folds the search first
+  // the system Back folds the search first - only while the LIST is shown: on a phone an article opened from the results is drawn by this
+  // same page (`id`), and its Back leaves the article to the results (RUN 2: screens back-place-articles)
+  useBackCloses(searching && (id == null || wide), closeSearch);
   // A-138 (amendment): a site section link (`/articles/publications|video|news/`) = its kind tab as if just opened: no search, the default
   // order (A-97: the order is kept only while the app runs), no home-block entry, the top of the list
   useListEntry((e) => { closeSearch(); sessionSort = 'published'; setSortS('published'); setEntryView(null); setOwnKind(e.kind ?? ENTRY_KIND); setPlace({ epa: null, mon: null }); setTheme(e.theme ?? null); });

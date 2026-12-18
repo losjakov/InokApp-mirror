@@ -95,6 +95,9 @@
   background: transparent; border: 1px solid var(--ion-color-step-300, var(--ion-background-color-step-300, #b3b8bc)); }
 .rpanel__pill--on { color: var(--ion-color-primary-contrast, #fff); background: var(--ion-color-primary); border-color: var(--ion-color-primary); font-weight: 600; }
 .rpanel__pill:focus-visible, .rpanel__pill:focus { outline: 2px solid var(--ion-color-primary); outline-offset: 2px; }
+/* RUN 2 (mirror screens, 320 px at 200 %): «Церковнослов’янська» = one word of 330 px in a 280 px row - it stood out of the sheet, cut. A pill
+   never wider than its row; a word longer than the row breaks (hyphenated where the browser can) - only there, nowhere else */
+.rpanel__pill { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; text-align: start; }
 .rpanel__size { display: flex; gap: 12px; }
 .rpanel__size ion-button { flex: 1 1 0; min-height: 48px; font-size: 1.1rem; }
 /* A-258 (4): the bottom padding is a BORDER in the ground's colour - a padding let the tops of line 4 show under the third; the hairline frame
@@ -104,6 +107,8 @@
   box-shadow: 0 0 0 1px var(--rd-hair); }
 .rpanel__sample.rd--loose { line-height: 1.95; }
 .rpanel__toggle { min-height: 48px; }
+/* the same review (320 px at 200 %): «Номери вір…», «Екран не гас…» - Ionic cuts a toggle's label to one line; the label wraps instead */
+.rpanel__toggle::part(label) { white-space: normal; overflow: visible; text-overflow: clip; }
 .rpanel__about summary { min-height: 44px; display: flex; align-items: center; color: var(--ion-color-primary); cursor: pointer; }
 .rpanel__about ul { margin: 0; padding-left: 18px; font-size: var(--inok-type-secondary); line-height: 1.45; }
 .rpanel__fonts { margin: 8px 0 0; font-size: var(--inok-type-caption); color: var(--ion-color-medium); }

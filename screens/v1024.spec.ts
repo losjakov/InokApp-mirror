@@ -225,7 +225,7 @@ const sheetFacts = (p: Page) => p.evaluate(() => {
   const last = Array.from(body.querySelectorAll<HTMLElement>('ion-button, button, ion-toggle, p, label')).filter((e) => e.getClientRects().length).pop()!.getBoundingClientRect();
   const inset = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-area-inset-bottom')) || 0;
   const done = body.querySelector('.form-sheet__done')?.getBoundingClientRect() ?? null;
-  return { titleIn: h.top >= b.top - 1 && h.bottom <= b.bottom, lastAbove: last.bottom <= innerHeight - inset + 1, wide: body.scrollWidth <= body.clientWidth + 1,
+  return { titleIn: h.top >= b.top - 1 && h.bottom <= b.bottom, lastAbove: last.bottom <= innerHeight - inset + 1, wide: body.scrollWidth <= body.clientWidth + 1 && Array.from(body.querySelectorAll<HTMLElement>('*')).every((e) => !e.getClientRects().length || e.getBoundingClientRect().right <= b.right + 1), // RUN 2 mirror: «Церковнослов’янська» 330 px in 280
     done: done ? { w: Math.round(done.width), h: Math.round(done.height), right: Math.round(b.right - done.right), over: done.left < h.right - 3 && done.top < h.bottom - 3 && done.bottom > h.top + 3 } : null };
 });
 for (const vp of [{ name: 'phone', w: 360, h: 640, font: 100 }, { name: '320-font200', w: 320, h: 640, font: 200 }] as const) {
@@ -241,9 +241,13 @@ for (const vp of [{ name: 'phone', w: 360, h: 640, font: 100 }, { name: '320-fon
       await page.waitForTimeout(400);
       const f = await sheetFacts(page);
       await page.screenshot({ path: `${OUT}sheet-head-reader__${vp.name}.png` });
+      if (vp.name === '320-font200') { await page.evaluate(() => document.querySelector('ion-modal.form-sheet [data-testid$=-cs]')?.scrollIntoView({ block: 'center' })); await page.waitForTimeout(200);
+        await page.screenshot({ path: `${OUT}sheet-reader-texts__${vp.name}.png` }); }
       expect(f.titleIn, 'the title in the sheet after scrolling').toBe(true);
       expect(f.lastAbove, 'nothing under the bottom inset').toBe(true);
       expect(f.wide, 'no side overflow').toBe(true);
+      expect(await page.evaluate(() => Array.from(document.querySelectorAll('ion-modal.form-sheet .rpanel__toggle')).filter((t) => { const l = t.shadowRoot?.querySelector<HTMLElement>('[part=label]');
+        return !!l && l.scrollWidth > l.clientWidth + 1; }).length), 'no toggle label cut to «…»').toBe(0);
       expect(f.done).not.toBeNull();
       expect(f.done!.h).toBeGreaterThanOrEqual(48); expect(f.done!.w).toBeGreaterThanOrEqual(48); expect(f.done!.over).toBe(false);
       await axe0(page, 'ion-modal.form-sheet');

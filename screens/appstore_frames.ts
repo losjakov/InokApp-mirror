@@ -15,7 +15,9 @@ const INSETS = process.env.INSETS ?? '';
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
 const OUT = process.env.APPSTORE_RAW ?? new URL('./out/appstore_raw/', import.meta.url).pathname;
 const frames = readFileSync(new URL('../scripts/store_frames.txt', import.meta.url), 'utf8').split('\n')
-  .filter((l) => /^(phone|tablet)\|0[45]-/.test(l)).map((l) => l.split('|'));
+  // cloud_51 RUN 2: the 1.0.24 line-up's 04-calendar / 05-bookmarks matched «0[45]-» and were shot here too (no seeds: «bm-page-add» not found,
+  // 3 failed - never a gate, the simulator's frames stand) -> only the frames a GPU-less simulator cannot draw: the eparchy and the map
+  .filter((l) => /^(phone|tablet)\|0[45]-(eparchy|map)\|/.test(l)).map((l) => l.split('|'));
 type Insets = { top: number; right: number; bottom: number; left: number; rootPx: number; w: number; h: number; dpr: number };
 
 // cloud_44 (A-168 (3)): the 6.3-inch iPhone gets its OWN 04 / 05 at its own measured numbers (never the 6.9-inch frames scaled - 1.0.17 had those)
