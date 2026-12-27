@@ -86,7 +86,8 @@ describe('ios.yml (A-118): the mirror only, never a pull request, no secret prin
     expect(names.length).toBeGreaterThan(0);
     // testflight runs `always()` after the ring (A-124: it signs as proof, uploads only after a green ring) - still never in the home
     // cloud_49 T7: the v1.0.21 link proof runs only on a snapshot whose subject carries «[t7]» - still never in the home
-    for (const n of names) expect(jobs.slice(jobs.indexOf(`  ${n}:\n`)).split('\n')[1], n).toMatch(/^ {4}if: \$\{\{ (always\(\) && )?!github\.event\.repository\.private( && contains\(github\.event\.head_commit\.message, '\[t7\]'\))? \}\}$/);
+    // cloud_52 T0: a snapshot «[android-only]» (no app code in it) starts no iOS job - a second reason to skip, never a way into the home
+    for (const n of names) expect(jobs.slice(jobs.indexOf(`  ${n}:\n`)).split('\n')[1], n).toMatch(/^ {4}if: \$\{\{ (always\(\) && )?!github\.event\.repository\.private( && contains\(github\.event\.head_commit\.message, '\[t7\]'\)| && !contains\(github\.event\.head_commit\.message, '\[android-only\]'\))? \}\}$/);
     expect([...jobs.matchAll(/runs-on: (\S+)/g)].map((m) => m[1]).every((r) => r === 'macos-26')).toBe(true);
   });
   it('no secret is echoed; the key file is removed; the build number is THE rule', () => {

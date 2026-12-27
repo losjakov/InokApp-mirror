@@ -130,7 +130,8 @@ def assemble(sets, shots, keep=None):
 
 
 def history(rows, shots):
-    from PIL import Image
+    # CD S406 Q9: PIL only when a history frame is really made - the release build (build.yml, no Pillow, no network) runs the assembly
+    # tests with no frames given; a top import there threw before the first line (tag v1.0.24, build 50225564096)
     d = os.path.join(ROOT, 'store', 'history', 'frames')
     man_path = os.path.join(d, 'manifest.json')
     man = json.load(open(man_path, encoding='utf-8'))
@@ -142,6 +143,7 @@ def history(rows, shots):
         if not root or not os.path.exists(p):
             out.append('history %s: SKIPPED (no %s)' % (name, p))
             continue
+        from PIL import Image
         im = Image.open(p).convert('RGB')
         w, h = im.size
         im.resize((w // 2, h // 2), Image.LANCZOS).save(os.path.join(d, name + '.png'), optimize=True)

@@ -55,14 +55,26 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
       - uses: actions/checkout@v7
+      # cloud_52 T0 (A-270): a tag `t0...` = the v1.0.24 BUILD (the mirror's own snapshot «release: v1.0.24», as ios.yml's `t7` takes v1.0.21) under
+      # this tree's scripts/emu_writes.sh; APP_ROOT = the tree the steps below build (empty = this one)
+      - name: T0 - the v1.0.24 tree beside this one
+        if: startsWith(matrix.tag, 't0')
+        run: |
+          git fetch -q --depth=300 origin main
+          SHA=$(git log --format='%H %s' FETCH_HEAD | grep -m1 ': release: v1.0.24$' | cut -d' ' -f1)
+          [ -n "$SHA" ] || { echo "::error::no snapshot «release: v1.0.24» in the last 300 commits"; exit 1; }
+          git worktree add -q "$RUNNER_TEMP/old" "$SHA" && echo "APP_ROOT=$RUNNER_TEMP/old" >> "$GITHUB_ENV"
+          mkdir -p "$INOK_CI_DIR"; echo "- the build under test: $(git log -1 --format=%s "$SHA")" | tee -a "$INOK_SUMMARY"
       - name: A-87 the planted dead Ubuntu mirror (no step may need apt; the DB reads are Python's own sqlite3 - scripts/db_read.py)
         run: bash scripts/ci_dead_mirror.sh
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - name: Install + web build
+        working-directory: ${{ env.APP_ROOT || '.' }}
         run: bash scripts/ci_step.sh "npm ci" net -- npm ci && bash scripts/ci_step.sh "bundled export" net -- node scripts/bundle_export.mjs && bash scripts/ci_step.sh "bundled bible" net -- node scripts/bundle_bible.mjs && bash scripts/ci_step.sh "web build" test -- npm run build
         env: { VITE_PUSH_TEST: '1', VITE_BRIDGE_PROBE: '1' }
       - name: google-services.json from the GOOGLE_SERVICES_JSON_B64 secret (never in git)
+        working-directory: ${{ env.APP_ROOT || '.' }}
         env:
           GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
         run: |
@@ -73,8 +85,10 @@ jobs:
       - uses: android-actions/setup-android@v4
         with: { packages: 'platform-tools platforms;android-36 build-tools;36.0.0', log-accepted-android-sdk-licenses: false }
       - run: npx cap sync android
+        working-directory: ${{ env.APP_ROOT || '.' }}
       # the APKs BEFORE the emulator boots: a compile error is CODE in 3 min, not after the boot; the smoke's own Gradle call is then up to date
       - name: Build the qa + debug APKs
+        working-directory: ${{ env.APP_ROOT || '.' }}
         run: |
           cd android && bash ../scripts/ci_step.sh "gradle: qa + debug APKs" net -- ./gradlew --no-daemon assembleQa assembleDebug
       # the system image fetched by US (retried, named) - the emulator action then finds it installed; no image cache (REF_gotchas: the
@@ -106,7 +120,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
           # cloud_29 (A-66): a Play Store image (no root) = the Play Integrity token through our plugin on the qa build (scripts/emu_integrity.sh)
           # cloud_39 (B2): a smoke that lost the DEVICE runs once more after an adb restart (scripts/emu_once_more.sh); a CODE failure never
-          script: bash scripts/emu_once_more.sh screens/emu-${{ matrix.api-level }}-${{ matrix.target }}${{ matrix.tag }} bash scripts/${{ matrix.target == 'google_apis_playstore' && 'emu_integrity.sh' || 'emulator_smoke.sh' }} ${{ matrix.api-level }}-${{ matrix.target }}${{ matrix.tag }}
+          script: bash scripts/emu_once_more.sh screens/emu-${{ matrix.api-level }}-${{ matrix.target }}${{ matrix.tag }} bash scripts/${{ startsWith(matrix.tag, 't0') && 'emu_writes.sh' || matrix.target == 'google_apis_playstore' && 'emu_integrity.sh' || 'emulator_smoke.sh' }} ${{ matrix.api-level }}-${{ matrix.target }}${{ matrix.tag }} ${{ startsWith(matrix.tag, 't0') && 'lost' || '' }}
       - name: Verdict (job summary; its FIRST line = OK / INFRA re-run / CODE fix / UNCLASSIFIED, A-87)
         if: always()
         run: |

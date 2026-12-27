@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 // @ts-expect-error - a plain .mjs of scripts/ (no types; the screens import it the same way, outside tsconfig)
 import { ACTIONS, CHECKS } from '../../scripts/store_checks.mjs';
 
@@ -257,5 +259,15 @@ describe('CD S406 Q1: the «Слухати» frame with the voice going', () => 
 describe('every read-back and action is valid script (a template literal eats a regex backslash - CD S406 PHOTOS facts, caught here)', () => {
   it.each(Object.entries({ ...CHECKS, ...ACTIONS }) as [string, string][])('%s parses', (_k, v) => {
     expect(() => new Function(`return ${v}`)).not.toThrow();
+  });
+});
+
+describe('CD S406 Q9: the assembly with no frames never imports PIL (the release build has no Pillow and no network)', () => {
+  it.skipIf(!existsSync('.git'))('history / sets / site all SKIPPED with PIL made unimportable - exit 0', () => {
+    const empty = mkdtempSync(join(tmpdir(), 'noframes-'));
+    const r = spawnSync('python3', ['-I', '-c', `import sys, runpy; sys.modules['PIL'] = None; sys.argv = ['store_assemble.py', '--play', ${JSON.stringify(empty)}]; runpy.run_path('scripts/store_assemble.py', run_name='__main__')`], { encoding: 'utf8' });
+    expect(r.stderr).not.toMatch(/PIL/);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toMatch(/history 1-0-24-scripture-android: SKIPPED/);
   });
 });

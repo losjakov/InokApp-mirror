@@ -24,6 +24,7 @@ permissions:
   contents: read
 env:
   PROJECT: ios/App/App.xcodeproj
+# cloud_52: a snapshot whose subject carries «[android-only]» (T0: the app's code unchanged) starts no simulator - a run spared, none cancelled
 jobs:
   # cloud_38 (A-124, standing) + cloud_39 (A-127): THE simulator ring = the WALKS, one device per job so each fits its limit: the trouble spots
   # of Android + every screen with taps (scripts/ios_sim_tour.sh: exits 1 on ANY FAIL spot). OUTSIDE the lock by A-127 (written OUT /
@@ -32,7 +33,7 @@ jobs:
   # remote hand (VITE_SIM_DRIVER=1, src/app/simDriver.ts) and may call http://localhost. The TestFlight upload waits for EVERY job of
   # this matrix: one red / cancelled job = no upload (A-124).
   simulator:
-    if: ${{ !github.event.repository.private }}
+    if: ${{ !github.event.repository.private && !contains(github.event.head_commit.message, '[android-only]') }}
     runs-on: macos-26
     timeout-minutes: 180 # cloud_50: + the a3_cloud50 steps - the newest iPhone walk reached its last third at 84 min and was cancelled at 120 (ios 49325851568); cloud_41: 90 cancelled the newest iPad walk (ios 44251885403)
     strategy:
@@ -59,7 +60,7 @@ jobs:
   # cloud_39 (A-127): the App Store set (the newest iOS, the LIVE export; exits 1 unless whole and checked) - its OWN job, OUTSIDE the
   # A-124 lock (never in `testflight`'s needs): its result is read and written in the REPORT; the same code as the ring (ios-sim-run).
   appstore:
-    if: ${{ !github.event.repository.private }}
+    if: ${{ !github.event.repository.private && !contains(github.event.head_commit.message, '[android-only]') }}
     runs-on: macos-26
     timeout-minutes: 150 # cloud_41: the language reboots per frame language (NOTE 7); 90 cancelled the 6.3-inch job (ios 44251885403)
     strategy:
@@ -123,7 +124,7 @@ jobs:
 
   # the Release archive WITHOUT signing (green whenever the code builds) + the size of the app
   archive:
-    if: ${{ !github.event.repository.private }}
+    if: ${{ !github.event.repository.private && !contains(github.event.head_commit.message, '[android-only]') }}
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -153,7 +154,7 @@ jobs:
   # A-124 (standing): it RUNS after the whole simulator ring (`needs`) and always signs (the proof), but it UPLOADS only when every
   # simulator job of THIS run is green (needs.simulator.result == 'success') AND the run is a release snapshot (or a manual `upload`).
   testflight:
-    if: ${{ always() && !github.event.repository.private }}
+    if: ${{ always() && !github.event.repository.private && !contains(github.event.head_commit.message, '[android-only]') }}
     needs: [simulator]
     runs-on: macos-26
     timeout-minutes: 60

@@ -154,7 +154,9 @@ if [ "$SXY" = none ]; then step t1-share-back "FAIL:no bar"; else
   SB=$(ev "(() => 'told=' + window.__inokOwnSel + ' sel=' + getSelection().toString().trim().length + ' bar=' + document.querySelectorAll('[data-testid=selbar]').length)()")
   SP=$(popups); adb shell dumpsys window windows 2>/dev/null | grep -a "Window #\|PopupWindow" > "$OUT/windows_share_back.txt" || true
   echo "t1-share: «Поділитися», Back -> $SB; PopupWindow windows=$SP (share_sheet.png, share_back.png, windows_share_back.txt)" >> "$L"
-  case "$SB|$SP" in 'told=true '*'|'[0-2]) step t1-share-back ok;; *) step t1-share-back "FAIL:$SB/popups=$SP";; esac
+  # RUN 4 (release, API 31 + 36): «told=false sel=0 bar=0; PopupWindow windows=0» - our Share ENDS the selection (the bar closes it), so
+  # «told» is a fact here, not the verdict; the verdict = CD's: no system toolbar after Back (the handles at most), the frames kept
+  case "$SP" in [0-2]) step t1-share-back ok;; *) step t1-share-back "FAIL:$SB/popups=$SP";; esac
 fi
 ev "(getSelection().removeAllRanges(), 'cleared')" >> "$L"; sleep 1
 # ---- cloud_51 T9 (A-264 (2)): a plain TAP of a real finger (adb input tap) on the WORDS of verse 2 opens the verse menu, nothing selected;
@@ -179,7 +181,9 @@ ev "(getSelection().removeAllRanges(), 'cleared')" >> "$L"
 # The menu is opened by a SYNTHETIC click (no pointer of its own) = the path of TalkBack's double tap: RUN 2 (5c6d29c) «no Закладка» on 31 + 36
 # - the app compared it with the long press seconds earlier and dropped it (fixed in versePick: PRESS_MS; browser test «(b) a click with NO pointer»).
 # RUN 3 (API 34): «no sheet» at a fixed 1.2 s while 31 / 36 had it -> the sheet's «Готово» is WAITED for (<= 6 s), never a fixed sleep.
-BK=$(ev "(() => { const t = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=rv-2]'); if (!t) return 'no verse'; t.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 1, clientY: 1 })); return new Promise((ok) => setTimeout(() => { const b = document.querySelector('[data-testid=qpick-mark]'); if (!b) return ok('no Закладка'); b.click(); let k = 0; const w = () => { const d = document.querySelector('[data-testid=bm-new-top-done]'); if (!d) return ++k > 24 ? ok('no sheet') : setTimeout(w, 250); d.click(); setTimeout(() => ok(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=bm-mark-2]').length + ' ribbon'), 1500); }; setTimeout(w, 250); }, 800)); })()")
+# RUN 4 (API 34): «no sheet» again - its frame t10_made.png: the «Переставити / Нова закладка» sheet (the store shoot seeded 3 bookmarks
+# before the chapter on 34 only); the app is right -> with bookmarks present the step takes «Нова закладка» (bm-add) first.
+BK=$(ev "(() => { const t = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=rv-2]'); if (!t) return 'no verse'; t.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 1, clientY: 1 })); return new Promise((ok) => setTimeout(() => { const b = document.querySelector('[data-testid=qpick-mark]'); if (!b) return ok('no Закладка'); b.click(); let k = 0; const w = () => { const d = document.querySelector('[data-testid=bm-new-top-done]'); const a = !d && document.querySelector('[data-testid=bm-add]'); if (a) { a.click(); return setTimeout(w, 400); } if (!d) return ++k > 24 ? ok('no sheet') : setTimeout(w, 250); d.click(); setTimeout(() => ok(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=bm-mark-2]').length + ' ribbon'), 1500); }; setTimeout(w, 250); }, 800)); })()")
 adb exec-out screencap -p > "$OUT/t10_made.png"
 fresh 12; node "$NAV" go /bible/mt/5 >> "$L" 2>&1; waitfor '[data-testid=bible-chapter] [data-v]' 30; sleep 3
 BK2=$(ev "document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=bm-mark-2]').length + ' ribbon after the restart'")
