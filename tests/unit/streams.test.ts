@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { calendarStrip, channelUrl, groupChannels, videoUrl } from '@/data/live/streams';
+import { calendarStrip, channelUrl, groupChannels, onePerChannel, reminderVideo, startOf, videoUrl } from '@/data/live/streams';
 import { routeForPush as route } from '@/data/live/pushRoute';
 import { listChannels } from '@/data/repo/channels';
 import type { LiveStatus } from '@/data/api/types';
 import { importedDb } from './helpers';
 
 const status: LiveStatus = JSON.parse(readFileSync(new URL('../../fixtures/live-status.json', import.meta.url), 'utf8'));
+const all: LiveStatus = JSON.parse(readFileSync(new URL('../../fixtures/live-status-all.json', import.meta.url), 'utf8'));
 
 const pos = (ids: number[], order: number[]) => ids.map((id) => order.indexOf(id));
 const ascending = (xs: number[]) => xs.every((x, i) => i === 0 || xs[i - 1] < x);
@@ -36,13 +37,14 @@ describe('streams grouping', () => {
     const en = (await listChannels(db, 'en')).map((c) => c.id);
     expect(en.indexOf(1703)).toBeLessThan(en.indexOf(1704));
   });
-  it('«Заплановані» = live-status scheduled[] (R-13); a live channel is never scheduled', async () => {
+  it('«Заплановані» = live-status scheduled[] (R-13), also of a channel on air (A-294)', async () => {
     const { db } = await importedDb();
     const channels = await listChannels(db, 'uk');
     expect(status.scheduled!.length).toBeGreaterThan(0);
     const g = groupChannels(channels, { ...status, scheduled: [...status.scheduled!, { channel_id: 1686, scheduled_at: '2026-11-01T09:00:00Z' }] });
-    expect(g.scheduled.map((x) => x.channel.id).sort()).toEqual(status.scheduled!.map((s) => s.channel_id).filter((id) => !status.live.some((l) => l.channel_id === id)).sort());
-    expect(g.scheduled.some((x) => x.channel.id === 1686)).toBe(false);
+    expect(g.scheduled.map((x) => x.channel.id)).toEqual([1686, ...status.scheduled!.map((s) => s.channel_id)]); // by time over all channels
+    expect(g.online.some((x) => x.channel.id === 1686)).toBe(true);
+    expect(g.offline.some((c) => c.id === 1686)).toBe(false);
   });
   it('a channel row prints its own eparchy and oblast (R-13), also without a house', async () => {
     const { db } = await importedDb();
@@ -58,6 +60,71 @@ describe('streams grouping', () => {
     const g = groupChannels(await listChannels(db, 'uk'), null);
     expect(g.online).toEqual([]);
     expect(g.offline.length).toBe(25);
+  });
+});
+
+/** A-294 (T12b): several broadcasts and several planned ones of ONE channel. RED before: a Map by channel_id kept one, with the LAST title. */
+describe('A-294: every broadcast its own row', () => {
+  it('two on air = two rows with their own titles, together, in the answer\'s order; the planned ones by time over all channels', async () => {
+    const { db } = await importedDb();
+    const channels = await listChannels(db, 'uk');
+    const g = groupChannels(channels, all);
+    const lavra = g.online.filter((x) => x.channel.id === 1687).map((x) => [x.live.video_id, x.live.title.uk!.split(':')[0]]);
+    expect(lavra).toEqual([['03rgXS5oUkA', 'Відеотрансляція соборного Акафісту'], ['UCA3KGZENaI', 'Відеотрансляція вечірні']]);
+    const ids = g.online.map((x) => x.channel.id); expect(ids).toHaveLength(3); expect(Math.abs(ids.indexOf(1687) - ids.lastIndexOf(1687))).toBe(1);
+    expect(g.scheduled.map((x) => x.video_id)).toEqual(['planLavra01', 'sK7JF1F6BiA', 'planLavra02', 'planLavra03']);
+    expect(g.offline).toHaveLength(channels.length - 3);
+  });
+  it('equal times keep the order of the channels', () => {
+    const at = '2026-12-28T06:00:00Z'; const cs = [7, 5, 9].map((id) => ({ id })) as never;
+    const g = groupChannels(cs, { ...all, live: [], scheduled: [9, 5, 7].map((channel_id) => ({ channel_id, video_id: `v${channel_id}`, scheduled_at: at })) } as LiveStatus);
+    expect(g.scheduled.map((x) => x.channel.id)).toEqual([7, 5, 9]);
+  });
+  it('a row opens its OWN broadcast; a planned row the channel\'s page, also while the channel is on air', () => {
+    const lavra = { id: 1687, youtube_url: 'https://www.youtube.com/channel/L' };
+    expect(channelUrl(lavra, all, '03rgXS5oUkA')).toBe(videoUrl('03rgXS5oUkA'));
+    expect(channelUrl(lavra, all, 'UCA3KGZENaI')).toBe(videoUrl('UCA3KGZENaI'));
+    expect(channelUrl(lavra, all, null)).toBe(lavra.youtube_url);
+    expect(channelUrl(lavra, all, 'gone')).toBe(lavra.youtube_url);
+    expect(channelUrl(lavra, all), 'the card, the quick sheet: the channel\'s first one').toBe(videoUrl('03rgXS5oUkA'));
+  });
+  it('the reminder\'s tap: ITS broadcast, never another one of the channel', () => {
+    expect(reminderVideo({ channel_id: 1687, video_id: 'UCA3KGZENaI' }, all)).toBe('UCA3KGZENaI');
+    expect(reminderVideo({ channel_id: 1687, video_id: 'planLavra01' }, all)).toBeUndefined();
+    expect(reminderVideo({ channel_id: 1687 }, all)).toBeUndefined();
+    expect(reminderVideo({ channel_id: 1687, video_id: 'UCA3KGZENaI' }, null)).toBeUndefined();
+  });
+  it('the day of a planned one: today the hour alone, tomorrow, later the day and the month', () => {
+    const now = new Date(2026, 11, 27, 18, 0);
+    const at = (...a: [number, number, number, number]) => new Date(...a).toISOString();
+    expect(startOf(at(2026, 11, 27, 23), 'uk', 'завтра', now)).toBe('23:00');
+    expect(startOf(at(2026, 11, 28, 0), 'uk', 'завтра', now)).toBe('завтра 00:00');
+    expect(startOf(at(2026, 11, 28, 23), 'ru', 'завтра', now)).toBe('завтра 23:00');
+    expect(startOf(at(2026, 11, 29, 18), 'uk', 'завтра', now)).toBe('29 грудня 18:00');
+    expect(startOf(at(2026, 11, 29, 18), 'ru', 'завтра', now)).toBe('29 декабря 18:00');
+    expect(startOf(at(2026, 11, 29, 18), 'en', 'tomorrow', now)).toMatch(/^December 29 0?6:00\sPM$/);
+    expect(startOf(at(2026, 11, 26, 23), 'uk', 'завтра', now), 'a kept plan of yesterday is not «today»').toBe('26 грудня 23:00');
+    expect(startOf(at(2027, 0, 1, 7), 'uk', 'завтра', new Date(2026, 11, 31, 23, 59)), 'the turn of the year').toBe('завтра 07:00');
+    expect(startOf('bad', 'uk', 'завтра', now)).toBe('bad');
+  });
+  it('the days are the PHONE\'s: one moment, two zones', () => {
+    const was = process.env.TZ; const iso = '2026-12-28T05:00:00Z'; const now = new Date('2026-12-27T18:00:00Z');
+    try {
+      process.env.TZ = 'Europe/Kiev'; expect(startOf(iso, 'uk', 'завтра', now)).toBe('завтра 07:00');
+      process.env.TZ = 'America/Los_Angeles'; expect(startOf(iso, 'uk', 'завтра', now)).toBe('21:00');
+    } finally { if (was === undefined) delete process.env.TZ; else process.env.TZ = was; }
+  });
+  it('the widgets get what the site gives without the parameter: the first of a channel, the nearest planned one of a channel not on air', () => {
+    const one = onePerChannel(all);
+    expect(one.live.map((l) => l.video_id)).toEqual(['03rgXS5oUkA', all.live[2].video_id]);
+    expect(one.scheduled.map((s) => s.video_id)).toEqual(['sK7JF1F6BiA']);
+    const quiet = onePerChannel({ live: [], scheduled: [...all.scheduled!].reverse() });
+    expect(quiet.scheduled.map((s) => s.video_id).sort()).toEqual(['planLavra01', 'sK7JF1F6BiA']);
+    expect(onePerChannel(status), 'the old answer = itself').toEqual({ live: status.live, scheduled: status.scheduled });
+  });
+  it('the app asks for all of them; the widgets\' own fetches do not', () => {
+    expect(readFileSync('src/data/source.ts', 'utf8')).toContain("apiJson<LiveStatus>('live-status?all=1')");
+    for (const f of ['android/app/src/main/java/info/inok/app/WidgetWorker.java', 'ios/App/InokWidgets/InokWidgetsBundle.swift']) expect(readFileSync(f, 'utf8')).not.toContain('all=1');
   });
 });
 

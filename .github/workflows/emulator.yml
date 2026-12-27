@@ -92,13 +92,13 @@ jobs:
       - name: Build the qa + debug APKs
         working-directory: ${{ env.APP_ROOT || '.' }}
         run: |
-          cd android && bash ../scripts/ci_step.sh "gradle: qa + debug APKs" net -- ./gradlew --no-daemon assembleQa assembleDebug
+          cd android && bash ../scripts/ci_step.sh "gradle: qa + debug APKs" net -- ./gradlew --no-daemon --stacktrace assembleQa assembleDebug
       - name: Over - THIS build too, in the same job (the same debug key, else Android refuses to install it over the old one)
         if: startsWith(matrix.tag, 'over')
         run: |
           bash scripts/ci_step.sh "npm ci" net -- npm ci && bash scripts/ci_step.sh "bundled export" net -- node scripts/bundle_export.mjs && bash scripts/ci_step.sh "bundled bible" net -- node scripts/bundle_bible.mjs && bash scripts/ci_step.sh "web build" test -- npm run build && npx cap sync android
           cp "$APP_ROOT/android/app/google-services.json" android/app/ 2>/dev/null || true
-          cd android && bash ../scripts/ci_step.sh "gradle: qa APK" net -- ./gradlew --no-daemon assembleQa
+          cd android && bash ../scripts/ci_step.sh "gradle: qa APK" net -- ./gradlew --no-daemon --stacktrace assembleQa
       # the system image fetched by US (retried, named) - the emulator action then finds it installed; no image cache (REF_gotchas: the
       # AVD / image tarballs filled the runner's disk)
       - name: Emulator + system image (dl.google.com)

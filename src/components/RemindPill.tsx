@@ -9,7 +9,7 @@ import { openNotificationSettings } from '@/native/push';
 
 /** T8 (A-153 (1), variant B): the pill under a «Заплановані» row - «🔔 Нагадати за 10 хв» / «🔔 Нагадаю о HH:MM · Скасувати»; a native
  *  button (48 dp), its accessible name the whole action, starting with the visible words (WCAG 2.5.3, axe label-content-name-mismatch); none when the start is < 10 min away or the stream has no video id. */
-export function RemindPill({ channel_id, channel, video_id, at, title }: { channel_id: number; channel: string; video_id?: string; at: string; title?: string }) {
+export function RemindPill({ channel_id, channel, video_id, at, title, testId }: { channel_id: number; channel: string; video_id?: string; at: string; title?: string; testId?: string }) {
   const { t, lang } = useApp();
   const rem = useReminders();
   const toast = useToast();
@@ -26,7 +26,7 @@ export function RemindPill({ channel_id, channel, video_id, at, title }: { chann
   return (
     <div className="remind" role="listitem">
       <button type="button" className={`remind__pill${on ? ' remind__pill--on' : ''}`} onClick={() => void tap()} aria-pressed={!!on}
-        aria-label={on ? undefined : t('remind.a11y_off', { title: name })} data-testid={`remind-${channel_id}`} data-on={on ? '1' : '0'}>
+        aria-label={on ? undefined : t('remind.a11y_off', { title: name })} data-testid={testId ?? `remind-${channel_id}`} data-on={on ? '1' : '0'}>
         <IonIcon icon={on ? notifications : notificationsOutline} aria-hidden="true" />
         <span>{on ? t('remind.on', { time }) : t('remind.pill')}</span>
       </button>

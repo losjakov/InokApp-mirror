@@ -1,3 +1,4 @@
+import { SHOWN } from './settle';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 
@@ -81,7 +82,11 @@ export const longPress = async (p: Page, row: Locator) => {
 
 /** A-282: the map is no tab - the shortest way to it from any screen: «Монастирі» in the bar, «Карта» in its strip */
 export async function openMap(p: Page): Promise<void> {
+  // RUN 2 + 3 (tablet visited-map, 60 s used up): right after the tap the page on screen is still the OLD one with a «Карта» of its own; the click held
+  // on to that button while its page went away. The page being left is marked, the button is taken from the next one
+  const LEFT = 'data-being-left';
+  if (new URL(p.url()).pathname !== '/monasteries') await p.locator(SHOWN).evaluateAll((els, a) => els.forEach((e) => e.setAttribute(a, '')), LEFT);
   await p.locator('ion-tab-button[tab="monasteries"]').click();
-  await p.locator('.ion-page:not(.ion-page-hidden) [data-testid=map-open]').last().click();
+  await p.locator(`${SHOWN}:not([${LEFT}])`).getByTestId('map-open').last().click();
   await expect(p).toHaveURL(/\/map$/);
 }

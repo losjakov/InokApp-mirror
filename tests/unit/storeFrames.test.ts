@@ -220,6 +220,7 @@ describe('store line-up 1.0.25 (scripts/store_frames.txt, scripts/store_assemble
     const site = ['13-search', '14-card', '15-eparchy', '16-publications', '17-tags', '18-chronicle', '19-visited'];
     expect(set('phone_extra')).toEqual(['11-quotes', '12-parallels', ...site]); expect(set('iphone_extra')).toEqual(site);
     expect(FRAMES.flat().join('|')).not.toMatch(/copy:|shot:|1-0-24/);
+    expect(FRAMES.filter((l) => l[4]?.includes('mapWest')).map((l) => `${l[0]} ${l[1]}`), 'the drag of the map: the Play phone alone (CD S521)').toEqual(['phone 07-map']);
     expect(FRAMES.filter((l) => l[5] === 'join').map((l) => l[1])).toEqual(['07-map', '07-map', '15-eparchy']); // the maps a simulator cannot draw
   });
   it('the assembly reads the same table: no gap in the numbers, every /app/versions/ frame a frame of its set', () => {

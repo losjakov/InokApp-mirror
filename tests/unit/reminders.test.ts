@@ -28,6 +28,12 @@ beforeEach(() => { plug.calls.length = 0; plug.native = true; store.clear(); });
 afterEach(() => vi.unstubAllGlobals());
 
 describe('the rule', () => {
+  it('A-294: a planned one is still in the answer while its channel is on air with ANOTHER video - the reminder is kept (1.0.19-1.0.24 cancelled it)', () => {
+    const one = r({ channel_id: 1687, video_id: 'planLavra01' });
+    const plan = { channel_id: 1687, video_id: 'planLavra01', scheduled_at: one.at }; const other = { channel_id: 1687, video_id: 'UCA3KGZENaI' };
+    expect(reconcile([one], status([plan], [other]), T0)).toEqual({ keep: [one], moved: [], cancel: [] });
+    expect(reconcile([one], status([], [other]), T0).cancel, 'the site\'s one-per-channel answer: this is how it was lost').toEqual([one]);
+  });
   it('a stable id per channel + video (positive, never 0, different per stream)', () => {
     expect(reminderId(1692, 'a')).toBe(reminderId(1692, 'a'));
     expect(reminderId(1692, 'a')).not.toBe(reminderId(1692, 'b'));

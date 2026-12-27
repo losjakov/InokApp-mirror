@@ -10,6 +10,22 @@ const QUOTES = JSON.stringify(JSON.parse(readFileSync(new URL('../screens/fixtur
 // cloud_51 T12 (A-268, SPEC §3): THE bookmarks of the frames - put into `seedBookmarks` (days relative to the run, the app's own `localDay`)
 const BOOKMARKS = JSON.stringify(JSON.parse(readFileSync(new URL('../screens/fixtures/bookmarks_1024.json', import.meta.url), 'utf8')));
 const MAP_FULL = JSON.stringify(Object.fromEntries(['uk', 'ru', 'en'].map((l) => [l, JSON.parse(readFileSync(new URL(`../src/i18n/${l}.json`, import.meta.url), 'utf8'))['map.full']])));
+/** the three lavras' pins whole and clear of what lies over the map: the read-back `lavras`, and `mapWest`'s own condition */
+const LAVRAS = `(() => {
+    const m = window.__inokMap; if (!m) return 'none';
+    const c = m.getContainer().getBoundingClientRect();
+    const over = Array.from(m.getContainer().closest('.map-pane')?.children ?? []).filter((e) => !e.classList.contains('map-canvas') && e.getClientRects().length > 0)
+      .concat(Array.from(m.getContainer().querySelectorAll('.maplibregl-ctrl'))).map((e) => e.getBoundingClientRect());
+    const pins = (m.getSource('lavras')?.serialize().data?.features ?? []).map((f) => {
+      const q = m.project(f.geometry.coordinates); const im = m.getImage(f.properties.icon);
+      const w = im.data.width / im.pixelRatio, h = im.data.height / im.pixelRatio;
+      return { code: f.properties.code, l: c.left + q.x - w / 2, r: c.left + q.x + w / 2, t: c.top + q.y - h, b: c.top + q.y };
+    });
+    if (pins.length !== 3) return 'none ' + pins.length;
+    const cut = pins.filter((p) => p.l < c.left || p.r > c.right || p.t < c.top || p.b > c.bottom
+      || over.some((o) => p.l < o.right && p.r > o.left && p.t < o.bottom && p.b > o.top));
+    return cut.length ? 'CUT ' + cut.map((p) => p.code).join(',') : 'ok';
+  })()`;
 /** cloud_52 T13a (FRAMES §4): THE state of a frame, read before the shot: the button of the bar marked (`` = none) + what the screen must show -
  *  'ok' | 'FAIL <why>; <why>'. The names = the frames' own after the number: `state:<screen>` of CHECKS (scripts/store_lib.sh, the browser ring,
  *  screens/appstore_frames.ts read the same). */
@@ -29,7 +45,7 @@ const STATES = {
   'home-dark': state('', `const bar = Array.from(document.querySelectorAll('ion-tab-button ion-label')).map((e) => e.textContent.trim()).slice(0, 4).join('|');
   const tiles = all('[data-testid="tiles"] .tile').map((e) => e.textContent.trim()).join('|'); if (tiles !== bar) bad.push('tiles ' + tiles + ' / bar ' + bar);
   if (all('[data-testid^="home-scr"]').length) bad.push('a Scripture plate');
-  const cal = one('calendar'), map = one('home-map'); if (!cal || !map) bad.push('no calendar / map plate'); else { const g = box(map).top - box(cal).bottom; if (g < -1 || g > 40) bad.push('the map plate ' + Math.round(g) + ' px from the calendar'); }
+  if (!one('calendar')) bad.push('no calendar'); if (all('[data-testid="home-map"]').length) bad.push('a plate of the map (A-295)');
   ${PICKER} ${HEAD}`),
   monasteries: state('monasteries', `let m = null; for (const u of ['/bundled/manifest.json', '/fixtures/manifest.json']) { try { m = m ?? (await (await fetch(u)).json()).counts.monasteries; } catch { /* the next */ } }
   const n = parseInt((one('count')?.textContent ?? '').replace(/\\D/g, ''), 10); if (n !== m) bad.push('count ' + n + ' / export ' + m);
@@ -46,8 +62,9 @@ const STATES = {
   'bible-bookmarks': state('scripture', `const n = all('.continue').length; if (n !== 1) bad.push(n + ' blocks «Продовжити читання»'); if (!whole(one('bible-continue-open'))) bad.push('no «Де зупинилися»');`),
   streams: state('streams', `if (all('[data-testid="calendar"], .cal').length) bad.push('a calendar block');`),
   map: state('', `const t = one('page-title')?.textContent.trim(); if (t !== ${MAP_FULL}[l]) bad.push('title ' + t); if (!one('back')) bad.push('no arrow');
-  const m = window.__inokMap; const ls = ['clusters', 'points', 'lavras'].filter((x) => m?.getLayer(x)); const n = ls.length ? m.queryRenderedFeatures({ layers: ls }).length : 0;
-  const total = (m?.getSource('monasteries')?.serialize?.().data?.features ?? []).length; if (n < (total && total < 100 ? 3 : 10)) bad.push(n + ' marks in view of ' + total);`), // the sample export (the browser ring) has 18 houses
+  const m = window.__inokMap; const ls = ['clusters', 'points', 'lavras'].filter((x) => m?.getLayer(x)); const fs = ls.length ? m.queryRenderedFeatures({ layers: ls }) : []; const n = fs.length;
+  const seen = new Map(fs.map((f) => [f.properties.cluster_id ?? 'h' + f.properties.code, f.properties.point_count ?? 1])); const houses = Array.from(seen.values()).reduce((a, b) => a + b, 0);
+  const total = (m?.getSource('monasteries')?.serialize?.().data?.features ?? []).length; if (n < (total && total < 100 ? 3 : 10) && houses < 200) bad.push(n + ' marks, ' + houses + ' houses in view of ' + total);`), // the sample export (the browser ring) has 18 houses
   'article-listen': state('articles'), 'publications-article': state('articles'), quotes: state('more'),
   parallels: state('scripture', `const sh = document.querySelector('ion-modal[data-testid="par"]:not(.overlay-hidden)'); const rows = Array.from(sh?.querySelectorAll('.bs__hit') ?? []); const w = rows.map((r) => r.querySelector('.bs__verse'));
   if (rows.length < 6) bad.push(rows.length + ' places'); if (w.some((e) => !e || !e.textContent.trim() || e.textContent.trim() === '…')) bad.push('a place without its words');
@@ -112,21 +129,7 @@ export const CHECKS = {
     return r.top >= h - 1 && r.bottom <= innerHeight ? 'ok' : 'CUT title ' + Math.round(r.top) + ' / toolbar ' + Math.round(h);
   })()`,
   /** A-78 4: phone frame 03 - each of the three lavra pins drawn WHOLE inside the map and clear of what is drawn over it - 'ok' | 'none' | 'CUT …' */
-  lavras: `(() => {
-    const m = window.__inokMap; if (!m) return 'none';
-    const c = m.getContainer().getBoundingClientRect();
-    const over = Array.from(m.getContainer().closest('.map-pane')?.children ?? []).filter((e) => !e.classList.contains('map-canvas') && e.getClientRects().length > 0)
-      .concat(Array.from(m.getContainer().querySelectorAll('.maplibregl-ctrl'))).map((e) => e.getBoundingClientRect());
-    const pins = (m.getSource('lavras')?.serialize().data?.features ?? []).map((f) => {
-      const q = m.project(f.geometry.coordinates); const im = m.getImage(f.properties.icon);
-      const w = im.data.width / im.pixelRatio, h = im.data.height / im.pixelRatio;
-      return { code: f.properties.code, l: c.left + q.x - w / 2, r: c.left + q.x + w / 2, t: c.top + q.y - h, b: c.top + q.y };
-    });
-    if (pins.length !== 3) return 'none ' + pins.length;
-    const cut = pins.filter((p) => p.l < c.left || p.r > c.right || p.t < c.top || p.b > c.bottom
-      || over.some((o) => p.l < o.right && p.r > o.left && p.t < o.bottom && p.b > o.top));
-    return cut.length ? 'CUT ' + cut.map((p) => p.code).join(',') : 'ok';
-  })()`,
+  lavras: LAVRAS,
   /** A-122 (B3): nothing over the frame - no dialog / sheet, no toast, no update banner, no offline note - 'clear' | the names of what is shown */
   overlays: `(() => {
     const vis = (e) => e.getClientRects().length > 0 && !e.classList.contains('overlay-hidden') && !e.closest('.ion-page-hidden');
@@ -363,7 +366,7 @@ export const ACTIONS = {
     const ready = () => pg.querySelector('[data-v="3"] .q-u') && pg.querySelector('[data-v="3"] [lang="cu-Cyrs"]');
     if (!ready()) {
       const b = pg.querySelector('[data-testid="rd-settings"]'); if (!b) return 'none: no settings'; b.click(); await wait(900);
-      const panel = document.querySelector('[data-testid="reader-panel"]'); if (!panel) return 'none: no panel';
+      const panel = document.querySelector('[data-testid="reader-panel"]:not(.overlay-hidden)'); if (!panel) return 'none: no panel';
       const tap = (id) => { const e = panel.querySelector('[data-testid="' + id + '"]'); if (e && e.getAttribute('aria-checked') !== 'true') e.click(); return !!e; };
       tap('rp-text-' + l); await wait(300); tap('rp-second-cs'); await wait(300);
       await panel.dismiss(); await wait(1200);
@@ -393,7 +396,7 @@ export const ACTIONS = {
     const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
     const pg = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden)')).filter((p) => p.querySelector('[data-testid="bible-chapter"]')).pop(); if (!pg) return 'none: no chapter';
     const b = pg.querySelector('[data-testid="rd-settings"]'); if (!b) return 'none: no settings'; b.click(); await wait(900);
-    const panel = document.querySelector('[data-testid="reader-panel"]'); if (!panel) return 'none: no panel';
+    const panel = document.querySelector('[data-testid="reader-panel"]:not(.overlay-hidden)'); if (!panel) return 'none: no panel';
     const tap = (id) => { const e = panel.querySelector('[data-testid="' + id + '"]'); if (e && e.getAttribute('aria-checked') !== 'true') e.click(); return !!e; };
     const ok = tap('rp-text-' + document.documentElement.lang); await wait(300); const two = tap('rp-second-none'); await wait(300);
     await panel.dismiss(); await wait(1200);
@@ -451,6 +454,20 @@ export const ACTIONS = {
       });
     const xs = fs.map((f) => f.geometry.coordinates[0]), ys = fs.map((f) => f.geometry.coordinates[1]);
     m.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: pad, duration: 0 });
+    return 'ok';
+  })()`,
+  /** CD S521 (QUESTIONS 4 of cloud_52), the Play phone alone: ONE drag to the right that brings the circle cut by the left edge whole into view (8 dp of
+   *  air), only while every mark in view stays whole and the lavras stay clear of what lies over the map; else the map stays as it was. Always 'ok …' */
+  mapWest: `(() => {
+    const m = window.__inokMap; if (!m?.getLayer('clusters')) return 'ok'; const w = m.getContainer().getBoundingClientRect().width;
+    const step = m.getPaintProperty('clusters', 'circle-radius'); // ['step', count, r0, n1, r1, n2, r2]: THE app's own sizes
+    const radius = (n) => { let r = step[2]; for (let i = 3; i < step.length; i += 2) if (n >= step[i]) r = step[i + 1]; return r + (m.getPaintProperty('clusters', 'circle-stroke-width') ?? 0); };
+    const marks = () => m.queryRenderedFeatures({ layers: ['clusters', 'points'].filter((x) => m.getLayer(x)) }).map((f) => { const x = m.project(f.geometry.coordinates).x, r = f.properties.point_count ? radius(f.properties.point_count) : 14; return { l: x - r, r: x + r }; });
+    const cut = marks().filter((k) => k.l < 0 && k.r > 0); if (!cut.length) return 'ok';
+    const dx = Math.ceil(8 - Math.min(...cut.map((k) => k.l)));
+    if (marks().some((k) => k.r <= w && k.r + dx > w)) return 'ok';
+    m.panBy([-dx, 0], { duration: 0 });
+    if (${LAVRAS} !== 'ok') m.panBy([dx, 0], { duration: 0 });
     return 'ok';
   })()`,
   /** cloud_38 NOTE 9: the smallest scroll (cloud_40: within the page's whole room) at which no row, heading or tile of the page is cut by the tab bar or the header */

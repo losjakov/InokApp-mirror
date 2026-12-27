@@ -22,7 +22,8 @@ pull() { local f; rm -f "$T"/*; for f in inokSQLite.db inok_userSQLite.db; do ad
 push() { local f; for f in inokSQLite.db inok_userSQLite.db; do [ -f "$T/$f" ] || continue
   adb push "$T/$f" /data/local/tmp/over.db > /dev/null 2>&1 && adb shell "cat /data/local/tmp/over.db > $D/$f && rm -f $D/$f-wal $D/$f-shm /data/local/tmp/over.db" || return 1; done; }
 shows() { nav go "$1"; nav wait "$2" 40; sleep 2; adb exec-out screencap -p > "$OUT/new_$4.png" 2>/dev/null || true
-  local n; n=$(ev "String([...document.querySelectorAll('.ion-page:not(.ion-page-hidden) $2')].length)"); say "   shown $1 $2: $n (wanted $3)"; [ "$n" = "$3" ] || SEEN="$SEEN $4=$n"; }
+  local n; n=$(ev "String([...document.querySelectorAll('$2')].filter((e) => e.getClientRects().length).length)"); # a hidden page keeps its rows (RUN 3: 4 for 2)
+  say "   shown $1 $2: $n (wanted $3)"; [ "$n" = "$3" ] || SEEN="$SEEN $4=$n"; }
 
 adb wait-for-device; adb root > /dev/null 2>&1 || true; sleep 2; adb wait-for-device
 say "device: API $(adb shell getprop ro.build.version.sdk | tr -d '\r')"
@@ -33,14 +34,17 @@ nav go /articles; nav wait '[data-testid^=arow-]' 60; nav click '[data-testid^=a
 stopped; pull || fail "the old databases cannot be read"
 python3 -I "$ROOT/scripts/db_over.py" seed "$T/inokSQLite.db" "$USERDB" 2>&1 | tee -a "$L"; [ "${PIPESTATUS[0]}" = 0 ] || fail "seed"
 push || fail "the seeded databases cannot be written"
-start "the old build on the seeded rows"; adb exec-out screencap -p > "$OUT/old_home.png"
+start "the old build on the seeded rows"
+P="Capacitor.Plugins.Preferences"; READ="(async () => { const s = JSON.parse((await $P.get({ key: 'settings' })).value || '{}'); const r = (await $P.get({ key: 'reader.v1' })).value || ''; return ['theme ' + s.theme, 'photos ' + s.photos, 'reader ' + r].join(' | '); })()"
+ev "(async () => { const s = JSON.parse((await $P.get({ key: 'settings' })).value || '{}'); await $P.set({ key: 'settings', value: JSON.stringify({ ...s, theme: 'dark', photos: 'any' }) }); $([ "$OLD" = over24 ] && echo "await $P.set({ key: 'reader.v1', value: JSON.stringify({ text: 'cs', second: 'ru', size: 4, ground: 'sepia' }) });") return 'set'; })()" >> "$OUT/nav.txt"
+sleep 3; start "the old build with the settings"; S0=$(ev "$READ"); say "   settings before: $S0"; adb exec-out screencap -p > "$OUT/old_home.png"
 stopped; pull || fail "read before"; python3 -I "$ROOT/scripts/db_over.py" rows "$T/inokSQLite.db" "$USERDB" "$OUT/before.json" || fail "rows before"
 adb install -r "$ROOT/$A" >> "$OUT/install.txt" 2>&1 || fail "install -r of this build over the old one: $(tail -1 "$OUT/install.txt")"
 say "new: $(version)"; start "this build over the old data" 15; adb exec-out screencap -p > "$OUT/new_home.png"
 SEEN=""
 shows /more/visited '[data-testid^=mrow-]' 2 visited; shows /more/favourites '[data-testid^=mrow-]' 2 favourites
 if [ "$OLD" = over24 ]; then shows /more/bookmarks '[data-testid=bm-card]' 3 bookmarks; shows /more/quotes '[data-testid^=qrow-]' 1 quotes; fi
-say "   dark theme kept: $(ev "String(document.documentElement.className + ' ' + getComputedStyle(document.documentElement).colorScheme)")"
+S1=$(ev "$READ"); say "   settings after:  $S1"; case "$S0" in *'theme dark'*) ;; *) fail "the old build did not keep the settings";; esac; [ "$S0" = "$S1" ] || SEEN="$SEEN settings"
 start "this build, second start"; stopped; pull || fail "read after"
 python3 -I "$ROOT/scripts/db_over.py" rows "$T/inokSQLite.db" "$T/inok_userSQLite.db" "$OUT/after.json" || fail "rows after"
 python3 -I "$ROOT/scripts/db_over.py" compare "$OUT/before.json" "$OUT/after.json" 2>&1 | tee -a "$L"; [ "${PIPESTATUS[0]}" = 0 ] || fail "a row lost or changed: $(grep -m1 '^FAIL' "$L" | cut -c1-200)"

@@ -69,7 +69,7 @@ jobs:
       - name: Debug APK + the qa build (R8 as release, debug key - cloud_27, A-83) + the JVM unit tests (Notifier, A-84)
         if: "!startsWith(github.ref, 'refs/tags/v')"
         run: |
-          cd android && bash ../scripts/ci_step.sh "gradle: debug, qa, JVM tests" net -- ./gradlew --no-daemon assembleDebug assembleQa bundleQa testDebugUnitTest
+          cd android && bash ../scripts/ci_step.sh "gradle: debug, qa, JVM tests" net -- ./gradlew --no-daemon --stacktrace assembleDebug assembleQa bundleQa testDebugUnitTest
           # A-62: versionCode computed by build.gradle from package.json (1.0.0 -> 10000), read back from the APK
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging app/build/outputs/apk/debug/app-debug.apk > /tmp/badging.txt
           head -1 /tmp/badging.txt | tee -a "$INOK_SUMMARY"
@@ -117,7 +117,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           echo "$ANDROID_KEYSTORE_B64" | base64 -d > android/release.keystore
-          cd android && bash ../scripts/ci_step.sh "gradle: release AAB" net -- ./gradlew --no-daemon bundleRelease \
+          cd android && bash ../scripts/ci_step.sh "gradle: release AAB" net -- ./gradlew --no-daemon --stacktrace bundleRelease \
             -Pandroid.injected.signing.store.file=$PWD/release.keystore \
             -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \

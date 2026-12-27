@@ -20,7 +20,8 @@ tablet7,tablet10,ipad|04-calendar|/calendar/2027-01|[data-testid="cal-month-view
 phone,iphone,iphone63,tablet7,tablet10|05-bookmarks|/more/bookmarks|[data-testid="bm-page-add"]|do:seedBookmarks
 ipad|05-bible-bookmarks|/bible|[data-testid="bs-field"]|do:seedBookmarks;do:seedPlace
 phone,iphone,iphone63,tablet7,tablet10,ipad|06-streams|/streams|[data-testid="channels"]|-
-phone,iphone,iphone63|07-map|/map|[data-testid="map"][data-ready="1"]|do:fitLavras|join
+phone|07-map|/map|[data-testid="map"][data-ready="1"]|do:fitLavras;do:mapWest
+iphone,iphone63|07-map|/map|[data-testid="map"][data-ready="1"]|do:fitLavras|join
 tablet7,tablet10,ipad|07-map|/map|[data-testid="map"][data-ready="1"]|-|join
 phone,iphone,iphone63|08-article-listen|/articles?id=$ART|[data-testid="article"] .card__title|do:raLead
 tablet7,tablet10,ipad|08-publications-article|/articles?id=$ART|[data-testid="article"] .card__title|[data-testid="kind-tab-publication"];do:showSelected;do:raLead

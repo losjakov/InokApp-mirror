@@ -26,7 +26,9 @@ ev() { local o; o=$(node "$NAV" eval "$1" 2>>"$L") || true; o="${o%%$'\n'*}"; pr
 fail() { if [ "$RES" = ok ]; then RES="FAIL:$1"; else RES="$RES;$1"; fi; }
 step() { echo "$1 $2" >> "$L"; [ "$2" = ok ] || fail "$1:$2"; }
 fresh() { adb shell am force-stop "$PKG"; sleep 2; adb logcat -c 2>/dev/null || true; adb shell am start -n "$PKG/.MainActivity" > /dev/null; sleep "${1:-10}"; }
-waitfor() { local r _; for _ in $(seq 1 "${2:-20}"); do r=$(ev "document.querySelector('$1') ? 'yes' : 'no'"); [ "$r" = yes ] && return 0; sleep 1; done; return 1; }
+# RUN 3 of 1.0.25 (31, 34, 36): with the app gone each question took 100 s and 20 of them ate the job's 80 minutes -> the app gone = the answer
+# is no after (asked count + 60) s, whatever one question costs
+waitfor() { local r _ t=$SECONDS; for _ in $(seq 1 "${2:-20}"); do [ $((SECONDS - t)) -lt $((60 + ${2:-20})) ] || return 1;  r=$(ev "document.querySelector('$1') ? 'yes' : 'no'"); [ "$r" = yes ] && return 0; sleep 1; done; return 1; }
 errs() { adb logcat -d 2>/dev/null | grep -a "InokBoot: error\|InokBoot: rejection" | sed 's/.*InokBoot: //' | head -3 || true; }
 # RUN 3 (API 31): `uiautomator dump` wrote an EMPTY file once (ui_pt.xml 0 bytes) -> top 0 instead of 24 -> the T9 tap one line high. The dump
 # is tried 3 times; the WebView's top does not move within a run, so the last value read stands in when all 3 fail (written in the log)
@@ -310,7 +312,7 @@ KV=$(ev "(() => { const e = Array.from(document.querySelectorAll('[data-testid=r
 adb exec-out screencap -p > "$OUT/a292_killed.png"; echo "a292 killed: url=$KU verse24=$KV cards=$KN log=[$KG]" >> "$L"
 case "$KU|$KV|$KN|$KG" in '/bible/mt/10|at '*'|0|after RPG-KILLED: opens /bible/mt/10,'*) step a292-killed ok;; *) step a292-killed "FAIL:$KU $KV cards=$KN [$KG]";; esac
 rkill; sleep 3; waitfor '[data-testid=crash-note]' 20 && LN=note || LN=none; LU=$(ev "location.pathname")
-adb exec-out screencap -p > "$OUT/a292_loop.png"; echo "a292 killed twice in 60 s: url=$LU $LN" >> "$L"
+adb exec-out screencap -p > "$OUT/a292_loop.png"; echo "a292 killed twice in 60 s: url=$LU $LN; on top: $(adb shell dumpsys activity activities 2>/dev/null | grep -E "topResumedActivity|mResumedActivity" | head -1 | grep -o "[a-z.]*/[A-Za-z.]*")" >> "$L"
 [ "$LU|$LN" = "/home|note" ] && step a292-loop ok || step a292-loop "FAIL:$LU $LN"
 ev "(localStorage.removeItem('inok.crash'), 'cleared')" >> "$L"; sleep 65 # more than a minute since both deaths (RenderGuard's own count)
 adb shell am force-stop "$PKG"; sleep 2; adb logcat -c 2>/dev/null || true

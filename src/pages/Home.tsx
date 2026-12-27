@@ -1,12 +1,11 @@
 import { CrashCard } from '@/app/crash';
 import { IonContent, IonIcon, IonItem, IonLabel, IonList, IonPage, useIonViewDidEnter, useIonViewWillLeave } from '@ionic/react';
 import { ListBox, ListHeading } from '@/components/ListHeading';
-import { bookOutline, locateOutline, mapOutline, newspaperOutline, refreshOutline, videocamOutline } from 'ionicons/icons';
+import { bookOutline, locateOutline, newspaperOutline, refreshOutline, videocamOutline } from 'ionicons/icons';
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { HomeBlock } from '@/data/uiConfig';
 import { Link, useNavigate } from 'react-router-dom';
-import { MAP_NEAR, MAP_PATH, TABS } from '@/app/nav';
-import { WideLink } from '@/components/WideLink';
+import { MAP_NEAR, TABS } from '@/app/nav';
 import { PageHeader } from '@/components/PageHeader';
 import { useDataRefresh, useRefresh } from '@/components/Refresh';
 import { checkedLabel } from '@/data/refresh';
@@ -32,7 +31,7 @@ import { MoreButton } from '@/components/MoreButton';
 import { tileRow } from '@/components/sideRow';
 import { ArticleRow } from '@/components/ArticleRow';
 import type { Article } from '@/data/api/types';
-import { groupChannels, streamTitle } from '@/data/live/streams';
+import { groupChannels, rowIds, streamTitle } from '@/data/live/streams';
 import type { ChannelRow, MonasteryListRow as Row } from '@/data/repo/types';
 import { currentPosition, locationGranted, type Position } from '@/native/geolocation';
 import { useApp } from '@/state/AppContext';
@@ -79,6 +78,7 @@ export function HomePage() {
   const refresh = useRefresh(runRefresh, refreshing);
   useEffect(() => { if (lastCheck) locationGranted().then((ok) => ok && void locate()); }, [lastCheck, locate]);
   const online = useMemo(() => groupChannels(channels, live?.status).online, [channels, live]);
+  const liveId = rowIds();
   // D22: only the houses around the person, and only once the position is known — never the whole list on the first screen
   const [near, setNear] = useState<Row[] | null>(null);
   useEffect(() => { if (pos) void nearbyMonasteries(db, pos, NEAR_RADIUS_KM, NEAR_N).then(setNear); }, [db, pos]);
@@ -103,7 +103,7 @@ export function HomePage() {
     live: <>
           {header(online.length ? t('home.live_now_n', { n: online.length }) : t('home.live_now'), '/streams', 'home-live')}
           {online.length === 0 ? <IonItem lines="none"><IonLabel className="home__quiet">{t('home.live_none')}</IonLabel></IonItem> : online.slice(0, allLive ? undefined : LIVE_N).map(({ channel, live: l }) => (
-            <StreamRow key={channel.id} channel={channel} second={streamTitle(pickLang(l.title, lang))} live place={false} testId={`home-live-${channel.id}`} />
+            <StreamRow key={l.video_id} channel={channel} second={streamTitle(pickLang(l.title, lang))} live video={l.video_id} place={false} testId={liveId(`home-live-${channel.id}`)} />
           ))}
           {/* D42: the number of the hidden rows on the button; «Головна» is a dashboard — the long list folds back (the card's history is one-way) */}
           {online.length > LIVE_N && <ListBox><MoreButton label={allLive ? t('common.collapse') : t('common.more_n', { n: online.length - LIVE_N })}
@@ -143,7 +143,6 @@ export function HomePage() {
         </nav>
         <ContinueReading testId="home-continue" mark={mark} />{/* A-141 (3): under the four buttons, only while something is unfinished */}
         <CalendarBlock />
-        <WideLink icon={mapOutline} title={t('map.full')} sub={t('map.plate_sub')} onClick={() => navigate(MAP_PATH)} testId="home-map" />{/* A-282 */}
         <IonList className="home__list">
           {/* A-162 (2) (cloud_44): the order of the blocks from the site's ui-config (a permutation of HOME_BLOCKS; the default = this order) */}
           {ui.home.map((b) => <Fragment key={b}>{homeBlock[b]}</Fragment>)}

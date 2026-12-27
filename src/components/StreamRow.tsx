@@ -8,9 +8,9 @@ import { useApp } from '@/state/AppContext';
 import { channelUrl } from '@/data/live/streams';
 
 /** THE «open a channel» of every screen (A-37, A-15): the broadcast while it is live, else the channel's page — in the YouTube app. */
-export function useOpenChannel(): (channel: Pick<ChannelRow, 'id' | 'youtube_url'>) => void {
+export function useOpenChannel(): (channel: Pick<ChannelRow, 'id' | 'youtube_url'>, video?: string | null) => void {
   const { live } = useApp();
-  return (channel) => { void noteStreamOpened(); void openVideo(channelUrl(channel, live?.status)); }; // 588 (cloud_47): a broadcast opened = a meaningful action
+  return (channel, video) => { void noteStreamOpened(); void openVideo(channelUrl(channel, live?.status, video)); }; // 588 (cloud_47): a broadcast opened = a meaningful action
 }
 
 /**
@@ -30,14 +30,16 @@ export function ChannelAvatar({ channel, live }: { channel: ChannelRow; live?: b
 }
 
 /** One stream row (D7/D14/A-17): avatar · channel name / the stream's own title / «місто · область · єпархія». */
-export function StreamRow({ channel, second, live, place = true, testId, lines }: { channel: ChannelRow; second?: string | null; live?: boolean; place?: boolean; testId?: string;
+export function StreamRow({ channel, second, live, video, place = true, testId, lines }: { channel: ChannelRow; second?: string | null; live?: boolean; place?: boolean; testId?: string;
+  /** A-294: the row's own broadcast; null = a planned row, the channel's page (`channelUrl`) */
+  video?: string | null;
   /** T8: «none» when a line under the row carries the separator (the reminder pill) */
   lines?: 'none' }) {
   const { lang, dict } = useApp();
   const open = useOpenChannel();
   const where = place ? rowSubtitle(channel, lang, dict) : '';
   return (
-    <IonItem button detail={false} onClick={() => open(channel)} className="srow" data-testid={testId ?? `srow-${channel.id}`} lines={lines}>
+    <IonItem button detail={false} onClick={() => open(channel, video)} className="srow" data-testid={testId ?? `srow-${channel.id}`} lines={lines}>
       <ChannelAvatar channel={channel} live={live} />
       <IonLabel>
         <h2>{field(channel, 'title', lang)}</h2>

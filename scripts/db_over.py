@@ -2,7 +2,7 @@
 """db_over.py - cloud_52 (SPEC §5 «old -> new data»): the person's rows of an OLD version, and what the new build made of them.
 
   python3 -I scripts/db_over.py seed <inok.db> <inok_user.db|->      puts one row of every kind the old tables know (v1.0.21: all in inok.db)
-  python3 -I scripts/db_over.py rows <inok.db> <inok_user.db|-> <out.json>     every own row + the settings
+  python3 -I scripts/db_over.py rows <inok.db> <inok_user.db|-> <out.json>     every own row (the settings are Preferences: emu_over.sh)
   python3 -I scripts/db_over.py compare <before.json> <after.json>   a line per table; exit 1 when a row is lost or changed
   python3 -I scripts/db_over.py --self-test
 The files are the app's own, pulled while it is stopped. The one change that is right: the reader's place moves from id -1 to -2 (A-270).
@@ -14,7 +14,6 @@ import sys
 import tempfile
 
 OWN = ['favourite', 'visited', 'article_rating', 'comment_hidden', 'saved_article', 'reading', 'quote', 'quote_comment', 'bookmark']
-SETTINGS = {'theme': 'dark', 'reader.v1': json.dumps({'text': 'cs', 'second': 'ru', 'size': 4, 'ground': 'sepia'})}
 T = 1796547600000
 
 
@@ -72,25 +71,22 @@ def seed(main, user):
     if art:
         put(u, 'saved_article', dict(id=art[0], lang=art[1], json=art[2], saved_at=T))
         done.append('saved_article 1 (%s)' % art[0])
-    for k, v in SETTINGS.items():
-        m.execute('INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)', (k, v))
     for d in {m, u}:
         d.commit()
         d.execute('PRAGMA wal_checkpoint(TRUNCATE)')
         d.close()
-    print('seeded: ' + ', '.join(done) + ', settings %d' % len(SETTINGS))
+    print('seeded: ' + ', '.join(done))
 
 
 def rows(main, user):
     m = sqlite3.connect(main)
     u = m if user == '-' else sqlite3.connect(user)
-    m.row_factory = u.row_factory = sqlite3.Row
+    u.row_factory = sqlite3.Row
     out = {}
     for t in OWN:
         cols = columns(u, t)
         if cols:
             out[t] = {str(r[cols[0]]): dict(r) for r in u.execute('SELECT * FROM ' + t)}
-    out['settings'] = {r['key']: dict(r) for r in m.execute('SELECT key, value FROM settings') if r['key'] in SETTINGS}
     return out
 
 
@@ -109,8 +105,13 @@ def compare(a, b):
                 continue
             if k not in new:
                 lost.append(k)
-            elif any(new[k].get(c) != v for c, v in r.items() if c in new[k]):
-                changed.append('%s (%s)' % (k, ', '.join(c for c, v in r.items() if c in new[k] and new[k][c] != v)))
+            else:
+                diff = [c for c, v in r.items() if c in new[k] and new[k][c] != v]
+                # a publication's words in «Продовжити читання» are put into the app's language (Q19, 1.0.24): the same publication, the place untouched
+                if t == 'reading' and diff == ['snap'] and all(json.loads(new[k]['snap'])[x] == json.loads(r['snap'])[x] for x in ('id', 'kind')):
+                    note += ', %s: its title in the app\'s language' % k
+                elif diff:
+                    changed.append('%s (%s)' % (k, ', '.join(diff)))
         bad += len(lost) + len(changed)
         print('%s %s: %d before, %d after%s%s%s' % ('FAIL' if lost or changed else 'ok  ', t, len(old), len(new), note,
               '; LOST ' + ', '.join(lost) if lost else '', '; CHANGED ' + ', '.join(changed) if changed else ''))
@@ -121,7 +122,7 @@ def self_test():
     with tempfile.TemporaryDirectory() as d:
         m, u = os.path.join(d, 'm.db'), os.path.join(d, 'u.db')
         x = sqlite3.connect(m)
-        x.executescript("CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT); CREATE TABLE article(id INTEGER, lang TEXT, json TEXT); INSERT INTO article VALUES (5, 'uk', '{\"body\": []}');")
+        x.executescript("CREATE TABLE article(id INTEGER, lang TEXT, json TEXT); INSERT INTO article VALUES (5, 'uk', '{\"body\": []}');")
         x.commit()
         y = sqlite3.connect(u)
         for t in OWN:
@@ -130,7 +131,7 @@ def self_test():
         y.commit()
         seed(m, u)
         a = rows(m, u)
-        assert len(a['bookmark']) == 3 and '5' in a['saved_article'] and len(a['settings']) == 2
+        assert len(a['bookmark']) == 3 and '5' in a['saved_article']
         assert compare(a, a) == 1, 'a place left at -1 is a fault'
         y.execute("UPDATE reading SET id = -2 WHERE id = -1")
         y.commit()

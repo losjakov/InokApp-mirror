@@ -677,6 +677,8 @@ const toastShown = async (p: Page, id: string) => {
 /** NOTE 3 (REVIEW cloud_38): the snackbar's action («Повторити») and its text >= 4.5 : 1 - the DRAWN pixels, both themes */
 const toastContrast = async (p: Page, id: string) => {
   const t = await toastShown(p, id);
+  // RUN 3 (phone-light net-refresh-offline): most likely axe read the toast half faded, its 5 s over on a slow machine: the shot and axe get it whole, its own clock is held
+  expect(await t.evaluate((e) => { const c = e as unknown as { durationTimeout?: number }; clearTimeout(c.durationTimeout); return typeof c.durationTimeout; }), 'the toast\'s own clock').toBe('number');
   for (const [what, sel] of [['action', `[data-testid="${id}-retry"]`], ['label', '.toast-message']] as const) {
     const c = await drawnContrast(p, (await t.locator(sel).boundingBox())!);
     expect(c.ratio, `${id} ${what}: ${c.ink} on ${c.bg}`).toBeGreaterThanOrEqual(4.5);

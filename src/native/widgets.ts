@@ -7,6 +7,7 @@ import type { Article, LiveStatus } from '@/data/api/types';
 import type { Reminder } from './reminders';
 import type { Lang, Translate } from '@/i18n';
 import { sortArticles } from '@/data/repo/articleOrder';
+import { onePerChannel } from '@/data/live/streams';
 import { UI_DEFAULTS, type UiConfig } from '@/data/uiConfig';
 
 /**
@@ -49,7 +50,7 @@ export function widgetJson(o: { t: Translate; lang: Lang; channels: ChannelRow[]
     v: 1, lang: o.lang, updated_at: new Date(o.now).toISOString(),
     api: { base: 'https://inok.info/api/app/v1/', key: APP_KEY },
     words, channels,
-    status: o.status ? { live: o.status.live, scheduled: o.status.scheduled ?? [] } : null,
+    status: o.status ? onePerChannel(o.status) : null,
     items: sortArticles(o.items, 'created').slice(0, WIDGET_ITEMS)
       .map((a) => ({ id: a.id, kind: a.kind, title: a.title, published_at: a.published_at, created_at: a.created_at ?? a.published_at, site_url: a.site_url })),
     reminders: o.reminders.map((r) => ({ channel_id: r.channel_id, video_id: r.video_id, at: r.at })),

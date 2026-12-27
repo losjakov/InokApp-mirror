@@ -447,7 +447,6 @@
   "crash.send_offline": "No internet connection. The report text is copied — send it when the network is back.",
   "map.apple_open": "Open the card",
   "map.full": "Map of monasteries",
-  "map.plate_sub": "All monasteries, nearby search and directions",
   "articles.sort_strip": "Sort: {name}",
   "articles.sort_reset": "Reset sort",
   "articles.news_no_rating": "News items are not rated — shown by date",

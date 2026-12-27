@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { ANDROID_UA, fakeSpeech, longPress } from './shared';
 import { onShown, settled, watchTransitions } from './settle';
-import { androidBack, axe0, brokenWords, cutWords, I18N, keep, OUT, seedBookmarks, shown, tapWords } from './help';
+import { androidBack, axe0, brokenWords, cutWords, I18N, keep, OUT, seedBookmarks, seedQuotes, shown, tapWords } from './help';
+// @ts-expect-error - a plain ESM module of scripts/ (no types): THE read-backs of a store frame
+import { ACTIONS } from '../scripts/store_checks.mjs';
 
 /**
  * cloud_52 - the 1.0.25 screens (A-269 ... A-293): what the browser can prove; the native halves are the device walks (emu_writes.sh,
@@ -534,16 +537,16 @@ test.describe('T6 A-278 the page', () => {
 const marked = (p: Page) => p.evaluate(() => [...document.querySelectorAll('ion-tab-button')].filter((b) => b.classList.contains('tab-selected')).map((b) => b.getAttribute('tab')).join());
 for (const l of LOOKS) test.describe(`T7 A-282 the bar, the tiles, the map, ${l.name}`, () => {
   test.use(use(l));
-  test('Home: the four in the bar\'s order, the map after the calendar, no Scripture plate; the strip; «Інші розділи»; «Особисте»', async ({ page }) => {
+  test('Home: the four in the bar\'s order, no plate of the map (A-295) or of the Scripture; the strip; «Інші розділи»; «Особисте»', async ({ page }) => {
     await page.clock.setFixedTime(NOV2); await bigText(page, l.font); await page.goto('/home');
-    await onShown(page, 'home-map').waitFor({ timeout: 30_000 }); await expect(onShown(page, 'cal-heading')).toBeVisible({ timeout: 30_000 });
+    await onShown(page, 'home-sections').waitFor({ timeout: 30_000 }); await expect(onShown(page, 'cal-heading')).toBeVisible({ timeout: 30_000 });
     const h = await page.evaluate(() => { const pg = document.querySelector('.ion-page:not(.ion-page-hidden) .home') ?? document; const box = (s: string) => pg.querySelector(s)!.getBoundingClientRect();
       const labels = [...document.querySelectorAll('ion-tab-button ion-label')] as HTMLElement[];
       return { tiles: [...pg.querySelectorAll('[data-testid=tiles] .tile')].map((x) => x.textContent!.trim()), bar: labels.map((x) => x.textContent!.trim()), whole: labels.every((x) => x.scrollWidth <= x.clientWidth + 1),
-        gap: Math.round(box('[data-testid=home-map]').top - box('[data-testid=calendar]').bottom), plate: pg.querySelectorAll('[data-testid^="home-scr"]').length, wide: document.documentElement.scrollWidth - innerWidth }; });
+        gap: Math.round(box('.home__list').top - box('[data-testid=calendar]').bottom), plate: pg.querySelectorAll('[data-testid^="home-scr"], [data-testid=home-map]').length, wide: document.documentElement.scrollWidth - innerWidth }; });
     expect(h.bar).toEqual([T['tabs.articles'], T['tabs.monasteries'], T['tabs.streams'], T['tabs.scripture'], T['tabs.more']]); expect(h.tiles).toEqual(h.bar.slice(0, 4));
     expect([h.whole, h.plate, h.wide]).toEqual([true, 0, 0]); expect(h.gap).toBeGreaterThanOrEqual(0); expect(h.gap).toBeLessThanOrEqual(24);
-    expect(await marked(page)).toBe(''); await page.waitForTimeout(500); await shot(page, 'home-1025', l); await axeRest(page, '[data-testid=home-map]'); await axe0(page, 'ion-tab-bar');
+    expect(await marked(page)).toBe(''); await page.waitForTimeout(500); await shot(page, 'home-1025', l); await axeRest(page, '[data-testid=home-sections]'); await axe0(page, 'ion-tab-bar');
     const lab = () => page.evaluate(() => [...document.querySelectorAll('ion-tab-button ion-label')].map((x) => Math.round(x.getBoundingClientRect().top)).join());
     const before = await lab(); await page.locator('ion-tab-button[tab=monasteries]').click(); await onShown(page, 'map-open').waitFor();
     await expect.poll(() => marked(page)).toBe('monasteries'); expect(await lab(), 'no label jumps').toBe(before);
@@ -558,13 +561,22 @@ for (const l of LOOKS) test.describe(`T7 A-282 the bar, the tiles, the map, ${l.
     expect(await marked(page)).toBe('more'); await page.waitForTimeout(400); await shot(page, 'sections-1025', l); await axeRest(page, PAGE);
   });
 });
+for (const loc of ['ru-RU', 'en-GB']) test.describe(`T12c A-295 «Головна» ${loc}`, () => {
+  test.use(use(LOOKS[0], loc));
+  test('no plate of the map; the last button names it second, after the calendar', async ({ page }) => {
+    const L = I18N[loc.slice(0, 2)]; await page.goto('/home'); const b = onShown(page, 'home-sections'); await b.waitFor({ timeout: 30_000 });
+    await expect(page.getByTestId('home-map')).toHaveCount(0); await expect(b).toContainText(`${L['streams.calendar']} · ${L['map.full']} · `); await shot(page, `home-1025-${loc.slice(0, 2)}`, LOOKS[0]);
+  });
+});
 test.describe('T7 A-282 the ways', () => {
   test.use({ viewport: { width: 390, height: 844 }, userAgent: ANDROID_UA, locale: 'uk-UA' });
   const back = async (p: Page) => { await settled(p); await onShown(p, 'back').click(); };
-  test('the map from Home, the strip, «Інші розділи»: Back = there; an eparchy in the filter = its houses; the mark on every section, none on the map', async ({ page }) => {
+  test('the map from «Головна» -> «Інші розділи», the strip, «Інші розділи»: Back = there; an eparchy in the filter = its houses; the mark on every section, none on the map', async ({ page }) => {
     await page.goto('/home'); const ready = () => expect(onShown(page, 'map')).toHaveAttribute('data-ready', '1', { timeout: 30_000 });
-    await onShown(page, 'home-map').click(); await ready(); await expect(onShown(page, 'page-title')).toHaveText(T['map.full']); expect(await marked(page)).toBe('');
-    await page.waitForTimeout(500); await back(page); await expect(page).toHaveURL(/\/home$/); await page.waitForTimeout(500);
+    await onShown(page, 'home-sections').click(); await onShown(page, 'section-map').click(); await ready(); await expect(onShown(page, 'page-title')).toHaveText(T['map.full']); expect(await marked(page)).toBe('');
+    await page.waitForTimeout(500); await back(page); await expect(page).toHaveURL(/\/more\/sections$/); await page.waitForTimeout(500);
+    expect((await page.locator(`${PAGE} .section-card`).evaluateAll((e) => e.map((x) => x.getAttribute('data-testid')!.slice(8)))).slice(0, 3)).toEqual(['calendar', 'map', 'eparchies']);
+    await back(page); await expect(page).toHaveURL(/\/home$/); await page.waitForTimeout(500);
     for (const [k, to] of [['articles', '/articles'], ['monasteries', '/monasteries'], ['streams', '/streams'], ['scripture', '/bible'], ['more', '/more']]) {
       await page.locator(`ion-tab-button[tab=${k}]`).click(); await expect(page).toHaveURL(new RegExp(`${to}$`)); await expect.poll(() => marked(page)).toBe(k);
       expect(await page.locator(`ion-tab-button[tab=${k}]`).evaluate((b) => (b.shadowRoot?.querySelector('[aria-selected]') ?? b).getAttribute('aria-selected')), 'said «вибрано»').toBe('true');
@@ -584,16 +596,16 @@ test.describe('T7 A-282 the ways', () => {
   });
   test('the map opened and left 20 times (Ionic keeps the page and its canvas): one canvas each time, ready, no page error', async ({ page }) => {
     test.setTimeout(120_000); const errors: string[] = []; page.on('pageerror', (e) => errors.push(String(e)));
-    await page.goto('/home'); const ms: number[] = [];
-    for (let i = 0; i < 20; i++) { await onShown(page, 'home-map').waitFor();
-      const t0 = Date.now(); await onShown(page, 'home-map').click(); await expect(onShown(page, 'map')).toHaveAttribute('data-ready', '1', { timeout: 30_000 }); ms.push(Date.now() - t0);
-      expect(await page.locator('canvas.maplibregl-canvas').count(), `canvases, time ${i + 1}`).toBe(1); await page.waitForTimeout(350); await back(page); await expect(page).toHaveURL(/\/home$/); await page.waitForTimeout(350);
+    await page.goto('/monasteries'); const ms: number[] = [];
+    for (let i = 0; i < 20; i++) { await onShown(page, 'map-open').waitFor();
+      const t0 = Date.now(); await onShown(page, 'map-open').click(); await expect(onShown(page, 'map')).toHaveAttribute('data-ready', '1', { timeout: 30_000 }); ms.push(Date.now() - t0);
+      expect(await page.locator('canvas.maplibregl-canvas').count(), `canvases, time ${i + 1}`).toBe(1); await page.waitForTimeout(350); await back(page); await expect(page).toHaveURL(/\/monasteries$/); await page.waitForTimeout(350);
     }
     expect(errors).toEqual([]); console.log('map ready, ms:', ms.join(' '));
   });  // the page of a lazy screen came after the tap on the bar and stayed drawn over that section (1.0.24: the same from the tile «Карта»)
   for (const ms of [0, 60, 120, 200]) test(`the first map, a section tapped ${ms} ms later: that section is on the screen`, async ({ page }) => {
-    await page.goto('/home'); await onShown(page, 'home-map').waitFor(); await page.waitForTimeout(1200);
-    await onShown(page, 'home-map').click(); await page.waitForTimeout(ms); await page.locator('ion-tab-button[tab=streams]').click(); await page.waitForTimeout(1200);
+    await page.goto('/monasteries'); await onShown(page, 'map-open').waitFor(); await page.waitForTimeout(1200);
+    await onShown(page, 'map-open').click(); await page.waitForTimeout(ms); await page.locator('ion-tab-button[tab=streams]').click(); await page.waitForTimeout(1200);
     expect(await page.evaluate(() => document.elementFromPoint(195, 400)!.closest('.ion-page')!.querySelector('ion-toolbar')!.getAttribute('aria-label'))).toBe(T['streams.title']);
   });
 });
@@ -1052,9 +1064,83 @@ test.describe('A-261 the calendar on «Головна» with neither the day nor
     await page.route(/\/fixtures\/(live-status|live|calendar)\.json/, (r) => r.abort());
     await page.addInitScript(() => { let seen = false; const w = window as unknown as { __gone: number }; w.__gone = 0;
       new MutationObserver(() => { const h = !!document.querySelector('.home'), c = !!document.querySelector('.home [data-testid=calendar]'); if (c) seen = true; else if (h && seen) { w.__gone++; seen = false; } }).observe(document, { childList: true, subtree: true }); });
-    await page.goto('/home'); await onShown(page, 'home-map').waitFor(); await page.waitForTimeout(4000);
+    await page.goto('/home'); await onShown(page, 'tiles').waitFor(); await page.waitForTimeout(4000);
     expect(await page.evaluate(() => (window as unknown as { __gone: number }).__gone), 'the block taken off the page').toBe(0);
     await expect(onShown(page, 'calendar').getByTestId('calendar-offline')).toBeVisible(); await expect(onShown(page, 'calendar'), 'its date').toContainText(/\d{1,2} \p{L}+/u);
     await shot(page, 'home-calendar-offline', LOOKS[0]);
+  });
+});
+
+// ---- T12b (A-294). RED before it: one row for the Lavra with the LAST broadcast's title, its tap opened the FIRST; the planned ones of a channel
+// on air were not shown; a planned hour had no day.
+const ALL = readFileSync(new URL('../fixtures/live-status-all.json', import.meta.url), 'utf8');
+const NOW = '2026-12-27T15:10:00Z'; // the answer's own time: 17:10 in Kyiv
+const streams = async (p: Page, body: string | null, font = 100) => {
+  await p.clock.setFixedTime(new Date(NOW));
+  if (font !== 100) await bigText(p, font);
+  await keep(p, 'settings', { asked: ['articles', 'streams'] }); // the push question (A-67) answered before: not over the rows
+  await p.addInitScript(() => { (window as any).__opened = []; window.open = ((u: string) => { (window as any).__opened.push(String(u)); return null; }) as typeof window.open; localStorage.setItem('inok.push', 'granted'); });
+  if (body) await p.route('**/fixtures/live-status.json', (r) => r.fulfill({ body, contentType: 'application/json' }));
+};
+const opens = async (p: Page, id: string) => { await onShown(p, id).click(); await expect.poll(() => p.evaluate(() => (window as any).__opened.length)).toBeGreaterThan(0); return p.evaluate(() => (window as any).__opened.pop() as string); };
+const yt = (v: string) => `https://www.youtube.com/watch?v=${v}`;
+test.describe('T12b A-294 several broadcasts and several planned ones of one channel', () => {
+  test.use({ viewport: { width: 390, height: 844 }, userAgent: ANDROID_UA, locale: 'uk-UA', timezoneId: 'Europe/Kiev' });
+  test('«Трансляції»: each on air = its row, its title, its address; the planned ones by time with the day; their tap = the channel\'s page; the reminder of the second', async ({ page }) => {
+    await streams(page, ALL); await page.goto('/streams');
+    await expect(onShown(page, 'srow-1687')).toContainText('соборного Акафісту', { timeout: 30_000 });
+    await expect(onShown(page, 'srow-1687-2')).toContainText('Відеотрансляція вечірні');
+    const heads = page.locator(`${PAGE} .srow__group`); await expect(heads.nth(0)).toContainText('3'); await expect(heads.nth(1)).toContainText('4');
+    expect(await opens(page, 'srow-1687')).toBe(yt('03rgXS5oUkA'));
+    expect(await opens(page, 'srow-1687-2')).toBe(yt('UCA3KGZENaI'));
+    const starts = await page.locator(`${PAGE} [data-testid=channels] .srow`).evaluateAll((es) => es.map((e) => /Початок [^·]+/.exec(e.textContent ?? '')?.[0].trim()).filter(Boolean));
+    expect(starts).toEqual(['Початок завтра 07:00', 'Початок завтра 08:00', 'Початок завтра 17:00', 'Початок 29 грудня 18:00']);
+    expect(await opens(page, 'srow-1687-3'), 'planned, the channel on air with something else: its page').toMatch(/youtube\.com\/channel\//);
+    const pill = onShown(page, 'remind-1687-2'); await pill.click(); await expect(pill).toHaveAttribute('data-on', '1'); await expect(pill).toContainText('16:50');
+    await expect(onShown(page, 'remind-1687'), 'the first one is not touched').toHaveAttribute('data-on', '0');
+    expect(await page.evaluate(() => (window as any).__inokReminders.map((x: any) => x.extra.video_id))).toEqual(['planLavra02']);
+  });
+  test('«Головна»: a row and an address for each broadcast, the number counts them; the widgets keep one row per channel', async ({ page }) => {
+    await streams(page, ALL); await page.goto('/home');
+    await expect(onShown(page, 'home-live-1687')).toContainText('соборного Акафісту', { timeout: 30_000 });
+    await expect(page.locator(PAGE).getByText('Зараз в ефірі (3)').first()).toBeVisible();
+    expect(await opens(page, 'home-live-1687-2')).toBe(yt('UCA3KGZENaI')); expect(await opens(page, 'home-live-1687')).toBe(yt('03rgXS5oUkA'));
+    await expect.poll(() => page.evaluate(() => (JSON.parse((window as any).__inokWidgets ?? '{}').status?.live ?? []).map((l: any) => l.video_id))).toEqual(['03rgXS5oUkA', 'HzazQCqXxyE']);
+  });
+  test('the old answer (the site does not know `all`): the same rows and addresses as before', async ({ page }) => {
+    await streams(page, null); await page.goto('/streams');
+    await expect(onShown(page, 'srow-1686')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator(`${PAGE} [data-testid$="-2"]`)).toHaveCount(0);
+    expect(await opens(page, 'srow-1686')).toBe(yt('HzazQCqXxyE')); expect(await opens(page, 'srow-1692')).toMatch(/youtube\.com\/channel\//);
+  });
+  test('no network: the kept answer, all its rows', async ({ page }) => {
+    await streams(page, ALL); await page.goto('/home'); await expect(onShown(page, 'home-live-1687-2')).toBeVisible({ timeout: 30_000 });
+    await page.route('**/fixtures/live-status.json', (r) => r.abort()); await inApp(page, '/streams');
+    await expect(onShown(page, 'streams-stale')).toBeVisible({ timeout: 20_000 }); await expect(onShown(page, 'srow-1687-2')).toBeVisible();
+    expect(await opens(page, 'srow-1687-2')).toBe(yt('UCA3KGZENaI'));
+  });
+});
+for (const [l, loc] of [...LOOKS.map((x) => [x, 'uk-UA'] as const), [LOOKS[0], 'ru-RU'], [LOOKS[0], 'en-GB'], [LOOKS[3], 'ru-RU'], [LOOKS[3], 'en-GB']] as const) test.describe(`T12b looks ${l.name} ${loc}`, () => {
+  test.use({ ...use(l, loc), timezoneId: 'Europe/Kiev' });
+  test('nothing cut, axe 0, the reader hears the name, the title, the place', async ({ page }) => {
+    const s = loc.slice(0, 2); const n = (x: string) => (s === 'uk' ? x : `${x}-${s}`);
+    await streams(page, ALL, l.font); await page.goto('/streams');
+    const row = onShown(page, 'srow-1687-2'); await expect(row).toBeVisible({ timeout: 30_000 });
+    expect(await cutIn(page, `${PAGE} [data-testid=channels]`)).toEqual([]);
+    const text = (await row.textContent())!; const at = [/Лавра|Lavra/, /вечірні/, /єпархія|епархия|diocese/].map((r) => text.search(r)); expect(at).toEqual([...at].sort((a, b) => a - b)); expect(at[0]).toBeGreaterThanOrEqual(0);
+    await shot(page, n('streams-several'), l); await axeRest(page, '[data-testid=channels]');
+    await onShown(page, 'remind-1687').scrollIntoViewIfNeeded(); await shot(page, n('streams-several-planned'), l);
+    await inApp(page, '/home'); const h = onShown(page, 'home-live-1687-2'); await expect(h).toBeVisible({ timeout: 20_000 }); await h.scrollIntoViewIfNeeded(); await shot(page, n('home-several'), l);
+  });
+});
+// RUN 3 (iPhone 6.3", all three languages: «do readerOne: none: no choice» x 6): the chapter of frame 03 stays in the page with its closed panel, the action took that one
+test.describe('T13a the shoot\'s reader actions with another chapter kept', () => {
+  test.use({ viewport: { width: 390, height: 844 }, locale: 'uk-UA' });
+  test('Mt 5 with two texts, then Mt 26: `readerOne` finds the OPEN panel', async ({ page }) => {
+    const act = (x: string) => page.evaluate(async (s) => String(await (0, eval)(s)), x);
+    await page.goto('/bible/mt/5'); await onShown(page, 'rd-settings').waitFor({ timeout: 30_000 }); await seedQuotes(page);
+    await expect.poll(() => act(ACTIONS.readerFrame), { timeout: 30_000 }).toBe('ok');
+    await inApp(page, '/bible/mt/26'); await shown(page, '[data-testid=bible-chapter] [data-testid=rv-26]').waitFor({ state: 'attached', timeout: 30_000 }); await page.waitForTimeout(700);
+    expect(await act(ACTIONS.readerOne)).toBe('ok'); await expect(page.locator(`${PAGE} [data-v="26"] [lang="cu-Cyrs"]`)).toHaveCount(0);
   });
 });

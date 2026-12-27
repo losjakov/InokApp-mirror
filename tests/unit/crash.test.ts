@@ -92,6 +92,12 @@ describe('the renderer KILLED by the system', () => {
     expect(java).toMatch(/if \(!crashed\) setIntent\(new Intent\(Intent\.ACTION_MAIN\)/);
     for (const k of ['KEY_CODE', 'KEY_PATH', 'KEY_ADDRESS', 'KEY_PRIORITY', 'KEY_PID']) expect(java, k).toContain(`.remove(${k})`);
   });
+  // RUN 3 (emulators 31, 34, 36): «render process gone» twice in one millisecond after a recreate -> `finish()` on the SECOND death
+  it('Java: one death is counted once - a second report, or one to a destroyed activity, changes nothing', () => {
+    const body = java.slice(java.indexOf('public boolean onRenderProcessGone'));
+    expect(body.replace(/\s+/g, ' ')).toMatch(/^[^{]*\{ if \(told \|\| isDestroyed\(\)\) return true; told = true;/);
+    expect(body.indexOf('told = true')).toBeLessThan(body.indexOf('KEY_TIMES'));
+  });
   it('Java: every address the app opens passes the address filter; nothing that ends a JS string does', () => {
     const src = /a\.matches\("([^"]+)"\)/.exec(java)?.[1]; expect(src).toBeTruthy();
     const re = new RegExp(`^${src}$`);

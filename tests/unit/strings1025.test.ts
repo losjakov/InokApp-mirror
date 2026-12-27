@@ -11,8 +11,8 @@ import { approved, GONE } from './approvedStrings';
  */
 const FILE = 'reports/cloud_52/strings_1025.md';
 const D = { uk, ru, en } as Record<string, Record<string, string>>;
-/** in the table, not in the app: the slim line of A-285 gave way to the two doors of A-287 */
-const NOT_USED = ['find.more'];
+/** in the table, not in the app: the slim line of A-285 gave way to the two doors of A-287; the map's plate on «Головна» taken out by the owner (A-295) */
+const NOT_USED = ['find.more', 'map.plate_sub'];
 const PIN: Record<string, string> = { 'bookmarks.edit': 'Змінити закладку', 'more.group_mine': 'Особисте', 'map.full': 'Карта монастирів', 'par.title': 'Паралельні місця до {ref}' };
 
 describe('strings 1025 (CLOUD_RULES 11)', () => {

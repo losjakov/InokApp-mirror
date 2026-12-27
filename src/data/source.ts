@@ -209,7 +209,7 @@ const live: DataSource = {
   biblePack: (text) => apiBytes(`bible/pack?text=${text}`),
   config: () => apiJson<AppConfig>('config'),
   uiConfig: () => apiJson<unknown>('ui-config'),
-  liveStatus: () => apiJson<LiveStatus>('live-status'),
+  liveStatus: () => apiJson<LiveStatus>('live-status?all=1'), // A-294: every broadcast of a channel; a site that does not know `all` answers as before
   articles: (lang, since, f, signal) => apiJson<ArticlesPage>(articlesQuery(lang, since, f), signal ? { signal } : undefined),
   article: (id, lang) => apiJson<Article>(`articles/${id}?lang=${lang}`),
   comments: (id, install, ranked) => apiJson<Comments>(`articles/${id}/comments?install_id=${encodeURIComponent(install)}${ranked ? rankedQuery(ranked.since) : ''}`),

@@ -49,7 +49,7 @@ const JUMPS: Jump[] = [
   { name: 'home tile → the monasteries list', from: '/home', fromReady: 'tile-monasteries', go: (p) => vis(p, 'tile-monasteries').click(), to: /^\/monasteries$/, toTab: 'monasteries' },
   { name: 'contacts → its map', from: '/more/contacts', fromReady: 'contacts-minimap', go: (p) => vis(p, 'contacts-minimap').click(), to: /^\/map\?at=[\d.]+,[\d.]+$/, toTab: null },
   { name: 'the strip of «Монастирі» → the map', from: '/monasteries', fromReady: 'map-open', go: (p) => vis(p, 'map-open').click(), to: /^\/map$/, toTab: null },
-  { name: 'home → the map', from: '/home', fromReady: 'home-map', go: (p) => vis(p, 'home-map').click(), to: /^\/map$/, toTab: null },
+  { name: '«Інші розділи» → the map', from: '/more/sections', fromReady: 'section-map', go: (p) => vis(p, 'section-map').click(), to: /^\/map$/, toTab: null },
   { name: 'a book → «Усі книги»', from: '/bible/mt', fromReady: 'all-books', go: (p) => vis(p, 'all-books').click(), to: /^\/bible$/, toTab: 'scripture' },
   { name: 'eparchies list → eparchy', from: '/more/eparchies', fromReady: 'eparchy-list', go: (p) => p.locator('[data-testid^="erow-"]').locator('visible=true').first().click(), to: /^\/more\/eparchies(\/\d+|\?id=\d+)$/, toTab: 'more' }, // F2: the tablet's `?id=`
 ];

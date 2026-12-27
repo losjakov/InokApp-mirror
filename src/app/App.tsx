@@ -25,7 +25,6 @@ import { ledByLink, StartRoute, useAppLinks } from './links';
 import { PageHeader } from '@/components/PageHeader';
 import { RouteGuard } from './RouteGuard';
 import { streamsPlay } from './streamsPlay';
-import { openVideo } from '@/native/intents';
 import { logScreen, screenName, setAnalytics } from '@/native/analytics';
 import { AppProvider, useApp } from '@/state/AppContext';
 import { HomePage } from '@/pages/Home';
@@ -41,7 +40,7 @@ import { RemindersProvider } from '@/state/reminders';
 import { WidgetsHost } from '@/components/WidgetsHost';
 import { SpotlightHost } from '@/components/SpotlightHost';
 import { onReminderTap } from '@/native/reminders';
-import { channelUrl } from '@/data/live/streams';
+import { reminderVideo } from '@/data/live/streams';
 import { UNFINISHED_PATH } from '@/components/ContinueReading';
 import { LanguagePage } from '@/pages/Language';
 import { NotificationsPage } from '@/pages/Notifications';
@@ -108,14 +107,12 @@ function Tabs() {
     clearPushTap();
     if (r?.kind === 'streams-play') streamsPlay((p) => navigate(p), r.video); else if (r?.kind === 'navigate') navigate(r.to);
   }, [pushTap, clearPushTap, navigate, live]);
-  // T8: a tapped reminder -> «Трансляції»; the stream itself when it is live by then (the row's own action, A-37)
+  // T8: a tapped reminder -> «Трансляції»; ITS broadcast on top when that one is live by then (A-294)
   const liveRef = useRef(live);
   useEffect(() => { liveRef.current = live; }, [live]);
   useEffect(() => onReminderTap((x) => {
     ledByLink();
-    navigate('/streams');
-    const st = liveRef.current?.status;
-    if (x.channel_id != null && st?.live.some((l) => l.channel_id === x.channel_id)) void openVideo(channelUrl({ id: x.channel_id, youtube_url: '' }, st));
+    streamsPlay(navigate, reminderVideo(x, liveRef.current?.status));
   }), [navigate]);
   return (
     <>

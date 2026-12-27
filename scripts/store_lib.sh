@@ -6,7 +6,8 @@
 # Every rule of A-122 (B3) is read back per frame and a fault is written to $S/nav.txt with its own word (summed by store_summary).
 NAVJS="$ROOT/scripts/emu_nav.mjs"
 nav() { node "$NAVJS" "$@" >> "$S/nav.txt" 2>&1 || echo "nav $* failed" >> "$S/nav.txt"; }
-check() { node "$NAVJS" check "$1" 2>/dev/null; }
+# (RUN 3 of cloud_52: one empty answer, its cause thrown away - an empty one names it in the job's log now)
+check() { local v e rc=0; e=$(mktemp); v=$(node "$NAVJS" check "$1" 2>"$e") || rc=$?; [ -n "$v" ] || echo "check $1: NO ANSWER (rc $rc): $(tail -n 1 "$e")" >&2; rm -f "$e"; [ -z "$v" ] || printf '%s\n' "$v"; return "$rc"; }
 # a read-back polled until it says $2 (pictures arrive, a toast fades) - prints the last value; 1 = never
 waitcheck() { local v="" _; for _ in $(seq 1 "${3:-20}"); do v=$(check "$1"); [ "$v" = "$2" ] && { echo "$v"; return 0; }; sleep 1.5; done; echo "$v"; return 1; }
 # cloud_38 (the iOS simulator: after a WebGL map its picture stays white): STORE_SKIP / STORE_ONLY = a regex of frame names left out / kept

@@ -14,7 +14,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { useRefresh } from '@/components/Refresh';
 import { StreamRow } from '@/components/StreamRow';
 import { listChannels } from '@/data/repo/channels';
-import { groupChannels, streamTitle, timeOf } from '@/data/live/streams';
+import { groupChannels, rowIds, startOf, streamTitle } from '@/data/live/streams';
 import type { ChannelRow } from '@/data/repo/types';
 import { useApp } from '@/state/AppContext';
 import { pickLang } from '@/i18n';
@@ -42,6 +42,7 @@ export function StreamsPage() {
   const refresh = useRefresh(refreshLive);
   const groups = useMemo(() => groupChannels(channels, live?.status), [channels, live]);
 
+  const rowId = rowIds();
   const header = (key: string, n: number) => (
     <ListHeading className="srow__group" label={`${t(key)} · ${n}`} />
   );
@@ -55,13 +56,13 @@ export function StreamsPage() {
         {channels.length === 0 ? <div className="empty">{t('streams.empty')}</div> : (
           <IonList data-testid="channels">
             {groups.online.length > 0 && header('streams.online', groups.online.length)}
-            {groups.online.map(({ channel, live: l }) => <StreamRow key={channel.id} channel={channel} second={streamTitle(pickLang(l.title, lang))} live />)}
+            {groups.online.map(({ channel, live: l }) => <StreamRow key={l.video_id} channel={channel} second={streamTitle(pickLang(l.title, lang))} live video={l.video_id} testId={rowId(`srow-${channel.id}`)} />)}
             {groups.scheduled.length > 0 && header('streams.scheduled', groups.scheduled.length)}
             {groups.scheduled.map(({ channel, at, title, video_id }) => (
-              <Fragment key={channel.id}>
-                <StreamRow channel={channel} lines="none" second={[t('streams.starts', { time: timeOf(at, lang) }), streamTitle(pickLang(title, lang))].filter(Boolean).join(' · ')} />
+              <Fragment key={`${channel.id}|${video_id}`}>
+                <StreamRow channel={channel} video={null} testId={rowId(`srow-${channel.id}`)} lines="none" second={[t('streams.starts', { time: startOf(at, lang, t('widget.tomorrow')) }), streamTitle(pickLang(title, lang))].filter(Boolean).join(' · ')} />
                 {/* T8 (A-153 (1)): «Нагадати за 10 хв» under the row */}
-                <RemindPill channel_id={channel.id} channel={field(channel, 'title', lang)} video_id={video_id} at={at} title={streamTitle(pickLang(title, lang)) || undefined} />
+                <RemindPill channel_id={channel.id} channel={field(channel, 'title', lang)} video_id={video_id} at={at} title={streamTitle(pickLang(title, lang)) || undefined} testId={rowId(`remind-${channel.id}`)} />
               </Fragment>
             ))}
             {groups.offline.length > 0 && header('streams.offline', groups.offline.length)}

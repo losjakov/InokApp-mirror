@@ -180,10 +180,16 @@ public class MainActivity extends BridgeActivity {
      * A-292 (3) (cloud_52): RPG-KILLED = the system took the page's memory back, no fault: the page opens the same address again, no card.
      * The link / notification that once STARTED this activity is not followed a second time (`setIntent`: a relaunch keeps the activity's
      * intent); one that comes after the death reaches the new page through onNewIntent and wins.
+     * ONE death is counted ONCE (RUN 3 of 1.0.25, API 31 / 34 / 36): after a recreate the next death is reported twice in one millisecond;
+     * counted twice, the second death within a minute CLOSED the app instead of opening «Головна».
      */
     private class RenderGuard extends WebViewListener {
+        private boolean told = false;
+
         @Override
         public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+            if (told || isDestroyed()) return true;
+            told = true;
             boolean crashed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && detail != null && detail.didCrash();
             String code = crashed ? "RPG-CRASH" : "RPG-KILLED";
             Log.e("InokBoot", "render process gone " + code);
