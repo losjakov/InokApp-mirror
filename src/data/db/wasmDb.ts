@@ -1,6 +1,6 @@
 import type { Db, Row, SqlValue } from './types';
 import { USER_DB } from './schema';
-import { txQueue } from './txQueue';
+import { txQueue, writeKept } from './txQueue';
 
 type Sqlite3 = any;
 let modulePromise: Promise<Sqlite3> | null = null;
@@ -25,8 +25,17 @@ export async function openWasmDb(opts: { user?: boolean } = {}): Promise<Db> {
     async exec(sql) {
       db.exec(sql);
     },
+    // cloud_52 T1 (A-270 (1c)): a statement outside a transaction ends by the PLUGIN's rule (8.1.1 Database.java runSQL / Database.swift): its
+    // own short transaction is committed only when `last_insert_rowid()` is not -1 - so every browser and unit test sees what a phone sees
     async run(sql, params = []) {
-      db.exec({ sql, bind: params });
+      await tx.statement(async (inTx) => {
+        if (inTx) { db.exec({ sql, bind: params }); return; }
+        db.exec('BEGIN');
+        try { db.exec({ sql, bind: params }); } catch (e) { db.exec('ROLLBACK'); throw e; }
+        const lastId = Number(db.selectValue('SELECT last_insert_rowid()'));
+        db.exec(lastId === -1 ? 'ROLLBACK' : 'COMMIT');
+        writeKept(lastId, sql);
+      });
     },
     async query<T extends object = Row>(sql: string, params: SqlValue[] = []) {
       const rows: T[] = [];

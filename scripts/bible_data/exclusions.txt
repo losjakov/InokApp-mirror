@@ -1,0 +1,28 @@
+# A-287: places that OpenBible.info gives and the app does not show; read by eye by CD (S515 part 1, 27.12.2026: 46 best known verses, 337 places). «verse place»
+Lk.1.28 Mt.12.48   # «who is My mother» under the Annunciation: another matter
+Lk.1.28 Act.18.10  # only «I am with thee»
+Apok.3.20 Mt.24.33 # only the word «door»
+Apok.3.20 Lk.17.8  # only the word «supper»
+Lk.15.7 Rom.7.9
+Lk.15.7 Phil.3.6
+Mt.6.9 Mt.26.29
+Mt.5.3 Lk.11.28    # only the word «blessed»
+Mt.5.3 Mt.13.16    # only the word «blessed»
+Phil.2.6 Apok.21.6
+Jn.6.54 Phil.3.7
+Lk.1.46 1Thes.5.23
+Jn.20.23 Hebr.10.25
+# part 2 (27.12.2026): 104 verses of the Sunday and feast readings, the four weakest places of each
+Mt.2.11 Apok.19.10
+Mt.4.4 Jn.6.5
+Mt.6.21 Rom.7.5
+Mt.6.21 Mt.7.24
+Mt.14.31 Mk.5.41
+Mt.14.31 Mk.1.31
+Mt.28.20 Eph.4.20
+Lk.8.48 2Cor.6.18   # only the word «daughters»
+Jn.8.12 2Pet.2.4    # only the word «darkness»
+Jn.9.38 Gal.2.20
+Jn.20.22 Hebr.10.25
+# «which things are an allegory» at «this is My Body» and back: a Protestant reading of the Mystery, not ours
+Mt.26.26 Gal.4.24

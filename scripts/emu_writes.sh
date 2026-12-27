@@ -5,7 +5,9 @@
 #   lost = v1.0.24 (T0, RED expected): the plugin rolls a statement back while last_insert_rowid() is -1 (Database.java runSQL);
 #   kept = the mended build.
 # A: card 37 - the star and «Я тут був» on (rows 1 1). B: a chapter, a bookmark at verse 2, a scroll (the place is written), then the bookmark
-# deleted, the star and the mark taken off -> force-stop -> start. C (the control): a fresh start, NO chapter, the same acts -> they stay done:
+# deleted, the star and the mark taken off -> force-stop -> start. Between the scroll and the first delete the DATABASE STANDS STILL (cloud_52
+# RUN 1, CD's answer: an INSERT of a new cache / article row ends the plugin's broken state by itself - API 31 was «healed» so): the count of cache +
+# article rows unchanged for 10 s; the count is written before and after every act. C (the control): a fresh start, NO chapter, the same acts -> they stay done:
 # so only the chapter makes the difference.
 # Output: screens/emu-<label>/writes.txt + PNG; exit 1 when what was seen is not what $2 says.
 set -u
@@ -24,6 +26,13 @@ pull() { rm -f "$OUT/u.db" "$OUT/u.db-wal"; adb exec-out cat "/data/data/$PKG/da
   if adb shell ls "/data/data/$PKG/databases/inok_userSQLite.db-wal" > /dev/null 2>&1; then adb exec-out cat "/data/data/$PKG/databases/inok_userSQLite.db-wal" > "$OUT/u.db-wal" 2>/dev/null; fi; }
 # «bookmarks|star|mark|place rows (id < 0)»
 rows() { pull; sql "select (select count(*) from bookmark) || '|' || (select count(*) from favourite where code = 37) || '|' || (select count(*) from visited where code = 37) || '|' || (select count(*) from reading where id < 0)"; }
+# «cache|article» rows of the main database: what other code writes by itself
+count() { rm -f "$OUT/m.db" "$OUT/m.db-wal"; adb exec-out cat "/data/data/$PKG/databases/inokSQLite.db" > "$OUT/m.db" 2>/dev/null
+  if adb shell ls "/data/data/$PKG/databases/inokSQLite.db-wal" > /dev/null 2>&1; then adb exec-out cat "/data/data/$PKG/databases/inokSQLite.db-wal" > "$OUT/m.db-wal" 2>/dev/null; fi
+  python3 -I "$ROOT/scripts/db_read.py" "$OUT/m.db" "select (select count(*) from cache) || ',' || (select count(*) from article)" 2>&1 | tr '\n' ' ' | sed 's/ $//'; }
+# waits until that count has not moved for 10 s (90 s at most); says how long it took
+quiet() { local a b s=0 t=0; a=$(count); while [ "$t" -lt 90 ] && [ "$s" -lt 10 ]; do sleep 2; t=$((t + 2)); b=$(count); if [ "$b" = "$a" ]; then s=$((s + 2)); else s=0; a="$b"; fi; done
+  if [ "$s" -ge 10 ]; then say "   still for 10 s after $t s: cache,article = $a"; else say "note: the rows still move after $t s: cache,article = $a"; fi; }
 TOP=".ion-page:not(.ion-page-hidden)"
 mark() { ev "(document.querySelector('$TOP [data-testid=$1]')?.getAttribute('data-on')) || 'none'"; }
 set_mark() { # <fav|visited> <1|0>: tapped only when it is not so already; read back
@@ -50,21 +59,25 @@ card; set_mark fav 1; set_mark visited 1; sleep 1; A=$(rows); say "A  marks on, 
 fresh; nav go /bible/mt/10; nav wait '[data-testid=rv-2]' 60 || say "note: the chapter did not open"; sleep 2
 say "B  bookmark made: $(add_mark)"
 ev "(() => { const c = document.querySelector('$TOP ion-content'); return c.scrollByPoint(0, 600, 300).then(() => 'scrolled'); })()" >> "$OUT/nav.txt"; sleep 3
+quiet; V0=$(ev "(() => { const c = document.querySelector('$TOP ion-content').getBoundingClientRect(); const l = c.top + 60; const v = [...document.querySelectorAll('$TOP [data-testid^=rv-]')].find((e) => e.getBoundingClientRect().bottom > l); return v ? v.getAttribute('data-testid').slice(3) : 'none'; })()")
 B0=$(rows); say "B  after the chapter and a scroll      bookmark|star|mark|place = $B0; place rows: [$(sql 'select id, anchor, snap from reading where id < 0')]"; shot b_chapter
-say "B  bookmark: $(drop_mark)"; shot b_deleted
+PV=$(sql 'select anchor from reading where id = -2'); P1=$(sql 'select count(*) from reading where id = -1'); say "   the verse at the top of the screen: $V0; the place row -2: verse ${PV:-none}; rows -1: $P1"
+N0=$(count); say "B  bookmark: $(drop_mark)"; shot b_deleted; N1=$(count); say "   cache,article before the delete $N0, after it $N1"
 card; set_mark fav 0; set_mark visited 0; shot b_card
-B1=$(rows); say "B  after the acts                      bookmark|star|mark|place = $B1"
+B1=$(rows); say "B  after the acts                      bookmark|star|mark|place = $B1; cache,article $(count)"
 fresh; B2=$(rows); BC=$(cards); shot b_after_restart
 say "B  after force-stop + start            bookmark|star|mark|place = $B2; cards on the screen $BC"
 # C: the control - what is still there is taken off again in a launch that opened no chapter
 if [ "$WANT" = lost ]; then
   fresh; say "C  bookmark: $(drop_mark)"; card; set_mark fav 0; set_mark visited 0
   fresh; C2=$(rows); say "C  no chapter in this launch, after force-stop bookmark|star|mark|place = $C2"
-  if [ "$B2" = '1|1|1|0' ] && [ "${C2%|*}" = '0|0|0' ]; then V="RED as A-270 says: after a chapter every delete is lost and the place is never kept; without a chapter they hold"; rc=0
-  else V="NOT as A-270 says (B $B2, C $C2)"; rc=1; fi
+  if [ "${B2%%|*}" = 1 ] && [ "${B2##*|}" = 0 ] && [ "${C2%%|*}" = 0 ]; then V="RED as A-270 says: after a chapter the deleted bookmark is back and the place is not kept; without a chapter the delete holds"; rc=0
+  elif [ "$N0" != "$N1" ]; then V="UNDECIDED: other rows were written during the delete ($N0 -> $N1; B $B2, C $C2)"; rc=1
+  else V="NOT as A-270 says, with the rows still ($N0): B $B2, C $C2"; rc=1; fi
 else
-  if [ "$B2" = '0|0|0|1' ] && [ "$BC" = 0 ]; then V="ok: every write kept"; rc=0; else V="FAIL: B $B2, cards $BC"; rc=1; fi
+  D=99; case "$V0$PV" in *[!0-9]* | '') ;; *) D=$((V0 - PV)); D=${D#-} ;; esac # the reading line stands a little below the top: one verse apart at most
+  if [ "$B2" = '0|0|0|1' ] && [ "$BC" = 0 ] && [ "$P1" = 0 ] && [ "$D" -le 1 ]; then V="ok: every write kept, the place row -2 = verse $PV, no row -1"; rc=0; else V="FAIL: B $B2, cards $BC, place ${PV:-none} for verse $V0, rows -1: $P1"; rc=1; fi
 fi
-rm -f "$OUT/u.db" "$OUT/u.db-wal"
+rm -f "$OUT/u.db" "$OUT/u.db-wal" "$OUT/m.db" "$OUT/m.db-wal"
 say "writes $V"; echo "$V" > "$OUT/result.txt"
 exit "$rc"

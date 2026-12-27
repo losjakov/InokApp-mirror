@@ -83,11 +83,9 @@ export function ReaderPanel({ open, onClose, s, set, sample, hasReading, groundS
             <summary>{t('scripture.about_text')}</summary>
             <ul>{m.texts.filter((x) => x.key !== 'csg').map((x) => <li key={x.key}><b>{name(x.key as OfferedText)}</b>: {x.name}{editionOf(x.edition) ? `. ${editionOf(x.edition)}` : ''}</li>)}</ul>
             <p className="rpanel__fonts" data-testid="rp-fonts">{t('scripture.fonts')}</p>{/* T10: the licence texts ship in the app: public/licenses/ */}
+            <p className="rpanel__fonts" data-testid="rp-lists">{t('scripture.forms_source')}</p>
           </details>
         )}
-      </div>
-      <div className="form-sheet__actions">
-        <IonButton expand="block" onClick={onClose} data-testid="rp-done">{t('chron.done')}</IonButton>
       </div>
     </FormSheet>
   );

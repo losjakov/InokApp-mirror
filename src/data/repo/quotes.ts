@@ -1,3 +1,4 @@
+import { normalize } from '@/data/search/normalize';
 import type { Db } from '@/data/db/types';
 import { textName, textWithSource } from '@/data/bible/refs';
 import type { BibleManifest, TextKey } from '@/data/bible/types';
@@ -108,9 +109,9 @@ export const deleteComment = (db: Db, id: number): Promise<void> => db.run('DELE
 export type QuoteFilter = 'all' | 'scripture' | 'publication' | 'comments';
 export type QuoteSort = 'new' | 'books';
 export function viewQuotes(qs: Quote[], o: { q: string; filter: QuoteFilter; sort: QuoteSort; book?: string | null }): Quote[] {
-  const needle = o.q.trim().toLocaleLowerCase();
-  const strip = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase();
-  const n = strip(needle);
+  // A-280: THE search's fold over the letters without their marks (stress, Greek accents, Slavonic titla): a sign between the words is nothing
+  const strip = (s: string) => normalize(s.normalize('NFD').replace(/\p{M}/gu, ''));
+  const n = strip(o.q);
   let out = qs.filter((x) => (o.filter === 'all' || (o.filter === 'comments' ? x.comments.length > 0 : x.kind === o.filter)));
   if (o.filter === 'scripture' && o.book) out = out.filter((x) => x.anchor.kind === 'scripture' && x.anchor.book === o.book);
   if (n) out = out.filter((x) => strip([x.text, x.place, x.title, ...x.comments.map((c) => c.text)].join(' ')).includes(n));

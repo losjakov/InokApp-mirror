@@ -1,20 +1,22 @@
+import { BIBLE_ROOT } from '@/data/bible/refs';
+
 /**
- * cloud_41 (A-133 C1): THE quick actions on the app icon - Android static shortcuts (android/app/src/main/res/xml/shortcuts.xml) and iOS
+ * cloud_41 (A-133 C1), A-282 (the four = the bottom bar's, in its order): THE quick actions on the app icon - Android static shortcuts (android/app/src/main/res/xml/shortcuts.xml) and iOS
  * Home Screen quick actions (ios/App/App/Info.plist + SceneDelegate) - FOUR, in the owner's order. The system hands each to the app as an
  * in-app address `inokapp://tab/<id>` through the SAME path as a link (the launch URL on a cold start, `appUrlOpen` from the background),
  * and the app's ONE link router (src/app/links.ts `linkRoute`) turns it into the tab's route. Unit `quickActions` pins the three lists.
  */
 export const QUICK_PREFIX = 'inokapp://tab/';
 export const QUICK_ACTIONS = [
-  { id: 'streams', to: '/streams' },
-  { id: 'monasteries', to: '/monasteries' },
-  { id: 'map', to: '/map' },
   { id: 'articles', to: '/articles' },
+  { id: 'monasteries', to: '/monasteries' },
+  { id: 'streams', to: '/streams' },
+  { id: 'scripture', to: BIBLE_ROOT },
 ] as const;
 
 /** cloud_43 (T11): the system's other ways in that name a screen by the same address form - Siri / Shortcuts «Обителі поруч» (Home with
- *  «Поруч»); not an icon quick action (the four above stay the owner's list) */
-export const SYSTEM_ROUTES = [{ id: 'home', to: '/home' }] as const;
+ *  «Поруч»), and «Карта», a quick action up to 1.0.24 a person may have pinned (A-282); not an icon quick action (the four above stay the owner's list) */
+export const SYSTEM_ROUTES = [{ id: 'home', to: '/home' }, { id: 'map', to: '/map' }] as const;
 
 /** the tab route of a quick action's address, or null (any other address: the link router's other rules) */
 export function quickRoute(url: string | null | undefined): string | null {

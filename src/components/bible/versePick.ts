@@ -1,3 +1,5 @@
+import { chOf, keyAt } from '@/data/bible/refs';
+
 /**
  * cloud_51 T9 (A-264 (2)): the whole-verse tap beside the quotes' selection. ONE listener on the text decides what a touch means: words
  * selected by the system (long press, handles) = the selection bar; a plain tap = the verse menu. Never both.
@@ -6,9 +8,10 @@
 /** the picked verses = ONE unbroken range [a, b]; what is lit = what is copied, quoted, shared. null = nothing picked */
 export type Range2 = [number, number];
 
-/** a tap outside widens the range; on its edge takes that verse off; inside ends the range there; on the only verse closes it (A-264 (2e)) */
+/** T4 (A-275): `v` = verse KEYS (refs.ts); a tap in another chapter starts anew - what is quoted and shared has one chapter's address.
+ *  a tap outside widens the range; on its edge takes that verse off; inside ends the range there; on the only verse closes it (A-264 (2e)) */
 export function nextRange(r: Range2 | null, v: number): Range2 | null {
-  if (!r) return [v, v];
+  if (!r || chOf(r[0]) !== chOf(v)) return [v, v];
   const [a, b] = r;
   if (v < a) return [v, b];
   if (v > b) return [a, v];
@@ -26,7 +29,7 @@ export const hasSelection = (doc: Document = document): boolean => {
 /** the verse under a point; between two lines of run-on text (a span's box has holes there) = the verse of the NEAREST line, at most `max` px */
 export function verseAt(box: HTMLElement, target: Element | null, x: number, y: number, max = 14): number | null {
   const hit = target?.closest<HTMLElement>('[data-v]');
-  if (hit && box.contains(hit)) return Number(hit.dataset.v);
+  if (hit && box.contains(hit)) return keyAt(hit);
   if (!target?.closest('.rd-text')) return null;
   let best: { v: number; d: number } | null = null;
   box.querySelectorAll<HTMLElement>('[data-v]').forEach((el) => {
@@ -34,7 +37,7 @@ export function verseAt(box: HTMLElement, target: Element | null, x: number, y: 
       const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);
       if (dy > max || dx > 24) continue;
       const d = dy * 4 + dx;
-      if (!best || d < best.d) best = { v: Number(el.dataset.v), d };
+      if (!best || d < best.d) best = { v: keyAt(el), d };
     }
   });
   return best ? (best as { v: number }).v : null;

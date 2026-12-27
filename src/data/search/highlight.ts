@@ -3,11 +3,13 @@ import { foldChar, tokens } from './normalize';
 /**
  * Owner 01.11 (A-23 #4): the matches of the search in the row's visible fields are marked, as /monasteries/ marks them — without
  * regard to case, apostrophes and the letters users confuse (the ONE folding table of the search, normalize.ts). Returns the
- * [start, end) ranges in the ORIGINAL text, merged and ordered; tokens shorter than 2 letters mark nothing (noise).
+ * [start, end) ranges in the ORIGINAL text, merged and ordered; a token shorter than 2 letters marks nothing by itself (noise).
+ * A-280: the query's words standing in a row, whatever signs are between them, = ONE place («я монах» -> «Я — монах»); no such row in this text
+ * = word by word.
  */
 export function highlightRanges(text: string, q: string): [number, number][] {
-  const toks = tokens(q).filter((t) => t.length >= 2);
-  if (!text || toks.length === 0) return [];
+  const all = tokens(q); const toks = all.filter((t) => t.length >= 2);
+  if (!text || !(toks.length || all.length > 1)) return [];
   let folded = '';
   const at: number[] = []; // folded index → original index
   for (let i = 0; i < text.length; i++) {
@@ -15,8 +17,9 @@ export function highlightRanges(text: string, q: string): [number, number][] {
     for (const c of f) { folded += c; at.push(i); }
   }
   const out: [number, number][] = [];
-  for (const t of toks)
-    for (let i = folded.indexOf(t); i >= 0; i = folded.indexOf(t, i + 1)) out.push([at[i], at[i + t.length - 1] + 1]);
+  const put = (i: number, n: number) => { let b = at[i + n - 1] + 1; while (text[b] === '\u0301') b++; out.push([at[i], b]); }; // the last letter's stress mark with it
+  if (all.length > 1) for (const m of folded.matchAll(new RegExp(all.join(' +'), 'gu'))) put(m.index!, m[0].length);
+  if (!out.length) for (const t of toks) for (let i = folded.indexOf(t); i >= 0; i = folded.indexOf(t, i + 1)) put(i, t.length);
   out.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
   const merged: [number, number][] = [];
   for (const r of out) {

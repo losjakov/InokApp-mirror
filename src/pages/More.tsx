@@ -14,7 +14,7 @@ import { tCount } from '@/i18n';
 type Row = { k: string; icon: string; to?: string; ext?: string; title?: string; sub?: string };
 
 /**
- * A-196 (frame 28, replaces A-190's order): «Ще» = «Інші розділи» first, then three groups under level-2 headings - «Моє» (Обрані, Я тут
+ * A-196 (frame 28, replaces A-190's order): «Ще» = «Інші розділи» first, then three groups under level-2 headings - «Особисте» (A-288; Обрані, Я тут
  * був, Мої цитати), «Налаштування» (ONE row -> its own screen), «Про нас» (Про Комісію, Про застосунок, Підтримати ↗). No «Головна» (the logo of every
  * screen and Back go home); «Єпархії» / «Літопис» live in «Інші розділи», «Мова» / «Сповіщення» / the theme / photos / incognito / update in
  * «Налаштування» (moved, not copied - src/pages/Settings.tsx).

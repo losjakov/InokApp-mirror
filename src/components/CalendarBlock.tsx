@@ -5,7 +5,7 @@ import { addDays, inRange, prefetchOnce } from '@/data/repo/calendar';
 import { calendarPath } from '@/app/linkRoute';
 import { openLink } from '@/native/intents';
 import { useApp } from '@/state/AppContext';
-import { CalBody, CalButtons, CalHead, DatePick, plainDateLine } from './CalDay';
+import { CalBody, CalButtons, CalHead, plainDateLine } from './CalDay';
 import { useHoldHeight } from './useSwap';
 import { HtmlLite } from './HtmlLite';
 import { NetNotice } from './NetNotice';
@@ -15,10 +15,10 @@ import { useCal } from './useCal';
 export const CALENDAR_SOURCE = 'https://blagovist.info/';
 
 /**
- * cloud_49 T6 (A-218 + the «Сьогодні» amendment): THE calendar block of «Головна» and «Трансляції» (replaces CalendarStrip). Its own day =
+ * cloud_49 T6 (A-218), A-278: THE calendar block of «Головна». Its own day =
  * the site's day (`live.status.calendar.date` - after 16:00 Kyiv already tomorrow, and the block says so), else the Kyiv day.
- * Folded: THE day's head (`CalHead`: ‹ the date in its lines + the week line › and the picker under ›; «Сьогодні» only off its own day);
- * «Розгорнути» unfolds `CalBody`; «Весь календар» beside it ALWAYS (the page on the shown day) - A-261. Offline: kept days; a day not kept = the standing offline notice. Nothing kept and the site silent on its own day = the
+ * Folded: THE day's head (`CalHead`);
+ * «Розгорнути» unfolds `CalBody`; «Весь календар» beside it ALWAYS and the head's icon = the page on the MONTH of the shown day, that day filled (A-278). Offline: kept days; a day not kept = the standing offline notice. Nothing kept and the site silent on its own day = the
  * old `live.status.calendar` text (old builds' field, never removed). No read-aloud here (A-222 (3)).
  */
 export function CalendarBlock() {
@@ -37,14 +37,13 @@ export function CalendarBlock() {
   const range = day?.range ?? (got && 'outside' in got ? got.outside : null);
   const step = (n: number) => { const d = addDays(date, n); return inRange(d, range) ? () => setPicked(d === own ? null : d) : null; };
   const box = useHoldHeight<HTMLElement>(sw.vkey);
-  const full = () => navigate(calendarPath(date));
+  const full = () => navigate(calendarPath(date.slice(0, 7)), { state: { day: date } });
   if (!day && shown === own && got && sw.ready) return <LegacyCalendar onFull={full} />;
   return (
     <section ref={box} className="streams__cal cal cal--block" aria-label={t('streams.calendar')} data-testid="calendar" data-date={shown} data-ready={sw.ready ? '1' : '0'}>
       {shown > kyivToday() && shown === own && <p className="cal__note" data-testid="calendar-tomorrow">{t('calendar.tomorrow')}</p>}
       <CalHead line={day?.date_line.text ?? plainDateLine(shown, lang)} day={day} onPrev={step(-1)} onNext={step(1)} prevLabel={t('calendar.prev_day')} nextLabel={t('calendar.next_day')}
-        onToday={date !== own ? () => setPicked(null) : null} testId="cal-day" busy={sw.slow}
-        pick={<DatePick date={date} range={range} onPick={(d) => setPicked(d === own ? null : d)} />} />
+        onToday={date !== own ? () => setPicked(null) : null} onMonth={full} testId="cal-day" busy={sw.slow} />
       {!day && got && 'offline' in got && <NetNotice failure="offline" testId="calendar-offline" />}
       {!day && got && 'outside' in got && <p className="cal__note" data-testid="calendar-range">{t('calendar.range', { first: got.outside.first, last: got.outside.last })}</p>}
       {day && open && <CalBody day={day} />}

@@ -22,8 +22,8 @@ describe('A-266 doorText', () => {
 });
 
 describe('A-266 the continue card gives only the place', () => {
-  it('Bible.tsx opens the chapter with the verse and no text of its own', () => {
-    const src = readFileSync('src/pages/Bible.tsx', 'utf8');
-    expect(src).toMatch(/navigate\(chapterPath\(book\.slug, p\.ch\), \{ state: \{ v: p\.v \} \}\)/);
+  it('the block «Продовжити читання» (T3, A-272: Bookmarks.tsx `ReadOn`) opens the chapter with the verse and no text of its own', () => {
+    const src = readFileSync('src/components/bible/Bookmarks.tsx', 'utf8');
+    expect(src).toMatch(/navigate\(chapterPath\(slug, own\.ch\), \{ state: \{ v: own\.v \} \}\)/);
   });
 });

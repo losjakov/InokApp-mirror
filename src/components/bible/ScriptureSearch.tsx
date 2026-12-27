@@ -4,7 +4,7 @@ import { SearchField } from '@/components/SearchField';
 import { ChipButton } from '@/components/ChipButton';
 import { useManifest } from '@/components/bible/useBible';
 import { searchScripture, warmScripture } from '@/data/bible/scriptureSearch';
-import { markRanges, type SearchResult, type SVerse } from '@/data/bible/search';
+import { markRanges, typedQuery, type SearchResult, type SVerse } from '@/data/bible/search';
 import { bookByCode, chapterPath, LANG_ATTR, refLabel } from '@/data/bible/refs';
 import type { BibleBook, BookGroup, TextKey } from '@/data/bible/types';
 import { keyOf, OFFERED, useReaderSettings, type OfferedText } from '@/state/readerSettings';
@@ -47,7 +47,7 @@ export function ScriptureSearch({ books, book }: { books: ReactNode; book?: Bibl
   const shownText: OfferedText = text ?? rs?.text ?? (lang as OfferedText);
   const key = keyOf(shownText, !!rs?.civil);
   const codes = useMemo(() => (scope === 'book' && book ? [book.code] : scope === 'all' || scope === 'book' || !m ? null : m.books.filter((b) => b.group === GROUP_OF[scope]).map((b) => b.code)), [scope, m, book]);
-  const ask = q.trim();
+  const ask = typedQuery(q);
   const seqRef = useRef(0);
   useEffect(() => { if (db) warmScripture(db, key); }, [db, key]);
   useEffect(() => {

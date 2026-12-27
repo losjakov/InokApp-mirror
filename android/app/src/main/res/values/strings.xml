@@ -16,10 +16,10 @@
         <item quantity="other">%d new publications</item>
     </plurals>
     <!-- cloud_41 (A-133 C1): the quick actions on the app icon, by the system language -->
-    <string name="shortcut_streams">Streams</string>
-    <string name="shortcut_monasteries">Monasteries</string>
-    <string name="shortcut_map">Map</string>
     <string name="shortcut_articles">Publications</string>
+    <string name="shortcut_monasteries">Monasteries</string>
+    <string name="shortcut_streams">Streams</string>
+    <string name="shortcut_scripture">Scripture</string>
     <!-- T9 (A-156 (1)): the three widgets' names = «Що нового» 1.0.17 (x3), the picker's description, the first-add line -->
     <string name="widget_live">Live now</string>
     <string name="widget_upcoming">Upcoming streams</string>

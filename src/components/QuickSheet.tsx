@@ -13,7 +13,7 @@ import { articleItems, monasteryItems, type ArticleItem, type MonasteryItem } fr
 import { noteHintUsed, takeHint } from '@/state/quickHint';
 import { useToast } from './toast';
 import { callPhone, shareUrl, siteUrl } from '@/native/intents';
-import { overlayOpen } from './overlays';
+import { overlayOpen, sheetGate } from './overlays';
 import { useOpenChannel } from './StreamRow';
 import { directionButtons } from './DirectionsSheet';
 import { useFavToast, useVisitedToast } from './FavMark';
@@ -23,14 +23,6 @@ import type { Snap } from '@/data/repo/reading';
 
 type Btn = { text: string; icon?: string; handler?: () => void; role?: 'cancel'; htmlAttributes?: Record<string, string> };
 const item = (k: string, text: string, icon: string, handler: () => void): Btn => ({ text, icon, handler, htmlAttributes: { 'data-testid': `qs-${k}` } });
-/** NOTE 2 (A-154 (4), cloud_43): an item that answers with a toast waits for the sheet's didDismiss - the sheet closes first, then the toast
- *  at its usual place (never a toast over an open sheet). One gate per presented sheet. */
-export function sheetGate(): { closed: Promise<void>; onDidDismiss: () => void } {
-  let done!: () => void;
-  const closed = new Promise<void>((r) => { done = r; });
-  return { closed, onDidDismiss: () => done() };
-}
-
 /** P5: never over the reserve door (it renders INSTEAD of the app - no row exists then) nor over another open sheet / dialog / popover */
 const blocked = (): boolean => overlayOpen();
 
@@ -58,8 +50,8 @@ export function useMonasterySheet(open: (code: number) => void): (code: number) 
       page: () => item('page', t('sheet.m_page'), documentTextOutline, () => open(code)),
       fav: () => item('fav', t(on ? 'sheet.fav_remove' : 'sheet.fav_add'), on ? star : starOutline, () => void toggleFavourite(code).then(() => gate.closed).then(() => fav(!on))),
       visited: () => item('visited', t(was ? 'sheet.visited_remove' : 'sheet.visited_add'), checkmarkCircleOutline, () => void toggleVisited(code).then(async (r) => { await gate.closed; vis(r); })),
-      route: () => item('route', t('sheet.route'), navigateOutline, () => { window.setTimeout(() => void present({ header: t('card.directions'), cssClass: 'quick-sheet',
-        buttons: [...directionButtons(t, row.lat!, row.lon!, name), { text: t('common.cancel'), role: 'cancel' }] }), 350); }),
+      route: () => item('route', t('sheet.route'), navigateOutline, () => void gate.closed.then(() => present({ header: t('card.directions'), cssClass: 'quick-sheet',
+        buttons: [...directionButtons(t, row.lat!, row.lon!, name), { text: t('common.cancel'), role: 'cancel' }] }))),
       map: () => item('map', t('sheet.map'), mapOutline, () => navigate(`/map?code=${code}`)),
       call: () => item('call', t('sheet.call'), callOutline, () => callPhone(dial!)),
       stream: () => item('stream', t('sheet.stream'), videocamOutline, () => openChannel(channel!)),

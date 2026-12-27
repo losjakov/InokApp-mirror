@@ -1,4 +1,4 @@
-import { IonButton, IonContent, IonIcon, IonLabel, IonList, IonNote, IonPage, useIonViewDidEnter } from '@ionic/react';
+import { IonButton, IonContent, IonIcon, IonLabel, IonList, IonNote, useIonViewDidEnter } from '@ionic/react';
 import { ChipButton } from '@/components/ChipButton';
 import { Busy } from '@/components/Busy';
 import { closeCircle, closeOutline, locateOutline, navigateOutline } from 'ionicons/icons';
@@ -269,8 +269,8 @@ export function MapPage() {
   const selDist = selRow && pos && selRow.lat != null && selRow.lon != null ? distanceKm(pos.lat, pos.lon, selRow.lat, selRow.lon) : null;
 
   return (
-    <IonPage>
-      <PageHeader title={t('map.title')} end={
+    <>
+      <PageHeader title={t('map.full')} end={
         <IonButton onClick={() => (nearOn ? setNearOn(false) : void locate())} aria-label={t('map.near_me')} data-testid="near-me" fill={nearOn ? 'solid' : 'clear'} color={nearOn ? 'secondary' : undefined}>
           <IonIcon slot="icon-only" icon={locateOutline} aria-hidden="true" />
         </IonButton>} />
@@ -344,6 +344,6 @@ export function MapPage() {
         </div>
       </IonContent>
       )}
-    </IonPage>
+    </>
   );
 }

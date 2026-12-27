@@ -10,6 +10,14 @@ export const churchOutline = svg(
   '<path d="M224 456v-64a32 32 0 0 1 64 0v64"/>',
 );
 
+/** A-282: «Єпархії» = the archpastor's mitre (his choice А); the map icon stands only where a map opens */
+export const eparchyOutline = svg(
+  '<path d="M256 24v76M220 56h72"/>' +
+  '<path d="M128 368C64 240 116 108 256 100c140 8 192 140 128 268"/>' +
+  '<path d="M112 368h288v96H112z"/>' +
+  '<path d="M256 180v108M210 226h92"/>',
+);
+
 /** Material Symbols (Apache 2.0) filled glyphs on their own 24-unit grid: the A−/A+ of the article text size (A-23 #8). */
 const svgFill = (d: string) =>
   `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="${d}"/></svg>`;

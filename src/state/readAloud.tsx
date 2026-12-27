@@ -13,7 +13,7 @@ import { useApp } from './AppContext';
 export interface ReadDoc {
   key: string; title: string; lang: SpeechLang; paras: string[];
   /** `verse` = a Scripture chapter (the step is a verse; `labels` = its verse numbers) */
-  unit: 'para' | 'verse'; labels?: number[];
+  unit: 'para' | 'verse'; labels?: (number | string)[];
 }
 export type PlayState = 'playing' | 'paused';
 export interface ReadAloud {

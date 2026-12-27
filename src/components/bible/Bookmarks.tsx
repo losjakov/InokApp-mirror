@@ -1,33 +1,26 @@
-import { IonIcon, IonInput } from '@ionic/react';
-import { addOutline } from 'ionicons/icons';
+import { IonIcon } from '@ionic/react';
+import { addOutline, bookOutline, ellipsisVertical } from 'ionicons/icons';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FormSheet } from '@/components/FormSheet';
-import { useToast } from '@/components/toast';
+import { BookmarkForm, draftRow, editDraft, freeScopes, newDraft, type Draft } from '@/components/bible/BookmarkForm';
+import { useBookmarkActs } from '@/components/bible/bookmarkActs';
+import { Ribbon } from '@/components/bible/Ribbon';
 import { useManifest } from '@/components/bible/useBible';
 import { bookByCode, chapterPath, refLabel } from '@/data/bible/refs';
 import type { BibleBook, BibleManifest } from '@/data/bible/types';
 import {
-  COLORS, firstOf, freeColor, leftToday, localDay, moved, nextIn, portionOf, restarted, SCOPES, scopeHas,
-  type Bookmark, type Place, type Scope,
+  firstOf, leftToday, localDay, moved, nextIn, ownPlace, portionOf, restarted, scopeHas, type Bookmark, type Place,
 } from '@/data/bible/bookmarks';
 import { tCount } from '@/i18n';
 import { useApp } from '@/state/AppContext';
-import { useBookmarks } from '@/state/bookmarks';
+import { useBiblePlace } from '@/state/biblePlace';
+import { BOOKMARKS_PATH, useBookmarks } from '@/state/bookmarks';
 
 /**
  * cloud_51 T10 (A-264): the bookmarks' looks and sheets - ONE ribbon, ONE sheet with two doors (the verse menu: «Закладка на Мф. 10:3»; the
  * header icon: «Мої закладки»), the chapter's end, the start page's block. The rules: data/bible/bookmarks.ts; the store: state/bookmarks.tsx.
  */
-/** the ribbon (colour is never the only sign: the name is in the sheet and spoken); its colour = `--bm-<n>` (bookmarks.css: >= 3:1 on white /
- *  sepia, the lighter set on the dark grounds) */
-export function Ribbon({ c, s = 24, fill = true }: { c: number | 'cur'; s?: number; fill?: boolean }) {
-  return (
-    <svg className={`bm-rib${c === 'cur' ? '' : ` bm-rib--${c}`}`} width={s} height={s} viewBox="0 0 24 24" aria-hidden="true" fill={fill ? 'currentColor' : 'none'}
-      stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M7 3h10a1 1 0 0 1 1 1v17l-6-4.6L6 21V4a1 1 0 0 1 1-1z" /></svg>
-  );
-}
-
 /** the tap's time (a handler's, never a render's) */
 const nowMs = (): number => Date.now();
 /** J5: a place never breaks at its space («Деян. / 6») */
@@ -70,65 +63,33 @@ export function TodayMark({ b }: { b: Bookmark }) {
   return left <= 0 ? <span className="bm-day bm-day--ok">{t('bookmarks.today')}</span> : <span className="bm-day">{t('bookmarks.left', { chapters: tCount(t, lang, 'scripture.chapters_n', left) })}</span>;
 }
 
-function Chip({ on, label, onTap, testId }: { on: boolean; label: string; onTap(): void; testId: string }) {
-  return <button type="button" role="radio" aria-checked={on} className={`rpanel__pill${on ? ' rpanel__pill--on' : ''}`} onClick={onTap} data-testid={testId}>{label}</button>;
-}
-
-/** the sheet: from the verse menu (`verse`) or from the header icon; no bookmark yet = the new-bookmark form at once */
+/** the sheet: from the verse menu (`verse`) or from the header icon; no bookmark yet = the new-bookmark form at once. T2 (A-271): the dots at a
+ *  row's end turn the SAME sheet to that bookmark's settings (never a second modal); the arrow / Back = the list again */
 export function BookmarkSheet({ open, onClose, place, verse, book }: { open: boolean; onClose: () => void; place: Place; verse: boolean; book: BibleBook }) {
   const { t, lang } = useApp();
-  const { all, save, drop, active } = useBookmarks();
+  const { all, active } = useBookmarks();
+  const { act, remove } = useBookmarkActs();
   const P = usePlaces();
-  const toast = useToast();
   const go = useOpenBookmark();
-  const [mk, setMk] = useState(false);
-  const fresh = mk || all.length === 0;
-  const names = SCOPES.filter((s) => scopeHas(book, s) && !all.some((b) => b.scope === s));
-  const [nm, setNm] = useState<Scope | 'own' | null>(null);
-  const [own, setOwn] = useState('');
-  const [por, setPor] = useState(0);
-  const [col, setCol] = useState(0);
-  const pickN = nm ?? names[0] ?? 'own';
-  const c = col || freeColor(all);
-  const close = () => { setMk(false); setNm(null); setOwn(''); setPor(0); setCol(0); onClose(); };
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const scopes = freeScopes(all).filter((s) => scopeHas(book, s));
+  const close = () => { setDraft(null); onClose(); };
   const first = firstOf(all, active, book);
   const rows = first ? [first, ...all.filter((b) => b.id !== first.id)] : [];
   const here = (b: Bookmark) => b.code === place.code && b.ch === place.ch && b.v === place.v;
-  const move = (b: Bookmark) => {
-    void save(moved(b, place, Date.now(), localDay()));
-    close();
-    toast(t('bookmarks.moved', { name: b.name, from: P.at(b), to: P.at(place) }), { testId: 'bm-toast', action: { text: t('bookmarks.undo'), handler: () => void save(b) } });
-  };
-  const create = () => {
-    const name = pickN === 'own' ? own.trim().slice(0, 40) : t(`bookmarks.name_${pickN}`);
-    if (!name) return;
-    const now = Date.now();
-    const b: Bookmark = { id: Math.max(now, ...all.map((x) => x.id + 1)), name, color: c, scope: pickN === 'own' ? null : pickN, ...place, created: now, moved: now,
-      prev: null, day: null, from: null, portion: por, rule: null };
-    void save(b);
-    close();
-    toast(t('bookmarks.added', { name, place: P.at(place) }), { testId: 'bm-toast', action: { text: t('bookmarks.undo'), handler: () => void drop(b.id) } });
-  };
-  if (fresh) {
+  const move = (b: Bookmark) => void act({ put: [moved(b, place, nowMs(), localDay())], after: close, say: t('bookmarks.moved', { name: b.name, from: P.at(b), to: P.at(place) }), undo: { put: [b] } });
+  if (draft || all.length === 0) {
+    const d = draft ?? newDraft(all, scopes);
+    const list = () => setDraft(null);
+    const save = () => {
+      const b = draftRow(d, place, all, (s) => t(`bookmarks.name_${s}`), nowMs());
+      if (!b) return;
+      void act(d.was ? { put: [b], after: list } : { put: [b], after: close, say: t('bookmarks.added', { name: b.name, place: P.at(place) }), undo: { drop: [b.id] } });
+    };
     return (
-      <FormSheet open={open} onClose={close} onDone={create} title={t('bookmarks.new_at', { place: P.at(place) })} testId="bm-new" done={t('chron.done')}>
-        <span className="rpanel__label" id="bm-l-name">{t('bookmarks.name')}</span>
-        <div className="rpanel__choices" role="radiogroup" aria-labelledby="bm-l-name">
-          {names.map((s) => <Chip key={s} on={pickN === s} label={t(`bookmarks.name_${s}`)} onTap={() => setNm(s)} testId={`bm-name-${s}`} />)}
-          <Chip on={pickN === 'own'} label={t('bookmarks.name_own')} onTap={() => setNm('own')} testId="bm-name-own" />
-        </div>
-        {pickN === 'own' && <IonInput fill="outline" maxlength={40} value={own} aria-label={t('bookmarks.name')} onIonInput={(e) => setOwn(String(e.detail.value ?? ''))} className="bm-own" data-testid="bm-own" />}
-        <span className="rpanel__label bm-lab" id="bm-l-por">{t('bookmarks.portion')}</span>
-        <div className="rpanel__choices" role="radiogroup" aria-labelledby="bm-l-por">
-          {[0, 1, 2, 3].map((n) => <Chip key={n} on={por === n} label={t(`bookmarks.portion_${n}`)} onTap={() => setPor(n)} testId={`bm-por-${n}`} />)}
-        </div>
-        <span className="rpanel__label bm-lab" id="bm-l-col">{t('bookmarks.color')}</span>
-        <div className="bm-cols" role="radiogroup" aria-labelledby="bm-l-col">
-          {COLORS.map((n) => (
-            <button key={n} type="button" role="radio" aria-checked={c === n} aria-label={t(`bookmarks.color_${n}`)} className={`bm-col${c === n ? ' bm-col--on' : ''}`}
-              onClick={() => setCol(n)} data-testid={`bm-col-${n}`}><Ribbon c={n} s={28} /></button>
-          ))}
-        </div>
+      <FormSheet open={open} onClose={close} onDone={save} onBack={d.was ? list : undefined} back={t('bookmarks.back_a11y')} title={d.was ? t('bookmarks.edit') : t('bookmarks.new_at', { place: P.at(place) })}
+        testId={d.was ? 'bm-edit' : 'bm-new'} done={t('chron.done')}>
+        <BookmarkForm d={d} set={setDraft} scopes={scopes} all={all} onDelete={(b) => void remove(b, close)} />
       </FormSheet>
     );
   }
@@ -136,25 +97,35 @@ export function BookmarkSheet({ open, onClose, place, verse, book }: { open: boo
     <FormSheet open={open} onClose={close} title={verse ? t('bookmarks.at', { place: P.at(place) }) : t('bookmarks.title')} testId="bm-sheet" done={t('common.close')}>
       <p className="bm-sub">{verse ? t('bookmarks.lead_verse') : t('bookmarks.lead_here', { place: P.at(place) })}</p>
       {rows.map((b, i) => (
-        <div key={b.id} className="bm-row">
-          <button type="button" className="bm-row__go" onClick={() => { close(); go(b); }} data-testid={`bm-go-${i}`}>
-            <Ribbon c={b.color} s={26} />
-            <span className="bm-row__t"><b>{b.name}</b><span>{here(b) ? P.at(b) : t('bookmarks.now', { place: P.at(b) })} · {ago(lang, b.moved)}</span></span>
-          </button>
-          {here(b) ? <span className="bm-here">{t('bookmarks.here')}</span>
-            : <button type="button" className={`bm-btn${i === 0 ? ' bm-btn--on' : ''}`} onClick={() => move(b)} data-testid={`bm-move-${i}`}>{t('bookmarks.move')}</button>}
+        <div key={b.id} className="bm-row" data-testid="bm-row">
+          <div className="bm-row__main">
+            <button type="button" className="bm-row__go" onClick={() => { close(); go(b); }} data-testid={`bm-go-${i}`}>
+              <Ribbon c={b.color} s={26} />
+              <span className="bm-row__t"><b>{b.name}</b><span>{here(b) ? P.at(b) : t('bookmarks.now', { place: P.at(b) })} · {ago(lang, b.moved)}</span></span>
+            </button>
+            {here(b) ? <span className="bm-here">{t('bookmarks.here')}</span>
+              : <button type="button" className={`bm-btn${i === 0 ? ' bm-btn--on' : ''}`} onClick={() => move(b)} data-testid={`bm-move-${i}`}>{t('bookmarks.move')}</button>}
+          </div>
+          <BookmarkDots b={b} onTap={() => setDraft(editDraft(b))} />
         </div>
       ))}
-      <button type="button" className="bm-add" onClick={() => setMk(true)} data-testid="bm-add"><IonIcon icon={addOutline} aria-hidden="true" />{t('bookmarks.new')}</button>
+      <button type="button" className="bm-add" onClick={() => setDraft(newDraft(all, scopes))} data-testid="bm-add"><IonIcon icon={addOutline} aria-hidden="true" />{t('bookmarks.new')}</button>
     </FormSheet>
   );
+}
+
+/** the three dots of a bookmark's row / card = its settings */
+export function BookmarkDots({ b, onTap }: { b: Bookmark; onTap: () => void }) {
+  const { t } = useApp();
+  return <button type="button" className="bm-dots" aria-label={t('bookmarks.edit_a11y', { name: b.name })} onClick={onTap} data-testid="bm-dots"><IonIcon icon={ellipsisVertical} aria-hidden="true" /></button>;
 }
 
 /** the chapter's end: the ACTIVE bookmark (opened in this visit, else the one standing in this chapter) - one tap puts it on the next chapter;
  *  the page does NOT turn; none = no card (never an advertisement) */
 export function ChapterEnd({ book, ch }: { book: BibleBook; ch: number }) {
   const { t, lang } = useApp();
-  const { all, save, active } = useBookmarks();
+  const { all, active } = useBookmarks();
+  const { act } = useBookmarkActs();
   const P = usePlaces();
   const [done, setDone] = useState<{ key: string; was: Bookmark; id: number } | null>(null);
   const key = `${book.code}|${ch}`;
@@ -169,7 +140,7 @@ export function ChapterEnd({ book, ch }: { book: BibleBook; ch: number }) {
     ? left > 0 && portionOf(m, after, today) ? t('bookmarks.left', { chapters: tCount(t, lang, 'scripture.chapters_n', left) })
       : t(after.portion ? 'bookmarks.tomorrow' : 'bookmarks.opens', { name: b.name, place: P.ch(d ? b : nx ?? b) })
     : null;
-  const go = () => { setDone({ key, was: b, id: b.id }); const now = nowMs(); void save(nx ? moved(b, nx, now, localDay()) : restarted(m, b, now)); };
+  const go = () => { const now = nowMs(); void act({ put: [nx ? moved(b, nx, now, localDay()) : restarted(m, b, now)], after: () => setDone({ key, was: b, id: b.id }) }); };
   return (
     <div className="bm-end" role="group" aria-label={b.name} data-testid="bm-end">
       <span className={`bm-end__rib bm-tone--${b.color}`}><Ribbon c={b.color} s={28} /></span>
@@ -177,26 +148,40 @@ export function ChapterEnd({ book, ch }: { book: BibleBook; ch: number }) {
         <b>{d ? t('bookmarks.done', { place: P.ch(b) }) : nx ? t('bookmarks.read_q') : t('bookmarks.finished')}</b>
         {line && <span>{line}</span>}
       </div>
-      {d ? <button type="button" className="bm-btn" onClick={() => { void save(d.was); setDone(null); }} data-testid="bm-end-undo">{t('bookmarks.undo')}</button>
+      {d ? <button type="button" className="bm-btn" onClick={() => void act({ put: [d.was], after: () => setDone(null) })} data-testid="bm-end-undo">{t('bookmarks.undo')}</button>
         : <button type="button" className="bm-btn bm-btn--on" onClick={go} data-testid="bm-end-go">{nx ? t('bookmarks.to', { place: P.ch(nx) }) : t('bookmarks.restart')}</button>}
     </div>
   );
 }
 
-/** the start page `/bible`: the 3 last moved + «Усі ›»; none = no block */
-export function StartBookmarks() {
+/**
+ * cloud_52 T3 (A-272): THE block «Продовжити читання» of Scripture (was two: the place's card and the bookmarks): first «Де зупинилися» with its
+ * verse, then the 3 bookmarks last moved; «Закладки ›» at the heading's right. `book` = a book's page: only its own place and bookmarks, no link.
+ * The place that a bookmark already speaks for is not said twice (`ownPlace`). Nothing to show = no block. All local: works without a network.
+ */
+export function ReadOn({ book }: { book?: string }) {
   const { t } = useApp();
-  const { all } = useBookmarks();
+  const { all: every } = useBookmarks();
+  const place = useBiblePlace();
   const P = usePlaces();
   const go = useOpenBookmark();
   const navigate = useNavigate();
-  if (!all.length || !P.m) return null;
+  const all = book ? every.filter((b) => b.code === book) : every;
+  const own = place && (!book || place.code === book) ? ownPlace(place, every) : null;
+  const slug = own && P.m ? bookByCode(P.m, own.code)?.slug : undefined;
+  if (!P.m || (!slug && !all.length)) return null;
   return (
     <section className="continue bm-start" aria-labelledby="bm-start-h" data-testid="bm-start">
       <div className="all-row">
-        <h2 className="continue__h" id="bm-start-h">{t('bookmarks.title')}</h2>
-        <a className="all-row__a" href="/more/bookmarks" onClick={(e) => { e.preventDefault(); navigate('/more/bookmarks'); }} data-testid="bm-start-all">{t('bookmarks.all')}</a>
+        <h2 className="continue__h" id="bm-start-h">{t('reading.continue')}</h2>
+        {!book && all.length > 0 && <a className="all-row__a" href={BOOKMARKS_PATH} onClick={(e) => { e.preventDefault(); navigate(BOOKMARKS_PATH); }} data-testid="bm-start-all">{t('bookmarks.link')}</a>}
       </div>
+      {own && slug && (
+        <button type="button" className="bm-srow" onClick={() => navigate(chapterPath(slug, own.ch), { state: { v: own.v } })} data-testid="bible-continue-open">
+          <IonIcon icon={bookOutline} aria-hidden="true" className="bm-srow__book" />
+          <span className="bm-srow__t"><b>{t('reading.stopped')}</b><span>{P.at(own)}</span></span>
+        </button>
+      )}
       {all.slice(0, 3).map((b) => (
         <button key={b.id} type="button" className="bm-srow" onClick={() => go(b)} data-testid="bm-srow">
           <Ribbon c={b.color} s={24} />
@@ -207,4 +192,4 @@ export function StartBookmarks() {
     </section>
   );
 }
-export { placeOf };
+export { placeOf, Ribbon };

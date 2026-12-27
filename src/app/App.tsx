@@ -9,19 +9,20 @@ import { isIos } from '@/native/platform';
 import { online } from '@/native/network';
 import { DoorGate } from '@/components/Door';
 import { NetHost } from '@/components/NetNotice';
-import { IonApp, IonIcon, IonLabel, IonRouterOutlet, IonTabBar, IonTabs } from '@ionic/react';
+import { IonApp, IonContent, IonIcon, IonLabel, IonPage, IonRouterOutlet, IonTabBar, IonTabs } from '@ionic/react';
 import { Busy } from '@/components/Busy';
 import { IonReactRouter } from '@ionic/react-router';
 import { Navigate, Route, useLocation, useNavigate } from 'react-router-dom';
-import { ellipsisHorizontalOutline, mapOutline, newspaperOutline, videocamOutline } from 'ionicons/icons';
+import { bookOutline, ellipsisHorizontalOutline, newspaperOutline, videocamOutline } from 'ionicons/icons';
 import { churchOutline } from '@/components/icons';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useFitTabLabels } from './tabLabels';
 import { routeForPush } from '@/data/live/pushRoute';
 import { BibleBookPage, BiblePage } from '@/pages/Bible';
 import { BibleChapterPage } from '@/pages/BibleChapter';
-import { BIBLE_PATH, CALENDAR_PATH, EPARCHIES_PATH, SETTINGS_PATH, TabButton, useHardwareBack } from './nav';
+import { BIBLE_PATH, CALENDAR_PATH, EPARCHIES_PATH, MAP_PATH, SETTINGS_PATH, TabButton, useHardwareBack } from './nav';
 import { StartRoute, useAppLinks } from './links';
+import { PageHeader } from '@/components/PageHeader';
 import { RouteGuard } from './RouteGuard';
 import { streamsPlay } from './streamsPlay';
 import { openVideo } from '@/native/intents';
@@ -127,7 +128,7 @@ function Tabs() {
       <IonRouterOutlet>
         <Route path="/home" element={<RouteGuard><HomePage /></RouteGuard>} />
         <Route path="/monasteries/:code?" element={<RouteGuard><MonasteriesPage /></RouteGuard>} />
-        <Route path="/map" element={<RouteGuard><Suspense fallback={<Splash />}><MapPage /></Suspense></RouteGuard>} />
+        <Route path={MAP_PATH} element={<RouteGuard><MapRoute /></RouteGuard>} />
         <Route path="/streams" element={<RouteGuard><StreamsPage /></RouteGuard>} />
         <Route path="/more" element={<RouteGuard><MorePage /></RouteGuard>} />
         <Route path="/articles" element={<RouteGuard><ArticlesPage /></RouteGuard>} />
@@ -158,22 +159,22 @@ function Tabs() {
         <Route path="*" element={<Navigate to="/home" replace />} />
       </IonRouterOutlet>
       <IonTabBar slot="bottom">
+        <TabButton tab="articles">
+          <IonIcon icon={newspaperOutline} aria-hidden="true" />
+          <IonLabel>{t('tabs.articles')}</IonLabel>
+        </TabButton>
         <TabButton tab="monasteries">
           <IonIcon icon={churchOutline} aria-hidden="true" />
           <IonLabel>{t('tabs.monasteries')}</IonLabel>
-        </TabButton>
-        <TabButton tab="map">
-          <IonIcon icon={mapOutline} aria-hidden="true" />
-          <IonLabel>{t('tabs.map')}</IonLabel>
         </TabButton>
         <TabButton tab="streams">
           <IonIcon icon={videocamOutline} aria-hidden="true" />
           <IonLabel>{t('tabs.streams')}</IonLabel>
           {liveChannelIds.size > 0 && <span className="tab-live-dot" title={t('home.live_hint')} role="img" aria-label={t('home.live_hint')} data-testid="tab-live" />}
         </TabButton>
-        <TabButton tab="articles">
-          <IonIcon icon={newspaperOutline} aria-hidden="true" />
-          <IonLabel>{t('tabs.articles')}</IonLabel>
+        <TabButton tab="scripture">
+          <IonIcon icon={bookOutline} aria-hidden="true" />
+          <IonLabel>{t('tabs.scripture')}</IonLabel>
         </TabButton>
         <TabButton tab="more">
           <IonIcon icon={ellipsisHorizontalOutline} aria-hidden="true" />
@@ -185,6 +186,13 @@ function Tabs() {
     <div role="status" className="sr-only" data-testid="live-status">{liveChannelIds.size > 0 ? t('home.live_hint') : ''}</div>
     </>
   );
+}
+
+/** T7 (A-282): the map's own page stands BEFORE its lazy chunk (MapLibre) has come: a page that appears late, after the person already tapped a
+ *  section of the bar, stayed drawn over that section (measured: a tab 50-200 ms after the first «Карта»; 1.0.24 had it from the tile too) */
+function MapRoute() {
+  const { t } = useApp();
+  return <IonPage><Suspense fallback={<><PageHeader title={t('map.full')} /><IonContent><Splash /></IonContent></>}><MapPage /></Suspense></IonPage>;
 }
 
 const Splash = () => (

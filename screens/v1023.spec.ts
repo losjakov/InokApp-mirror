@@ -239,7 +239,7 @@ test.describe('A-248 the quote in the text', () => {
         let v = onShown(page, 'bible-chapter');
         await expect(v.getByTestId('rv-3')).toBeVisible({ timeout: 30_000 });
         if (ground !== (app === 'dark' ? 'dark' : 'white')) {
-          await v.getByTestId('rd-settings').click(); await page.getByTestId(`rp-ground-${ground}`).click(); await page.getByTestId('rp-done').click();
+          await v.getByTestId('rd-settings').click(); await page.getByTestId(`rp-ground-${ground}`).click(); await page.getByTestId('reader-panel-top-done').click();
         }
         v = await addVerse3(page);
         await expect(v).toHaveAttribute('data-ground', ground);

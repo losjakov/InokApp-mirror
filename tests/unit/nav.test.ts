@@ -8,7 +8,7 @@ describe('Android Back (owner 01.11: «Ще» back did nothing; the last Back fo
     expect(backAction('/', '', false)).toEqual({ kind: 'minimize' });
   });
   it('every plain tab root but «Ще» returns to home (A-25 #6)', () => {
-    for (const p of ['/monasteries', '/map', '/streams', '/articles'])
+    for (const p of ['/monasteries', '/bible', '/streams', '/articles'])
       expect(backAction(p, '', true)).toEqual({ kind: 'go', to: '/home' });
   });
   it('A-216: «Ще» is a menu - Back walks to where it was opened; «Ще» opened first (a link, a push) = home', () => {
@@ -16,6 +16,13 @@ describe('Android Back (owner 01.11: «Ще» back did nothing; the last Back fo
       expect(backAction(p, '', true)).toEqual({ kind: 'history' });
       expect(backAction(p, '', false)).toEqual({ kind: 'go', to: '/home' });
     }
+  });
+  it('A-282: the map is a screen of its own - Back = where it was opened from, opened first = «Головна»; the list of books by a link inside the app walks back', () => {
+    expect(backAction('/map', '', true)).toEqual({ kind: 'history' });
+    expect(backAction('/map', '?near=1', true)).toEqual({ kind: 'history' });
+    expect(backAction('/map', '', false)).toEqual({ kind: 'go', to: '/home' });
+    expect(backAction('/bible', '', true, true)).toEqual({ kind: 'history' });
+    expect(backAction('/bible', '', false, true)).toEqual({ kind: 'go', to: '/home' });
   });
   it('a detail walks the history, or goes to its parent when opened first (push tap, deep link)', () => {
     expect(backAction('/more/language', '', true)).toEqual({ kind: 'history' });
@@ -69,15 +76,16 @@ describe('the transition table (header arrow = system Back)', () => {
     ['home «Поруч» → card', ['/monasteries/37'], '/home'],
     ['push tap → article (navigated from home)', ['/articles?id=2869'], '/home'],
     ['«Ще» → Контакти', ['/more', '/more/contacts'], '/more'],
-    ['tab bar list → tab bar map', ['/monasteries', '/map'], '/home'],
+    ['A-282: «Монастирі» → «Карта» → Back = «Монастирі»', ['/monasteries', '/map'], '/monasteries'],
+    ['A-282: a publication → the Scripture tab → Back = «Головна»', ['/articles?id=2869', '/bible'], '/home'],
     ['A-216: an article → «Ще» → Back = the article', ['/articles', '/articles?id=2869', '/more'], '/articles?id=2869'],
     ['A-216: «Трансляції» → «Ще» → Back = «Трансляції»', ['/streams', '/more'], '/streams'],
   ])('%s', (_name, urls, expected) => {
     expect(from(...(urls as string[])).back()).toBe(expected);
   });
   it('A-216: screen → «Ще» → «Про застосунок» → Back → «Ще» → Back → the screen → Back → home (A-25 #6 for that tab)', () => {
-    const h = from('/map', '/more', '/more/about');
-    expect([h.back(), h.back(), h.back(), h.back()]).toEqual(['/more', '/map', '/home', 'minimized']);
+    const h = from('/streams', '/more', '/more/about');
+    expect([h.back(), h.back(), h.back(), h.back()]).toEqual(['/more', '/streams', '/home', 'minimized']);
   });
   it('photo placeholder → «Ще» photo setting: «Ще» opened FROM the card (OPENED_FROM) - Back = the card (cloud_40 A2: the intent in memory)', () => {
     expect(from('/monasteries/37').push('/more', true).back()).toBe('/monasteries/37');
@@ -103,12 +111,14 @@ describe('the bottom tabs (A-27)', () => {
   it('every path belongs to its tab by prefix; home to none', () => {
     expect(tabOf('/more/eparchies/5')).toBe('more');
     expect(tabOf('/monasteries/37')).toBe('monasteries');
-    expect(tabOf('/map')).toBe('map');
+    expect(tabOf('/bible/mt/5')).toBe('scripture');
+    expect(tabOf('/map'), 'A-282').toBeUndefined();
+    expect(tabOf('/calendar')).toBeUndefined();
     expect(tabOf('/home')).toBeUndefined();
     expect(tabOf('/mapx')).toBeUndefined();
   });
   // the owner's path and every cross jump: wherever the app stands, each of the 5 buttons goes to its top screen
-  const places = ['/home', '/more/eparchies/5', '/map?eparchy=5', '/monasteries/37', '/map?code=37', '/articles?id=2869', '/more/contacts', '/monasteries', '/more'];
+  const places = ['/home', '/more/eparchies/5', '/map?eparchy=5', '/monasteries/37', '/map?code=37', '/articles?id=2869', '/more/contacts', '/monasteries', '/more', '/map', '/bible', '/bible/mt/5'];
   it.each(places)('from %s each tab button = its top screen (or scroll up on it)', (url) => {
     const [path, q] = url.split('?'); const search = q ? `?${q}` : '';
     for (const t of tabs) {

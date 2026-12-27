@@ -61,12 +61,13 @@ export const addMonths = (ym: string, n: number): string => {
 export const inRange = (key: string, r: CalRange | null | undefined): boolean =>
   !r || (key.length === 10 ? key >= r.first && key <= r.last : key.length === 7 ? key >= r.first.slice(0, 7) && key <= r.last.slice(0, 7) : key >= r.first.slice(0, 4) && key <= r.last.slice(0, 4));
 
-/** A-219 (offline): the current and the next month - their month answers, then the days not kept yet - SEQUENTIALLY, `gapMs` apart,
+/** A-219 (offline): the current and the next month - their month answers, then the days not kept yet AND (C12) today + 7 days again even when kept
+ *  (a day the site corrected later) - SEQUENTIALLY, `gapMs` apart,
  *  at most once a Kyiv day per language; the first failure stops the run (offline / the site silent: the next day tries again). */
 export const PREFETCH_GAP_MS = 1500;
 const prefetchKey = (lang: Lang) => `cal:prefetch:${lang}`;
 let running: Promise<unknown> | null = null;
-/** the block's start (Home and Streams both carry it): ONE run at a time */
+/** asked by «Головна» (its block) and the calendar page: ONE run at a time */
 export const prefetchOnce = (db: Db, lang: Lang): void => { if (!running) running = prefetchCalendar(db, lang).finally(() => { running = null; }); };
 export async function prefetchCalendar(db: Db, lang: Lang, now: Date = new Date(), gapMs = PREFETCH_GAP_MS,
   wait: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<{ asked: number; done: boolean }> {
@@ -83,7 +84,7 @@ export async function prefetchCalendar(db: Db, lang: Lang, now: Date = new Date(
     const ym = today.slice(0, 7);
     for (const m of [ym, addMonths(ym, 1)]) {
       const month = await ask('month', m);
-      for (const d of month.days.map((x) => x.date)) if (!(await keptCal(db, 'day', d, lang))) await ask('day', d);
+      for (const d of month.days.map((x) => x.date)) if ((d >= today && d <= addDays(today, 7)) || !(await keptCal(db, 'day', d, lang))) await ask('day', d);
     }
   } catch {
     return { asked, done: false };

@@ -14,10 +14,10 @@
         <item quantity="other">%d нових публікацій</item>
     </plurals>
     <!-- cloud_41 (A-133 C1): the quick actions on the app icon, by the system language -->
-    <string name="shortcut_streams">Трансляції</string>
-    <string name="shortcut_monasteries">Монастирі</string>
-    <string name="shortcut_map">Карта</string>
     <string name="shortcut_articles">Публікації</string>
+    <string name="shortcut_monasteries">Монастирі</string>
+    <string name="shortcut_streams">Трансляції</string>
+    <string name="shortcut_scripture">Писання</string>
     <!-- T9 (A-156 (1)): the three widgets' names = «Що нового» 1.0.17 (x3), the picker's description, the first-add line -->
     <string name="widget_live">Зараз в ефірі</string>
     <string name="widget_upcoming">Найближчі трансляції</string>

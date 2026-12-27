@@ -2,8 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { freshDb, serveFixtures } from './helpers';
 import { dataSource } from '@/data/source';
-import { bundledManifest, chapterOf, FRESH_EVERY_MS, intros, isUnpacked, memFiles, refreshTexts, unpack, useScriptureFiles, WHOLE_PACK_OVER } from '@/data/bible/store';
-import type { BibleManifest, ChapterAnswer } from '@/data/bible/types';
+import { bundledManifest, chapterOf, FRESH_EVERY_MS, intros, isUnpacked, listOf, memFiles, refreshTexts, unpack, useScriptureFiles, WHOLE_PACK_OVER } from '@/data/bible/store';
+import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
+import { searchScripture } from '@/data/bible/scriptureSearch';
+import type { BibleManifest, ChapterAnswer, ListKey } from '@/data/bible/types';
 import { NO_BACKUP_DIRS } from '@/native/noBackup';
 
 // cloud_49 T9 (A-220 (4)(5), A-225 (1)): the six packs inside the app, unpacked on first open, fresh corrections kept
@@ -50,7 +53,7 @@ describe('T9 bundled texts', () => {
     expect(await isUnpacked(db2, 'ru')).toBe(false);
   });
   it('«Про книгу»: the intro pack (sha checked), per book and language', async () => {
-    const i = await intros();
+    const i = await intros((await freshDb()).db);
     expect(i.Mt?.uk?.paras[0]).toMatch(/^Євангеліє від Матфея написав апостол/);
     expect(Object.keys(i)).toHaveLength(27);
   });
@@ -119,5 +122,60 @@ describe('T4 the whole text for the search index', () => {
     expect(n).toBe(260);
     expect((await chapter('Mk', 2))?.verses[0].parts[0].text).toBe('X');
     expect((await chapter('Mt', 5))?.verses).toEqual((await chapterOf(db, 'uk', 'Mt', 5))?.verses);
+  });
+});
+
+// cloud_52 T9 (A-289): the lists beside the texts. RED on v1.0.24: nothing beside the texts is asked or kept
+describe('T9 the lists: bundled, renewed whole, the old one stays on any refusal', () => {
+  const pack = (o: unknown) => { const gz = new Uint8Array(gzipSync(JSON.stringify(o))); return { gz, version: createHash('sha256').update(gz).digest('hex') }; };
+  const FORMS = pack({ text: 'uk', families: ['любов любові|любовх'] }); const TITLA = pack({ бг: 'бог' }); const PAR = pack({ places: { 'Mt.1.1': [[], [['Lk', 3, 23, 3, 38]]] } });
+  const live = (o: Partial<Record<ListKey | 'intro', string>>): BibleManifest => { const m: BibleManifest = JSON.parse(JSON.stringify(MAN)); for (const x of m.data!) x.version = o[x.key] ?? x.version; if (o.intro) m.intro.version = o.intro; return m; };
+  const serve = (m: BibleManifest, by: Record<string, Uint8Array | Error>) => {
+    const man = vi.spyOn(dataSource(), 'bibleManifest').mockResolvedValue(m);
+    return { man, pack: vi.spyOn(dataSource(), 'biblePack').mockImplementation(async (k) => { const a = by[k]; if (!a || a instanceof Error) throw a ?? new Error(`404 ${k}`); return a; }) };
+  };
+  it('from the installation, no network: the six tables, the titla, the parallel places, the intros', async () => {
+    const { db } = await freshDb(); const net = vi.spyOn(dataSource(), 'biblePack');
+    for (const k of ['uk', 'ru', 'en', 'cs', 'csg', 'grc'] as const) expect((await listOf(db, `forms_${k}`))!.list.families.length).toBeGreaterThan(4000);
+    expect(Object.keys((await listOf(db, 'titla'))!.list)).toHaveLength(743);
+    expect(Object.keys((await listOf(db, 'parallels'))!.list.places)).toHaveLength(7196);
+    expect(net).not.toHaveBeenCalled();
+  });
+  it('nothing moved = the ONE manifest request; a moved list is fetched once, checked, used after a restart too; back to the bundled one', async () => {
+    const { db } = await freshDb(); await chapterOf(db, 'uk', 'Mt', 1);
+    let s = serve(live({}), {}); await refreshTexts(db, 1e12); expect([s.man.mock.calls.length, s.pack.mock.calls.length]).toEqual([1, 0]);
+    vi.restoreAllMocks(); s = serve(live({ forms_uk: FORMS.version, forms_ru: FORMS.version, titla: TITLA.version, parallels: PAR.version }), { forms_uk: FORMS.gz, titla: TITLA.gz, parallels: PAR.gz });
+    await refreshTexts(db, 2e12);
+    expect(s.pack.mock.calls.map((c) => c[0]).sort(), 'the forms of a text this phone never opened are not asked').toEqual(['forms_uk', 'parallels', 'titla']);
+    expect((await listOf(db, 'forms_uk'))!.list.families).toEqual(['любов любові|любовх']);
+    useScriptureFiles(folder); // the memory of the run gone
+    expect((await listOf(db, 'forms_uk'))).toMatchObject({ version: FORMS.version, list: { families: ['любов любові|любовх'] } });
+    expect((await listOf(db, 'titla'))!.list).toEqual({ бг: 'бог' });
+    await refreshTexts(db, 3e12); expect(s.pack, 'kept = not asked again').toHaveBeenCalledTimes(3);
+    vi.restoreAllMocks(); serve(live({}), {}); await refreshTexts(db, 4e12);
+    expect((await listOf(db, 'forms_uk'))!.list.families.length).toBeGreaterThan(4000);
+  });
+  it('a wrong sha, a cut body, 404, another shape, no `data`, offline: the old one stays, no throw', async () => {
+    const { db } = await freshDb(); await chapterOf(db, 'uk', 'Mt', 1); const before = (await listOf(db, 'forms_uk'))!.version;
+    const odd = pack({ families: 'x' }); let now = 1e12;
+    for (const [m, by] of [[live({ forms_uk: 'f'.repeat(64) }), { forms_uk: FORMS.gz }], [live({ forms_uk: FORMS.version }), { forms_uk: FORMS.gz.slice(0, 20) }], [live({ forms_uk: FORMS.version }), {}],
+      [live({ forms_uk: odd.version }), { forms_uk: odd.gz }], [{ ...live({}), data: undefined }, {}]] as [BibleManifest, Record<string, Uint8Array>][]) {
+      vi.restoreAllMocks(); serve(m, by); await expect(refreshTexts(db, now += 1e12)).resolves.toBe(0);
+      expect((await listOf(db, 'forms_uk'))!.version).toBe(before);
+    }
+    vi.restoreAllMocks(); vi.spyOn(dataSource(), 'bibleManifest').mockRejectedValue(new TypeError('Failed to fetch')); await expect(refreshTexts(db, now + 1e12)).resolves.toBe(0);
+  });
+  it('stopped between the file and its row = the old list; the folder cleared by the system = the app\'s own; a new app with another list = its own', async () => {
+    const { db } = await freshDb(); await chapterOf(db, 'uk', 'Mt', 1);
+    await folder.write('scripture/lists/forms_uk.0.json', '{"families":["недопис'); expect((await listOf(db, 'forms_uk'))!.list.families.length).toBeGreaterThan(4000);
+    serve(live({ forms_uk: FORMS.version }), { forms_uk: FORMS.gz }); await refreshTexts(db, 1e12); expect((await listOf(db, 'forms_uk'))!.version).toBe(FORMS.version);
+    await folder.clear(); useScriptureFiles(folder); expect((await listOf(db, 'forms_uk'))!.list.families.length).toBeGreaterThan(4000);
+    await db.run('UPDATE cache SET json = REPLACE(json, ?, ?) WHERE key = ?', [MAN.data!.find((x) => x.key === 'forms_uk')!.version, 'an older app', 'bible:list:forms_uk']);
+    expect((await listOf(db, 'forms_uk'))!.version).toBe(MAN.data!.find((x) => x.key === 'forms_uk')!.version);
+  });
+  it('the next search uses the renewed list', async () => {
+    const { db } = await freshDb(); const n = async () => (await searchScripture(db, 'uk', 'любов', null)).r.tier1.length;
+    const a = await n(); serve(live({ forms_uk: FORMS.version }), { forms_uk: FORMS.gz }); await refreshTexts(db, 1e12);
+    const b = await n(); expect(a).toBeGreaterThan(b); expect(b).toBeGreaterThan(0);
   });
 });

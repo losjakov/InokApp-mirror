@@ -8,11 +8,11 @@ import { ANDROID_UA, KYIV, benignPageError } from './shared';
  * destination | after Back) × each of the 5 tab buttons; plus: the active tab's button = its top screen scrolled up; a top screen
  * keeps its own state (search text) across tab switches. The header arrow = the system Back (one handler, src/app/backButton.ts).
  */
-const ROOTS = { monasteries: '/monasteries', map: '/map', streams: '/streams', articles: '/articles', more: '/more' } as const;
+const ROOTS = { articles: '/articles', monasteries: '/monasteries', streams: '/streams', scripture: '/bible', more: '/more' } as const; // A-282
 type Tab = keyof typeof ROOTS;
 const TABS = Object.keys(ROOTS) as Tab[];
 /** what proves the top screen is the one shown (not a detail left in its stack) */
-const TOP: Record<Tab, string> = { monasteries: 'search', map: 'map', streams: 'channels', articles: 'kinds', more: 'more-list' };
+const TOP: Record<Tab, string> = { articles: 'kinds', monasteries: 'search', streams: 'channels', scripture: 'bible-books', more: 'more-list' };
 
 const vis = (p: Page, id: string) => p.getByTestId(id).locator('visible=true').first();
 const tab = (p: Page, t: Tab) => p.locator(`ion-tab-button[tab="${t}"]`).click();
@@ -29,7 +29,7 @@ async function everyTabIsTop(p: Page, first: Tab) {
   }
 }
 
-type Jump = { name: string; from: string; fromReady: string; go: (p: Page) => Promise<void>; to: RegExp; toTab: Tab };
+type Jump = { name: string; from: string; fromReady: string; go: (p: Page) => Promise<void>; to: RegExp; /** null = a screen of no tab (the map, A-282) */ toTab: Tab | null };
 /** what proves the DESTINATION is the page shown (D45: the map loads lazily — for ~0.4 s after the URL changed the old page is still the
  *  only one shown, and its arrow would be taken for the destination's) */
 const SHOWN_AT: [RegExp, string][] = [[/^\/map/, 'map'], [/^\/monasteries\/\d+$/, 'card'], [/^\/articles\?id=/, 'article'], [/^\/monasteries$/, 'search'], [/^\/more\/eparchies(\/\d+|\?id=\d+)$/, 'eparchy-title']];
@@ -40,14 +40,17 @@ async function arrived(p: Page) {
   await settled(p);
 }
 const JUMPS: Jump[] = [
-  { name: 'eparchy → its map', from: '/more/eparchies/1', fromReady: 'eparchy-title', go: (p) => vis(p, 'eparchy-map').click(), to: /^\/map\?eparchy=1$/, toTab: 'map' },
+  { name: 'eparchy → its map', from: '/more/eparchies/1', fromReady: 'eparchy-title', go: (p) => vis(p, 'eparchy-map').click(), to: /^\/map\?eparchy=1$/, toTab: null },
   { name: 'eparchy → a house card', from: '/more/eparchies/1', fromReady: 'eparchy-title', go: (p) => p.locator('[data-testid^="mrow-"]').locator('visible=true').first().click(), to: /^\/monasteries\/\d+$/, toTab: 'monasteries' },
-  { name: 'card → map', from: '/monasteries/37', fromReady: 'show-on-map', go: (p) => vis(p, 'show-on-map').click(), to: /^\/map\?code=37$/, toTab: 'map' },
+  { name: 'card → map', from: '/monasteries/37', fromReady: 'show-on-map', go: (p) => vis(p, 'show-on-map').click(), to: /^\/map\?code=37$/, toTab: null },
   { name: 'card → related article', from: '/monasteries/242', fromReady: 'related-publication', go: async (p) => { await vis(p, 'related-publication').scrollIntoViewIfNeeded(); await vis(p, 'related-publication').locator('[data-testid^="arow-"]').first().click(); }, to: /^\/articles\?id=\d+$/, toTab: 'articles' },
   { name: 'home → newest article', from: '/home', fromReady: 'home-new', go: (p) => vis(p, 'home-new').locator('xpath=following::*[starts-with(@data-testid,"arow-")][1]').click(), to: /^\/articles\?id=\d+$/, toTab: 'articles' },
   { name: 'home → nearby card', from: '/home', fromReady: 'home-near', go: (p) => p.locator('[data-testid^="mrow-"]').locator('visible=true').first().click(), to: /^\/monasteries\/\d+$/, toTab: 'monasteries' },
   { name: 'home tile → the monasteries list', from: '/home', fromReady: 'tile-monasteries', go: (p) => vis(p, 'tile-monasteries').click(), to: /^\/monasteries$/, toTab: 'monasteries' },
-  { name: 'contacts → its map', from: '/more/contacts', fromReady: 'contacts-minimap', go: (p) => vis(p, 'contacts-minimap').click(), to: /^\/map\?at=[\d.]+,[\d.]+$/, toTab: 'map' },
+  { name: 'contacts → its map', from: '/more/contacts', fromReady: 'contacts-minimap', go: (p) => vis(p, 'contacts-minimap').click(), to: /^\/map\?at=[\d.]+,[\d.]+$/, toTab: null },
+  { name: 'the strip of «Монастирі» → the map', from: '/monasteries', fromReady: 'map-open', go: (p) => vis(p, 'map-open').click(), to: /^\/map$/, toTab: null },
+  { name: 'home → the map', from: '/home', fromReady: 'home-map', go: (p) => vis(p, 'home-map').click(), to: /^\/map$/, toTab: null },
+  { name: 'a book → «Усі книги»', from: '/bible/mt', fromReady: 'all-books', go: (p) => vis(p, 'all-books').click(), to: /^\/bible$/, toTab: 'scripture' },
   { name: 'eparchies list → eparchy', from: '/more/eparchies', fromReady: 'eparchy-list', go: (p) => p.locator('[data-testid^="erow-"]').locator('visible=true').first().click(), to: /^\/more\/eparchies(\/\d+|\?id=\d+)$/, toTab: 'more' }, // F2: the tablet's `?id=`
 ];
 
@@ -84,7 +87,7 @@ for (const [profile, viewport] of [['phone', { width: 360, height: 780 }], ['tab
     await expect(p.getByTestId('map')).toHaveAttribute('data-ready', '1', { timeout: 20_000 });
     await back(p);
     await expect.poll(() => urlOf(p)).toBe(eparchy);
-    for (const t of ['monasteries', 'map', 'streams', 'articles'] as Tab[]) {
+    for (const t of ['monasteries', 'scripture', 'streams', 'articles'] as Tab[]) {
       await tab(p, t); await tab(p, 'more');
       await expect.poll(() => urlOf(p), { message: `«Ще» after ${t}` }).toBe('/more');
       await expect(vis(p, 'more-list')).toBeVisible();
@@ -100,7 +103,7 @@ for (const [profile, viewport] of [['phone', { width: 360, height: 780 }], ['tab
         await j.go(p);
         await expect.poll(() => urlOf(p)).toMatch(j.to);
         await arrived(p);
-        let first: Tab = j.toTab;
+        let first: Tab = j.toTab ?? 'articles';
         if (after === 'after Back') {
           await back(p);
           await expect.poll(() => urlOf(p), { message: 'Back returns where the screen was opened from' }).toBe(from);

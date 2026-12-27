@@ -2,14 +2,18 @@
  * The ONE folding table for search (REF_app_architecture §4). Applied to indexed text and to the query, so
  * «Києво-Печерська», «киево печерская», «Kyiv» match what users actually type in any of the three languages.
  * Folds only what users confuse: і/ї/и/ы → и, є/ё/е → е, ґ → г, apostrophes removed, dashes → space.
+ * A-280: only letters and digits count - any run of other signs = one space; the stress mark U+0301 and the soft hyphen U+00AD drop out like the
+ * apostrophes («мона́х» = «монах»), «№» is a sign too (NFKC would make it «no»); the same rule as the site's searches (cases: tests/fixtures/search_fold_cases.txt).
  */
 const FOLD: Record<string, string> = {
   і: 'и', ї: 'и', ы: 'и',
   є: 'е', ё: 'е',
   ґ: 'г',
   ъ: 'ь',
+  ς: 'σ',
 };
-const APOSTROPHES = /['ʼ’‘`´"«»“”]/g;
+/** what drops out of a word: apostrophes, the stress mark, the soft hyphen */
+const APOSTROPHES = /['ʼ’‘`´\u0301\u00ad]/g;
 const DASHES = /[-‐‑–—/]+/g;
 const NON_WORD = /[^\p{L}\p{N} ]+/gu;
 
@@ -25,8 +29,8 @@ export function foldChar(ch: string): string {
 
 export function normalize(s: string | null | undefined): string {
   if (!s) return '';
-  let out = s.normalize('NFKC').toLowerCase().replace(APOSTROPHES, '').replace(DASHES, ' ');
-  out = out.replace(/[Ѐ-ӿ]/g, (ch) => FOLD[ch] ?? ch);
+  let out = s.replace(APOSTROPHES, '').replace(/№/g, ' ').normalize('NFKC').toLowerCase().replace(APOSTROPHES, '').replace(DASHES, ' ');
+  out = out.replace(/[Ѐ-ӿς]/g, (ch) => FOLD[ch] ?? ch);
   return out.replace(NON_WORD, ' ').replace(/\s+/g, ' ').trim();
 }
 

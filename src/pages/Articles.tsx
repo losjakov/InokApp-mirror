@@ -1,6 +1,6 @@
 import { IonButton, IonChip, IonContent, IonIcon, IonLabel, IonList, IonPage, IonSegment, IonSegmentButton } from '@ionic/react';
 import { SearchField } from '@/components/SearchField';
-import { chevronForward, closeCircle, closeOutline, documentTextOutline, searchOutline, star, swapVerticalOutline } from 'ionicons/icons';
+import { chevronForward, closeCircle, documentTextOutline, searchOutline, star, swapVerticalOutline } from 'ionicons/icons';
 import { ChipButton } from '@/components/ChipButton';
 import { PlaceSheet, namedPlaces, type Place } from '@/components/PlaceSheet';
 import { useOnline } from '@/components/SiteFormButton';
@@ -300,9 +300,9 @@ export function ArticlesPage() {
     </IonButton>
   );
   const header = searching && canQuery
-    // A-259 (6): the open search = field + sort + ONE ✕ (always shown, even empty: clears AND folds); the arrow and «Оновити» come back folded
-    ? <PageHeader title={t('articles.title')} noBack end={<>{sortBtn}<IonButton onClick={closeSearch} aria-label={t('common.close')} data-testid="search-close"><IonIcon slot="icon-only" icon={closeOutline} aria-hidden="true" /></IonButton></>} search={
-        <SearchField ref={searchbar} value={typed} placeholder={t('articles.search')} debounce={0} showClearButton="never" inputmode="search"
+    // A-259 (6), A-276: the open search = field with ONE ✕ inside (always shown, even empty: clears AND folds) + sort; the arrow and «Оновити» come back folded
+    ? <PageHeader title={t('articles.title')} noBack end={sortBtn} search={
+        <SearchField ref={searchbar} value={typed} placeholder={t('articles.search')} debounce={0} onClose={closeSearch} inputmode="search"
           onIonInput={(e) => setTyped(e.detail.value ?? '')} data-testid="articles-search" />} />
     : <PageHeader title={t('articles.title')} fit end={<>
         {canQuery && <IonButton onClick={() => setSearching(true)} aria-label={t('articles.search_open')} data-testid="search-open"><IonIcon slot="icon-only" icon={searchOutline} aria-hidden="true" /></IonButton>}

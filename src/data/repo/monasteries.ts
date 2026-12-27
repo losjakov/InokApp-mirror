@@ -1,3 +1,4 @@
+import { normalize } from '@/data/search/normalize';
 import type { Db } from '@/data/db/types';
 import type { FtsMode } from '@/data/db/schema';
 import { searchMonasteries } from '@/data/search/query';
@@ -82,7 +83,7 @@ async function listOf<R extends ListKey>(db: Db, fts: FtsMode, query: ListQuery,
   const { sql, params } = whereOf(f);
   let rows: R[];
   let order: Map<number, number> | null = null;
-  if (query.q && query.q.trim()) {
+  if (query.q && normalize(query.q)) { // A-280: signs alone = no query
     const hits = await searchMonasteries(db, fts, query.q, 100);
     if (hits.length === 0) return [];
     order = new Map(hits.map((h, i) => [h.code, i]));

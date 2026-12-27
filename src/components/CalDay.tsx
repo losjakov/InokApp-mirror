@@ -1,17 +1,16 @@
 import { IonButton, IonIcon } from '@ionic/react';
-import { calendarClearOutline, chevronBack, chevronForward } from 'ionicons/icons';
+import { arrowUndoOutline, calendarOutline, chevronBack, chevronForward } from 'ionicons/icons';
 import type { ReactNode } from 'react';
-import type { CalDay as Day, CalRange, CalReading } from '@/data/api/types';
-import { inRange } from '@/data/repo/calendar';
+import type { CalDay as Day, CalReading } from '@/data/api/types';
 import { useFollowLink } from '@/app/links';
 import { openLink } from '@/native/intents';
 import { useApp } from '@/state/AppContext';
 import { HtmlLite } from './HtmlLite';
 
 /**
- * cloud_51 T6 (A-261): THE parts of a calendar day - the block of «Головна» / «Трансляції» and the page's «День» draw the same:
- * `CalHead` = ‹ | the date in its lines (`dateLines`), «Сьогодні» only while another day is shown, the week line (no week = the main
- * commemoration) | › with what each place puts under the arrows (the page: the eye / the picker; the block: the picker);
+ * cloud_51 T6 (A-261), cloud_52 T6 (A-278): THE parts of a calendar day - the block of «Головна» and the page's «День» draw the same:
+ * `CalHead` = [the eye] the date line [the calendar icon = the month] / ‹ the old-style date and the weekday › / the way back, only while another
+ * day is shown / the week line over the full width (no week = the main commemoration);
  * `CalBody` = «Глас N. Піст. food» as one paragraph, the saints, the reading rows (the WHOLE row one link: label + zachalo | ref), each
  * line's note, the source. `CalStep` stays for the month and the year (one line between the arrows).
  */
@@ -25,11 +24,33 @@ export function SwapBar({ on, testId }: { on: boolean; testId: string }) {
   return on ? <div className="swap-bar" role="progressbar" aria-label={t('common.loading')} data-testid={testId}><span /></div> : null;
 }
 
-export function CalStep({ line, red, onPrev, onNext, prevLabel, nextLabel, onToday, testId, busy = false, children }: {
+/** A-278 (5): THE way back to the current day / month / year - one component of the block and the three views */
+export function CalBack({ to, onClick, testId }: { to: 'day' | 'month' | 'year'; onClick: () => void; testId: string }) {
+  const { t } = useApp();
+  return <button type="button" className="cal-back" onClick={onClick} data-testid={testId}><IonIcon icon={arrowUndoOutline} aria-hidden="true" /><span>{t(`calendar.to_${to}`)}</span></button>;
+}
+
+/** A-278 (4): the site's week line -> the week's name (no full stop at its end) and the bracket that speaks of the READINGS («рядові Євангельські
+ *  читання 29-ї седмиці»), which goes to the readings; every other bracket («(загальниця)») stays in the name; the emphasis is kept */
+const noStop = (h: string): string => h.replace(/[\s.]*((?:<\/[a-z]+>\s*)*)[\s.]*((?:<\/[a-z]+>\s*)*)$/i, '$1$2').trim();
+export function weekParts(html: string): { name: string; note: string | null } {
+  const m = /\s*\(([^()]*(?:читання|чтения|readings)[^()]*)\)/iu.exec(html);
+  const cut = m ? html.slice(0, m.index) + html.slice(m.index + m[0].length) : html;
+  const words = m?.[1].replace(/<[^>]*>/g, '').trim() ?? '';
+  return { name: noStop(cut), note: words ? words.charAt(0).toUpperCase() + words.slice(1) : null };
+}
+/** the same for a day: with no reading rows to stand above, the bracket stays at the week - nothing is lost */
+export function weekOf(day: Day): { name: string; note: string | null } {
+  const html = day.week?.html ?? '';
+  const p = weekParts(html);
+  return p.note && !day.readings?.lines.some((l) => l.items.length) ? { name: noStop(html), note: null } : p;
+}
+
+export function CalStep({ line, red, onPrev, onNext, prevLabel, nextLabel, onToday, back, testId, busy = false, children }: {
+  back: 'month' | 'year';
   line: string; red?: boolean; onPrev: (() => void) | null; onNext: (() => void) | null; prevLabel: string; nextLabel: string;
   onToday: (() => void) | null; testId: string; busy?: boolean; children?: ReactNode;
 }) {
-  const { t } = useApp();
   return (
     <div className="cal-step" data-testid={testId}>
       <button type="button" className="cal-step__arrow" onClick={onPrev ?? undefined} disabled={!onPrev} aria-label={prevLabel} data-testid={`${testId}-prev`}>
@@ -38,7 +59,7 @@ export function CalStep({ line, red, onPrev, onNext, prevLabel, nextLabel, onTod
       <div className="cal-step__mid">
         {/* A-250 (6): the new line is said politely after the swap; the focus stays on the arrow pressed */}
         <p className={`cal-step__line${red ? ' cal--red' : ''}`} aria-live="polite" data-testid={`${testId}-line`}>{line}</p>
-        {onToday && <button type="button" className="cal-step__today" onClick={onToday} data-testid={`${testId}-today`}>{t('calendar.today')}</button>}
+        {onToday && <CalBack to={back} onClick={onToday} testId={`${testId}-today`} />}
         {children}
       </div>
       <button type="button" className="cal-step__arrow" onClick={onNext ?? undefined} disabled={!onNext} aria-label={nextLabel} data-testid={`${testId}-next`}>
@@ -60,9 +81,9 @@ export const dateLines = (line: string): string[] => {
 };
 
 /** A-261 (1): the day's head of the block and of «День» - the arrows stay at the sides, the date in the middle */
-export function CalHead({ line, day, onPrev, onNext, prevLabel, nextLabel, onToday, testId, busy = false, under, pick }: {
+export function CalHead({ line, day, onPrev, onNext, prevLabel, nextLabel, onToday, onMonth, testId, busy = false, eye }: {
   line: string; day: Day | null; onPrev: (() => void) | null; onNext: (() => void) | null; prevLabel: string; nextLabel: string;
-  onToday: (() => void) | null; testId: string; busy?: boolean; under?: ReactNode; pick?: ReactNode;
+  onToday: (() => void) | null; testId: string; busy?: boolean; onMonth: () => void; eye?: ReactNode;
 }) {
   const { t } = useApp();
   const red = day?.red ? ' cal--red' : '';
@@ -70,37 +91,20 @@ export function CalHead({ line, day, onPrev, onNext, prevLabel, nextLabel, onTod
   const main = !week && day?.main ? day.main : null;
   return (
     <div className={`cal-hd${onToday ? ' cal-hd--away' : ''}`} data-testid={testId}>
-      <div className="cal-hd__side">
-        <button type="button" className="cal-step__arrow" onClick={onPrev ?? undefined} disabled={!onPrev} aria-label={prevLabel} data-testid={`${testId}-prev`}><IonIcon icon={chevronBack} aria-hidden="true" /></button>
-        {under}
-      </div>
-      <div className="cal-hd__mid">
-        {/* A-250 (6): the new day is said politely after the swap; the focus stays on the arrow pressed */}
-        <p className={`cal-hd__date${red}`} aria-live="polite" data-testid={`${testId}-line`}>
-          {dateLines(line).map((l, i) => <span key={i}>{l}</span>)}{day?.red && <span className="sr-only">{t('calendar.feast')}</span>}
-        </p>
-        {onToday && <button type="button" className="cal-step__today" onClick={onToday} data-testid={`${testId}-today`}>{t('calendar.today')}</button>}
-        {week && <div className={`cal-hd__week cal-heading selectable${red}`} lang={week.lang} data-testid="cal-heading"><HtmlLite html={week.html} className="cal-week" /></div>}
-        {main && <p className={`cal-hd__week cal-heading selectable${red}`} lang={main.lang} data-testid="cal-heading">{main.text}</p>}
-      </div>
-      <div className="cal-hd__side">
-        <button type="button" className="cal-step__arrow" onClick={onNext ?? undefined} disabled={!onNext} aria-label={nextLabel} data-testid={`${testId}-next`}><IonIcon icon={chevronForward} aria-hidden="true" /></button>
-        {pick}
-      </div>
+      {eye && <div className="cal-hd__eye">{eye}</div>}
+      {/* A-250 (6): the new day is said politely after the swap; the focus stays on the arrow pressed */}
+      <p className={`cal-hd__date${red}`} aria-live="polite" data-testid={`${testId}-line`}>
+        {dateLines(line).map((l, i) => <span key={i}>{l}</span>)}{day?.red && <span className="sr-only">{t('calendar.feast')}</span>}
+      </p>
+      {/* A-278 (1)(2): the calendar icon of every place = the month of the shown day (no system picker) */}
+      <button type="button" className="cal-hd__open" onClick={onMonth} aria-label={t('calendar.full')} data-testid="cal-open"><IonIcon icon={calendarOutline} aria-hidden="true" /></button>
+      <button type="button" className="cal-step__arrow cal-hd__prev" onClick={onPrev ?? undefined} disabled={!onPrev} aria-label={prevLabel} data-testid={`${testId}-prev`}><IonIcon icon={chevronBack} aria-hidden="true" /></button>
+      <button type="button" className="cal-step__arrow cal-hd__next" onClick={onNext ?? undefined} disabled={!onNext} aria-label={nextLabel} data-testid={`${testId}-next`}><IonIcon icon={chevronForward} aria-hidden="true" /></button>
+      {onToday && <CalBack to="day" onClick={onToday} testId={`${testId}-today`} />}
+      {week && <div className={`cal-hd__week cal-heading selectable${red}`} lang={week.lang} data-testid="cal-heading"><HtmlLite html={weekOf(day!).name} className="cal-week" /></div>}
+      {main && <p className={`cal-hd__week cal-heading selectable${red}`} lang={main.lang} data-testid="cal-heading">{main.text}</p>}
       <SwapBar on={busy} testId={`${testId}-busy`} />
     </div>
-  );
-}
-
-/** the SYSTEM date picker (Android / iOS native) bounded by the site's range: a real date input under the icon (no own picker) */
-export function DatePick({ date, range, onPick }: { date: string; range: CalRange | null; onPick: (d: string) => void }) {
-  const { t } = useApp();
-  return (
-    <label className="cal-pick" data-testid="cal-pick">
-      <IonIcon icon={calendarClearOutline} aria-hidden="true" />
-      <input type="date" value={date} min={range?.first} max={range?.last} aria-label={t('calendar.pick')}
-        onChange={(e) => { const d = e.target.value; if (/^\d{4}-\d{2}-\d{2}$/.test(d) && inRange(d, range)) onPick(d); }} data-testid="cal-pick-input" />
-    </label>
   );
 }
 
@@ -115,6 +119,7 @@ export function CalBody({ day }: { day: Day }) {
   const { t, lang } = useApp();
   const follow = useFollowLink();
   const lead = dayLead(day);
+  const note = weekOf(day).note;
   const row = (r: CalReading) => {
     const parts = (
       <>
@@ -142,6 +147,7 @@ export function CalBody({ day }: { day: Day }) {
       {!!day.readings?.lines.length && (
         <section aria-labelledby="cal-readings-h" lang={day.readings.lang}>
           <h2 id="cal-readings-h" className="sr-only">{t('calendar.readings')}</h2>
+          {note && <p className="cal-rw__week" lang={day.week?.lang} data-testid="cal-week-note">{note}</p>}
           <ul className="cal-rw" data-testid="cal-readings">
             {day.readings.lines.flatMap((l, i) => [
               ...l.items.map((r, j) => <li key={`${i}-${j}`}>{row(r)}</li>),

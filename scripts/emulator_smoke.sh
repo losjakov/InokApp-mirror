@@ -132,8 +132,8 @@ quick_actions() {
   local listed; listed=$(adb shell dumpsys shortcut 2>/dev/null | grep -aoE "inokapp://tab/[a-z]+" | awk '!s[$0]++' | sed 's#inokapp://tab/##' | tr '\n' ',' || true)
   QUICK="listed=${listed%,}"
   local id want got
-  for id in streams monasteries map articles; do
-    case $id in streams) want=/streams;; monasteries) want=/monasteries;; map) want=/map;; articles) want=/articles;; esac
+  for id in articles monasteries streams scripture map; do # A-282: the bar's four + «Карта» (up to 1.0.24 a quick action: its address still opens the map)
+    case $id in scripture) want=/bible;; *) want=/$id;; esac
     adb shell am force-stop $PKG; sleep 2
     adb shell am start -a android.intent.action.VIEW -d "inokapp://tab/$id" -n $PKG/.MainActivity > /dev/null; sleep 14
     got=$(nav url || true); QUICK="$QUICK cold:$id=$([ "$got" = "$want" ] && echo ok || echo "$got")"
@@ -141,7 +141,7 @@ quick_actions() {
     adb shell am start -a android.intent.action.VIEW -d "inokapp://tab/$id" -n $PKG/.MainActivity > /dev/null; sleep 5
     got=$(nav url || true); QUICK="$QUICK warm:$id=$([ "$got" = "$want" ] && echo ok || echo "$got")"
   done
-  [ "$id" = articles ] && shot "$OUT/quick_articles.png"
+  shot "$OUT/quick_map.png"
   echo "quick actions: $QUICK" | tee "$OUT/quick.txt"
   echo "$QUICK" | grep -qE "(cold|warm):[a-z]+=[^o]" && echo "::warning::API $API: a quick action landed elsewhere ($OUT/quick.txt)"
   return 0
@@ -298,7 +298,8 @@ if [ "$WV" -ge "$FLOOR" ]; then
   adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION || true
   adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
   adb emu geo fix 30.5234 50.4501 || true
-  adb shell input tap 96 615; sleep 10    # tab «Карта» (2nd of 5 on the 320x640 skin)
+  adb shell input tap 96 615; sleep 4     # tab «Монастирі» (2nd of 5 on the 320x640 skin), then «Карта» in its strip (A-282)
+  node "$ROOT/scripts/emu_nav.mjs" click '[data-testid="map-open"]' >> "$OUT/nav.txt" 2>&1 || true; sleep 10
   shot "$OUT/map.png"
   MAP_INK=$(python3 "$ROOT/scripts/png_ink.py" "$OUT/map.png")
   echo "map ink=$MAP_INK"
@@ -323,7 +324,7 @@ if [ "$WV" -ge "$FLOOR" ]; then
     select 'schema', value from meta where key='schema_version';" | tee "$OUT/live_fields.txt"
   # in-page taps / URL through the WebView's DevTools socket (scripts/emu_nav.mjs); the tab buttons are real taps
   nav() { node "$ROOT/scripts/emu_nav.mjs" "$@" 2>>"$OUT/nav.txt" || echo "nav $* failed" >> "$OUT/nav.txt"; }
-  tab() { case $1 in monasteries) X=32;; map) X=96;; streams) X=160;; articles) X=224;; more) X=288;; esac; adb shell input tap $X 615; sleep 4; }
+  tab() { case $1 in articles) X=32;; monasteries) X=96;; streams) X=160;; scripture) X=224;; more) X=288;; esac; adb shell input tap $X 615; sleep 4; }
   # stage 3 streams with the channels' own avatars (R-16, cached under files/kept/ch* since 1.0.9), then home by the toolbar icon (owner 01.11)
   adb shell input tap 160 615; sleep 12   # tab «Трансляції» (3rd of 5)
   shot "$OUT/streams.png"
@@ -365,10 +366,10 @@ if [ "$WV" -ge "$FLOOR" ]; then
   nav click '[data-testid="eparchy-map"]'; sleep 8; navis '^/map\?eparchy=' owner-map
   adb shell input keyevent 4; sleep 4; navis "^$EP\$" owner-back
   tab monasteries; tab more; navis '^/more$' owner-more; shot "$OUT/nav_owner_more.png"
-  # 2. card → its map → the header arrow = the card; then «Карта» = the whole map, «Монастирі» = the list
+  # 2. card → its map → the header arrow = the card; then «Карта» of the list's strip = the whole map (A-282: Back = the list), «Монастирі» = the list
   tab monasteries; nav click '[data-testid^="mrow-"]'; sleep 4; CARD=$(nav url)
   nav click '[data-testid="show-on-map"]'; sleep 8; nav click '[data-testid="back"]'; sleep 4; navis "^$CARD\$" card-map-back
-  tab map; navis '^/map$' map-top; tab monasteries; navis '^/monasteries$' list-top
+  tab monasteries; nav click '[data-testid="map-open"]'; sleep 6; navis '^/map$' map-top; adb shell input keyevent 4; sleep 4; navis '^/monasteries$' map-back; tab monasteries; navis '^/monasteries$' list-top
   # 3. eparchy → a house card (another tab) → «Ще» = the menu, its Back = the screen it was opened from (A-216, cloud_49 T4)
   tab more; nav click '[data-testid="more-sections"]'; sleep 3; nav click '[data-testid="section-eparchies"]'; sleep 3; nav click '[data-testid^="erow-"]'; sleep 4
   nav click '[data-testid="eparchy-houses"] [data-testid^="mrow-"]'; sleep 4; navis '^/monasteries/[0-9]+$' eparchy-card; CARD2=$(nav url)

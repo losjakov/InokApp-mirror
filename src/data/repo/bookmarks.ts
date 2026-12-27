@@ -1,5 +1,5 @@
 import type { Db } from '@/data/db/types';
-import type { Bookmark, Place, Scope } from '@/data/bible/bookmarks';
+import { rulePair, type Bookmark, type Place, type Scope } from '@/data/bible/bookmarks';
 
 /**
  * cloud_51 T10 (A-264 (1)): the bookmarks - table `bookmark` of «inok_user» (born there like `quote`: schema.ts userDdl, not in
@@ -21,6 +21,12 @@ export const putBookmark = (db: Db, b: Bookmark): Promise<void> => db.run(
   [b.id, b.name, b.color, b.scope, b.code, b.ch, b.v, b.created, b.moved, b.prev ? JSON.stringify(b.prev) : null, b.portion, b.rule, b.day, b.from ? JSON.stringify(b.from) : null]);
 export const dropBookmark = (db: Db, id: number): Promise<void> => db.run('DELETE FROM bookmark WHERE id = ?', [id]);
 
+/** cloud_52 T1 (A-270): THE write of the screens - some rows put, some dropped, all or nothing (the rule's two bookmarks never stand half) */
+export async function writeBookmarks(db: Db, put: Bookmark[], drop: number[] = []): Promise<void> {
+  if (put.length + drop.length === 1) return put.length ? putBookmark(db, put[0]) : dropBookmark(db, drop[0]);
+  await db.transaction(async () => { for (const b of put) await putBookmark(db, b); for (const id of drop) await dropBookmark(db, id); });
+}
+
 /** the copy file's `bookmarks` (A-264 (12)): optional, version stays 1 - 1.0.22 / 1.0.23 ignore the key */
 export type CopyBookmark = Omit<Bookmark, 'id' | 'prev'>;
 export const toCopyBookmarks = (bs: Bookmark[]): CopyBookmark[] => bs.map(({ id: _i, prev: _p, ...b }) => b);
@@ -28,11 +34,12 @@ export const goodCopyBookmark = (b: unknown): b is CopyBookmark => {
   const x = b as Partial<CopyBookmark> | null;
   return !!x && typeof x.name === 'string' && !!x.name.trim() && typeof x.code === 'string' && Number.isInteger(x.ch) && Number.isInteger(x.v) && Number.isInteger(x.color);
 };
-/** restore MERGES: the same name + scope on the phone stays as it is; the others are added */
+/** restore MERGES: the same name + scope on the phone stays as it is; the others are added (T1, A-270: one Optina rule - a pair here keeps it) */
 export function planBookmarks(have: Bookmark[], file: CopyBookmark[]): CopyBookmark[] {
   const key = (b: Pick<Bookmark, 'name' | 'scope'>) => `${b.name.trim().toLowerCase()}\u0000${b.scope ?? ''}`;
   const seen = new Set(have.map(key));
-  return file.filter((b) => { const k = key(b); if (seen.has(k)) return false; seen.add(k); return true; });
+  const ruled = rulePair(have) !== null;
+  return file.filter((b) => { const k = key(b); if (seen.has(k)) return false; seen.add(k); return true; }).map((b) => (ruled && b.rule ? { ...b, rule: null } : b));
 }
 export async function addCopyBookmarks(db: Db, fresh: CopyBookmark[], now: number = Date.now()): Promise<number> {
   const top = Number((await db.query<{ n: number | null }>('SELECT MAX(id) AS n FROM bookmark'))[0]?.n ?? 0);

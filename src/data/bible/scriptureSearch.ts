@@ -1,9 +1,9 @@
 import type { Db } from '@/data/db/types';
 import workerUrl from './searchWorker.ts?worker&url';
-import { buildIndex, search, type SearchResult, type SIndex, type SVerse } from './search';
-import { bundledManifest, textChapters } from './store';
+import { buildIndex, search, setTitla, type SearchResult, type SIndex, type SVerse } from './search';
+import { bundledManifest, listOf, textChapters } from './store';
 import { partText } from './refs';
-import type { BibleManifest, TextKey } from './types';
+import type { BibleManifest, TextKey, Titla } from './types';
 
 /**
  * A-247 (cloud_50): THE Scripture search's client. The verses of a text are read once per text + pack version from the unpacked bundled
@@ -38,6 +38,15 @@ export function versesOf(db: Db, key: TextKey): Promise<TextVerses> {
   return p0;
 }
 
+/** a text with the lists its search needs (A-289); `version` = the pack's + the lists': a renewed list = another index at the NEXT search */
+interface Searched extends TextVerses { families: string[]; titla: Titla }
+async function searched(db: Db, key: TextKey): Promise<Searched> {
+  const list = <K extends 'titla' | `forms_${TextKey}`>(k: K) => listOf(db, k).catch(() => null); // no list = the word itself, never an error
+  const [t, forms, titla] = await Promise.all([versesOf(db, key), list(`forms_${key}`), list('titla')]);
+  if (titla) setTitla(titla.list);
+  return { ...t, version: [t.version, forms?.version ?? '', titla?.version ?? ''].join('|'), families: forms?.list.families ?? [], titla: titla?.list ?? {} };
+}
+
 let worker: Worker | null | undefined;
 let seq = 0;
 type Answer = { ok?: boolean; missing?: boolean; r?: SearchResult; error?: string };
@@ -54,11 +63,11 @@ function theWorker(): Worker | null {
   return worker;
 }
 const ask = (w: Worker, m: object) => new Promise<Answer>((res) => { const id = ++seq; waiting.set(id, res); w.postMessage({ ...m, id }); });
-function ensureIndexed(w: Worker, t: TextVerses, again = false): Promise<boolean> {
+function ensureIndexed(w: Worker, t: Searched, again = false): Promise<boolean> {
   const id = `${t.key}|${t.version}`;
   let p = again ? undefined : indexed.get(id);
   if (!p) {
-    p = ask(w, { op: 'index', key: t.key, version: t.version, verses: t.verses }).then((b) => !!b.ok);
+    p = ask(w, { op: 'index', key: t.key, version: t.version, verses: t.verses, families: t.families, titla: t.titla }).then((b) => !!b.ok);
     indexed.set(id, p);
   }
   return p;
@@ -67,19 +76,19 @@ function ensureIndexed(w: Worker, t: TextVerses, again = false): Promise<boolean
  *  opens -> the shown text's verses are read and its index built in the worker while the person looks at the books; the first search then
  *  only searches. Errors are the search's to report (it retries the same steps). */
 export function warmScripture(db: Db, key: TextKey): void {
-  void versesOf(db, key).then((t) => { const w = theWorker(); if (w) return ensureIndexed(w, t); return undefined; }).catch(() => undefined);
+  void searched(db, key).then((t) => { const w = theWorker(); if (w) return ensureIndexed(w, t); return undefined; }).catch(() => undefined);
 }
 const local = new Map<string, SIndex>();
-function onMain(t: TextVerses, q: string, codes: string[] | null): SearchResult {
+function onMain(t: Searched, q: string, codes: string[] | null): SearchResult {
   const id = `${t.key}|${t.version}`;
   let idx = local.get(id);
-  if (!idx) { idx = buildIndex(t.key, t.verses); local.set(id, idx); }
+  if (!idx) { idx = buildIndex(t.key, t.verses, t.families); local.set(id, idx); }
   const allow = codes ? new Set(codes) : null;
   return search(idx, q, allow ? (i) => allow.has(idx!.verses[i].code) : undefined);
 }
 /** the search of `q` in text `key` (codes = the part's books, null = all): the result's indexes point into `verses` */
 export async function searchScripture(db: Db, key: TextKey, q: string, codes: string[] | null): Promise<{ r: SearchResult; verses: SVerse[] }> {
-  const t = await versesOf(db, key);
+  const t = await searched(db, key);
   const w = theWorker();
   if (w) {
     const m = { op: 'search', key: t.key, version: t.version, q, codes };

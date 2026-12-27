@@ -13,7 +13,14 @@ export interface BibleBook {
   code: string; ord: number; slug: string; group: BookGroup; chapters: number; verses: number[];
   names: Record<Lang, { long: string; short: string; label: string }>;
 }
-export interface BibleManifest { format: number; texts: BibleText[]; intro: { version: string; bytes: number; raw_bytes: number }; books: BibleBook[]; version: string }
+/** A-289: the lists beside the texts - the search's word forms per text, the titla, the parallel places (R-81 `data`) */
+export type ListKey = `forms_${TextKey}` | 'titla' | 'parallels';
+export interface Forms { families: string[]; pack_sha256?: string }
+export type Titla = Record<string, string>;
+/** a place = [book, ch, v, ch2, v2]; per verse [the other Gospels, near in meaning] */
+export type Place = [code: string, c1: number, v1: number, c2: number, v2: number];
+export interface Parallels { places: Record<string, [Place[], Place[]]> }
+export interface BibleManifest { format: number; data?: { key: ListKey; version: string; bytes: number }[]; texts: BibleText[]; intro: { version: string; bytes: number; raw_bytes: number }; books: BibleBook[]; version: string }
 export type Span = [kind: string, from: number, to: number];
 export interface Heading { text: string; spans?: Span[] }
 export interface Part { ch: number; v: number; text: string; text_plain: string; spans: Span[]; pilcrows: number[]; headings: Heading[] }

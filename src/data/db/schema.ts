@@ -1,3 +1,4 @@
+import { movePlaceRow } from '@/data/bible/place';
 import type { Db } from './types';
 
 export const SCHEMA_VERSION = 15; // 15 (cloud_49, A-232 (1) / T1): the person's own tables move to the attached «inok_user» (USER_TABLES); 2: channel.sort; 3: R-10 card fields; 4: channel sort per language + place (R-13); 5: channel avatar (R-16);
@@ -200,11 +201,14 @@ async function migrate(db: Db): Promise<void> {
 async function ensureUserStore(db: Db): Promise<void> {
   if (!db.userAttached) {
     await db.exec(userDdl(''));
+    await movePlaceRow(db, '');
     console.info('InokBoot: user store in inok (attach refused)');
     return;
   }
   await db.exec(userDdl(`${USER_DB}.`));
+  if ((await db.query("SELECT 1 FROM main.sqlite_master WHERE type = 'table' AND name = 'reading'")).length) await movePlaceRow(db, 'main.');
   const moved = await moveUserTables(db);
+  await movePlaceRow(db, `${USER_DB}.`);
   if (moved.length) console.info(`InokBoot: user store moved ${moved.map((m) => `${m.table}=${m.old}/${m.copied}${m.dropped ? '' : ' KEPT'}`).join(' ')}`);
 }
 

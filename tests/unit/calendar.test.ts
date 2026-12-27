@@ -85,6 +85,19 @@ describe('prefetch (A-219): the current and next month, sequential, >= 1.5 s apa
     expect(r).toEqual({ asked: 5, done: true });
     expect(await prefetchCalendar(db, 'uk', new Date('2026-12-13T20:00:00Z'), 0, async () => undefined)).toEqual({ asked: 0, done: true });
   });
+  it('C12: today and the 7 days after it are asked again even when kept (8 a day at most); a moved day replaces the kept one', async () => {
+    let v = 'old'; const asked: string[] = [];
+    vi.spyOn(dataSource(), 'calendar').mockImplementation(async (qs: string) => {
+      const q = new URLSearchParams(qs.split('?')[1]); const ym = q.get('ym'); if (!ym) asked.push(q.get('date')!);
+      return (ym ? { ym, days: monthDays(ym).map((date) => ({ date })), version: ym } : { date: q.get('date'), version: v }) as never;
+    });
+    const { db } = await freshDb();
+    await prefetchCalendar(db, 'uk', new Date('2026-12-26T10:00:00Z'), 0, async () => undefined);
+    expect(asked).toHaveLength(62); asked.length = 0; v = 'corrected';
+    await prefetchCalendar(db, 'uk', new Date('2026-12-27T10:00:00Z'), 0, async () => undefined);
+    expect(asked).toEqual(['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']);
+    expect([(await keptCal(db, 'day', '2027-01-03', 'uk'))?.version, (await keptCal(db, 'day', '2027-01-04', 'uk'))?.version]).toEqual(['corrected', 'old']);
+  });
   it('offline: one ask, stopped, tried again later', async () => {
     let n = 0;
     vi.spyOn(dataSource(), 'calendar').mockImplementation(async () => { n++; throw new TypeError('offline'); });
@@ -97,8 +110,8 @@ describe('prefetch (A-219): the current and next month, sequential, >= 1.5 s apa
 });
 
 describe('the page, the links, the eye', () => {
-  it('the route key decides the view; none = today', () => {
-    expect(viewOfKey(undefined, '2026-12-13')).toEqual({ view: 'day', date: '2026-12-13' });
+  it('the route key decides the view; none = the current month (A-278)', () => {
+    expect(viewOfKey(undefined, '2026-12-13')).toEqual({ view: 'month', date: '2026-12-13' });
     expect(viewOfKey('2027-01-07', '2026-12-13')).toEqual({ view: 'day', date: '2027-01-07' });
     expect(viewOfKey('2026-12', '2026-12-13')).toEqual({ view: 'month', date: '2026-12-13' });
     expect(viewOfKey('2027-01', '2026-12-13')).toEqual({ view: 'month', date: '2027-01-01' });
@@ -136,7 +149,9 @@ describe('the page, the links, the eye', () => {
   it('no read-aloud anywhere on the calendar (A-222 amended); CalendarStrip is gone (ONE component)', () => {
     const src = ['src/components/CalendarBlock.tsx', 'src/components/CalDay.tsx', 'src/pages/Calendar.tsx'].map((p) => readFileSync(p, 'utf8')).join('\n');
     expect(src).not.toMatch(/speech|tts|Слухати|listen/i);
-    for (const p of ['src/pages/Home.tsx', 'src/pages/Streams.tsx']) expect(readFileSync(p, 'utf8')).toContain('<CalendarBlock />');
+    expect(readFileSync('src/pages/Home.tsx', 'utf8')).toContain('<CalendarBlock />');
+    expect(readFileSync('src/pages/Streams.tsx', 'utf8')).not.toContain('CalendarBlock'); // A-278 (7)
+    expect(readFileSync('src/pages/Calendar.tsx', 'utf8')).toContain('prefetchOnce('); // «Головна»'s block and this page keep the months
     expect(() => readFileSync('src/components/CalendarStrip.tsx')).toThrow();
   });
 });

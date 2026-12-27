@@ -15,9 +15,6 @@
 .bible__bname { flex: 1 1 auto; font-size: var(--inok-type-title); line-height: 1.3; }
 .bible__bn { flex: none; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
 .bible__chev { flex: none; color: var(--ion-color-medium); }
-.bible__cicon { flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 10px; font-size: 26px;
-  color: var(--ion-color-primary); background: var(--inok-cover-bg); }
-.bible__csub { color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
 .bible__tiles { list-style: none; margin: 0; padding: 0 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px; }
 .bible__tile { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 10px; font-size: var(--inok-type-title);
   color: var(--ion-color-primary); background: var(--inok-tile-bg); border: 1px solid var(--inok-tile-border, rgba(13,92,122,.25)); text-decoration: none; }
@@ -27,9 +24,9 @@
 @media (min-width: 600px) { .bible { max-width: 760px; margin: 0 auto; } }
 
 /* the chapter: the ground (the site's three; A-238 lines) */
-.rd--white { --rd-bg: #ffffff; --rd-ink: #1d2428; --rd-muted: #5f6b73; --rd-outline: #8b969d; --rd-hair: #e3e8eb; --rd-hl: #eef4f8; --rd-accent: #0d5c7a; }
-.rd--sepia { --rd-bg: #f5edda; --rd-ink: #3b2f1e; --rd-muted: #6b5a3f; --rd-outline: #968260; --rd-hair: #e6dbc2; --rd-hl: #ece0c3; --rd-accent: #7a4f12; }
-.rd--dark  { --rd-bg: #17191b; --rd-ink: #dfe3e6; --rd-muted: #a5adb3; --rd-outline: #5d666d; --rd-hair: #2c3135; --rd-hl: #22303a; --rd-accent: #8cc8e0; }
+.rd--white { --rd-bg: #ffffff; --rd-ink: #1d2428; --rd-muted: #5f6b73; --rd-outline: #8b969d; --rd-hair: #e3e8eb; --rd-hl: #eef4f8; --rd-accent: #0d5c7a; --rd-ch: #6b6a2c; }
+.rd--sepia { --rd-bg: #f5edda; --rd-ink: #3b2f1e; --rd-muted: #6b5a3f; --rd-outline: #968260; --rd-hair: #e6dbc2; --rd-hl: #ece0c3; --rd-accent: #7a4f12; --rd-ch: #5f5a1e; }
+.rd--dark  { --rd-bg: #17191b; --rd-ink: #dfe3e6; --rd-muted: #a5adb3; --rd-outline: #5d666d; --rd-hair: #2c3135; --rd-hl: #22303a; --rd-accent: #8cc8e0; --rd-ch: #c5c48a; }
 /* A-258: the reader's page takes its colours from its OWN ground only, whatever the app's theme: Ionic's documented `--color` of ion-content
    (the words, both texts, a saved quote, the reading's heading) + the reading block's pills, the listen button, its hint, the spinner. Nothing
    inside .rd-page reads an --ion-* colour; the overlays with their own ground (the panel, the selection bar, the player) keep the app's. */
@@ -76,9 +73,16 @@
 .rd-row { border-bottom: 1px solid var(--rd-hair); padding-bottom: 0.2em; margin-bottom: 0.4em; }
 .rd--cols .rd-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .rd--cols .rd-row .rv__b { margin: 0; padding-left: 12px; }
+/* T4 (A-275): the next chapter of a reading over two chapters */
+.rd-ch { margin: 1.4em 0 0.5em; font-size: 1.05em; font-weight: 700; color: var(--rd-ch); font-family: system-ui, sans-serif; }
 .rd-reading { margin: 4px 0 12px; padding: 10px 12px; border-left: 3px solid var(--rd-accent); background: var(--rd-hl); border-radius: 6px; }
 .rd-reading__h { margin: 0 0 8px; font-weight: 600; font-size: var(--inok-type-title); font-family: system-ui, sans-serif; }
 .rd-reading__sw { display: flex; flex-wrap: wrap; gap: 8px; }
+/* T4 (A-277): the end of «Тільки читання» */
+.rd-more { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; min-height: 56px; margin: 18px 0 14px; padding: 10px 16px; border: 1.5px solid var(--rd-accent);
+  border-radius: 12px; background: var(--rd-hl); color: var(--rd-accent); font: inherit; font-family: system-ui, sans-serif; font-size: var(--inok-type-body, 1rem); }
+.rd-more span { color: var(--rd-muted); font-size: var(--inok-type-secondary); }
+.rd-more:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 2px; }
 .rd-source { margin: 14px 0 0; font-size: var(--inok-type-secondary); font-family: system-ui, sans-serif; }
 .rd-source a { color: var(--rd-accent); display: inline-flex; align-items: center; min-height: 44px; }
 .rd-arrows { display: flex; gap: 12px; justify-content: space-between; max-width: 760px; margin: 18px auto 4px; }
@@ -218,7 +222,7 @@
 /* cloud_51 T8 (A-259): the find in a chapter - the glass before ‹ (no ring), the line's content replaced while open; the reader's ground tokens */
 .rd-round.rd-glass { border: 0 !important; }
 .rd-find { flex-wrap: wrap; row-gap: 0; }
-.rd-find__box { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 10px; border: 1px solid var(--rd-outline);
+.rd-find__box { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 0 0 10px; border: 1px solid var(--rd-outline);
   border-radius: 22px; color: var(--rd-muted); box-sizing: border-box; }
 .rd-find__box:focus-within { border-color: var(--rd-accent); box-shadow: 0 0 0 1px var(--rd-accent); }
 .rd-find__box input { flex: 1 1 0; min-width: 0; border: 0; background: none; color: var(--rd-ink); font: inherit; font-size: 16px; outline: 0; -webkit-appearance: none; appearance: none; }
@@ -249,9 +253,15 @@ mark.f-hit.f-hit--cur { background: #ff9f1c; color: #1d2428; outline: 2px solid 
 .qpick__mark ion-icon { font-size: 18px; }
 /* the sheet */
 .bm-sub { margin: 0 0 8px; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
-.bm-row { display: flex; align-items: center; gap: 8px; min-height: 56px; border-bottom: 1px solid var(--ion-color-step-150, var(--ion-background-color-step-150, #e3e6e9)); }
+.bm-row { display: flex; align-items: flex-start; gap: 4px; min-height: 56px; padding: 4px 0; border-bottom: 1px solid var(--ion-color-step-150, var(--ion-background-color-step-150, #e3e6e9)); }
 .bm-row__go, .bm-srow, .bm-card__go { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 0; border: 0; background: none;
   color: var(--ion-text-color); font: inherit; text-align: start; cursor: pointer; }
+/* the row / the card's head = what it says (`__main`, wraps: at 320 px @ 200 % «Переставити» goes under the name, no word is broken) + the dots, always
+   at the right end of the first line */
+.bm-row__main, .bm-card__main { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+.bm-row__go { flex: 1 1 7.5em; }
+.bm-card__go { flex: 1 1 100%; }
+.bm-row__main .bm-here, .bm-row__main .bm-btn { margin-inline-start: auto; }
 .bm-row__t, .bm-srow__t, .bm-card__t { display: flex; flex-direction: column; min-width: 0; }
 .bm-row__t span, .bm-srow__t span, .bm-card__t span { color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
 .bm-btn { flex: none; min-height: 44px; padding: 6px 14px; border: 1.5px solid var(--ion-color-primary); border-radius: 22px; background: none; color: var(--ion-color-primary);
@@ -279,17 +289,32 @@ mark.f-hit.f-hit--cur { background: #ff9f1c; color: #1d2428; outline: 2px solid 
 /* cloud_51 (320 px at 200 %: «Єванге|ліє» broken inside the word): the name keeps room for its longest word; the day's mark goes under it */
 .bm-srow__t { flex: 1 1 7em; }
 .bm-srow .bm-day { margin-inline-start: auto; }
+.bm-srow__book { flex: none; font-size: 24px; } /* «Де зупинилися»: the ribbon's own width, the names stand in one line (A-272) */
 .bm-day { flex: 0 1 auto; margin-inline-start: auto; overflow-wrap: break-word; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
 .bm-page { padding: 8px 16px 24px; }
 .bm-note { margin: 4px 0 10px; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
 .bm-card { margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--ion-color-step-150, var(--ion-background-color-step-150, #e3e6e9)); border-radius: 14px; }
-.bm-card__top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.bm-card__top .bm-day { order: 3; min-width: 0; max-width: calc(100% - 38px); margin-inline-start: 38px; } /* J2: at 200 % its own line, never cut */
-.bm-dots { flex: none; width: 44px; height: 44px; border: 0; background: none; color: var(--ion-color-medium); font-size: 20px; cursor: pointer; }
+.bm-card__top { display: flex; align-items: flex-start; gap: 4px; }
+.bm-card__main .bm-day { flex: 1 1 100%; margin: 0 0 2px 38px; } /* the day's mark: its own line under the name, never beside the dots (A-270 (4)) */
+.bm-dots { flex: none; width: 44px; height: 48px; border: 0; background: none; color: var(--ion-color-medium); font-size: 20px; cursor: pointer; }
 .bm-bar { height: 4px; margin: 6px 0 4px; border-radius: 2px; background: var(--ion-color-step-150, var(--ion-background-color-step-150, #e3e6e9)); overflow: hidden; }
 .bm-bar i { display: block; height: 100%; background: currentColor; }
 .bm-card__sub { margin: 0; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
-.bm-empty { text-align: center; padding: 16px 8px 4px; color: var(--ion-color-medium); }
-.bm-empty h2 { margin: 8px 0 6px; color: var(--ion-text-color); font-size: 1.125rem; }
 .bm-opt h2 { margin: 4px 0 6px; font-size: 1rem; }
 .bm-opt p { margin: 0 0 10px; font-size: var(--inok-type-secondary); }
+.bm-opt__acts { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.bm-opt__acts ion-button { margin: 0; min-height: 48px; }
+.bm-about { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--ion-color-step-150, var(--ion-background-color-step-150, #e3e6e9)); }
+.bm-about h2 { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 6px; font-size: 1.0625rem; }
+.bm-about p { margin: 0 0 8px; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
+/* the form: the way to another place, «Видалити закладку»; the rule's radio rows */
+.bm-start-at { margin-top: 10px; }
+.bm-link { min-height: 48px; padding: 0; border: 0; background: none; color: var(--ion-color-primary); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.bm-del { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 12px; padding: 0; border: 0; background: none; color: var(--ion-color-danger); font: inherit; font-weight: 600; text-align: start; cursor: pointer; }
+.bm-del ion-icon { flex: none; font-size: 22px; }
+.bm-pickrow { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--ion-color-step-150, var(--ion-background-color-step-150, #e3e6e9));
+  background: none; color: var(--ion-text-color); font: inherit; text-align: start; cursor: pointer; }
+.bm-pickrow i { flex: none; box-sizing: border-box; width: 22px; height: 22px; border: 2px solid var(--ion-color-medium); border-radius: 50%; }
+.bm-pickrow[aria-checked='true'] i { border: 7px solid var(--ion-color-primary); }
+.bm-pickrow > span { display: flex; flex-direction: column; min-width: 0; }
+.bm-pickrow small { color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }

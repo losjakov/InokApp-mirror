@@ -9,6 +9,17 @@ export type TxEngine = { begin(): Promise<void>; commit(): Promise<void>; rollba
   /** an orphan transaction (none of ours is open - every write is in this line) closed by COMMIT: the iOS plugin left its own statement
    *  transaction open (ios 49280404871: a run answered lastId -1, every later BEGIN refused for the rest of the launch) */
   recover?(): Promise<void> };
+/**
+ * cloud_52 T1 (A-270): the plugin (8.1.1 Database.java runSQL, Database.swift) commits a single statement ONLY when it answers a lastId other
+ * than -1; else it is rolled back (Android) or left open (iOS) with NO error - v1.0.24 lost every delete after a chapter that way (its place row
+ * had the id -1). Such an answer is a failed write: said aloud, never silence. No table of ours may hold the id -1 (unit a270).
+ */
+export function writeKept(lastId: number | undefined, sql: string): void {
+  if (lastId !== -1) return;
+  const e = new Error(`write lost (lastId -1): ${sql.replace(/\s+/g, ' ').slice(0, 80)}`);
+  console.error(`InokDb: ${e.message}`);
+  throw e;
+}
 export const BUSY_TRIES = 5;
 export const BUSY_MS = 200;
 const busy = (e: unknown) => /within a transaction/i.test(String((e as { message?: string })?.message ?? e));

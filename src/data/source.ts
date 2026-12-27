@@ -1,6 +1,6 @@
 import { ApiError, apiBytes, apiJson, MIRROR_BASE, readJson, type FetchOptions } from './api/client';
 import { decodeExport, manifestFile } from './api/exportLoader';
-import type { BibleManifest, ChapterAnswer, Pack, TextKey } from './bible/types';
+import type { BibleManifest, ChapterAnswer, ListKey, Pack, TextKey } from './bible/types';
 import { ungzip } from 'pako';
 import type { AppConfig, Article, CalDay, CalMonth, CalYear, ArticlesPage, TagFacets, TagIndexItem, TagInfo, NewsTheme, Comment, Comments, Directory, LiveStatus, Manifest, MonasteryPhotos, RatingAnswer, ReportAnswer, ViewsAnswer, VoteAnswer, VoteValue } from './api/types';
 import type { Lang } from '@/i18n';
@@ -51,11 +51,11 @@ export type DataSource = {
   tag(id: number, lang: Lang): Promise<TagInfo>;
   /** R-77 (cloud_48): the tag index of a language (default order = count descending; `name` = the language's alphabet) */
   /** R-81 (cloud_49 T9): a file the build put INTO the app (scripts/bundle_bible.mjs): the manifest (JSON text) or a pack (gz bytes) */
-  bibleBundled(name: 'manifest' | TextKey | 'intro'): Promise<Uint8Array>;
+  bibleBundled(name: 'manifest' | TextKey | 'intro' | ListKey): Promise<Uint8Array>;
   /** R-81: the live manifest (asked at most once per 6 h), one chapter (a correction), a whole pack (more than 40 changed chapters) */
   bibleManifest(): Promise<BibleManifest>;
   bibleChapter(text: TextKey, book: string, ch: number): Promise<ChapterAnswer>;
-  biblePack(text: TextKey): Promise<Uint8Array>;
+  biblePack(text: TextKey | 'intro' | ListKey): Promise<Uint8Array>;
   tagIndex(lang: Lang, byName: boolean): Promise<{ items: TagIndexItem[]; themes?: NewsTheme[] }>;
   /** R-77: the counts of a choice (THE query: `tagFacetsQuery`); `signal` = the previous one aborted */
   tagFacets(qs: string, signal?: AbortSignal): Promise<TagFacets>;
@@ -109,6 +109,8 @@ export const newsFacetsQuery = (lang: Lang, f: { epa?: number | null; mon?: numb
 export const tagFacetsQuery = (lang: Lang, ids: number[], start?: string | null, end?: string | null): string =>
   `tags/facets?lang=${lang}${ids.length ? `&tags=${ids.join(',')}` : ''}${start ? `&start=${start}` : ''}${end ? `&end=${end}` : ''}`;
 
+/** R-44's own fold since 27.12.2026 (T-1881): letters and digits only, other signs = one space; apostrophes, U+0301, U+00AD drop out */
+const serverFold = (s: string): string => s.toLowerCase().replace(/['‘’ʼ`\u0301\u00ad]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 /** R-44 / R-48 in fixtures mode, as the server answers it: `q` in title / subtitle (case-insensitive), the order of `sort` (THE comparator of the
  *  app, `articleOrder`), every item with `created_at` (the fixture's published_at), `views` (fixtures/views.json) and `views_week`
  *  (views.json `__week`, absent = 0); pages of 4 by an index cursor,
@@ -117,12 +119,12 @@ async function fixtureQuery(f: ArticleFilter, since: string | null | undefined, 
   const key = `${f.kind ?? ''}|${f.q ?? ''}|${f.sort ?? ''}|${lang}|${f.limit ?? ''}`;
   const [all, video, views] = await Promise.all([fx<ArticlesPage>(`articles.json?q=${encodeURIComponent(f.q ?? '')}&sort=${f.sort ?? ''}`), fx<ArticlesPage>('articles_video.json'),
     fx<Record<string, number | null> & { __week?: Record<string, number> }>('views.json')]);
-  const q = (f.q ?? '').toLowerCase().replace(/\s+/g, ' ');
+  const q = serverFold(f.q ?? '');
   // R-64 (A-179): C = the mean of ALL ratings of the rated items (the site: of the rated sections), 4 decimals; m = 5 - sent with every answer
   const rated = [...all.items, ...video.items].filter((a) => (a.rating?.count ?? 0) > 0);
   const n = rated.reduce((t, a) => t + a.rating!.count, 0);
   const prior = n ? { mean: Math.round((rated.reduce((t, a) => t + a.rating!.value * a.rating!.count, 0) / n) * 10000) / 10000, weight: 5 } : undefined;
-  const items = sortArticles([...all.items, ...video.items].filter((a) => (!f.kind || a.kind === f.kind) && (!q || [a.title, a.subtitle ?? ''].some((s) => s.toLowerCase().replace(/\s+/g, ' ').includes(q))))
+  const items = sortArticles([...all.items, ...video.items].filter((a) => (!f.kind || a.kind === f.kind) && (!q || [a.title, a.subtitle ?? ''].some((s) => serverFold(s).includes(q))))
     .map((a) => ({ ...a, created_at: a.published_at, views: views?.[`articles/${a.id}/views`] ?? null, views_week: views?.__week?.[String(a.id)] ?? 0 })), f.sort ?? 'published', prior);
   const [ck, at] = since ? since.split('#') : [key, '0'];
   if (ck !== key) throw new ApiError(400, 'bad_request');

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { chaptersOf, leftToday, moved, nextIn, optinaSet, portionOf, readToday, restarted, unmoved, firstOf, freeColor, type Bookmark } from '@/data/bible/bookmarks';
+import { chaptersOf, leftToday, moved, nextIn, optinaRows, portionOf, readToday, restarted, unmoved, firstOf, freeColor, type Bookmark } from '@/data/bible/bookmarks';
 import { planBookmarks, toCopyBookmarks } from '@/data/repo/bookmarks';
 import { parseCopyFile, toCopyFile } from '@/data/repo/quotes';
 import { KEPT_TABLES } from '@/data/repo/resetData';
@@ -49,7 +49,7 @@ describe('A-264 (8) today', () => {
 
 describe('A-264 (10) the Optina rule', () => {
   it('two bookmarks; both end together after 89 days (82 x 2 + 7 x 1 for the Apostle)', () => {
-    const [g, a] = optinaSet([], { gospel: 'Євангеліє', apostol: 'Апостол' }, 1000);
+    const [g, a] = optinaRows(m, [], { gospel: null, apostol: null }, { gospel: 'Євангеліє', apostol: 'Апостол' }, (n) => n, 1000);
     expect([g.scope, g.code, g.portion, a.scope, a.code, a.portion, a.rule]).toEqual(['gospel', 'Mt', 1, 'apostol', 'Act', 2, 'optina']);
     expect(g.color).not.toBe(a.color);
     // a day: its portion is decided at its start (J12); reading a chapter = the bookmark moves past it; the day the LAST chapter is read = the end
@@ -71,7 +71,7 @@ describe('A-264 (10) the Optina rule', () => {
     expect(portionOf(m, b, DAY(4))).toBe(1);
   });
   it('a bookmark of that scope already there keeps its PLACE, gets the portion and the rule', () => {
-    const [g] = optinaSet([bm({ code: 'Lk', ch: 4, portion: 0 })], { gospel: 'Євангеліє', apostol: 'Апостол' }, 5);
+    const [g] = optinaRows(m, [bm({ code: 'Lk', ch: 4, portion: 0 })], { gospel: 1, apostol: null }, { gospel: 'Євангеліє', apostol: 'Апостол' }, (n) => n, 5);
     expect([g.code, g.ch, g.portion]).toEqual(['Lk', 4, 1]);
   });
 });

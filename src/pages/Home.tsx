@@ -5,7 +5,7 @@ import { bookOutline, locateOutline, mapOutline, newspaperOutline, refreshOutlin
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { HomeBlock } from '@/data/uiConfig';
 import { Link, useNavigate } from 'react-router-dom';
-import { BIBLE_PATH, MAP_NEAR } from '@/app/nav';
+import { MAP_NEAR, MAP_PATH, TABS } from '@/app/nav';
 import { WideLink } from '@/components/WideLink';
 import { PageHeader } from '@/components/PageHeader';
 import { useDataRefresh, useRefresh } from '@/components/Refresh';
@@ -82,11 +82,12 @@ export function HomePage() {
   // D22: only the houses around the person, and only once the position is known — never the whole list on the first screen
   const [near, setNear] = useState<Row[] | null>(null);
   useEffect(() => { if (pos) void nearbyMonasteries(db, pos, NEAR_RADIUS_KM, NEAR_N).then(setNear); }, [db, pos]);
+  // A-282: the tiles = the first four sections of the bottom bar, in its order
   const tiles = [
-    { to: '/monasteries', icon: churchOutline, label: t('home.monasteries'), id: 'monasteries' },
-    { to: '/map', icon: mapOutline, label: t('home.map'), id: 'map' },
-    { to: '/streams', icon: videocamOutline, label: t('home.streams'), id: 'streams', live: online.length > 0 },
-    { to: '/articles', icon: newspaperOutline, label: t('home.articles'), id: 'articles' },
+    { to: TABS.articles, icon: newspaperOutline, label: t('home.articles'), id: 'articles' },
+    { to: TABS.monasteries, icon: churchOutline, label: t('home.monasteries'), id: 'monasteries' },
+    { to: TABS.streams, icon: videocamOutline, label: t('home.streams'), id: 'streams', live: online.length > 0 },
+    { to: TABS.scripture, icon: bookOutline, label: t('tabs.scripture'), id: 'scripture' },
   ];
   const header = (label: string, to: string, testId?: string) => <HomeHeading label={label} to={to} testId={testId} />;
   // A-128: «Нове на сайті» by the date of placing, «Популярне за тиждень» by the week's views - only the orders the server takes (R-44 / R-48)
@@ -140,9 +141,9 @@ export function HomePage() {
             </Link>
           ))}
         </nav>
-        {<WideLink icon={bookOutline} title={t('scripture.title')} sub={t('scripture.plate_sub')} onClick={() => navigate(BIBLE_PATH)} testId="home-scripture" />}{/* T12 (A-217): ONE plate under the tiles */}
         <ContinueReading testId="home-continue" mark={mark} />{/* A-141 (3): under the four buttons, only while something is unfinished */}
         <CalendarBlock />
+        <WideLink icon={mapOutline} title={t('map.full')} sub={t('map.plate_sub')} onClick={() => navigate(MAP_PATH)} testId="home-map" />{/* A-282 */}
         <IonList className="home__list">
           {/* A-162 (2) (cloud_44): the order of the blocks from the site's ui-config (a permutation of HOME_BLOCKS; the default = this order) */}
           {ui.home.map((b) => <Fragment key={b}>{homeBlock[b]}</Fragment>)}

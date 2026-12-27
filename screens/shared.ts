@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 
 /** Shared by the review screens (screens.spec.ts) and the store screenshots (store.spec.ts) — one copy of each rule. */
@@ -71,3 +71,17 @@ export const fakeSpeech = (p: Page, voices: boolean) => p.addInitScript((v) => {
     speak(u: U) { w.__said.push(u.text); (w.__sv = w.__sv ?? []).push((u.voice as { voiceURI?: string } | null)?.voiceURI ?? ''); clearTimeout(timer); timer = window.setTimeout(() => u.onend?.(), 700); },
     cancel() { clearTimeout(timer); }, addEventListener() { /* voices are there at once */ } } });
 }, voices);
+
+/** A-142: a finger held on a row (0.5 s opens its sheet) */
+export const longPress = async (p: Page, row: Locator) => {
+  await row.scrollIntoViewIfNeeded();
+  const b = (await row.boundingBox())!;
+  await p.mouse.move(b.x + Math.min(120, b.width / 2), b.y + Math.min(30, b.height / 2)); await p.mouse.down(); await p.waitForTimeout(750); await p.mouse.up();
+};
+
+/** A-282: the map is no tab - the shortest way to it from any screen: «Монастирі» in the bar, «Карта» in its strip */
+export async function openMap(p: Page): Promise<void> {
+  await p.locator('ion-tab-button[tab="monasteries"]').click();
+  await p.locator('.ion-page:not(.ion-page-hidden) [data-testid=map-open]').last().click();
+  await expect(p).toHaveURL(/\/map$/);
+}

@@ -30,6 +30,8 @@ describe.skipIf(!hasPil)('store frame paint (scripts/store_png.py)', () => {
   });
 });
 
+/** the committed sets and git's history: the home repository only (the mirror's snapshot has no store/) */
+const HAS_SETS = existsSync('store/screenshots/uk/phone/01-home-dark.png') && existsSync('.git');
 describe('store frame read-backs (scripts/store_checks.mjs, scripts/store_lib.sh)', () => {
   it('the crash screen, the map box / view and the list top are read on every frame', () => {
     expect(Object.keys(CHECKS as object)).toEqual(expect.arrayContaining(['crash', 'mapbox', 'mapview', 'listTop']));
@@ -116,8 +118,7 @@ describe('store verdict and assembly refuse a shoot with fault lines (store_png.
     expect(o).toContain('shoot: PHOTOS FAIL'); expect(o).toMatch(/store screenshots: FAIL/);
   });
   // the public mirror snapshot carries no upload sets and no .git (scripts/mirror_snapshot.py): the assembly is proven in the repository
-  const hasSets = existsSync('store/screenshots/uk/phone/01-home-dark.png') && existsSync('.git');
-  it.skipIf(!hasSets)('the assembly refuses the set with a fault line (exit 1, nothing written), keeps a set without', () => {
+  it.skipIf(!HAS_SETS)('the assembly refuses the set with a fault line (exit 1, nothing written), keeps a set without', () => {
     const d = tmp(); nav(d, [`CLEAN FAIL ${d}/uk/phone/01-home-dark.png: CONTINUE x`]);
     const r = spawnSync('python3', ['-I', 'scripts/store_assemble.py', '--play', d], { encoding: 'utf8' });
     expect(r.status).toBe(1);
@@ -125,7 +126,7 @@ describe('store verdict and assembly refuse a shoot with fault lines (store_png.
     expect(r.stdout).toMatch(/^uk\/tablet7: SKIPPED/m); // no fault for tablet7: not refused (its shots are simply not given here)
     expect(execFileSync('git', ['status', '--short', 'store'], { encoding: 'utf8' })).toBe('');
   });
-  it.skipIf(!hasSets)('--keep excuses ONE named frame with a reason and its committed file - never another line, never without a reason', () => {
+  it.skipIf(!HAS_SETS)('--keep excuses ONE named frame with a reason and its committed file - never another line, never without a reason', () => {
     const run = (lines: string[], keep: string) => { const d = tmp(); nav(d, lines.map((l) => l.replace('$D', d)));
       return spawnSync('python3', ['-I', 'scripts/store_assemble.py', '--play', d, '--keep', keep], { encoding: 'utf8' }).stdout; };
     const card = 'CLEAN FAIL $D/uk/phone/01-home-dark.png: CONTINUE x';
@@ -136,7 +137,7 @@ describe('store verdict and assembly refuse a shoot with fault lines (store_png.
     expect(run([card], 'uk/phone/99-none:clean')).toMatch(/phone: REFUSED/);
     expect(execFileSync('git', ['status', '--short', 'store'], { encoding: 'utf8' })).toBe('');
   });
-  it.skipIf(!hasSets)('a fault line naming no set (LANG FAIL ru) refuses every set of that shoot', () => {
+  it.skipIf(!HAS_SETS)('a fault line naming no set (LANG FAIL ru) refuses every set of that shoot', () => {
     const d = tmp(); nav(d, ['LANG FAIL ru']);
     const r = spawnSync('python3', ['-I', 'scripts/store_assemble.py', '--play', d], { encoding: 'utf8' });
     expect(r.stdout.match(/: REFUSED/g)?.length).toBe(3);
@@ -263,7 +264,8 @@ describe('every read-back and action is valid script (a template literal eats a 
 });
 
 describe('CD S406 Q9: the assembly with no frames never imports PIL (the release build has no Pillow and no network)', () => {
-  it.skipIf(!existsSync('.git'))('history / sets / site all SKIPPED with PIL made unimportable - exit 0', () => {
+  // cloud_52: the sets AND .git, as beside (`HAS_SETS`) - the mirror has a .git and no store/: exit 1 there was the test's fault (build 52105237574)
+  it.skipIf(!HAS_SETS)('history / sets / site all SKIPPED with PIL made unimportable - exit 0', () => {
     const empty = mkdtempSync(join(tmpdir(), 'noframes-'));
     const r = spawnSync('python3', ['-I', '-c', `import sys, runpy; sys.modules['PIL'] = None; sys.argv = ['store_assemble.py', '--play', ${JSON.stringify(empty)}]; runpy.run_path('scripts/store_assemble.py', run_name='__main__')`], { encoding: 'utf8' });
     expect(r.stderr).not.toMatch(/PIL/);

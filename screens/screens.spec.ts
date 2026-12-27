@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page, type Route } from '@playwright/test';
 import { onShown, settled, SHOWN, watchTransitions } from './settle';
 import { A11Y_PROFILES, axeScreen } from './a11y';
-import { ANDROID_UA, KYIV, jumpDrawn, localPictures, mapReady, picturesSettled, toastAboveTabs, benignPageError, fakeSpeech } from './shared';
+import { ANDROID_UA, KYIV, jumpDrawn, localPictures, mapReady, picturesSettled, toastAboveTabs, benignPageError, fakeSpeech, longPress, openMap } from './shared';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
@@ -566,12 +566,6 @@ const launchBy = (url: string, ms: number) => async (p: Page) => { await p.addIn
 const ruLang = async (p: Page) => { await p.addInitScript(() => localStorage.setItem('CapacitorStorage.settings', JSON.stringify({ lang: 'ru' }))); };
 
 
-/** A-142: a held finger (0.7 s, still) on a row */
-const longPress = async (p: Page, row: Locator) => {
-  await row.scrollIntoViewIfNeeded();
-  const b = (await row.boundingBox())!;
-  await p.mouse.move(b.x + Math.min(120, b.width / 2), b.y + Math.min(30, b.height / 2)); await p.mouse.down(); await p.waitForTimeout(750); await p.mouse.up();
-};
 /** A-141 helpers: the article's scroller (the tablet's detail pane or the page's ion-content) */
 const scrollerOf = (p: Page) => p.locator(SHOWN).locator('[data-testid="article"]').first();
 const scrollTopOf = (p: Page) => scrollerOf(p).evaluate(async (a) => { const pane = a.closest('.split__pane') as HTMLElement | null; const el = pane ?? await (a.closest('ion-content') as HTMLIonContentElement).getScrollElement(); return Math.round(el.scrollTop); });
@@ -1086,8 +1080,8 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
         await expect(cal).toHaveAttribute('data-date', '2026-11-02');
         await expect(cal.getByTestId('cal-day-today')).toHaveCount(0);
         await cal.getByTestId('calendar-full').click();
-        await expect(p).toHaveURL(/\/calendar\/2026-11-02$/);
-        await expect(onShown(p, 'cal-day-view')).toHaveAttribute('data-date', '2026-11-02');
+        await expect(p).toHaveURL(/\/calendar\/2026-11$/); // A-278 (1): the month of the shown day
+        await expect(onShown(p, 'cal-month-view').locator('.cal-grid__day--chosen')).toHaveAttribute('data-testid', 'cal-cell-2026-11-02');
       }
     } })),
   // T6: nothing kept and the site silent = the old `live.status.calendar` text (A-25 #5 paragraphs) + «Весь календар»; never an empty block
@@ -1255,7 +1249,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await panel.getByTestId('rp-letters-civil').click();
       await panel.getByTestId('rp-ground-sepia').click();
       await panel.getByTestId('rp-bigger').click();
-      await panel.getByTestId('rp-done').click();
+      await panel.getByTestId('reader-panel-top-done').click();
       await expect(v).toHaveAttribute('data-text', 'csg');
       await p.reload();
       const w = onShown(p, 'bible-chapter');
@@ -1359,8 +1353,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(v.getByTestId('cal-page-day-today')).toHaveCount(0);
       await expect(v.getByTestId('views')).toHaveAttribute('data-views', '57'); // the day's eye: calendar/<date>/views
       await expect(v.getByTestId('share-footer')).toHaveAttribute('data-url', /^https:\/\/inok\.info\/calendar\/2026-11-02\/(\?lang=(ru|en))?$/);
-      await expect(v.getByTestId('cal-pick-input')).toHaveAttribute('min', '2025-01-01');
-      await expect(v.getByTestId('cal-pick-input')).toHaveAttribute('max', '2027-12-31');
+      await expect(v.getByTestId('cal-open')).toHaveAccessibleName((await words(p, ['calendar.full']))[0]); // A-278 (2): the icon = the month
       await v.getByTestId('cal-page-day-next').click();
       await expect(onShown(p, 'cal-day-view')).toHaveAttribute('data-date', '2026-11-03');
       await expect(onShown(p, 'cal-page-day-today')).toBeVisible(); // (ru / en: 3 Nov is not in the fixtures - the offline notice under it)
@@ -1380,7 +1373,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(v.getByTestId('cal-page-month-today')).toHaveCount(0);
       await v.getByTestId('cal-row-2026-11-21').click();
       await expect(onShown(p, 'cal-day-view')).toHaveAttribute('data-date', '2026-11-21');
-      await onShown(p, 'cal-view-month').click();
+      await expect(p).toHaveURL(/calendar\/2026-11-21$/); await p.goBack(); // A-278 (6): a history entry
       await expect(onShown(p, 'cal-month-view')).toBeVisible();
     } },
   { name: 'calendar-year', only: ['phone-light', 'phone-dark', 'tablet'], path: '/calendar/2026', before: async (p: Page) => { await p.clock.setFixedTime(new Date('2026-11-02T07:00:00Z')); }, ready: async (p: Page) => {
@@ -1391,7 +1384,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(v.getByTestId('cal-page-year-today')).toHaveCount(0);
       await v.getByTestId('cal-tile-2026-11').click();
       await expect(onShown(p, 'cal-month-view')).toHaveAttribute('data-ym', '2026-11');
-      await onShown(p, 'cal-view-year').click(); // the shot = the year view
+      await p.goBack(); // the shot = the year view (A-278 (6))
       await expect(onShown(p, 'cal-tiles')).toBeVisible();
     } },
   { name: 'calendar-range', only: ['phone-light'], path: '/calendar/1990-01-01', ready: async (p: Page) => {
@@ -2104,8 +2097,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(row.getByTestId('row-visited')).toBeVisible({ timeout: 15_000 });
       await expect(row.getByTestId('row-visited')).toHaveAttribute('aria-label', /^(Відвідано|Посещено|Visited)$/);
       await expect(onShown(p, 'mrow-37').getByTestId('row-visited')).toHaveCount(0);
-      await expect(onShown(p, 'visited-count')).toHaveText(/^ · (відвідано|посещено|visited) 1$/);
-      await expect(onShown(p, 'visited-count')).toHaveAttribute('aria-label', /^(Відвідано 1 з \d+|Посещено 1 из \d+|Visited 1 of \d+)$/);
+      await expect(p.locator(SHOWN).getByTestId('visited-count'), 'A-282: the count alone in the strip').toHaveCount(0);
       const r = await row.boundingBox(), c = await row.getByTestId('row-visited').boundingBox();
       expect(r!.x + r!.width - (c!.x + c!.width), 'the check at the right edge').toBeLessThan(40);
     } },
@@ -2150,7 +2142,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
   { name: 'visited-map', only: ['phone-light', 'phone-dark', 'tablet'], path: '/monasteries/242', ready: async (p) => {
       await onShown(p, 'visited').click();
       await expect(onShown(p, 'visited')).toHaveAttribute('data-on', '1');
-      await p.locator('ion-tab-button[tab="map"]').click();
+      await openMap(p);
       await mapReady(p);
       await expect(p.getByTestId('map-legend')).toContainText(/^(Відвідано|Посещено|Visited)$/);
       await p.evaluate(() => (window as any).__inokMap.jumpTo({ center: [30.557, 50.434], zoom: 13 }));
@@ -2165,9 +2157,9 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(onShown(p, 'visited')).toHaveAttribute('data-on', '1');
       for (const id of ['visited', 'fav']) { const b = await onShown(p, id).boundingBox(); expect(b!.x).toBeGreaterThanOrEqual(0); expect(b!.x + b!.width).toBeLessThanOrEqual(p.viewportSize()!.width + 0.5); }
     } },
-  // A-152 (cloud_43, variant A): «Джерело: blagovist.info» ONLY under the EXPANDED calendar (Home and «Трансляції»): right, small, muted;
+  // A-152 (cloud_43, variant A): «Джерело: blagovist.info» ONLY under the EXPANDED calendar: right, small, muted;
   // the link through THE external opener; folded = no line. axe judges the contrast in light and dark. Red before: no line at all.
-  ...(['/streams', '/home'] as const).map((path) => ({ name: `calendar-source${path === '/home' ? '-home' : ''}`, only: path === '/home' ? ['phone-light'] : UK, path, before: recordOpens, ready: async (p: Page) => {
+  ...(['calendar-source-home'] as const).map((name) => ({ name, only: UK, path: '/home', before: recordOpens, ready: async (p: Page) => { // A-278 (7): no block on «Трансляції»
       const cal = onShown(p, 'calendar');
       await expect(cal).toBeVisible({ timeout: 20_000 });
       await expect(cal.getByTestId('calendar-source'), 'folded: no source line').toHaveCount(0);
@@ -2242,7 +2234,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(pill).toHaveAttribute('data-on', '0');
       expect(await p.evaluate(() => (window as any).__inokReminders ?? [])).toEqual([]);
     } },
-  { name: 'streams', path: '/streams', ready: async (p) => { await expect(p.getByTestId('channels')).toBeVisible(); await expect(p.getByTestId('calendar')).toBeVisible(); await avatarsLoaded(p); } },
+  { name: 'streams', path: '/streams', ready: async (p) => { await expect(p.getByTestId('channels')).toBeVisible(); await expect(p.getByTestId('calendar')).toHaveCount(0); await avatarsLoaded(p); } },
   // A-85 (1): «Додайте свій канал» at the end of the streams' content -> the site's /live/ with the «add a channel» anchor in the in-app tab
   { name: 'streams-add-channel', only: ['phone-light', 'phone-dark', 'tablet'], path: '/streams', ready: async (p) => {
       await expect(p.getByTestId('channels')).toBeVisible();
@@ -2360,7 +2352,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await p.waitForTimeout(400);
       const hidden = await p.evaluate(() => { const c = (window as any).__inokMap.getCanvas(); return [c.width, c.height]; });
       expect(hidden, `the hidden map kept its canvas (never the 400 x 300 fallback) - before ${before}`).toEqual(before);
-      await p.locator('ion-tab-button[tab=map]').click();
+      await settled(p); await p.goBack(); // A-282: the map is no tab, Back returns to it
       await expect.poll(() => p.evaluate(() => { const m = (window as any).__inokMap; const c = m.getCanvas(); const b = m.getContainer();
         return b.clientWidth > 0 && c.width === Math.round(b.clientWidth * devicePixelRatio) && c.height === Math.round(b.clientHeight * devicePixelRatio); }),
         { message: 'shown again: the canvas = its box' }).toBe(true);
@@ -2398,8 +2390,8 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(p.locator('[data-testid="near-list"]:visible')).toHaveCount(0);
       const kept = await view();
       await p.locator('ion-tab-button[tab=monasteries]').click();
-      await p.locator('ion-tab-button[tab=map]').click();
-      await expect(onShown(p, 'map-card'), 'the tab = the last view: the card still open').toContainText('Церковщина');
+      await settled(p); await p.goBack();
+      await expect(onShown(p, 'map-card'), 'Back = the last view: the card still open').toContainText('Церковщина');
       const back = await view();
       expect(Math.abs(back.zoom - kept.zoom) < 0.01 && Math.abs(back.lat - kept.lat) < 1e-4 && Math.abs(back.lon - kept.lon) < 1e-4, 'the same centre and zoom').toBe(true);
       await show(111); // a second house - the map moves again (Почаївська Лавра, far west)
@@ -2480,7 +2472,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await p.route('https://tiles.openfreemap.org/**', (r) => (/\/styles\//.test(r.request().url()) ? undefined : r.abort())); },
     ready: async (p) => {
       await expect(p.getByTestId('home-fresh').locator('visible=true')).toBeVisible();
-      await p.locator('ion-tab-button[tab="map"]').click();
+      await openMap(p);
       await mapReady(p);
       await housesDrawn(p);
       await expect(p.getByTestId('map-offline')).toBeVisible({ timeout: 15_000 });
@@ -2540,8 +2532,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(p).toHaveURL(/\/articles\?id=\d+$/);
       await settled(p); await onShown(p, 'back').click();
       await entryKind(p, 'publication');
-      await p.locator('ion-tab-button[tab="map"]').click();
-      await expect(p).toHaveURL(/\/map$/);
+      await openMap(p);
       await p.locator('ion-tab-button[tab="articles"]').click();
       await entryKind(p, 'publication');
       // a kind chosen by the person is kept as before (A-27: the top screen stays mounted)
@@ -2630,7 +2621,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       const field = p.locator(SHOWN).getByTestId('articles-search').locator('input');
       await field.fill('лавр');
       await expect(onShown(p, 'kinds')).toHaveAttribute('data-query', /лавр/, { timeout: 5000 });
-      // A-259 (6): ONE «✕» at the header's end (the field's own cross is gone), no arrow while open: one tap clears AND folds
+      // A-259 (6): ONE «✕» inside the field (A-276; Ionic's own is off), no arrow while open: one tap clears AND folds
       await expect(p.locator(SHOWN).getByTestId('articles-search').locator('.searchbar-clear-button')).toBeHidden();
       await expect(onShown(p, 'back')).toHaveCount(0);
       await onShown(p, 'search-close').click();
@@ -2796,7 +2787,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       expect(await selectStyles(p, ['h1.card__title', '.card__sub', '.history', '.info:not(.info--tap) .info__value'])).toEqual(['text', 'text', 'text', 'text']);
       expect(await selectStyles(p, ['.info--tap .info__value', '.actions__btn'])).toEqual(['none', 'none']);
     } },
-  { name: 'select-calendar', only: ['phone-light'], path: '/streams', before: mobileMode, ready: async (p) => {
+  { name: 'select-calendar', only: ['phone-light'], path: '/home', before: mobileMode, ready: async (p) => {
       await expect(onShown(p, 'calendar').getByTestId('cal-heading')).toBeVisible({ timeout: 15_000 });
       expect(await selectStyles(p, ['.cal-heading'])).toEqual(['text']); // T6: the block's heading (and the saints, unfolded) stay selectable
       await p.goto('/monasteries'); await expect(p.locator('[data-testid^="mrow-"]').first()).toBeVisible({ timeout: 20_000 });
@@ -3543,7 +3534,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       expect(asked.at(-1), 'epa = the element id 27, not the eparchy code 1').toBe('27|');
       await onShown(p, 'news-chip-monastery').click();
       await expect(p.locator('ion-modal[data-testid="news-monastery"]').getByTestId('news-monastery-819')).toContainText('103');
-      await p.locator('ion-modal[data-testid="news-monastery"]').getByTestId('news-monastery-close').click();
+      await p.locator('ion-modal[data-testid="news-monastery"]').getByTestId('news-monastery-top-done').click();
       // the frame: the card + the chosen eparchy chip with its «×»
       await expect(onShown(p, 'news-clear-eparchy')).toBeVisible();
     } },
@@ -3780,7 +3771,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
   // cloud_41 (A-133 C1): a quick action on the app icon = the address `inokapp://tab/<id>` through THE link router: a COLD start lands on its
   // tab (every bridge delay), from the BACKGROUND (`appUrlOpen`) it opens its tab over the current screen. Red before: the router knew only
   // inok.info links (the address went to the browser, the app stayed on «Головна»).
-  ...([['streams', /\/streams$/, 'channels'], ['monasteries', /\/monasteries$/, 'list'], ['map', /\/map$/, 'map'], ['articles', /\/articles$/, 'articles']] as const).flatMap(([id, at, shown]) => [
+  ...([['articles', /\/articles$/, 'articles'], ['monasteries', /\/monasteries$/, 'list'], ['streams', /\/streams$/, 'channels'], ['scripture', /\/bible$/, 'bible-books'], ['map', /\/map$/, 'map']] as const).flatMap(([id, at, shown]) => [
     { name: `quick-cold-${id}`, only: id === 'map' ? ['phone-light'] : ['phone-light', 'tablet'], path: '/', before: launchBy(`inokapp://tab/${id}`, 0), ready: async (p: Page) => {
       await expect(p).toHaveURL(at, { timeout: 30_000 });
       await expect(onShown(p, shown)).toBeVisible({ timeout: 20_000 });
@@ -4559,8 +4550,8 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       for (const gone of ['home', 'theme', 'photos', 'incognito', 'update', 'language', 'notifications', 'eparchies', 'chronicle', 'contacts']) await expect(p.getByTestId(`more-${gone}`)).toHaveCount(0);
       // the reader hears the group words as level-2 headings; «Інші розділи» = the title + the names of the cards SHOWN (cloud_49 T3, ONE helper with «Головна»)
       await expect(p.locator(SHOWN).getByRole('heading', { level: 2 })).toHaveText([mine, settingsW, about]);
-      const [sec, sc, cal, ep, ch, tg, sub] = await words(p, ['more.sections', 'scripture.title', 'streams.calendar', 'more.eparchies', 'more.chronicle', 'tags.title', 'more.settings_sub']);
-      await expect(onShown(p, 'more-sections')).toContainText(`${sec}${sc} · ${cal} · ${ep} · ${ch} · ${tg}`); // T12: «Святе Письмо» first
+      const [sec, cal, map, ep, ch, tg, sub] = await words(p, ['more.sections', 'streams.calendar', 'map.full', 'more.eparchies', 'more.chronicle', 'tags.title', 'more.settings_sub']);
+      await expect(onShown(p, 'more-sections')).toContainText(`${sec}${cal} · ${map} · ${ep} · ${ch} · ${tg}`); // A-282
       await expect(onShown(p, 'more-settings')).toContainText(`${settingsW}${sub}`);
       await expect(onShown(p, 'more-donate').locator('ion-icon.more__ext'), '«Підтримати» leaves the app: ↗').toHaveCount(1);
     } },
@@ -5434,9 +5425,8 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
         for (let i = 0; i < 3 && !/\/home$/.test(p.url()); i++) { await settled(p); await onShown(p, 'back').click(); await p.waitForTimeout(300); }
         await expect(p).toHaveURL(/\/home$/);
         await expect(onShown(p, 'home-continue')).toBeVisible();
-        // cloud_49 T12 (A-217): the «Святе Письмо» plate stands right under the tiles; the continue card right under it
-        const g = await p.locator(SHOWN).evaluate((pg) => { const t = (pg.querySelector('[data-testid="home-scripture"]') ?? pg.querySelector('[data-testid="tiles"]'))!.getBoundingClientRect(); const c = pg.querySelector('[data-testid="home-continue"]')!.getBoundingClientRect(); return c.top - t.bottom; });
-        expect(g, 'under the four buttons and the plate').toBeGreaterThanOrEqual(0);
+        const g = await p.locator(SHOWN).evaluate((pg) => { const t = pg.querySelector('[data-testid="tiles"]')!.getBoundingClientRect(); const c = pg.querySelector('[data-testid="home-continue"]')!.getBoundingClientRect(); return c.top - t.bottom; });
+        expect(g, 'under the four buttons (A-282: no plate between)').toBeGreaterThanOrEqual(0);
         expect(g).toBeLessThan(40);
         return;
       }
@@ -5707,8 +5697,8 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(p).toHaveURL(/\/more\/sections$/);
       await expect(p.locator(`${SHOWN} .section-card`)).toHaveCount(5, { timeout: 15_000 }); // «Теги» once the config names R-77
       const keys = await p.locator(`${SHOWN} .section-card`).evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')));
-      // cloud_49 T3 + T12: Святе Письмо (first, the flag on since part 2), Церковний календар, Єпархії УПЦ, Літопис випробувань, Теги
-      expect(keys).toEqual(['section-scripture', 'section-calendar', 'section-eparchies', 'section-chronicle', 'section-tags']);
+      // A-282: Церковний календар, Карта монастирів, Єпархії УПЦ, Літопис випробувань, Теги
+      expect(keys).toEqual(['section-calendar', 'section-map', 'section-eparchies', 'section-chronicle', 'section-tags']);
       const lang = await p.evaluate(() => document.documentElement.lang);
       // the live numbers: the eparchies FROM THE PHONE'S DB, the tag index's length; no chronicle count, no «НОВЕ» (A-212)
       await expect(onShown(p, 'section-eparchies-n')).toHaveText(/^\d+ /);
@@ -5891,8 +5881,8 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(btn).toBeVisible({ timeout: 15_000 });
       const before = await btn.evaluate((b) => { const s = document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid="social"]'); return !!s && !!(b.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING); });
       expect(before, 'the button before the social row').toBe(true);
-      const [sec, sc, cal, ep, ch, tg] = await words(p, ['more.sections', 'scripture.title', 'streams.calendar', 'more.eparchies', 'more.chronicle', 'tags.title']);
-      await expect(btn).toContainText(`${sec}. ${sc} · ${cal} · ${ep} · ${ch} · ${tg}`); // cloud_49 T3 / A-223: the five names of the cards shown, as on «Ще»
+      const [sec, cal, map, ep, ch, tg] = await words(p, ['more.sections', 'streams.calendar', 'map.full', 'more.eparchies', 'more.chronicle', 'tags.title']);
+      await expect(btn).toContainText(`${sec}. ${cal} · ${map} · ${ep} · ${ch} · ${tg}`); // cloud_49 T3 / A-223: the five names of the cards shown, as on «Ще»
       await btn.click(); await expect(p).toHaveURL(/\/more\/sections$/);
       await settled(p); await systemBack(p); await expect(p).toHaveURL(/\/home$/);
       await onShown(p, 'home-sections').scrollIntoViewIfNeeded();

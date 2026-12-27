@@ -81,15 +81,54 @@ export function firstOf(all: Bookmark[], active: number | null, book: Pick<Bible
   const byMoved = [...all].sort((a, b) => b.moved - a.moved);
   return byMoved.find((b) => b.id === active) ?? (book ? byMoved.find((b) => b.scope && scopeHas(book, b.scope)) : undefined) ?? byMoved[0];
 }
-/** THE Optina rule: «Євангеліє» Mt 1, 1 a day; «Апостол» Acts 1, 2 a day + rule; a bookmark of that scope already there keeps its PLACE */
-export function optinaSet(all: Bookmark[], names: { gospel: string; apostol: string }, now: number): Bookmark[] {
-  const out: Bookmark[] = [];
+/** cloud_52 T3 (A-272 (2)): the reader's own place, or null when a bookmark already speaks for it: it stands in the same chapter within 3 verses,
+ *  or was just moved on from that chapter (the chapter's end writes the place once more within the minute) */
+const NEAR = 3, JUST = 60_000;
+export const ownPlace = <P extends Place & { opened_at: number }>(p: P, all: Bookmark[]): P | null => (all.some((b) =>
+  (b.code === p.code && b.ch === p.ch && Math.abs(b.v - p.v) <= NEAR)
+  || (b.prev?.code === p.code && b.prev.ch === p.ch && b.moved >= p.opened_at - JUST)) ? null : p);
+/** the scope's first chapter, verse 1 (a new bookmark made away from the text starts there; an own name = the Gospel's) */
+export const startOf = (m: Pick<BibleManifest, 'books'>, s: Scope | null): Place => ({ ...chaptersOf(m, s ?? 'gospel')[0], v: 1 });
+
+/** cloud_52 T1 (A-270 (6)(7)): THE Optina rule = a PAIR, the Gospel 1 chapter a day and the Apostle 2, each with `rule: 'optina'`. The person
+ *  chooses the two bookmarks. 1.0.24 marked only the Apostle: an old pair = the Apostle's rule + the Gospel bookmark of 1 a day. A half (one of the
+ *  two gone) is no rule. */
+export type RuleScope = 'gospel' | 'apostol';
+export const RULE: readonly (readonly [RuleScope, number])[] = [['gospel', 1], ['apostol', 2]];
+export function rulePair(all: Bookmark[]): Record<RuleScope, Bookmark> | null {
+  const apostol = all.find((b) => b.rule === 'optina' && b.scope === 'apostol');
+  const gospel = all.find((b) => b.rule === 'optina' && b.scope === 'gospel') ?? all.find((b) => b.scope === 'gospel' && b.portion === 1);
+  return apostol && gospel ? { gospel, apostol } : null;
+}
+export const inRule = (all: Bookmark[], id: number): boolean => { const p = rulePair(all); return !!p && (p.gospel.id === id || p.apostol.id === id); };
+/** the bookmarks a half of the rule may take: that scope's, or an own name standing in those books (it then gets the scope) */
+export const fitsRule = (m: Pick<BibleManifest, 'books'>, b: Bookmark, s: RuleScope): boolean => {
+  if (b.scope !== null) return b.scope === s;
+  const k = m.books.find((x) => x.code === b.code);
+  return !!k && scopeHas(k, s);
+};
+const unruled = (b: Bookmark): Bookmark => ({ ...b, rule: null, portion: 0 });
+/** the rows to write when the rule starts (or its bookmarks are changed) on the chosen ids; `null` = a new bookmark from the scope's beginning.
+ *  A bookmark that leaves the rule loses it and its portion, never its place. `named(name)` = «Євангеліє · Оптина» beside a taken name. */
+export function optinaRows(m: Pick<BibleManifest, 'books'>, all: Bookmark[], pick: Record<RuleScope, number | null>, names: Record<RuleScope, string>, named: (name: string) => string, now: number): Bookmark[] {
+  const p = rulePair(all);
+  const out = [p?.gospel, p?.apostol, ...all.filter((b) => b.rule === 'optina')]
+    .filter((b, i, l): b is Bookmark => !!b && b.id !== pick.gospel && b.id !== pick.apostol && l.findIndex((x) => x?.id === b.id) === i).map(unruled);
   let id = Math.max(now, ...all.map((b) => b.id + 1));
-  for (const [scope, portion, code] of [['gospel', 1, 'Mt'], ['apostol', 2, 'Act']] as const) {
-    const had = all.find((b) => b.scope === scope);
-    if (had) out.push({ ...had, portion, rule: scope === 'apostol' ? 'optina' : had.rule });
-    else out.push({ id: id++, name: names[scope], color: freeColor([...all, ...out]), scope, code, ch: 1, v: 1, created: now, moved: now, prev: null, portion,
-      rule: scope === 'apostol' ? 'optina' : null, day: null, from: null });
+  for (const [scope, portion] of RULE) {
+    const had = all.find((b) => b.id === pick[scope]);
+    if (had) out.push({ ...had, scope, portion, rule: 'optina' });
+    else out.push({ id: id++, name: all.some((b) => b.name === names[scope]) ? named(names[scope]) : names[scope], color: freeColor([...all, ...out]), scope, ...startOf(m, scope),
+      created: now, moved: now, prev: null, portion, rule: 'optina', day: null, from: null });
   }
   return out;
+}
+/** the rule off, the bookmarks kept: the rule and its portion go, the places stay */
+export const optinaOff = (all: Bookmark[]): Bookmark[] => { const p = rulePair(all); return p ? [unruled(p.gospel), unruled(p.apostol)] : []; };
+/** one of the pair is deleted by hand = no half rule: the other one is no longer led by it (its portion stays) */
+export function restOfRule(all: Bookmark[], id: number): Bookmark[] {
+  const p = rulePair(all);
+  if (!p || !inRule(all, id)) return [];
+  const other = p.gospel.id === id ? p.apostol : p.gospel;
+  return other.rule ? [{ ...other, rule: null }] : [];
 }

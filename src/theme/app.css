@@ -49,6 +49,10 @@ ion-tab-button ion-label { text-overflow: clip; }
 ion-toolbar ion-buttons { font-size: min(1rem, calc(16px * var(--inok-chrome-max))); }
 ion-toolbar ion-button.button-has-icon-only { --chrome-btn: min(3rem, calc(48px * var(--inok-chrome-max))); max-width: var(--chrome-btn) !important; max-height: var(--chrome-btn) !important; } /* only a ceiling: Ionic sizes it in rem from inside; at 100 % its own size stays */
 ion-tab-button { flex: 1 1 auto; min-width: 48px; --padding-start: 2px; --padding-end: 2px; } /* cloud_38: a 48 dp target even for «Ще» */
+/* A-282: the section one is in = the app's colour + the tile ground under its icon; the ground's room stands on EVERY icon, no label jumps */
+ion-tab-button { --color-selected: var(--ion-color-primary); }
+ion-tab-button ion-icon { border-radius: 14px; padding: 2px 14px; box-sizing: content-box; }
+ion-tab-button.tab-selected ion-icon { background: var(--inok-tile-bg); }
 ion-chip { font-size: var(--inok-type-secondary); }
 h2.inok-heading, .inok-heading { font-size: var(--inok-type-heading); font-weight: 600; margin: 16px 16px 6px; line-height: 1.25; }
 /* all caps only where Ionic's platform style demands it (the solid primary button); none in our own labels */
@@ -260,6 +264,12 @@ ion-tab-button { position: relative; }
 /* A-28: the placeholder «Пошук монастирів» whole beside the filter button — Ionic md reserves 55 px each side; the icon needs 44, the clear «×» 36 */
 .toolbar--search ion-searchbar.searchbar-left-aligned .searchbar-input { padding-inline-start: calc(28px + 1rem); padding-inline-end: 36px; }
 .toolbar--search ion-searchbar .searchbar-search-icon { inset-inline-start: 12px; }
+/* A-276: the ✕ of a search that folds stands inside its field (44 px); the words end before it */
+.sfield { position: relative; flex: 1 1 auto; min-width: 0; }
+.sfield__x { position: absolute; inset-inline-end: 8px; top: 50%; transform: translateY(-50%); z-index: 3; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  padding: 0; border: 0; border-radius: 10px; background: none; color: #1a1a1a; font-size: 22px; }
+.sfield__x:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: -4px; }
+.toolbar--search .sfield ion-searchbar.searchbar-left-aligned .searchbar-input { padding-inline-end: 48px; }
 .toolbar__search { display: flex; align-items: center; min-width: 0; }
 .toolbar__search ion-searchbar { flex: 1 1 auto; min-width: 0; }
 @media (min-width: 600px) { .toolbar__search { width: min(42vw, 420px); } } /* about the list pane's width, the button at its end */
@@ -497,6 +507,10 @@ mark.hl { background: var(--inok-highlight); color: #000; font-weight: 700; bord
 
 /* PLAN 7: the eparchies' entry sits at the right end of the list's filter row; the eparchy's own map picture */
 .filters__end { margin-inline-start: auto; }
+/* A-282: the strip of «Монастирі» - two filled buttons side by side, their words under the chrome cap; «Карта» green in both themes */
+.filters__btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.filters__btns ion-button { font-size: min(0.8125rem, calc(13px * var(--inok-chrome-max))); min-height: 27px; margin-inline: 0; }
+.btn-map { --background: var(--inok-map-btn); --color: var(--inok-map-btn-fg); --background-activated: var(--inok-map-btn-on); --background-focused: var(--inok-map-btn-on); --background-hover: var(--inok-map-btn-on); }
 /* PLAN 5: THE mini-map (an eparchy's houses, the office of «Контакти»): one button, its label on the .over-map surface (D47) at the
    bottom-left; the stub keeps the size and says why there is no map. D57: ONE frame 3 : 2 (was 2 : 1) - D53's fit keeps every mark's drawn
    size clear of the label, and the 2 : 1 phone frame (328 × 164) left the houses ~20 dp: Kyiv zoomed out to Europe (z 2.47); 3 : 2 gives z 3.63 */
@@ -526,6 +540,9 @@ ion-alert.inok-dialog.md, ion-alert.inok-dialog { --max-width: min(312px, calc(1
    the choices below scroll instead (font200-more-photos) */
 ion-alert .alert-title.alert-title { font-size: min(1.25rem, calc(20px * var(--inok-chrome-max))); }
 ion-alert .alert-message.alert-message { max-height: none; overflow: visible; }
+/* cloud_52: a dialog taller than the screen (320 px at 200%: three answers) scrolls WHOLE - Ionic clips it, the last answer could not be tapped */
+ion-alert .alert-wrapper.alert-wrapper { overflow-y: auto; }
+ion-alert .alert-wrapper.alert-wrapper > * { flex-shrink: 0; }
 
 /* A-43: «Поділитися» at the end of a list / item screen - the content's own side inset, a breath above the tab bar */
 .share-footer { padding: 16px 16px 24px; }
@@ -597,7 +614,6 @@ ion-searchbar .searchbar-clear-button { min-width: 24px; }
 
 /* A-133 «Я тут був»: the row's check at the right edge, the card's toggle (filled = marked), the list counter's tail, the map badge legend */
 .mrow__visited { color: var(--inok-visited); font-size: 1.5rem; margin-inline-start: 8px; flex: 0 0 auto; }
-.filters__visited { white-space: nowrap; }
 .card__marks { display: flex; flex: 0 0 auto; }
 .map-legend { position: absolute; left: 8px; bottom: 8px; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border-radius: 16px; font-size: var(--inok-type-secondary); color: var(--ion-text-color); pointer-events: none; }
 .map-legend__badge { width: 20px; height: 20px; border-radius: 50%; background: #1b7a3a; box-shadow: 0 0 0 2px #fff; position: relative; flex: 0 0 auto; }
@@ -685,7 +701,10 @@ ion-modal.form-sheet { --height: auto; --width: 100%; --max-width: 640px; --bord
 .form-sheet__head .form-sheet__title { margin: 0; flex: 1 1 min-content; min-width: 0; max-width: 100%; overflow-wrap: break-word; }
 .form-sheet__done { flex: none; min-width: 48px; min-height: 48px; margin: -2px -12px -2px auto; padding: 0 12px; border: 0; border-radius: 8px; background: none;
   color: var(--ion-color-primary); font: inherit; font-weight: 600; }
-.form-sheet__done:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: -2px; }
+.form-sheet__back { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin: -2px 0 -2px -14px; padding: 0; border: 0; border-radius: 8px;
+  background: none; color: var(--ion-color-primary); font-size: 24px; cursor: pointer; }
+.form-sheet__title:focus { outline: none; } /* focused by the app when the sheet's content turns, never by Tab */
+.form-sheet__back:focus-visible, .form-sheet__done:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: -2px; }
 .form-sheet__scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 0 20px 16px; }
 .form-sheet__grip { width: 36px; height: 5px; margin: 0 auto 12px; border-radius: 3px; background: var(--ion-color-medium); opacity: 0.4; }
 .form-sheet__title { margin: 0 0 10px; font-size: var(--inok-type-heading); font-weight: 600; }
@@ -857,12 +876,21 @@ h2.more__group { margin: 14px 16px 2px; font-size: var(--inok-type-caption); fon
 .cal-step__arrow:disabled { color: var(--ion-color-step-400, var(--ion-background-color-step-400, var(--ion-color-medium))); cursor: default; }
 .cal-step__mid { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .cal-step__line { margin: 0; font-weight: 600; }
-.cal-step__today { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--ion-color-primary); font: inherit; font-size: var(--inok-type-secondary); font-weight: 600; text-decoration: underline; cursor: pointer; }
+.cal-back { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--ion-color-primary); font: inherit; font-size: var(--inok-type-secondary); font-weight: 600; cursor: pointer; }
+.cal-back ion-icon { flex: none; font-size: 1.2em; }
 /* A-261: THE day's head (block + «День») - the date in its lines between the arrows, the tools under them; one secondary type */
-.cal-hd { position: relative; display: flex; align-items: flex-start; gap: 4px; }
-.cal-hd__side { flex: 0 0 44px; display: flex; flex-direction: column; align-items: center; }
-.cal-hd__side > .cal-step__arrow:first-child { height: 4.5em; min-height: 44px; }
-.cal-hd__mid { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+/* A-278 (3): row 1 = the eye | the date line | the calendar icon, row 2 = the arrows beside the old-style date and the weekday (the date's text spans both),
+   then the way back and the week, each over the full width. The icon's middle = the date line's middle at every text size (0.75em = half a line) */
+.cal-hd { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; column-gap: 4px; align-items: start; text-align: center; }
+.cal-hd__date { grid-column: 2; grid-row: 1 / span 2; }
+.cal-hd__eye, .cal-hd__open { grid-row: 1; min-height: 44px; margin: calc(0.75em - 22px) 0 0; display: flex; align-items: center; justify-content: center; }
+.cal-hd__eye { grid-column: 1; }
+.cal-hd__open { grid-column: 3; width: 44px; padding: 0; border: 0; border-radius: 22px; background: transparent; color: var(--ion-color-primary); font-size: inherit; cursor: pointer; }
+.cal-hd__open ion-icon { font-size: 22px; }
+.cal-hd__prev { grid-column: 1; grid-row: 2; }
+.cal-hd__next { grid-column: 3; grid-row: 2; }
+.cal-hd > .cal-back, .cal-hd__week { grid-column: 1 / -1; }
+.cal-hd > .cal-back { justify-self: center; }
 .cal-hd__date { margin: 0; font-weight: 700; }
 .cal-hd__date > span { display: block; }
 .cal-hd__date > span:nth-child(2) { font-weight: 400; }
@@ -870,7 +898,6 @@ h2.more__group { margin: 14px 16px 2px; font-size: var(--inok-type-caption); fon
 .cal-hd__week p { margin: 0; }
 .cal-hd__week strong { font-weight: inherit; }
 .cal-hd__week.cal--red * { color: inherit; }
-.cal-hd .cal-pick { width: 44px; height: 44px; padding: 0; justify-content: center; font-size: 22px; }
 .cal-hd .views { min-height: 44px; display: flex; align-items: center; }
 .cal-body { margin-top: 8px; }
 .cal-body p { margin: 0 0 6px; }
@@ -881,6 +908,8 @@ h2.more__group { margin: 14px 16px 2px; font-size: var(--inok-type-caption); fon
 .cal-rw__z { font-size: 0.8125rem; color: var(--ion-color-step-650, var(--ion-background-color-step-650, var(--ion-color-medium-shade))); }
 .cal-rw__ref { flex: 0 0 auto; margin-inline-start: auto; white-space: nowrap; color: var(--ion-color-primary); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
 .cal-rw__row--plain .cal-rw__ref { color: inherit; text-decoration: none; }
+/* A-278 (4): what the week's bracket says of the readings, right above them */
+.cal-body .cal-rw__week { margin: 8px 0 0; font-size: 0.8125rem; color: var(--ion-color-step-650, var(--ion-background-color-step-650, var(--ion-color-medium-shade))); }
 .cal-rw__note { padding: 6px 0; border-bottom: 1px solid var(--inok-divider); font-size: 0.8125rem; color: var(--ion-color-step-650, var(--ion-background-color-step-650, var(--ion-color-medium-shade))); }
 .cal-bt { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 2px; }
 .cal-bt ion-button { flex: 1 1 8.5rem; margin: 0; min-height: 44px; --padding-start: 6px; --padding-end: 6px; font-size: var(--inok-type-secondary); white-space: normal; }
@@ -889,10 +918,9 @@ h2.more__group { margin: 14px 16px 2px; font-size: var(--inok-type-caption); fon
 .calpage__in { max-width: 760px; margin: 0 auto; padding: 8px 12px 16px; font-size: var(--inok-type-title); line-height: 1.45; }
 .calpage__in > ion-segment { margin-bottom: 8px; }
 .calpage__range { padding: 24px 8px; text-align: center; }
-.cal-pick { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; color: var(--ion-color-primary); font-size: var(--inok-type-secondary); font-weight: 600; }
-.cal-pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; } /* the system picker opens on the tap */
 .cal-grid { margin: 8px 0 12px; }
-.cal-grid__row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-grid__row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; } /* A-278: seven EQUAL columns at every text size */
+.cal-grid__row > * { font-size: min(1em, 7.5vw); } /* 320 px, 200 %: «29» stays inside its cell and the screen */
 .cal-grid__head span { padding: 4px 0; text-align: center; font-size: var(--inok-type-caption); font-weight: 700; text-transform: uppercase; color: var(--ion-color-step-650, var(--ion-background-color-step-650, var(--ion-color-medium-shade))); }
 .cal-grid__head span.cal--red { color: var(--inok-red); }
 .cal-grid__day { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; border: 2px solid transparent; border-radius: 22px; background: transparent; color: var(--ion-text-color); font: inherit; cursor: pointer; }

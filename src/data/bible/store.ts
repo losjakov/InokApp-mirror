@@ -7,7 +7,7 @@ import { dataSource } from '@/data/source';
 import { sha256Hex, ChecksumError } from '@/data/api/exportLoader';
 import { isNative } from '@/native/platform';
 import { markNoBackup } from '@/native/noBackup';
-import { SCRIPTURE_DIR, type BibleManifest, type Chapter, type IntroPack, type Pack, type TextKey } from './types';
+import { SCRIPTURE_DIR, type BibleManifest, type Chapter, type Forms, type IntroPack, type ListKey, type Pack, type Parallels, type TextKey, type Titla } from './types';
 
 /**
  * cloud_49 T9 (A-220 (4)(5), A-225 (1)): the six texts INSIDE the app.
@@ -17,6 +17,7 @@ import { SCRIPTURE_DIR, type BibleManifest, type Chapter, type IntroPack, type P
  * - FRESH: at most once per 6 h the live manifest; per UNPACKED text the chapters whose hash moved are fetched (`bible/chapter`, one after
  *   another) and KEPT (they win over the bundled chapter); more than 40 of one text -> the whole pack (sha checked) and its changed chapters
  *   kept. A kept chapter whose hash equals the bundled one again is dropped. Offline: the bundled / kept text, silently.
+ * - THE LISTS (cloud_52 T9, A-289: `forms_<text>`, `titla`, `parallels`, the intros): bundled the same way, renewed WHOLE by the same request.
  */
 export const FRESH_EVERY_MS = 6 * 3600_000;
 export const WHOLE_PACK_OVER = 40;
@@ -37,7 +38,7 @@ const deviceFiles: ScriptureFiles = {
 let files: ScriptureFiles | null = null;
 const fs = (): ScriptureFiles => (files ??= isNative() ? deviceFiles : memFiles());
 /** tests: a fresh folder */
-export const useScriptureFiles = (f: ScriptureFiles): void => { files = f; books.clear(); unpacking.clear(); bundledMan = null; introPack = null; };
+export const useScriptureFiles = (f: ScriptureFiles): void => { files = f; books.clear(); unpacking.clear(); bundledMan = null; lists.clear(); };
 
 let bundledMan: Promise<BibleManifest> | null = null;
 /** the manifest the build put into the app (its versions and chapter hashes = the bundled texts) */
@@ -53,10 +54,10 @@ const bookPath = (key: TextKey, code: string) => `${SCRIPTURE_DIR}/${key}/${code
 type Fix = { hash: string; chapter: Chapter };
 
 /** a gz pack verified against `version` and parsed */
-async function readPack(gz: Uint8Array, version: string): Promise<Pack> {
+async function readPack<T = Pack>(gz: Uint8Array, version: string): Promise<T> {
   const got = await sha256Hex(gz);
   if (got !== version.toLowerCase()) throw new ChecksumError(`pack sha256 ${got} != ${version}`);
-  return JSON.parse(ungzip(gz, { to: 'string' })) as Pack;
+  return JSON.parse(ungzip(gz, { to: 'string' })) as T;
 }
 
 const unpacking = new Map<TextKey, Promise<void>>();
@@ -168,17 +169,74 @@ export async function refreshTexts(db: Db, now: number = Date.now()): Promise<nu
       }
     } catch { /* offline mid-way: what was kept stays, the rest next time */ }
   }
+  await refreshLists(db, live, man);
   return kept;
 }
 
-let introPack: Promise<IntroPack> | null = null;
-/** «Про книгу»: the bundled intro pack (small - read whole, kept in memory) */
-export function intros(): Promise<IntroPack> {
-  introPack ??= Promise.all([bundledManifest(), dataSource().bibleBundled('intro')]).then(async ([m, gz]) => {
-    const got = await sha256Hex(gz);
-    if (got !== m.intro.version.toLowerCase()) throw new ChecksumError(`intro sha256 ${got} != ${m.intro.version}`);
-    return JSON.parse(ungzip(gz, { to: 'string' })) as IntroPack;
-  });
-  introPack.catch(() => { introPack = null; });
-  return introPack;
+// ---- A-289: the lists. One rule for all of them: the kept one while the app's own is the one it replaced, else the app's own.
+interface ListOf { forms: Forms; titla: Titla; parallels: Parallels; intro: IntroPack }
+export type AnyList = ListKey | 'intro';
+type ListType<K extends AnyList> = K extends `forms_${string}` ? Forms : K extends keyof ListOf ? ListOf[K] : never;
+/** the kept list: its version, the slot (file) it lies in, the version of the app's own when it was fetched */
+type KeptList = { version: string; slot: 0 | 1; over: string };
+const listKey = (key: AnyList) => `bible:list:${key}`;
+const listPath = (key: AnyList, slot: number) => `${SCRIPTURE_DIR}/lists/${key}.${slot}.json`;
+const listVersion = (m: BibleManifest, key: AnyList): string | undefined => (key === 'intro' ? m.intro?.version : m.data?.find((x) => x.key === key)?.version);
+const isMap = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+/** the shape of a list, before it is put in place */
+export function listShape(key: AnyList, j: unknown): boolean {
+  if (!isMap(j)) return false;
+  if (key === 'titla') return Object.keys(j).length > 0 && Object.values(j).every((x) => typeof x === 'string');
+  if (key === 'parallels') return isMap(j.places) && Object.values(j.places).every((x) => Array.isArray(x) && x.length === 2 && x.every(Array.isArray));
+  if (key === 'intro') return isMap(j.Mt);
+  return Array.isArray(j.families) && j.families.length > 0 && j.families.every((x) => typeof x === 'string');
+}
+const keptList = async (db: Db, key: AnyList, own: string | undefined): Promise<KeptList | null> => {
+  const k = (await cacheGet<KeptList>(db, listKey(key)))?.value;
+  return k && k.over === (own ?? '') ? k : null; // a new app version brought another list -> its own
+};
+const lists = new Map<AnyList, { version: string; p: Promise<unknown> }>(); // read once per version
+/** THE list `key` as this phone has it + its version; null = neither the app nor the phone has it (never an error of the reader's) */
+export async function listOf<K extends AnyList>(db: Db, key: K): Promise<{ version: string; list: ListType<K> } | null> {
+  const own = listVersion(await bundledManifest(), key);
+  const kept = await keptList(db, key, own);
+  const version = kept?.version ?? own;
+  if (!version) return null;
+  let hit = lists.get(key);
+  if (hit?.version !== version) {
+    hit = { version, p: (async () => {
+      if (kept) try { const j: unknown = JSON.parse(await fs().read(listPath(key, kept.slot)) ?? ''); if (listShape(key, j)) return j; } catch { /* the OS cleared the folder: the app's own */ }
+      return own ? readPack<unknown>(await dataSource().bibleBundled(key), own) : null;
+    })() };
+    const mine = hit; mine.p.catch(() => { if (lists.get(key) === mine) lists.delete(key); });
+    lists.set(key, mine);
+  }
+  const list = await hit.p as ListType<K> | null;
+  return list ? { version, list } : null;
+}
+/** the renewal: only the lists whose version is neither the kept one nor the app's own; written beside, then put in place by ONE row */
+async function refreshLists(db: Db, live: BibleManifest, man: BibleManifest): Promise<void> {
+  const rows: [AnyList, string][] = [...(live.data ?? []).map((x): [AnyList, string] => [x.key, x.version]), ...(live.intro?.version ? [['intro', live.intro.version] as [AnyList, string]] : [])];
+  for (const [key, version] of rows) {
+    const own = listVersion(man, key);
+    if (!own) continue; // a list this app does not know
+    try {
+      if (version === own) { if ((await cacheGet(db, listKey(key)))) await db.run('DELETE FROM cache WHERE key = ?', [listKey(key)]); continue; }
+      const kept = await keptList(db, key, own);
+      if (kept?.version === version || (key.startsWith('forms_') && !(await isUnpacked(db, key.slice(6) as TextKey)))) continue;
+      const j = await readPack<unknown>(await dataSource().biblePack(key), version);
+      if (!listShape(key, j)) continue;
+      const slot = kept?.slot === 0 ? 1 : 0;
+      await fs().write(listPath(key, slot), JSON.stringify(j));
+      if (isNative()) void markNoBackup(undefined, [SCRIPTURE_DIR]);
+      await cacheSet(db, listKey(key), { version, slot, over: own } satisfies KeptList);
+    } catch { /* refused, cut or broken: the old one stays */ }
+  }
+}
+
+/** «Про книгу»: the intros (small - read whole, kept in memory) */
+export async function intros(db: Db): Promise<IntroPack> {
+  const r = await listOf(db, 'intro');
+  if (!r) throw new Error('no intros');
+  return r.list;
 }

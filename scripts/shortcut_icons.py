@@ -30,8 +30,8 @@ def church():
 def ion(name):
     return svg_paths(open(os.path.join(ROOT, 'node_modules/ionicons/dist/svg', name + '.svg'), encoding='utf-8').read())
 
-# the four quick actions, in the owner's order (A-133): id -> glyph (the tab's own)
-ICONS = [('streams', lambda: ion('videocam-outline')), ('monasteries', church), ('map', lambda: ion('map-outline')), ('articles', lambda: ion('newspaper-outline'))]
+# the four quick actions, in the owner's order (A-133, A-282: the bottom bar's): id -> glyph (the tab's own)
+ICONS = [('articles', lambda: ion('newspaper-outline')), ('monasteries', church), ('streams', lambda: ion('videocam-outline')), ('scripture', lambda: ion('book-outline'))]
 
 def fg(paths):
     p = []

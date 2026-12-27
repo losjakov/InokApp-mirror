@@ -1,5 +1,5 @@
 import { BIBLE_ROOT, bookPath } from '@/data/bible/refs';
-import { CALENDAR_PATH } from './nav';
+import { CALENDAR_PATH, OPENED_FROM } from './nav';
 import { linkTarget, type SiteList } from '@/data/links/router';
 import { getMonastery } from '@/data/repo/monasteries';
 import { getEparchy } from '@/data/repo/eparchies';
@@ -7,6 +7,7 @@ import type { ArticleKind } from '@/data/source';
 import type { Db } from '@/data/db/types';
 import { quickPlay, quickRoute } from './quickActions';
 import { tagIdOf } from '@/data/repo/tags';
+import { kyivToday } from '@/data/live/streams';
 
 /** A-138: the mark a site LIST link puts on its screen's entry: the list resets (filters, search, order, its kind tab) as if just opened -
  *  also when that screen was already open with filters. `reset` = a fresh number per link (a new link = a new reset; Back to the same entry
@@ -15,7 +16,7 @@ export type ListEntry = { reset: number; kind?: ArticleKind | 'all'; /** R-79 (c
 /** A-166 (cloud_44): a GALLERY link's mark on the card's entry - the card opens its gallery on top once per mark (a fresh number per link;
  *  Back to the same entry opens nothing again) by the SAME path as its «Фотогалерея» button */
 export type CardEntry = { gallery: number };
-export type LinkRoute = { to: string; entry?: ListEntry | CardEntry;
+export type LinkRoute = { to: string; entry?: ListEntry | CardEntry | typeof OPENED_FROM;
   /** A-161 (3): a stream to open on top of «Трансляції» (the widget's live row) - src/app/streamsPlay.ts */
   play?: string };
 
@@ -30,7 +31,7 @@ export const biblePath = (b: { slug: string | null; ch: number | null; r: string
   if (b.lang) q.set('lang', b.lang);
   return `${BIBLE_ROOT}/${b.slug}/${b.ch}${q.toString() ? `?${q}` : ''}`;
 };
-/** cloud_49 T6: the calendar page on a day (YYYY-MM-DD), month (YYYY-MM) or year (YYYY); none = today */
+/** cloud_49 T6: the calendar page on a day (YYYY-MM-DD), month (YYYY-MM) or year (YYYY); none = the current month */
 export const calendarPath = (key?: string | null): string => (key ? `${CALENDAR_PATH}/${key}` : CALENDAR_PATH);
 export const CHRONICLE_PATH = '/articles/chronicle'; // inside the «Публікації» tab (board 08)
 /** cloud_47 (T13, 602 (2)): the commission screen scrolled to its «Контакти» (the old «Ще → Контакти», the site's /about/contacts/) */
@@ -54,8 +55,8 @@ export async function linkRoute(db: Db, href: string, now: () => number = Date.n
   if (to?.kind === 'tag') { const id = await tagIdOf(db, to.of, to.slug); return id != null ? { to: tagPath(id) } : null; }
   if (to?.kind === 'chronicle') return { to: CHRONICLE_PATH }; // T10: the app's «Літопис випробувань»
   if (to?.kind === 'theme') return { to: '/articles', entry: { reset: now(), kind: 'news', theme: to.code } }; // cloud_49 T5 (A-214)
-  if (to?.kind === 'calendar') return { to: calendarPath(to.key) }; // cloud_49 T6 (A-219): the app's calendar page on that day / month / year
-  if (to?.kind === 'bible') return { to: biblePath(to) }; // cloud_49 T11 (A-220 (6)): the reader at the book / chapter / reading
+  if (to?.kind === 'calendar') return { to: calendarPath(to.key ?? kyivToday()) }; // cloud_49 T6 (A-219): the app's calendar page on that day / month / year; the site's bare /calendar/ = today's DAY (A-278 (1))
+  if (to?.kind === 'bible') return { to: biblePath(to), ...(to.slug ? {} : { entry: OPENED_FROM }) }; // cloud_49 T11 (A-220 (6)): the reader at the book / chapter / reading; A-282: the list of books (a tab root) walks back to the link's screen
   if (to?.kind === 'about') return { to: to.contacts ? CONTACTS_PATH : '/more/commission' }; // T13: «Про Комісію» (its «Контакти»)
   if (to?.kind === 'list') {
     const kind = to.list === 'monasteries' || to.list === 'eparchies' || to.list === 'streams' ? undefined : to.list;

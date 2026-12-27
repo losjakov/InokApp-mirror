@@ -88,11 +88,11 @@
 	<array>
 		<dict>
 			<key>UIApplicationShortcutItemType</key>
-			<string>info.inok.app.tab.streams</string>
+			<string>info.inok.app.tab.articles</string>
 			<key>UIApplicationShortcutItemTitle</key>
-			<string>SHORTCUT_streams</string>
+			<string>SHORTCUT_articles</string>
 			<key>UIApplicationShortcutItemIconSymbolName</key>
-			<string>video</string>
+			<string>newspaper</string>
 		</dict>
 		<dict>
 			<key>UIApplicationShortcutItemType</key>
@@ -104,19 +104,19 @@
 		</dict>
 		<dict>
 			<key>UIApplicationShortcutItemType</key>
-			<string>info.inok.app.tab.map</string>
+			<string>info.inok.app.tab.streams</string>
 			<key>UIApplicationShortcutItemTitle</key>
-			<string>SHORTCUT_map</string>
+			<string>SHORTCUT_streams</string>
 			<key>UIApplicationShortcutItemIconSymbolName</key>
-			<string>map</string>
+			<string>video</string>
 		</dict>
 		<dict>
 			<key>UIApplicationShortcutItemType</key>
-			<string>info.inok.app.tab.articles</string>
+			<string>info.inok.app.tab.scripture</string>
 			<key>UIApplicationShortcutItemTitle</key>
-			<string>SHORTCUT_articles</string>
+			<string>SHORTCUT_scripture</string>
 			<key>UIApplicationShortcutItemIconSymbolName</key>
-			<string>newspaper</string>
+			<string>book</string>
 		</dict>
 	</array>
 	<!-- cloud_43 (A-155 (2)): `stream_ended` arrives as a background push (content-available) - the widgets' live data changes at once -->

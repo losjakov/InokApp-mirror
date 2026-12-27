@@ -20,9 +20,11 @@ import type { CardEntry, ListEntry } from './linkRoute';
  */
 export type BackAction = { kind: 'history' } | { kind: 'go'; to: string } | { kind: 'minimize' };
 
-/** The five bottom tabs and their TOP screens (A-27). */
-export const TABS = { monasteries: '/monasteries', map: '/map', streams: '/streams', articles: '/articles', more: '/more' } as const;
+/** The five bottom tabs in their order and their TOP screens (A-27; A-282: Публікації, Монастирі, Трансляції, Писання, Ще). */
+export const TABS = { articles: '/articles', monasteries: '/monasteries', streams: '/streams', scripture: BIBLE_ROOT, more: '/more' } as const;
 export type TabId = keyof typeof TABS;
+/** A-282: the map is a screen of its own (opened from Home, «Інші розділи», the strip of «Монастирі», a card), no tab */
+export const MAP_PATH = '/map';
 /** owner 02.11.2026: «Поруч → Всі» on «Головна» = the map with «near me» already on — the SAME start as its locate button */
 /** PLAN 7: THE eparchies screen and one eparchy's own page (the phone form; a tablet selects it in the list: `detailHref`) */
 /** cloud_49 (T3/T6, A-217): THE routes of «Церковний календар» and «Святе Письмо» */
@@ -30,7 +32,7 @@ export const CALENDAR_PATH = '/calendar';
 export const BIBLE_PATH = BIBLE_ROOT; // cloud_49 T8: the reader's root - ONE source (src/data/bible/refs.ts)
 export const EPARCHIES_PATH = '/more/eparchies';
 export const eparchyPath = (id: number): string => `${EPARCHIES_PATH}/${id}`;
-export const MAP_NEAR = `${TABS.map}?near=1`;
+export const MAP_NEAR = `${MAP_PATH}?near=1`;
 /** A-196 (3): «Налаштування» (the photo-placeholder intent lands here) */
 export const SETTINGS_PATH = '/more/settings';
 const TAB_ROOTS = new Set<string>(Object.values(TABS));
@@ -65,6 +67,7 @@ function scrollShownToTop(): void {
 /**
  * The tab bar's button (A-27): Ionic's tab bar clones it with the tab's remembered url and its own click handler — both are
  * replaced here by the tab's top screen and `tabTap`. `isTabButton` lets `IonTabBar` treat it as its own button.
+ * A-282: the section one is in is marked (`selected` -> the class, `aria-selected`) by OUR `tabOf`; Ionic's bar still gets no `href`.
  */
 export function TabButton({ tab, children }: { tab: TabId; children: ReactNode; href?: string; onClick?: unknown }) {
   const nav = useContext(NavContext);
@@ -75,7 +78,7 @@ export function TabButton({ tab, children }: { tab: TabId; children: ReactNode; 
     // a fresh entry of the top screen in its tab, no slide (a tab switch); the screen opened from another tab stays behind it
     else nav.navigate(a.to, 'none', 'push', undefined, undefined, tab);
   };
-  return <IonTabButton tab={tab} href={TABS[tab]} onClick={tap}>{children}</IonTabButton>;
+  return <IonTabButton tab={tab} href={TABS[tab]} onClick={tap} selected={tabOf(loc.pathname) === tab}>{children}</IonTabButton>;
 }
 TabButton.isTabButton = true;
 /** A-25 #1: a screen whose URL changes in place (a scope chip cleared, a marker card closed) keeps this state, so its Back still walks
@@ -87,10 +90,11 @@ export const OPENED_FROM = { opened: true } as const;
  * one (react-router's first entry has the key `default`); `opened` = the location carries `OPENED_FROM`.
  * - «Головна»: the app folds (system Back; the header shows no arrow there).
  * - a DETAIL = a nested path (`/monasteries/37`, `/more/…`) or a tab root opened FOR something (`?id=`, `?code=`, `?eparchy=`,
- *   or `opened` - e.g. «Ще» opened by a photo offer, cloud_40 A2): Back = the previous screen; opened first (push tap, deep link) = its parent.
+ *   or `opened` - «Ще» opened by a photo offer, cloud_40 A2; the list of books opened by a link inside the app, A-282): Back = the previous screen; opened first (push tap, deep link) = its parent.
  * - a plain tab root (reached by the tab bar or a home tile): «Головна» (cloud_06, the platform's start destination).
  * - A-216 (owner 13.12.2026, Android AND iOS): «Ще» is a MENU - its top screen walks the history back to the screen it was opened from
  *   (inside «Ще» each level already does); «Ще» opened first (a link, a push) = «Головна». The other four tabs keep the rule above.
+ * - A-282: the map is no tab root: a detail like any other - Back = where it was opened from, opened first = `parentOf`.
  */
 export function backAction(pathname: string, search: string, inApp: boolean, opened = false): BackAction {
   const path = pathname.replace(/\/+$/, '') || '/';
@@ -104,9 +108,9 @@ export function backAction(pathname: string, search: string, inApp: boolean, ope
 
 /** Where a detail opened first (no history behind it) goes back to. */
 function parentOf(path: string, q: URLSearchParams): string {
-  if (path === '/map' && q.get('eparchy')) return eparchyPath(Number(q.get('eparchy')));
-  if (path === '/map' && q.get('code')) return `/monasteries/${q.get('code')}`;
-  if (path === '/map' && q.get('at')) return '/more/commission'; // PLAN 5: the «Контакти» mini-map's place (cloud_47: a section of «Про Комісію»)
+  if (path === MAP_PATH && q.get('eparchy')) return eparchyPath(Number(q.get('eparchy')));
+  if (path === MAP_PATH && q.get('code')) return `/monasteries/${q.get('code')}`;
+  if (path === MAP_PATH && q.get('at')) return '/more/commission'; // PLAN 5: the «Контакти» mini-map's place (cloud_47: a section of «Про Комісію»)
   if (path.startsWith(`${EPARCHIES_PATH}/`) || (path === EPARCHIES_PATH && q.get('id'))) return EPARCHIES_PATH; // PLAN 7 (+ F2: the tablet's `?id=`)
   if (path.startsWith(`${BIBLE_PATH}/`)) return path.split('/').length > 3 ? path.split('/').slice(0, 3).join('/') : BIBLE_PATH; // cloud_49 T8: chapter -> book -> books
   if (path.startsWith('/more/quotes/') || (path === '/more/quotes' && q.get('id'))) return '/more/quotes'; // cloud_49 T20: a quote's card -> «Мої цитати»

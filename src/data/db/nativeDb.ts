@@ -1,7 +1,7 @@
 import { CapacitorSQLite, SQLiteConnection, type SQLiteDBConnection } from '@capacitor-community/sqlite';
 import type { Db, Row, SqlValue } from './types';
 import { USER_DB } from './schema';
-import { txQueue } from './txQueue';
+import { txQueue, writeKept } from './txQueue';
 
 const DB_NAME = 'inok';
 
@@ -26,7 +26,10 @@ export async function openNativeDb(): Promise<Db> {
       await tx.statement((inTx) => conn.execute(sql, !inTx));
     },
     async run(sql, params = []) {
-      await tx.statement((inTx) => conn.run(sql, params as any[], !inTx));
+      await tx.statement(async (inTx) => {
+        const r = await conn.run(sql, params as any[], !inTx);
+        if (!inTx) writeKept(r.changes?.lastId, sql);
+      });
     },
     async query<T extends object = Row>(sql: string, params: SqlValue[] = []) {
       const r = await conn.query(sql, params as any[]);

@@ -1,7 +1,8 @@
-import { bookOutline, calendarOutline, documentTextOutline, gridOutline, mapOutline, pricetagOutline } from 'ionicons/icons';
+import { calendarOutline, documentTextOutline, gridOutline, mapOutline, pricetagOutline } from 'ionicons/icons';
+import { eparchyOutline } from './icons';
 import { WideLink } from './WideLink';
 import { useNavigate } from 'react-router-dom';
-import { BIBLE_PATH, CALENDAR_PATH, EPARCHIES_PATH } from '@/app/nav';
+import { CALENDAR_PATH, EPARCHIES_PATH, MAP_PATH } from '@/app/nav';
 import { CHRONICLE_PATH } from '@/app/linkRoute';
 import type { AppConfig } from '@/data/api/types';
 import type { Translate } from '@/i18n';
@@ -14,18 +15,18 @@ export const SECTIONS_ICON = gridOutline;
 export const TAGS_PATH = '/more/tags';
 export const TAGS_LIST_PATH = '/more/tags/list';
 
-export type SectionKey = 'scripture' | 'calendar' | 'eparchies' | 'chronicle' | 'tags';
+export type SectionKey = 'calendar' | 'map' | 'eparchies' | 'chronicle' | 'tags';
 export interface Section { k: SectionKey; icon: string; to: string; name: string; text: string }
 
 /**
- * cloud_49 T3 (A-212 / A-217 (2)): THE list of «Інші розділи» in its order - Святе Письмо, Церковний календар,
+ * cloud_49 T3 (A-212), A-282: THE list of «Інші розділи» in its order - Церковний календар, Карта монастирів,
  * Єпархії УПЦ, Літопис випробувань, Теги (only with `features.tags_multi`). The cards AND the subtitle are drawn from it (one source).
  */
 export function shownSections(t: Translate, config: AppConfig | null | undefined): Section[] {
   const all: (Section | false)[] = [
-    { k: 'scripture', icon: bookOutline, to: BIBLE_PATH, name: t('scripture.title'), text: t('sections.scripture_text') },
     { k: 'calendar', icon: calendarOutline, to: CALENDAR_PATH, name: t('streams.calendar'), text: t('sections.calendar_text') },
-    { k: 'eparchies', icon: mapOutline, to: EPARCHIES_PATH, name: t('more.eparchies'), text: t('sections.eparchies_text') },
+    { k: 'map', icon: mapOutline, to: MAP_PATH, name: t('map.full'), text: t('sections.map_text') },
+    { k: 'eparchies', icon: eparchyOutline, to: EPARCHIES_PATH, name: t('more.eparchies'), text: t('sections.eparchies_text') },
     { k: 'chronicle', icon: documentTextOutline, to: CHRONICLE_PATH, name: t('more.chronicle'), text: t('sections.chronicle_text') },
     config?.features.tags_multi === true && { k: 'tags', icon: pricetagOutline, to: TAGS_PATH, name: t('tags.title'), text: t('sections.tags_text') },
   ];

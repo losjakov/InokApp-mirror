@@ -14,7 +14,6 @@ import { PageHeader } from '@/components/PageHeader';
 import { useRefresh } from '@/components/Refresh';
 import { StreamRow } from '@/components/StreamRow';
 import { listChannels } from '@/data/repo/channels';
-import { CalendarBlock } from '@/components/CalendarBlock';
 import { groupChannels, streamTitle, timeOf } from '@/data/live/streams';
 import type { ChannelRow } from '@/data/repo/types';
 import { useApp } from '@/state/AppContext';
@@ -52,7 +51,6 @@ export function StreamsPage() {
       <PageHeader title={t('streams.title')} end={refresh.button} />
       <IonContent>
         {refresh.puller}
-        <CalendarBlock />
         <StatusNote text={!!live?.stale && t('streams.offline_hint')} testId="streams-stale" />
         {channels.length === 0 ? <div className="empty">{t('streams.empty')}</div> : (
           <IonList data-testid="channels">

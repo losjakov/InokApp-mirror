@@ -483,8 +483,8 @@ a3_cloud47() {
   case "$v" in *'| desc') a3 "«Літопис випробувань» newest first (R-72)" PASS "$v";; *) a3 "«Літопис випробувань» newest first (R-72)" FAIL "${v:-no answer}";; esac
   nav go /more; node "$NAVJS" wait '[data-testid="more-list"]' >> "$OUT/nav.txt" 2>&1; sleep 2
   v=$(ask "Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=more-list] ion-item[data-testid^=more-]')).map((e) => e.dataset.testid.replace('more-', '')).join(' ')")
-  # cloud_48 (A-196, frame 28): «Інші розділи» first, «Моє», ONE «Налаштування» row, «Про нас»; «Підтримати» when the config names it
-  # cloud_49 T20 (A-233): «Мої цитати» third in «Моє»; cloud_51 T10: «Мої закладки» after «Переглянуте» (screens more-order; RUN 2 FAIL here)
+  # cloud_48 (A-196, frame 28): «Інші розділи» first, «Особисте», ONE «Налаштування» row, «Про нас»; «Підтримати» when the config names it
+  # cloud_49 T20 (A-233): «Мої цитати» third in «Особисте»; cloud_51 T10: «Мої закладки» after «Переглянуте» (screens more-order; RUN 2 FAIL here)
   case "$v" in 'sections favourites visited bookmarks quotes settings commission about'|'sections favourites visited bookmarks quotes settings commission about donate') a3 "«Ще» order (A-196 + A-233)" PASS "$v";;
     *) a3 "«Ще» order (A-196 + A-233)" FAIL "${v:-no answer}";; esac
 }
@@ -499,7 +499,7 @@ a3_cloud48() {
   v=$(ask "Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=settings-list] > ion-item')).map((e) => e.dataset.testid.replace('more-', '')).join(' ')")
   shot "$OUT/a3-settings__$TAG.png"
   case "$v" in 'language theme notifications photos photos-clear incognito update') a3 "«Налаштування» (A-196)" PASS "$v";; *) a3 "«Налаштування» (A-196)" FAIL "${v:-no answer}";; esac
-  # «Інші розділи» (A-196 (2) + cloud_49 T3): five cards («Святе Письмо» first, cloud_49 T12; then calendar), live numbers only for eparchies and tags, no chronicle count, no «НОВЕ»
+  # «Інші розділи» (A-196 (2) + A-282): five cards (calendar, map, eparchies, chronicle, tags), live numbers only for eparchies and tags, no chronicle count, no «НОВЕ»
   nav go /more/sections; node "$NAVJS" wait '[data-testid="section-tags-n"]' >> "$OUT/nav.txt" 2>&1; sleep 2
   v=$(ask "(() => { const pg = document.querySelector('.ion-page:not(.ion-page-hidden)'); const n = (k) => ((pg && pg.querySelector('[data-testid=section-' + k + '-n]')) || {}).textContent || '-';
     return (pg ? pg.querySelectorAll('.section-card').length : 0) + ' cards | ' + n('eparchies') + ' | ' + n('chronicle') + ' | ' + n('tags') + ' | badges ' + (pg ? pg.querySelectorAll('.section-card__badge').length : 0); })()")

@@ -2,17 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { buildIndex, dl, markRanges, normalize, search, type SIndex, type SVerse } from '@/data/bible/search';
+import { setTitla } from '@/data/bible/search';
 import type { TextKey } from '@/data/bible/types';
 
 // A-247 (cloud_50): the shared case table (tests/fixtures/bsearch_cases.json, InokSite T-1765's twin) on the bundled packs. RED on b0245a59.
 const T = JSON.parse(readFileSync('tests/fixtures/bsearch_cases.json', 'utf8')) as { cases: { text: TextKey; q: string; first?: string[]; did?: string; tier1?: number; tier1_min?: number; tier2_min?: number; ignored?: boolean; phrase_only?: string; same_as?: string }[] };
+if (existsSync('fixtures/bible_titla.json.gz')) setTitla(JSON.parse(gunzipSync(readFileSync('fixtures/bible_titla.json.gz')).toString()) as Record<string, string>);
 const packs = new Map<TextKey, SIndex>();
 const idx = (k: TextKey): SIndex => {
   if (!packs.has(k)) {
     const p = JSON.parse(gunzipSync(readFileSync(`fixtures/bible_${k}.json.gz`)).toString()) as { books: Record<string, Record<string, { verses: { v: number; parts: { text: string }[] }[] }>> };
     const vs: SVerse[] = [];
     for (const [code, chs] of Object.entries(p.books)) for (const [c, ch] of Object.entries(chs)) for (const v of ch.verses) vs.push({ code, ch: Number(c), v: v.v, raw: v.parts.map((x) => x.text).join(' ') });
-    packs.set(k, buildIndex(k, vs));
+    packs.set(k, buildIndex(k, vs, (JSON.parse(gunzipSync(readFileSync(`fixtures/bible_forms_${k}.json.gz`)).toString()) as { families: string[] }).families));
   }
   return packs.get(k)!;
 };

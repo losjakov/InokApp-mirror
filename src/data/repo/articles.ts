@@ -308,10 +308,11 @@ export async function readMyRating(db: Db, a: Article): Promise<number | null> {
   } catch { return myRating(db, a.id); }
 }
 
-/** R-44 / A-97: the search text as sent - trimmed, a run of spaces = one, 2..64 characters; shorter = no search ('') */
+/** R-44 / A-97: the search text as sent - trimmed, a run of spaces = one, 2..64 characters; shorter, or fewer than two letters / digits (A-280:
+ *  signs alone) = no search ('') */
 export const QUERY_MIN = 2;
 export const QUERY_MAX = 64;
-export const queryText = (q: string): string => { const s = q.trim().replace(/\s+/g, ' '); return s.length >= QUERY_MIN ? s.slice(0, QUERY_MAX).trim() : ''; };
+export const queryText = (q: string): string => { const s = q.trim().replace(/\s+/g, ' '); return normalize(s).replace(/ /g, '').length >= QUERY_MIN ? s.slice(0, QUERY_MAX).trim() : ''; };
 
 /** R-44 / A-97: ONE page of a found / sorted list (the feed or a kind; `next` serves only THIS list); `signal` cancels it (a newer query).
  *  R-48 (P8): its `views_week` and `rating` go into the saved copies of its items, so a later OFFLINE sort orders them by the same numbers. */

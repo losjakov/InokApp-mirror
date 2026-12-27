@@ -1,4 +1,3 @@
-import { IonButton } from '@ionic/react';
 import { useId, useMemo, useState } from 'react';
 import { FormSheet } from './FormSheet';
 import type { PlaceFacet } from '@/data/repo/chronicle';
@@ -47,14 +46,13 @@ function PlaceList({ places, value, onPick, testId }: { places: Place[]; value: 
       <label htmlFor={`${id}-q`} className="sr-only">{t('chron.search')}</label>
       <input id={`${id}-q`} className="form-sheet__field" type="search" placeholder={t('chron.search')} value={q} onChange={(e) => setQ(e.target.value)} data-testid={`${testId}-search`} />
       <ul className="place-list" role="listbox" aria-label={t('chron.search')}>
-        <li><button type="button" role="option" aria-selected={value == null} className={`place-list__row${value == null ? ' place-list__row--on' : ''}`} onClick={() => onPick(null)} data-testid={`${testId}-all`}>
+        <li role="presentation"><button type="button" role="option" aria-selected={value == null} className={`place-list__row${value == null ? ' place-list__row--on' : ''}`} onClick={() => onPick(null)} data-testid={`${testId}-all`}>
           <span>{t('common.all')}</span></button></li>
         {shown.map((p) => (
-          <li key={p.id}><button type="button" role="option" aria-selected={value === p.id} className={`place-list__row${value === p.id ? ' place-list__row--on' : ''}`} onClick={() => onPick(p.id)} data-testid={`${testId}-${p.id}`}>
+          <li key={p.id} role="presentation"><button type="button" role="option" aria-selected={value === p.id} className={`place-list__row${value === p.id ? ' place-list__row--on' : ''}`} onClick={() => onPick(p.id)} data-testid={`${testId}-${p.id}`}>
             <span>{p.name}</span><span className="place-list__n">{p.count}</span></button></li>
         ))}
       </ul>
-      <div className="form-sheet__actions"><IonButton fill="outline" expand="block" onClick={() => onPick(value)} data-testid={`${testId}-close`}>{t('common.close')}</IonButton></div>
     </>
   );
 }

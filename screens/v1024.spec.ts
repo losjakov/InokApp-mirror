@@ -1,22 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { ANDROID_UA } from './shared';
+import { androidBack, axe0, brokenWords, I18N, keep, OUT, profiles, seedBookmarks, seedQuotes, shown, tapWords, textContrast } from './help';
 
 /**
  * cloud_51 - the 1.0.24 screens (A-258 ... A-268): what the browser can prove; the native halves are the device walks (emu_chapter.sh,
  * ios_sim_tour). One file for the version. Each block names its item; each was RED on the dist of v1.0.23 first (JOURNAL).
  */
-export const profiles = JSON.parse(readFileSync(new URL('./profiles.json', import.meta.url), 'utf8')) as Record<string, { viewport: { width: number; height: number }; deviceScaleFactor: number; colorScheme: 'light' | 'dark'; locale: string }>;
-export const OUT = new URL('./out/', import.meta.url).pathname;
-mkdirSync(OUT, { recursive: true });
-export const I18N: Record<string, Record<string, string>> = Object.fromEntries(['uk', 'ru', 'en'].map((l) => [l, JSON.parse(readFileSync(new URL(`../src/i18n/${l}.json`, import.meta.url), 'utf8'))]));
-export const shown = (p: Page, css: string) => p.locator(`.ion-page:not(.ion-page-hidden) ${css}`).first();
-export const axe0 = async (p: Page, include?: string) => {
-  let b = new AxeBuilder({ page: p }); if (include) b = b.include(include);
-  const r = await b.analyze();
-  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
-};
 
 // ---- T1 (A-267): the phone is told «our menu» at the finger's pointerdown on a reading text, BEFORE any selection; elsewhere «system's».
 // RED on v1.0.23: nothing was told before a selection existed (the long press's system menu was already being built).
@@ -58,40 +49,7 @@ test.describe('T1 A-267 told at pointerdown', () => {
   });
 });
 
-/** every visible text inside `root` against its own painted ground (the first non-transparent background up the tree): the worst ones */
-export const textContrast = (p: Page, root: string) => p.evaluate((sel) => {
-  const rgb = (s: string) => (s.match(/[\d.]+/g) ?? []).map(Number);
-  const lum = (c: number[]) => { const x = c.slice(0, 3).map((v) => { const y = v / 255; return y <= 0.03928 ? y / 12.92 : ((y + 0.055) / 1.055) ** 2.4; }); return 0.2126 * x[0] + 0.7152 * x[1] + 0.0722 * x[2]; };
-  const groundOf = (e: Element | null): string => {
-    for (let n = e; n; n = n.parentElement) {
-      const b = getComputedStyle(n).backgroundColor; const a = rgb(b);
-      if (!/transparent/.test(b) && (a.length < 4 || a[3] > 0.5)) return b;
-      const sh = n.shadowRoot?.querySelector('.inner-scroll, #background-content'); if (sh) { const sb = getComputedStyle(sh).backgroundColor; if (!/transparent|, 0\)/.test(sb)) return sb; }
-    }
-    return 'rgb(255,255,255)';
-  };
-  const box = Array.from(document.querySelectorAll(sel)).find((e) => e.getClientRects().length > 0 && !e.closest('.ion-page-hidden'));
-  if (!box) return ['no root'];
-  const bad: string[] = [];
-  const all = [box, ...Array.from(box.querySelectorAll('*'))];
-  for (const e of all) {
-    const own = Array.from(e.childNodes).some((n) => n.nodeType === 3 && (n.textContent ?? '').trim());
-    if (!own || !(e as HTMLElement).getClientRects().length) continue;
-    const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
-    if ((e as HTMLElement).closest('.sr-only, [aria-hidden=true]')) continue;
-    const fg = cs.color; const bg = groundOf(e);
-    const a = lum(rgb(fg)), b = lum(rgb(bg)); const r = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-    if (r < 4.5) bad.push(`${e.tagName.toLowerCase()}.${(e as HTMLElement).className} «${(e.textContent ?? '').trim().slice(0, 20)}» ${fg} on ${bg} = ${r.toFixed(2)}`);
-  }
-  return bad.slice(0, 8);
-}, root);
 
-export const seedQuotes = async (p: Page, lang = 'uk') => {
-  const F = JSON.parse(readFileSync(new URL('./fixtures/quotes_1024.json', import.meta.url), 'utf8')) as Record<string, unknown>;
-  await p.evaluate((file) => { (window as { __inokQuotesSeeded?: string }).__inokQuotesSeeded = ''; window.dispatchEvent(new CustomEvent('inok-quotes-import', { detail: { file, clear: true } })); }, F[lang]);
-  await expect.poll(() => p.evaluate(() => (window as { __inokQuotesSeeded?: string }).__inokQuotesSeeded), { timeout: 15_000 }).toMatch(/^\d+$/);
-};
-const keep = (p: Page, key: string, v: unknown) => p.addInitScript(([k, x]) => localStorage.setItem(`CapacitorStorage.${k}`, x), [key, JSON.stringify(v)] as const);
 
 // ---- T2 (A-258 (1)(2)): the reader's ground decides every colour of the page, whatever the app's theme: 2 themes x 3 grounds, with a
 // second text, the day's reading block (pills, heading), the saved quotes' marks and the arrival light. RED on v1.0.23: the words took the app's
@@ -239,7 +197,7 @@ const sheetFacts = (p: Page) => p.evaluate(() => {
   const sc = [body, ...Array.from(body.querySelectorAll<HTMLElement>('*'))].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2) ?? body;
   sc.scrollTop = sc.scrollHeight;
   const b = body.getBoundingClientRect(); const h = body.querySelector('.form-sheet__title')!.getBoundingClientRect();
-  const last = Array.from(body.querySelectorAll<HTMLElement>('ion-button, button, ion-toggle, p, label')).filter((e) => e.getClientRects().length).pop()!.getBoundingClientRect();
+  const last = Array.from(body.querySelectorAll<HTMLElement>('ion-button, button, ion-toggle, p, label, summary')).filter((e) => e.getClientRects().length && (e.tagName === 'SUMMARY' || !e.closest('details:not([open])'))).pop()!.getBoundingClientRect();
   const inset = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-area-inset-bottom')) || 0;
   const done = body.querySelector('.form-sheet__done')?.getBoundingClientRect() ?? null;
   return { titleIn: h.top >= b.top - 1 && h.bottom <= b.bottom, lastAbove: last.bottom <= innerHeight - inset + 1, wide: body.scrollWidth <= body.clientWidth + 1 && Array.from(body.querySelectorAll<HTMLElement>('*')).every((e) => !e.getClientRects().length || e.getBoundingClientRect().right <= b.right + 1), // RUN 2 mirror: «Церковнослов’янська» 330 px in 280
@@ -292,7 +250,7 @@ const calFacts = (p: Page, root: string) => p.evaluate((sel) => {
   const bt = Array.from(box.querySelectorAll('.cal-bt ion-button')).map((b) => r(b)!);
   const date = box.querySelector('.cal-hd__date')!;
   const red = getComputedStyle(document.documentElement).getPropertyValue('--inok-red').trim();
-  const prev = r(box.querySelector('[data-testid$="-prev"]'))!; const next = r(box.querySelector('[data-testid$="-next"]'))!; const mid = r(box.querySelector('.cal-hd__mid'))!;
+  const prev = r(box.querySelector('[data-testid$="-prev"]'))!; const next = r(box.querySelector('[data-testid$="-next"]'))!; const mid = r(date)!;
   return {
     lines: date.querySelectorAll(':scope > span:not(.sr-only)').length,
     dateColor: getComputedStyle(date).color, weekColor: getComputedStyle(box.querySelector('.cal-heading') ?? date).color, red,
@@ -346,7 +304,7 @@ for (const vp of T6_VP) {
       expect(g.away).toBe(false); expect(g.dateColor).not.toBe(red); expect(g.feast).toBe(0);
       await cal.evaluate((e) => e.scrollIntoView()); await page.screenshot({ path: `${OUT}cal-block__${vp.name}.png` });
     });
-    test('«День»: the eye and the picker under the arrows; every reading row opens its place', async ({ page }) => {
+    test('«День»: the eye and the calendar icon beside the date line (A-278); every reading row opens its place', async ({ page }) => {
       await page.clock.setFixedTime(new Date('2026-12-14T07:00:00Z')); await font(page);
       await page.goto('/calendar/2026-12-13');
       const v = shown(page, '[data-testid=cal-day-view]');
@@ -356,7 +314,7 @@ for (const vp of T6_VP) {
       expect(f.lines).toBe(3); expect(f.away).toBe(true); expect(f.arrows).toBe(true); expect(f.same).toBe(true); expect(f.wide).toBe(true);
       expect(f.bt.length, 'the page folds nothing: no buttons').toBe(0);
       await expect(v.getByTestId('cal-lead')).toHaveText(/^Глас 3\. Різдвяний піст\. Риба/);
-      await expect(v.locator('.cal-hd__side').last().getByTestId('cal-pick-input')).toHaveAttribute('aria-label', I18N.uk['calendar.pick']);
+      await expect(v.getByTestId('cal-open')).toHaveAccessibleName(I18N.uk['calendar.full']);
       await axe0(page, '[data-testid=cal-day-view]');
       const names = await v.getByTestId('cal-reading').evaluateAll((as) => as.map((a) => Array.from(a.querySelectorAll('.cal-rw__left > span, .cal-rw__ref')).map((e) => e.textContent).join(' ')));
       for (const [i, n] of names.entries()) await expect(v.getByTestId('cal-reading').nth(i), 'one spoken name = what is shown, in its order').toHaveAccessibleName(n);
@@ -364,8 +322,8 @@ for (const vp of T6_VP) {
       const url = new URL((await row.getAttribute('data-url'))!);
       await row.locator('.cal-rw__left').click();
       await expect(page).toHaveURL(new RegExp(`/bible/${url.pathname.split('/')[2]}/`));
-      await page.goto('/calendar/2026-11-02'); // the eye (its count is in the fixtures for this day) under ‹
-      await expect(shown(page, '[data-testid=cal-day-view] .cal-hd__side [data-testid=views]')).toHaveAttribute('data-views', '57', { timeout: 30_000 });
+      await page.goto('/calendar/2026-11-02'); // the eye (its count is in the fixtures for this day) at the left end of the date line
+      await expect(shown(page, '[data-testid=cal-day-view] .cal-hd__eye [data-testid=views]')).toHaveAttribute('data-views', '57', { timeout: 30_000 });
     });
   });
 }
@@ -488,12 +446,6 @@ const findFacts = (p: Page) => p.evaluate(() => {
     count: box.querySelector('[data-testid=find-count]')?.textContent ?? null, focus: document.activeElement?.getAttribute('data-testid') ?? null,
     wide: document.documentElement.scrollWidth <= innerWidth + 1 && (!line || line.right <= innerWidth + 0.5) };
 });
-/** the Android Back as Ionic runs it: every listener registers, only the HIGHEST priority handler runs */
-export const androidBack = (p: Page) => p.evaluate(() => {
-  const hs: Array<[number, () => void]> = [];
-  document.dispatchEvent(new CustomEvent('ionBackButton', { detail: { register: (pr: number, h: () => void) => hs.push([pr, h]) } }));
-  hs.sort((a, b) => b[0] - a[0])[0]?.[1]();
-});
 const scrollTop = (p: Page) => p.evaluate(() => (document.querySelector('.ion-page:not(.ion-page-hidden) [data-testid=bible-chapter]') as HTMLIonContentElement).getScrollElement().then((e) => Math.round(e.scrollTop)));
 for (const vp of [{ name: 'phone', w: 390, h: 844, font: 100, app: 'light', ground: 'white' }, { name: 'phone-dark-sepia', w: 390, h: 844, font: 100, app: 'dark', ground: 'sepia' },
   { name: 'phone-dark', w: 390, h: 844, font: 100, app: 'dark', ground: 'dark' }, { name: '320-font200', w: 320, h: 640, font: 200, app: 'light', ground: 'white' }] as const) {
@@ -588,7 +540,7 @@ test.describe('T8 A-259 (6) «Публікації»: one ✕', () => {
     await shown(page, '[data-testid=search-open]').click();
     const x = shown(page, '[data-testid=search-close]');
     await expect(x).toBeVisible();
-    await expect(x.locator('button')).toHaveAccessibleName(I18N.uk['common.close']);
+    await expect(x).toHaveAccessibleName(I18N.uk['common.close']);
     await expect(shown(page, '[data-testid=back]')).toHaveCount(0);
     await expect(shown(page, '[data-testid=refresh]')).toHaveCount(0);
     await page.waitForTimeout(400); await page.screenshot({ path: `${OUT}articles-search-open__phone-light.png` });
@@ -615,15 +567,6 @@ const pickFacts = (p: Page) => p.evaluate(() => {
     lit2: v('.ion-page:not(.ion-page-hidden) .rv--pick2').length, sel: s && !s.isCollapsed ? s.toString().trim() : '', path: location.pathname,
     toasts: v('ion-toast.app-toast').length };
 });
-/** a point on the WORDS of verse `v` (its first long text line), never on a number or a mark */
-const wordsAt = (p: Page, v: number, second = false) => p.evaluate(([v, second]) => {
-  const e = [...document.querySelectorAll<HTMLElement>(`.ion-page:not(.ion-page-hidden) [data-testid=${second ? 'rv2' : 'rv'}-${v}]`)].find((x) => x.getClientRects().length)!;
-  const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n: Node | null; let best: Text | null = null;
-  while ((n = w.nextNode())) if ((n as Text).data.trim().length > 12 && !(n.parentElement?.closest('button, .rv__b') && !second)) { best = n as Text; break; }
-  const r = document.createRange(); r.selectNodeContents(best!); const c = r.getClientRects()[0];
-  return { x: c.left + Math.min(60, c.width / 2), y: c.top + c.height / 2 };
-}, [v, second] as const);
-const tapWords = async (p: Page, v: number, second = false) => { const q = await wordsAt(p, v, second); await p.mouse.click(q.x, q.y); await p.waitForTimeout(350); };
 const selectIn = (p: Page, v: number, from: number, to: number, v2?: number, second = false) => p.evaluate(([v, from, to, v2, second]) => {
   const tx = (x: number) => { const e = [...document.querySelectorAll<HTMLElement>(`.ion-page:not(.ion-page-hidden) [data-testid=${second ? 'rv2' : 'rv'}-${x}]`)].find((z) => z.getClientRects().length)!;
     const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n: Node | null; while ((n = w.nextNode())) if ((n as Text).data.trim().length > 12 && (second || !n.parentElement?.closest('.rv__b'))) return n; return null; };
@@ -750,25 +693,6 @@ test.describe('T9 A-264 (2h) two texts', () => {
 });
 
 // ---- T10 (A-264): the bookmarks. RED on v1.0.23: no «Закладка» in the verse menu, no header icon, no «Мої закладки», no block on /bible.
-/** the words of `css` (shown page) that a line break cuts inside: a word drawn on two lines = its own range has 2+ line boxes */
-export const brokenWords = (p: Page, css: string) => p.evaluate((sel) => {
-  const out: string[] = [];
-  for (const e of Array.from(document.querySelectorAll(`.ion-page:not(.ion-page-hidden) ${sel}`))) {
-    const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
-    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
-      const t = n.textContent ?? ''; const re = /\S+/g; let m: RegExpExecArray | null;
-      while ((m = re.exec(t))) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
-        const tops = new Set(Array.from(r.getClientRects()).map((x) => Math.round(x.top))); if (tops.size > 1) out.push(m[0]); }
-    }
-  }
-  return out;
-}, css);
-export const seedBookmarks = async (p: Page, lang = 'uk') => {
-  const F = JSON.parse(readFileSync(new URL('./fixtures/bookmarks_1024.json', import.meta.url), 'utf8')) as Record<string, unknown>;
-  await p.evaluate((bookmarks) => { (window as { __inokBookmarksSeeded?: string }).__inokBookmarksSeeded = '';
-    window.dispatchEvent(new CustomEvent('inok-bookmarks-import', { detail: { bookmarks, clear: true, rel: true } })); }, F[lang]);
-  await expect.poll(() => p.evaluate(() => (window as { __inokBookmarksSeeded?: string }).__inokBookmarksSeeded), { timeout: 15_000 }).toMatch(/^\d+$/);
-};
 test.describe('T10 A-264 the bookmarks, phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, userAgent: ANDROID_UA, locale: 'uk-UA' });
   test('new from the verse menu -> the ribbon, the filled icon; move + undo; the chapter\'s end; offline', async ({ page, context }) => {
@@ -850,13 +774,14 @@ for (const vp of [{ name: 'phone-light', w: 390, h: 844, app: 'light', font: 100
 }
 test.describe('T10 A-264 (10) the Optina rule button', () => {
   test.use({ viewport: { width: 390, height: 844 }, userAgent: ANDROID_UA, locale: 'ru-RU' });
-  test('one button = two bookmarks, Евангелие Mt 1 (1 a day) and Апостол Acts 1 (2 a day); the card goes', async ({ page }) => {
+  test('«Выбрать закладки» -> «Начать» = two bookmarks, Евангелие Mt 1 (1 a day) and Апостол Acts 1 (2 a day); the card says it is on (A-270)', async ({ page }) => {
     await page.goto('/more/bookmarks');
-    await shown(page, '[data-testid=bm-optina-go]').click();
+    await shown(page, '[data-testid=bm-optina-pick]').click();
+    await page.locator('[data-testid=bm-opt-top-done]').click();
     await expect(page.locator('.ion-page:not(.ion-page-hidden) [data-testid=bm-card]')).toHaveCount(2);
     const t = (await page.locator('.ion-page:not(.ion-page-hidden) [data-testid=bm-page]').innerText()).replace(/\u00a0/g, ' ');
     expect(t).toContain('Евангелие'); expect(t).toContain('Апостол'); expect(t).toContain('в день: 2 главы'); expect(t).toContain('0 из 89 глав');
-    expect(await page.locator('.ion-page:not(.ion-page-hidden) [data-testid=bm-optina]').count()).toBe(0);
+    await expect(shown(page, '[data-testid=bm-optina]')).toContainText(I18N.ru['bookmarks.optina_on']);
   });
 });
 

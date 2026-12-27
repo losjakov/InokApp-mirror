@@ -34,12 +34,11 @@ describe('A-261 the calendar block and «День»', () => {
     expect(s).toMatch(/<a className="cal-rw__row"[^\n]*>\{parts\}<\/a>/);
     expect(s).not.toMatch(/<a className="cal-ref"/);
   });
-  it('(1) one head for the block and the page; the picker is shared; (6) the buttons are one component', () => {
+  it('(1) one head for the block and the page; no picker of its own (A-278 (2)); (6) the buttons are one component', () => {
     for (const p of ['src/components/CalendarBlock.tsx', 'src/pages/Calendar.tsx']) {
       expect(src(p)).toMatch(/<CalHead /);
-      expect(src(p)).toMatch(/<DatePick /);
+      expect(src(p)).not.toMatch(/DatePick|type="date"/);
     }
-    expect(src('src/pages/Calendar.tsx')).not.toMatch(/function DatePick/);
     expect(src('src/components/CalendarBlock.tsx').match(/<CalButtons /g)?.length).toBe(2);
     expect(src('src/components/CalendarBlock.tsx')).not.toMatch(/MoreButton|card\.read_full/);
   });

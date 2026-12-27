@@ -1,8 +1,10 @@
+import { normalize } from '@/data/search/normalize';
 import { IonButton, IonIcon, IonLabel, IonList, IonNote, IonPage } from '@ionic/react';
 import { SearchField } from '@/components/SearchField';
 import { ChipButton } from '@/components/ChipButton';
 import { Busy } from '@/components/Busy';
 import { closeCircle, mapOutline, optionsOutline } from 'ionicons/icons';
+import { eparchyOutline } from '@/components/icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShareFooter } from '@/components/ShareFooter';
@@ -21,7 +23,7 @@ import { useApp } from '@/state/AppContext';
 import { sideRow } from '@/components/sideRow';
 import { useWide } from '@/state/useWide';
 import { tCount, type Lang } from '@/i18n';
-import { EPARCHIES_PATH, useListEntry } from '@/app/nav';
+import { EPARCHIES_PATH, MAP_PATH, useListEntry } from '@/app/nav';
 
 const PAGE = 30;
 /** PLAN 6: rows `from`…`from + PAGE` of the ordered keys, lean (one language), with the keys' distances */
@@ -42,7 +44,7 @@ const cardPath = (c: number) => `/monasteries/${c}`;
 
 /** Spec §3: the offline list with search (typos; the list filters itself as one types — no dropdown, A-23 #3), the /map/ filter set + stream + near me, sort by name/distance. */
 export function MonasteriesPage() {
-  const { db, fts, t, lang, dict, visitedStat } = useApp();
+  const { db, fts, t, lang, dict } = useApp();
   const wide = useWide();
   const navigate = useNavigate();
   const { selected, open } = useListDetail('code', wide, cardPath);
@@ -74,7 +76,7 @@ export function MonasteriesPage() {
   const ctx = useMemo(() => ({ q, lang, pos }), [q, lang, pos]);
   const load = useCallback(async () => {
     const query = listQueryOf(fs, ctx);
-    if (q.trim()) { const full = await listMonasteries(db, fts, query); setList({ keys: full, rows: full }); return; } // ≤ 100 hits, every language
+    if (normalize(q)) { const full = await listMonasteries(db, fts, query); setList({ keys: full, rows: full }); return; } // ≤ 100 hits, every language
     const keys = await listKeys(db, fts, query);
     setList({ keys, rows: await pageOf(db, keys, 0, lang) });
   }, [db, fts, fs, ctx, q, lang]);
@@ -112,19 +114,21 @@ export function MonasteriesPage() {
   const list = (
     <>
       {/* A-96 W-3: the count, «Єпархії» and the active filters = ONE block pinned under the header while only the rows scroll (`.list-pin`,
-          the kind tabs' rule). D43: row 1 always «N обителей» … «Єпархії» (never wraps); row 2 only while filters are active: their
+          the kind tabs' rule). D43: row 1 always «N обителей» … «Карта» «Єпархії»; row 2 only while filters are active: their
           chips, one line, scrolling sideways when they do not fit */}
       <div className="list-pin" data-testid="filters-pin" ref={listTop}>
       <div className="filters__row" data-testid="filters-row">
-        <IonNote className="filters__count" data-testid="count" aria-live="polite">{shown ? tCount(t, lang, 'monasteries.count', shown.keys.length) : '\u00a0'}
-          {/* A-133 (07:08): «· відвідано {n}» after the count, while anything is marked; the full «Відвідано {n} з {m}» for the screen reader */}
-          {shown && visitedStat.n > 0 && <span className="filters__visited" data-testid="visited-count" aria-label={t('visited.count', visitedStat)}> · {t('visited.count_short', visitedStat)}</span>}
-        </IonNote>
-        {/* PLAN 7 (A-14) + A-96 W-3: «Єпархії» at the right of the filter row - THE filled button of the app (the photo placeholder's
-            «Завантажити»: Ionic's solid small button), map icon kept, a 48 dp target */}
-        <IonButton size="small" className="filters__end btn-target48" onClick={() => navigate(EPARCHIES_PATH)} data-testid="eparchies-open">
-          <IonIcon slot="start" icon={mapOutline} aria-hidden="true" /><IonLabel>{t('eparchies.open')}</IonLabel>
-        </IonButton>
+        <IonNote className="filters__count" data-testid="count" aria-live="polite">{shown ? tCount(t, lang, 'monasteries.count', shown.keys.length) : '\u00a0'}</IonNote>
+        {/* PLAN 7 (A-14) + A-96 W-3 + A-282: at the right of the row two filled buttons of the app (48 dp targets) - the map (green; with an
+            eparchy in the filter = its houses on the map) and the eparchies (the mitre) */}
+        <div className="filters__end filters__btns">
+          <IonButton size="small" className="btn-target48 btn-map" onClick={() => navigate(fs.filters.eparchy_id != null ? `${MAP_PATH}?eparchy=${fs.filters.eparchy_id}` : MAP_PATH)} data-testid="map-open">
+            <IonIcon slot="start" icon={mapOutline} aria-hidden="true" /><IonLabel>{t('map.title')}</IonLabel>
+          </IonButton>
+          <IonButton size="small" className="btn-target48" onClick={() => navigate(EPARCHIES_PATH)} data-testid="eparchies-open">
+            <IonIcon slot="start" icon={eparchyOutline} aria-hidden="true" /><IonLabel>{t('eparchies.open')}</IonLabel>
+          </IonButton>
+        </div>
       </div>
       {activeChips.length > 0 && (
         <div className="filters__chips" ref={sideRow} data-testid="active-chips">
@@ -139,7 +143,7 @@ export function MonasteriesPage() {
       </div>
       {!rows ? <div className="empty"><Busy /></div> : rows.length === 0 ? (
         <div className="empty" data-testid="empty">
-          <p>{q.trim() ? t('monasteries.empty_q', { q: q.trim() }) : t('monasteries.empty')}</p>
+          <p>{normalize(q) ? t('monasteries.empty_q', { q: q.trim() }) : t('monasteries.empty')}</p>
           <p className="empty__hint">{t(activeChips.length ? 'monasteries.empty_hint_filters' : 'monasteries.empty_hint')}</p>
           {activeChips.length > 0 && <IonButton fill="outline" size="small" onClick={() => setFs(EMPTY_FILTERS)} data-testid="empty-reset">{t('monasteries.reset')}</IonButton>}
         </div>

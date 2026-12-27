@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * warm-up, never the threshold): «Святе Письмо» opening starts reading the text and building its index in the worker; the first search
  * reuses that one index (no second «index» message) - so the first search only searches. */
 vi.mock('@/data/bible/store', () => ({
+  listOf: () => Promise.resolve(null),
   bundledManifest: () => Promise.resolve({ texts: [{ key: 'uk', version: 'v1' }], books: [{ code: 'mt', ord: 1, chapters: 1 }] }),
   textChapters: () => Promise.resolve(() => Promise.resolve({ verses: [{ v: 3, parts: ['Блаженні вбогі духом'] }] })),
 }));

@@ -56,7 +56,7 @@ jobs:
           ls -l /dev/kvm
       - uses: actions/checkout@v7
       # cloud_52 T0 (A-270): a tag `t0...` = the v1.0.24 BUILD (the mirror's own snapshot «release: v1.0.24», as ios.yml's `t7` takes v1.0.21) under
-      # this tree's scripts/emu_writes.sh; APP_ROOT = the tree the steps below build (empty = this one)
+      # this tree's scripts/emu_writes.sh; APP_ROOT = the tree the steps below build (empty = this one); a tag `kept...` = the same script on THIS build
       - name: T0 - the v1.0.24 tree beside this one
         if: startsWith(matrix.tag, 't0')
         run: |
@@ -120,7 +120,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
           # cloud_29 (A-66): a Play Store image (no root) = the Play Integrity token through our plugin on the qa build (scripts/emu_integrity.sh)
           # cloud_39 (B2): a smoke that lost the DEVICE runs once more after an adb restart (scripts/emu_once_more.sh); a CODE failure never
-          script: bash scripts/emu_once_more.sh screens/emu-${{ matrix.api-level }}-${{ matrix.target }}${{ matrix.tag }} bash scripts/${{ startsWith(matrix.tag, 't0') && 'emu_writes.sh' || matrix.target == 'google_apis_playstore' && 'emu_integrity.sh' || 'emulator_smoke.sh' }} ${{ matrix.api-level }}-${{ matrix.target }}${{ matrix.tag }} ${{ startsWith(matrix.tag, 't0') && 'lost' || '' }}
+          script: bash scripts/emu_once_more.sh screens/emu-${{ matrix.api-level }}-${{ matrix.target }}${{ matrix.tag }} bash scripts/${{ (startsWith(matrix.tag, 't0') || startsWith(matrix.tag, 'kept')) && 'emu_writes.sh' || matrix.target == 'google_apis_playstore' && 'emu_integrity.sh' || 'emulator_smoke.sh' }} ${{ matrix.api-level }}-${{ matrix.target }}${{ matrix.tag }} ${{ startsWith(matrix.tag, 't0') && 'lost' || startsWith(matrix.tag, 'kept') && 'kept' || '' }}
       - name: Verdict (job summary; its FIRST line = OK / INFRA re-run / CODE fix / UNCLASSIFIED, A-87)
         if: always()
         run: |

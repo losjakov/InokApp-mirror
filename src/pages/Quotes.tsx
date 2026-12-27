@@ -199,7 +199,6 @@ export function useQuoteTools(copyOnly = false): { menu: () => void; save: () =>
       <FormSheet open={help} onClose={() => setHelp(false)} title={t('quotes.help_title')} testId="quotes-help" done={t('common.close')}>
         <p>{t('quotes.help_1')}</p>
         <HelpSteps />
-        <div className="form-sheet__actions"><IonButton onClick={() => setHelp(false)} data-testid="quotes-help-close">{t('common.close')}</IonButton></div>
       </FormSheet>
     </>
   );

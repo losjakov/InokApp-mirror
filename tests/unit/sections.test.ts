@@ -10,29 +10,29 @@ const off = { features: { tags_multi: false } } as unknown as AppConfig;
 const json = (l: string) => JSON.parse(readFileSync(`src/i18n/${l}.json`, 'utf8')) as Record<string, string>;
 
 describe('«Інші розділи» (T3)', () => {
-  it('order: Святе Письмо, Церковний календар, Єпархії УПЦ, Літопис випробувань, Теги (tags_multi)', () => {
+  it('order (A-282): Церковний календар, Карта монастирів, Єпархії УПЦ, Літопис випробувань, Теги (tags_multi)', () => {
     const t = makeT('uk');
-    expect(shownSections(t, on).map((s) => s.k)).toEqual(['scripture', 'calendar', 'eparchies', 'chronicle', 'tags']);
-    expect(shownSections(t, off).map((s) => s.k)).toEqual(['scripture', 'calendar', 'eparchies', 'chronicle']);
-    expect(shownSections(t, null).map((s) => s.to)).toEqual(['/bible', '/calendar', '/more/eparchies', '/articles/chronicle']);
+    expect(shownSections(t, on).map((s) => s.k)).toEqual(['calendar', 'map', 'eparchies', 'chronicle', 'tags']);
+    expect(shownSections(t, off).map((s) => s.k)).toEqual(['calendar', 'map', 'eparchies', 'chronicle']);
+    expect(shownSections(t, null).map((s) => s.to)).toEqual(['/calendar', '/map', '/more/eparchies', '/articles/chronicle']);
     expect(existsSync('src/app/features1022.ts'), 'T25: the 1.0.22 flags were all on - the file is gone').toBe(false);
     expect(existsSync('src/app/features1023.ts'), 'cloud_50 T10: the 1.0.23 flags were all on - the file is gone').toBe(false);
   });
   it('the subtitle = the names of the cards SHOWN, « · » (derived)', () => {
     const t = makeT('uk');
-    expect(sectionsWords(t, on).sub).toBe('Святе Письмо · Церковний календар · Єпархії УПЦ · Літопис випробувань · Теги');
-    expect(sectionsWords(t, off).sub).toBe('Святе Письмо · Церковний календар · Єпархії УПЦ · Літопис випробувань');
+    expect(sectionsWords(t, on).sub).toBe('Церковний календар · Карта монастирів · Єпархії УПЦ · Літопис випробувань · Теги');
+    expect(sectionsWords(t, off).sub).toBe('Церковний календар · Карта монастирів · Єпархії УПЦ · Літопис випробувань');
     expect(sectionsWords(makeT('en'), on).sub).toBe(shownSections(makeT('en'), on).map((s) => s.name).join(' · '));
   });
   it('A-223 strings in three languages; the dropped keys are gone', () => {
     const want: Record<string, [string, string, string, string]> = {
-      uk: ['Святе Письмо', 'Новий Завіт: читання дня і всі книги в кількох перекладах', 'Церковний календар', 'Свята, пам’ять святих, піст і читання на будь-який день'],
-      ru: ['Священное Писание', 'Новый Завет: чтения дня и все книги в нескольких переводах', 'Церковный календарь', 'Праздники, память святых, пост и чтения на любой день'],
-      en: ['Holy Scripture', 'New Testament: daily readings and all books in several translations', 'Church Calendar', 'Feasts, commemorations of saints, fasting and readings for any day'],
+      uk: ['Карта монастирів', 'Усі обителі на карті, пошук поруч і маршрути', 'Церковний календар', 'Свята, пам’ять святих, піст і читання на будь-який день'],
+      ru: ['Карта монастырей', 'Все обители на карте, поиск рядом и маршруты', 'Церковный календарь', 'Праздники, память святых, пост и чтения на любой день'],
+      en: ['Map of monasteries', 'All monasteries on the map, nearby search and directions', 'Church Calendar', 'Feasts, commemorations of saints, fasting and readings for any day'],
     };
     for (const [l, w] of Object.entries(want)) {
       const j = json(l);
-      expect([j['scripture.title'], j['sections.scripture_text'], j['streams.calendar'], j['sections.calendar_text']]).toEqual(w);
+      expect([j['map.full'], j['sections.map_text'], j['streams.calendar'], j['sections.calendar_text']]).toEqual(w);
       for (const k of ['sections.chronicle_n_one', 'sections.chronicle_n_few', 'sections.chronicle_n', 'sections.new']) expect(j[k], `${l} ${k}`).toBeUndefined();
     }
   });
