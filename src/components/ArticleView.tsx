@@ -3,7 +3,7 @@ import { Busy } from '@/components/Busy';
 import { globeOutline } from 'ionicons/icons';
 import { ExternalLinkRow } from './InfoRow';
 import { MetaLine } from './MetaLine';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useViewsEye } from './ViewsEye';
 import { CoverImage, LoadAllPhotos, PhotoScope } from './CoverImage';
 import { HtmlLite } from './HtmlLite';
@@ -40,7 +40,9 @@ import { quoteNavOf, useArticleQuotes, type QuoteNav } from './articleQuotes';
 import { markRemoved } from '@/data/repo/quotes';
 import { QUOTES_PATH, useQuotes } from '@/state/quotes';
 import { useLocation } from 'react-router-dom';
-import type { ReadDoc } from '@/state/readAloud';
+import { useManifestQuiet } from '@/components/bible/useBible';
+import { bookNames, unsaidRefs } from '@/state/readAloudRefs';
+import { useReadAloud, type ReadDoc } from '@/state/readAloud';
 import { getSaved, refreshSaved } from '@/data/repo/reading';
 
 /** R-29 (D52): a read's fresh numbers onto the shown article (stars, votes, «Коментарі · N»). */
@@ -92,17 +94,21 @@ export function ArticleView({ id }: { id: number }) {
     return () => { on = false; };
   }, [db, id, lang, articlesVersion, attempt]);
   // A-141 (2): the place (hooks before any early return)
-  const place = useReadingPlace(a, root, settings.articleScale);
+  const qnav = quoteNavOf(useLocation().state);
+  const home = `/articles?id=${id}`;
+  const ra = useReadAloud();
+  const place = useReadingPlace(a, root, settings.articleScale, ra.follow && ra.cur?.doc.home === home); // A-283 (7): the voice's place wins
   // cloud_49 T14 / T15: the text offered to «Слухати» (the title + the lead + the body after the reading filter; the language = the text's)
+  const bible = useManifestQuiet(); // A-273: the books' full names
+  const unsaid = useMemo(() => unsaidRefs(bookNames(bible)), [bible]);
   const [doc, setDoc] = useState<ReadDoc | null>(null);
   useEffect(() => {
     if (!a || !root.current) { setDoc(null); return; }
-    const bl = readableBlocks(root.current, 'h1.card__title, .aview__subtitle, .aview__lead > *, .aview__body > *');
-    setDoc(bl.length > 1 ? { key: `a${a.id}`, title: a.title, lang, paras: bl.map((x) => x.text), unit: 'para' } : null);
-  }, [a, lang]);
-  useReadable(doc, root);
+    const bl = readableBlocks(root.current, 'h1.card__title, .aview__subtitle, .aview__lead > *, .aview__body > *', unsaid);
+    setDoc(bl.length > 1 ? { key: `a${a.id}`, home: `/articles?id=${a.id}`, title: a.title, lang, paras: bl.map((x) => x.text), unit: 'para' } : null);
+  }, [a, lang, unsaid]);
+  useReadable(doc, root, home, () => !!qnav);
   useArticleQuotes(a, root); // cloud_49 T19 / T21
-  const qnav = quoteNavOf(useLocation().state);
   if (a === undefined) return <div className="empty"><Busy /></div>;
   if (!a && fail) return (
     <div className="empty"><NetNotice failure={fail} onRetry={() => { setFail(null); setA(undefined); setAttempt((n) => n + 1); }} testId="article-net" />

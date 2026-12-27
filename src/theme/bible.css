@@ -44,22 +44,26 @@
   /* A-258 (3) «А»: the status bar's part is the header's colour (one token), so the clock stays readable on every ground; the line below it
      keeps the ground. A phone with no top inset (Android 14's window colour already there) draws no strip: 0 px of it */
   background: linear-gradient(to bottom, var(--inok-toolbar-bg) var(--inok-safe-top, 0px), var(--rd-bg) var(--inok-safe-top, 0px)); }
+@media (max-width: 340px) { .rd-line { gap: 0; padding-left: 4px; padding-right: 4px; } } /* the chapter's name gets the room */
 .rd-line button { font: inherit; color: var(--rd-ink); background: none; border: 0; }
 .rd-round { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border-radius: 50%;
   border: 1px solid var(--rd-hair) !important; font-size: 20px; }
 .rd-round:disabled { opacity: 0.35; }
-.rd-label { flex: 1 1 auto; min-height: 44px; font-size: var(--inok-type-title) !important; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
-.rd-set { display: inline-flex; align-items: center; gap: 4px; min-width: 48px; min-height: 44px; padding: 0 8px !important; font-size: 18px !important; }
-.rd-set span { font-size: var(--inok-type-title); font-weight: 600; }
+.rd-label { flex: 1 1 0; min-width: 0; padding: 0; min-height: 44px; font-size: min(var(--inok-type-title), calc(17px * var(--inok-chrome-max))) !important; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.rd-label__in { min-width: 0; line-height: 1.2; }
+.rd-label__nw { white-space: nowrap; } /* C2: «Мф. 10» never breaks at its space; only where even 14 px has no room */
+.rd-label__in[data-long="1"] .rd-label__nw { white-space: normal; }
+.rd-set { flex: none; display: inline-flex; align-items: center; gap: 4px; min-width: 48px; min-height: 44px; padding: 0 8px !important; font-size: 18px !important; }
+.rd-set span { font-size: min(var(--inok-type-title), calc(17px * var(--inok-chrome-max))); font-weight: 600; }
 .rd-line button:focus-visible, .rd-line button:focus { outline: 2px solid var(--rd-accent); outline-offset: 1px; }
-.rd { padding: 60px 16px 4px; }
+.rd { padding: calc(var(--rd-line, 52px) + 8px) 16px 4px; } /* C1: --rd-line = the reader line's real height (a large text makes it taller) */
 .rd__in { max-width: 760px; margin: 0 auto; line-height: 1.6; }
 .rd--loose { line-height: 1.95; }
 .rd--cols { max-width: 1100px; }
 .rd-meta { display: flex; justify-content: flex-end; min-height: 4px; color: var(--rd-muted); font-size: var(--inok-type-secondary); }
 .rd-meta .views { color: var(--rd-muted); }
 .rd-text p, .rd-para { margin: 0 0 0.45em; }
-.rv { scroll-margin-top: 64px; border-radius: 4px; }
+.rv { scroll-margin-top: calc(var(--rd-line, 52px) + 12px); border-radius: 4px; }
 .rv--hl { background: var(--rd-hl); box-shadow: -6px 0 0 var(--rd-hl), 6px 0 0 var(--rd-hl); }
 .rd-n { font-size: 0.62em; color: var(--rd-muted); margin-right: 3px; vertical-align: super; line-height: 0; font-family: system-ui, sans-serif; }
 .rd-zach { display: block; margin: 0.8em 0 0.2em; color: var(--rd-muted); font-size: var(--inok-type-caption); font-family: system-ui, sans-serif; letter-spacing: 0.04em; text-transform: uppercase; }
@@ -85,7 +89,7 @@
 .rd-more:focus-visible { outline: 2px solid var(--rd-accent); outline-offset: 2px; }
 .rd-source { margin: 14px 0 0; font-size: var(--inok-type-secondary); font-family: system-ui, sans-serif; }
 .rd-source a { color: var(--rd-accent); display: inline-flex; align-items: center; min-height: 44px; }
-.rd-arrows { display: flex; gap: 12px; justify-content: space-between; max-width: 760px; margin: 18px auto 4px; }
+.rd-arrows { display: flex; flex-wrap: wrap; /* 320 px at 200 %: one under the other, never past the edge */ gap: 12px; justify-content: space-between; max-width: 760px; margin: 18px auto 4px; }
 .rd-arrows ion-button { flex: 1 1 0; min-height: 48px; --color: var(--rd-accent); --border-color: var(--rd-hair); }
 .rd-page .share-footer ion-button { --color: var(--rd-accent); --border-color: var(--rd-hair); }
 .pghdr--hidden { display: none; }
@@ -137,8 +141,8 @@
 .rd-text { -webkit-tap-highlight-color: transparent; }
 .selbar__word { font-size: min(1em, calc(12px * var(--inok-chrome-max))); }
 /* A-246: ONE action row (the selection bar + the verse bar): icon + its word, 48 dp, the main «В цитати» filled; light / dark from the app's tokens */
-.selbar__acts { display: flex; gap: 2px; padding: 4px 0 6px; }
-.selbar__btn { flex: 1 1 0; min-width: 0; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px;
+.selbar__acts { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px 0 6px; }
+.selbar__btn { flex: 1 1 0; min-width: min-content; /* 320 px at 200 %: a second row, never a word over a word */ min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px;
   border: 0; border-radius: 12px; background: none; color: var(--ion-text-color); font: inherit; font-size: 0.68rem; line-height: 1.15; cursor: pointer; letter-spacing: -0.01em; }
 .selbar__btn:active, .selbar__btn:focus-visible { background: var(--ion-color-step-100, var(--ion-background-color-step-100, #e8ebed)); }
 .selbar__btn--main { color: var(--ion-color-primary); font-weight: 600; }
@@ -318,3 +322,38 @@ mark.f-hit.f-hit--cur { background: #ff9f1c; color: #1d2428; outline: 2px solid 
 .bm-pickrow[aria-checked='true'] i { border: 7px solid var(--ion-color-primary); }
 .bm-pickrow > span { display: flex; flex-direction: column; min-width: 0; }
 .bm-pickrow small { color: var(--ion-color-medium); font-size: var(--inok-type-secondary); }
+/* cloud_52 T10. A-285: the two rows of a Scripture search - every choice in view; in the reader the reader's own colours (three grounds) */
+.ss { --ss-ink: var(--rd-ink, var(--ion-text-color)); --ss-muted: var(--rd-muted, var(--ion-color-medium)); --ss-line: var(--rd-outline, var(--ion-color-medium)); --ss-on: var(--rd-accent, var(--ion-color-primary));
+  --ss-on-ink: var(--rd-bg, var(--ion-color-primary-contrast, #fff)); padding: 2px 16px 4px; }
+.ss-row { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 8px; }
+.ss-l { flex: 0 0 3em; padding-top: calc(22px - 0.75em); font-size: var(--inok-type-secondary); line-height: 1.5; color: var(--ss-muted); }
+.ss-c { flex: 1 1 11em; min-width: 0; display: flex; flex-wrap: wrap; column-gap: 6px; }
+.ss .ss-chip { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; padding: 4px 0; border: 0; background: none; color: var(--ss-ink); font: inherit; font-size: var(--inok-type-secondary); }
+.ss-chip > span { box-sizing: border-box; min-height: 36px; padding: 6px 12px; border: 1px solid var(--ss-line); border-radius: 18px; line-height: 1.45; text-align: center; overflow-wrap: break-word; min-width: 0; }
+.ss .ss-chip--on { color: var(--ss-on-ink); font-weight: 600; }
+.ss-chip--on > span { background: var(--ss-on); border-color: var(--ss-on); }
+.ss-chip--zero:not(.ss-chip--on) { color: var(--ss-muted); }
+.ss-chip--zero:not(.ss-chip--on) > span { border-style: dashed; }
+.ss-n { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ss .ss-chip:focus-visible, .ss .ss-chip:focus { outline: none; }
+.ss-chip:focus-visible > span { outline: 2px solid var(--ss-on); outline-offset: 2px; }
+.ss-alt { display: block; min-height: 48px; margin: 0 8px; padding: 0 8px; border: 0; background: none; color: var(--ion-color-primary); font: inherit; font-weight: 600; text-align: start; }
+.ss-panel { flex: 1 1 100%; max-height: calc(100vh - 220px); overflow-y: auto; padding-bottom: 6px; }
+.ss-panel .ss { padding: 0 8px; }
+.ss-none { margin: 6px 8px 0; font-size: var(--inok-type-secondary); font-weight: 600; color: var(--rd-ink); }
+.rd-line .ss-panel .ss-alt { margin: 0; color: var(--rd-accent); }
+/* A-287 (1): the chapter has the word - the doors to the book and to the whole New Testament */
+.ss-doors { flex: 1 1 100%; display: flex; flex-wrap: wrap; column-gap: 8px; padding: 2px 0; }
+.rd-line .ss-doors button { display: inline-flex; align-items: center; min-height: 48px; max-width: 100%; padding: 4px 0; color: var(--rd-accent); font-size: var(--inok-type-secondary); font-weight: 600; }
+.ss-doors button span { box-sizing: border-box; min-height: 40px; padding: 8px 14px; border: 1.5px solid var(--rd-accent); border-radius: 20px; line-height: 1.4; text-align: start; }
+/* A-287: the verse menu's row and the sheet of the parallel places; `vw` caps = the longest word («Параллельные») whole at 320 px, 200 % */
+[data-testid=par] .form-sheet__title { font-size: min(var(--inok-type-heading), 11vw); }
+.par-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 4px; border: 0; border-top: 1px solid var(--inok-divider); border-bottom: 1px solid var(--inok-divider);
+  background: none; color: var(--ion-color-primary); font: inherit; font-weight: 600; text-align: start; }
+.par-row span { flex: 1 1 auto; min-width: 0; font-size: min(1em, 8.8vw); }
+.par-row ion-icon { flex: none; font-size: 20px; }
+.par-row:focus-visible, .par-jump:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: -2px; }
+.par-jump { display: block; min-height: 44px; padding: 4px 0; border: 0; background: none; color: var(--ion-color-primary); font: inherit; font-size: var(--inok-type-secondary); font-weight: 600; text-align: start; }
+.par .bs__hit { padding: 10px 0; }
+.par-h { margin: 14px 0 0; font-size: var(--inok-type-secondary); font-weight: 600; color: var(--ion-color-medium); outline: none; }
+.par-src { margin: 12px 0 0; font-size: var(--inok-type-secondary); color: var(--ion-color-medium); }

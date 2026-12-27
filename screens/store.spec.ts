@@ -51,14 +51,19 @@ for (const [device, cfg] of Object.entries(DEVICES)) test.describe(`store ${devi
  * frames in the dark theme (A-120 (4): «Головна» dark FIRST), nothing over the frame, every picture in view loaded (A-122), card 242's
  * gallery in the app, «Публікації» on «Статті», the three lavras whole, the article's top beside the list, the eye's gold and the stars' token.
  */
+const SHOTS_DIR = process.env.RING_SHOTS; // by hand: every frame of the walk as a picture
 const FRAMES = readFileSync(new URL('../scripts/store_frames.txt', import.meta.url), 'utf8');
-const frames = (set: 'phone' | 'tablet') => FRAMES.split('\n').filter((l) => l.startsWith(`${set}|`)).map((l) => l.replace('$ART', '1832').split('|').slice(1));
-const RING = { phone: { viewport: { width: 360, height: 640 }, n: 7 }, tablet: { viewport: { width: 960, height: 540 }, n: 7 } } as const; // cloud_51 T12: the SHOT frames
+const LINES = FRAMES.split('\n').filter((l) => l && !l.startsWith('#') && !l.startsWith('history|')).map((l) => l.replace('$ART', '1832').split('|'));
+/** the lines of `sets` that `but` does not carry: each frame of the list is walked once per size */
+const frames = (sets: readonly string[], but: readonly string[] = []) => LINES.filter(([s]) => sets.some((x) => s.split(',').includes(x)) && !but.some((x) => s.split(',').includes(x))).map((l) => l.slice(1));
+const P360 = { width: 360, height: 640 }, P960 = { width: 960, height: 540 };
+const RING: Record<string, { viewport: typeof P360; list: string[][] }> = { phone: { viewport: P360, list: frames(['phone']) }, 'phone (iPhone, site)': { viewport: P360, list: frames(['iphone', 'phone_extra'], ['phone']) },
+  tablet: { viewport: P960, list: frames(['tablet10']) }, 'tablet (iPad)': { viewport: P960, list: frames(['ipad'], ['tablet10']) } };
 for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${device}`, () => {
   test.use({ userAgent: ANDROID_UA, viewport: cfg.viewport, colorScheme: 'light', locale: 'en-US', geolocation: KYIV, permissions: ['geolocation'] });
   test('the store frame list, read back as the runs do', async ({ page }) => {
     test.setTimeout(360_000);
-    const check = (name: keyof typeof CHECKS) => page.evaluate((x) => String((0, eval)(x)), CHECKS[name]);
+    const check = (name: keyof typeof CHECKS) => page.evaluate(async (x) => String(await (0, eval)(x)), CHECKS[name]);
     const act = (name: keyof typeof ACTIONS) => page.evaluate(async (x) => String(await (0, eval)(x)), ACTIONS[name]);
     const go = (path: string) => page.evaluate((x) => { const st = { key: Math.random().toString(36).slice(2, 8) }; history.pushState(st, '', x); dispatchEvent(new PopStateEvent('popstate', { state: st })); }, path);
     const onTop = (css: string) => page.locator(css).locator('visible=true').last();
@@ -83,15 +88,7 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
     await page.clock.install(); // cloud_50 S402 (B): the article frame's reading «goes on» > 20 s, as on the device
     await page.goto('/home');
     await expect(onTop('[data-testid="home-near"]')).toBeVisible({ timeout: 20_000 });
-    const list = frames(device as 'phone' | 'tablet');
-    expect(list.map(([f]) => f), `${device} frames (A-268)`).toEqual(device === 'phone'
-      ? ['01-home-dark', '03-scripture', '04-calendar', '05-bookmarks', '06-streams', '08-article-listen', '09-quotes']
-      : ['01-home-dark', '03-scripture', '05-bookmarks', '05-bible-bookmarks', '06-streams', '08-publications-article', '09-quotes']);
-    expect(list.length).toBe(cfg.n);
-    // cloud_50 T9 (A-251 (3)): the frame outside the sets (`extra_frame`): the /app/versions/ «search» frame - walked on the phone
-    const extras = FRAMES.split('\n').filter((l) => l.startsWith('extra|')).map((l) => l.split('|').slice(1));
-    expect(extras.map(([f]) => f)).toEqual(['search']);
-    const walk = device === 'phone' ? [...list, ...extras] : list;
+    const walk = cfg.list, phone = cfg.viewport === P360;
     for (const lang of ['uk', 'ru', 'en'] as const) {
       await go('/more/language'); await tap(`[data-testid="lang-${lang}"]`);
       await expect.poll(() => check('lang')).toBe(lang);
@@ -121,7 +118,7 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
           expect(await check('articleTop'), `${lang} ${name}: the article's top beside the list (A-79 5)`).toBe('ok');
           expect(await check('listTop'), `${lang} ${name}: the list starts on a whole row (NOTE 7)`).toBe('ok');
         }
-        if (steps?.includes('do:readerFrame') && device === 'phone') // RUN 10: verse 3 and its ❝ below the reader's fixed line (store_lib SCRIPTURE)
+        if (steps?.includes('do:readerFrame') && phone) // RUN 10: verse 3 and its ❝ below the reader's fixed line (store_lib SCRIPTURE)
           expect(await page.evaluate(() => { const pg = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden)')).filter((p) => p.querySelector('[data-testid=bible-chapter]')).pop();
             const v3 = pg?.querySelector('[data-v="3"]'); const l = pg?.querySelector('[data-testid=rd-line]');
             return v3 && l ? Math.round(v3.getBoundingClientRect().top - l.getBoundingClientRect().bottom) : -999; }), `${lang} ${name}: verse 3 below the reader's line`).toBeGreaterThanOrEqual(0);
@@ -130,7 +127,7 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
         if (steps?.includes('do:raLead')) expect(await check('raLeadFrame'), `${lang} ${name}: raLead`).toBe('ok');
         if (name.includes('streams')) expect(await check('streamsTop'), `${lang} ${name}: streams`).toMatch(/^ok \d+$/);
         if (name.includes('bookmarks')) await expect(onTop(name.includes('bible') ? '[data-testid="bm-start"]' : '[data-testid="bm-card"]'), `${lang} ${name}: the seeded bookmarks`).toBeVisible();
-        if (steps?.includes('do:seedBookmarks55') && device === 'phone') await expect(onTop('[data-testid="bm-mark-5"]'), `${lang} ${name}: the ribbon at 5:5`).toBeInViewport();
+        if (steps?.includes('do:seedBookmarks55') && phone) await expect(onTop('[data-testid="bm-mark-5"]'), `${lang} ${name}: the ribbon at 5:5`).toBeInViewport();
         if (name.includes('map')) expect(await check('mapview'), `${lang} ${name}: the view on Ukraine, the canvas sized (D16)`).toBe('ok');
         expect(await check('crash'), `${lang} ${name}: never the crash screen (E11)`).toBe('none');
         expect(await check('cleanTop'), `${lang} ${name}: no continue card, home at its top, no location-off words (CLOUD_RULES 8b)`).toBe('ok');
@@ -139,10 +136,14 @@ for (const [device, cfg] of Object.entries(RING)) test.describe(`store ring ${de
         if (name.includes('article')) expect(await check('stars'), `${lang} article: the stars' token`).toBe('ok');
         if (name.includes('publications')) expect(await check('kind'), `${lang} ${name}: «Статті» active`).toBe('publication');
         await expect.poll(() => check('photos'), { timeout: 30_000, message: `${lang} ${name}: every picture in view loaded` }).toBe('ok');
-        await expect.poll(() => check('overlays'), { timeout: 20_000, message: `${lang} ${name}: nothing over the frame` }).toBe('clear');
+        await expect.poll(() => check('overlays'), { timeout: 20_000, message: `${lang} ${name}: nothing over the frame` }).toBe(steps?.includes('do:parallels') ? 'dialog' : 'clear');
+        const st = `state:${name.slice(3)}`; if (st in CHECKS) await expect.poll(() => check(st as keyof typeof CHECKS), { timeout: 15_000, message: `${lang} ${name}: its state (FRAMES §4)` }).toBe('ok');
+        if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/${lang}-${name}__${phone ? 'phone' : 'tablet'}.png` });
         expect(await check('lang'), `${lang} ${name}`).toBe(lang);
         expect(await check('theme'), `${lang} ${name}`).toBe(dark ? 'dark' : 'light');
         if (dark) await theme('light');
+        if (steps?.includes('do:parallels')) expect(await act('closeSheet')).toBe('ok'); // as store_lib.sh: put back before the next frame
+        if (steps?.includes('do:visitLavras')) expect(await act('unvisitLavras')).toBe('ok');
         if (name.includes('article')) { // cloud_50 S402 (B; Play tablet ru / en 01 + 07): on the device the reading of this frame went on past the
           // first screen for > 20 s - an unfinished place whose card (its title in THIS language) stood in the next language's frames
           await page.evaluate(async () => { const a = Array.from(document.querySelectorAll('[data-testid="article"]')).filter((e) => e.getClientRects().length).pop()!;

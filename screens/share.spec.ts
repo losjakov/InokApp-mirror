@@ -55,8 +55,8 @@ for (const profile of REVIEW) {
         const tabTop = await page.locator('ion-tab-bar').evaluate((b) => b.getBoundingClientRect().top);
         await expect.poll(async () => { await share.scrollIntoViewIfNeeded(); const b = (await share.boundingBox())!; return b.y + b.height; },
           { timeout: 15_000, message: 'the button above the tab bar' }).toBeLessThanOrEqual(tabTop + 0.5);
-        const covered = await share.locator('ion-button').evaluate((b) => { const r = b.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !(hit && (b.contains(hit) || hit.contains(b) || b.shadowRoot?.contains(hit))); });
-        expect(covered, 'nothing over the button').toBe(false);
+        const covered = await share.locator('ion-button').evaluate((b) => { const r = b.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit && (b.contains(hit) || hit.contains(b) || b.shadowRoot?.contains(hit)) ? '' : `${hit?.outerHTML.slice(0, 160) ?? 'outside the window'} | button ${Math.round(r.top)}-${Math.round(r.bottom)} of ${innerHeight}`; });
+        expect(covered, 'nothing over the button').toBe('');
         expect(await share.locator('ion-button').textContent()).toContain(cfg.locale.startsWith('uk') ? 'Поділитися' : '');
         await page.mouse.move(0, 0);
         await page.screenshot({ path: `${OUT}share-${s.name}__${profile}.png` });

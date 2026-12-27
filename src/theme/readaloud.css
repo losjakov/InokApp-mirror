@@ -18,7 +18,16 @@
 .ra-speed { padding: 0 10px; font-size: var(--inok-type-secondary); font-weight: 700; border: 1px solid var(--ion-color-step-300, var(--ion-background-color-step-300, #b3b8bc)); }
 .ra-btn:focus-visible, .ra-btn:focus, .ra-speed:focus-visible, .ra-speed:focus, .ra-back:focus-visible, .ra-back:focus { outline: 2px solid var(--ion-color-primary); outline-offset: 2px; }
 .ra-back { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 8px); min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px;
-  background: var(--ion-color-primary); color: var(--ion-color-primary-contrast, #fff); font: inherit; font-weight: 600; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); white-space: nowrap; }
+  background: var(--ion-color-primary); color: var(--ion-color-primary-contrast, #fff); font: inherit; font-weight: 600; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  width: max-content; max-width: calc(100% - 16px); }
+.ra-bar:focus { outline: none; }
+/* A-283: outside the texts the player's line is the way back - 32 px in the bar, 44 to the finger */
+.ra-go { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 32px; margin: 0; padding: 0; border: 0;
+  background: none; color: var(--ion-color-primary); font: inherit; font-weight: 600; text-align: start; }
+.ra-go::before { content: ''; position: absolute; inset: -8px 0 -4px; }
+.ra-go .ra-bar__line { min-width: 0; }
+.ra-go__end { flex: none; font-size: 22px; line-height: 1; }
+.ra-go:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: 2px; }
 body.ra-on ion-content { --padding-bottom: 112px; }
 @media (min-width: 600px) { .ra-bar { left: 50%; right: auto; width: 600px; transform: translateX(-50%); border-radius: 14px 14px 0 0; } }
 /* A-249 (3): the voice sheet - radio rows (48 dp), «Прослухати» beside each, the engine's name as a small head; the app's tokens */

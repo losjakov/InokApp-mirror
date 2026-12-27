@@ -57,28 +57,33 @@ runs:
         xcrun simctl list devicetypes > "$O/devicetypes.txt" 2>&1
         echo "simulator device types: $(grep -c '(com.apple' "$O/devicetypes.txt") - iPhone Duo: $(grep -i 'duo' "$O/devicetypes.txt" | tr '\n' ';' | sed 's/;$//' | grep . || echo NONE)" | tee -a "$GITHUB_STEP_SUMMARY"
         exit 0
-    - name: App Store 04-eparchy / 05-map - the browser half on the LIVE export, joined with this run's marks (cloud_42, A-135; never fails the job)
-      if: inputs.task == 'appstore'   # cloud_44 (A-168 (3)): the 6.3-inch iPhone too, at ITS OWN insets (no 6.9-inch frame scaled)
+    - name: App Store `join` frames (the map, the eparchy) - the browser half on the LIVE export, joined with this run's marks (cloud_42, A-135; cloud_52 FRAMES §3a - one not made or not joined = a JOIN FAIL line of its set, never silence; never fails the job)
+      if: always() && inputs.task == 'appstore'   # also after a red tour: its other frames stand, a skipped join would be silence. The 6.3-inch iPhone at ITS OWN insets
       shell: bash
       run: |
-        set +e   # the frames are evidence for CD, never a gate: every outcome is written, the job's verdict stays the tour's
+        set +e   # cloud_52: every frame that is not made or not joined is a fault line of nav.txt (store_assemble.py refuses the set) + an error on the run's page - 1.0.24 skipped them in silence; the job's verdict stays the tour's (A-135)
+        miss() { echo "::error title=JOIN FAIL::$1"; echo "JOIN FAIL $1" | tee -a "$O/nav.txt" "$L" "$GITHUB_STEP_SUMMARY"; }
         O="ios-out/${{ inputs.task }}-${{ inputs.runtime }}-${{ inputs.device }}"; D="${{ inputs.device }}"; L="$O/appstore_join.txt"
-        [ -f "$O/appstore/insets-$D.json" ] || { echo "LIVE 04/05: SKIPPED - no insets-$D.json from the tour" | tee -a "$L" "$GITHUB_STEP_SUMMARY"; exit 0; }
+        [ -f "$O/appstore/insets-$D.json" ] || { miss "$D: no insets-$D.json from the tour"; exit 0; }
         # cloud_43 (T14): the LIVE export in place of the sample (this job's checkout only; nothing is committed) = the pair the bundle step
         # already fetched for this build (public/bundled/, sha checked: scripts/bundle_export.mjs - the site with the PUBLIC X-Inok-App key,
         # contract §1; without the key the site answered 403, QUESTIONS cloud_42 5) - one fetch, one source (DRY)
         if [ -s public/bundled/manifest.json ] && cp public/bundled/manifest.json fixtures/manifest.json && cp public/bundled/directory_v1.json.gz.bin fixtures/directory_v1.json.gz; then
           echo "LIVE export: $(python3 -c 'import json;print(json.load(open("fixtures/manifest.json"))["export_version"])')" | tee -a "$L"
-        else echo "LIVE 04/05: SKIPPED - no bundled live export in this job (public/bundled/)" | tee -a "$L" "$GITHUB_STEP_SUMMARY"; exit 0; fi
+        else miss "$D: no bundled live export in this job (public/bundled/)"; exit 0; fi
         npx playwright install chromium > /dev/null 2>&1
         INSETS="$O/appstore" APPSTORE_RAW="$O/appstore_raw" npx playwright test -c screens/appstore.config.ts --grep "$D (uk|ru|en)$" > "$O/appstore_frames.txt" 2>&1
         tail -4 "$O/appstore_frames.txt" | tee -a "$L"
-        for lang in uk ru en; do for n in 04-eparchy 05-map; do
-          raw="$O/appstore_raw/$lang/$D/$n.png"; sim="$O/appstore/$lang/$D/02-home.png"
-          if [ -f "$raw" ] && [ -f "$sim" ]; then "$PY" scripts/appstore_join.py "$O/appstore/insets-$D.json" "$raw" "$sim" "$O/appstore/$lang/$D/$n.png" 2>&1 | sed "s|^|$lang $n: |" | tee -a "$L"
-          else echo "$lang $n: NOT MADE (browser $( [ -f "$raw" ] && echo ok || echo none ), simulator 02-home $( [ -f "$sim" ] && echo ok || echo none ))" | tee -a "$L"; fi
+        # THE frames = the lines of scripts/store_frames.txt marked `join` of this device's sets (the upload set; the site's own <device>_extra);
+        # the bands = a LIGHT frame of the same device, language and run
+        F="$(for s in "$D" "${D}_extra"; do awk -F'|' -v s="$s" '!/^#/ && $6 == "join" && index("," $1 ",", "," s ",") { print s "/" $2 }' scripts/store_frames.txt; done)"
+        for lang in uk ru en; do for f in $F; do
+          raw="$O/appstore_raw/$lang/$f.png"; sim="$O/appstore/$lang/$D/02-monasteries.png"; out="$O/appstore/$lang/$f.png"; mkdir -p "$(dirname "$out")"
+          if [ -f "$raw" ] && [ -f "$sim" ]; then r="$("$PY" scripts/appstore_join.py "$O/appstore/insets-$D.json" "$raw" "$sim" "$out" 2>&1)"; echo "$lang $f: $r" | tee -a "$L"
+            case "$r" in *JOINED*) ;; *) miss "$out: $(echo "$r" | tail -1 | cut -c1-200)";; esac
+          else miss "$out: not made (browser $( [ -f "$raw" ] && echo ok || echo none ), simulator 02-monasteries $( [ -f "$sim" ] && echo ok || echo none ))"; fi
         done; done
-        grep -c '^.. 0[45]-[a-z]*: JOINED' "$L" | sed 's/^/LIVE 04 \/ 05 joined: /' | tee -a "$GITHUB_STEP_SUMMARY"
+        echo "join frames: $(grep -c ': JOINED' "$L") joined" | tee -a "$GITHUB_STEP_SUMMARY"
         exit 0
     - uses: actions/upload-artifact@v7
       if: always()

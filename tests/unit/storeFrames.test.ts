@@ -66,7 +66,7 @@ const runShot = (answers: Record<string, string>) => {
     demo_all() { :; }; capture() { echo png > "$1"; }
     source scripts/store_lib.sh
     sleep() { :; }
-    node() { if [ "$2" = check ]; then local n="CHECK_$3"; echo "\${!n:-ok}"; elif [ "$2" = eval ]; then echo "eval: none"; fi; return 0; }
+    node() { if [ "$2" = check ]; then local n="CHECK_\${3//[!a-zA-Z0-9_]/_}"; echo "\${!n:-ok}"; elif [ "$2" = eval ]; then echo "eval: none"; fi; return 0; }
     shot_frame "$S/01-home-dark.png" 01-home-dark /home ready -
     [ -e "$S/01-home-dark.png" ] && echo KEPT || echo GONE; cat "$S/nav.txt" 2>/dev/null | grep FAIL || true`;
   return execFileSync('bash', ['-c', script], { encoding: 'utf8', env: { ...process.env, CHECK_photos: 'ok', CHECK_overlays: 'clear', CHECK_crash: 'none', ...env } });
@@ -85,15 +85,15 @@ const runLib = (body: string, answers: Record<string, string> = {}) => {
     demo_all() { :; }; capture() { echo "capture $1" >> "$LOG"; echo png > "$1"; }
     source scripts/store_lib.sh
     sleep() { :; }
-    node() { echo "$2 \${3:-}" >> "$LOG"; if [ "$2" = check ]; then local n="CHECK_$3"; echo "\${!n:-ok}"; elif [ "$2" = eval ]; then echo "eval: none"; fi; return 0; }
+    node() { echo "$2 \${3:-}" >> "$LOG"; if [ "$2" = check ]; then local n="CHECK_\${3//[!a-zA-Z0-9_]/_}"; echo "\${!n:-ok}"; elif [ "$2" = eval ]; then echo "eval: none"; fi; return 0; }
     ${body}`;
   return execFileSync('bash', ['-c', script], { encoding: 'utf8', env: { ...process.env, CHECK_photos: 'ok', CHECK_overlays: 'clear', CHECK_crash: 'none', CHECK_photoMode: 'stored any app any', CHECK_lang: 'uk', CHECK_theme: 'dark', ...env } });
 };
 describe('store shoot RUN in bash: photo mode, the card before the shot (scripts/store_lib.sh)', () => {
-  const shoot = 'shoot_frames tablet "$S/uk/tablet7" uk; echo "rc=$?"; ls "$S/uk/tablet7" 2>/dev/null | wc -l; grep -h "FAIL" "$S/nav.txt" || true';
+  const shoot = 'shoot_frames tablet7 "$S/uk/tablet7" uk; echo "rc=$?"; ls "$S/uk/tablet7" 2>/dev/null | wc -l; grep -h "FAIL" "$S/nav.txt" || true';
   it('photos not «any» after the restart: the language stops before ANY frame, PHOTOS MODE FAIL', () => {
     const o = runLib(shoot, { photoMode: 'stored wifi app wifi' });
-    expect(o).toMatch(/^rc=1\n0\n/); expect(o).toMatch(/PHOTOS MODE FAIL tablet\/uk: stored wifi app wifi/);
+    expect(o).toMatch(/^rc=1\n0\n/); expect(o).toMatch(/PHOTOS MODE FAIL tablet7\/uk: stored wifi app wifi/);
   });
   it('the stored mode right but the app holding another (or the reverse) stops it too', () => {
     expect(runLib(shoot, { photoMode: 'stored any app wifi' })).toMatch(/^rc=1\n0\n/);
@@ -181,7 +181,7 @@ describe('store frame actions on a device: asked again like the browser ring, an
     expect(lib).toMatch(/\(CLOUD_RULES 8b\):CLEAN FAIL' \\/);
     expect(lib.indexOf('do" clearReading')).toBeLessThan(lib.indexOf('check cleanTop'));
     // the tablet home is shot at its top (no wholeRows scroll that cut the four buttons)
-    expect(readFileSync(new URL('../../scripts/store_frames.txt', import.meta.url), 'utf8')).toMatch(/^tablet\|01-home-dark\|[^\n]*\|-$/m);
+    expect(readFileSync(new URL('../../scripts/store_frames.txt', import.meta.url), 'utf8')).toMatch(/^phone,[^|]*tablet10[^|]*\|01-home-dark\|[^\n]*\|-$/m);
     // @ts-expect-error - plain .mjs
     const { ACTIONS, CHECKS } = await import('../../scripts/store_checks.mjs');
     expect(CHECKS.cleanTop).toContain('Місцезнаходження недоступне');
@@ -207,31 +207,43 @@ describe.skipIf(!hasPil)('App Store join (scripts/appstore_join.py)', () => {
   });
 });
 
-// cloud_51 T12 (A-268, SPEC §3): the 1.0.24 line-up as the owner's order a268_8; every copied frame = its 1.0.23 source byte for byte
-describe('store line-up 1.0.24 (scripts/store_frames.txt, scripts/store_assemble.py)', () => {
-  // the public mirror's snapshot carries no store pictures (REF_public_mirror): the file checks run where the sets are (preflight, home)
-  const sets = existsSync('store/screenshots/uk/phone/01-home-dark.png');
-  const FRAMES = readFileSync(new URL('../../scripts/store_frames.txt', import.meta.url), 'utf8');
-  const set = (s: string) => FRAMES.split('\n').filter((l) => l.startsWith(`set|${s}|`)).map((l) => l.split('|').slice(2).join('|'));
-  it('the order of each set (monasteries second, «Трансляції», «Мої закладки»; no card)', () => {
-    expect(set('phone')).toEqual(['01-home-dark|shot:01-home-dark', '02-monasteries|copy:06-monasteries', '03-scripture|shot:03-scripture', '04-calendar|shot:04-calendar',
-      '05-bookmarks|shot:05-bookmarks', '06-streams|shot:06-streams', '07-map|copy:05-map', '08-article-listen|shot:08-article-listen']);
-    for (const s of ['tablet7', 'tablet10']) expect(set(s).map((r) => r.split('|')[0])).toEqual(['01-home-dark', '02-monasteries', '03-scripture', '04-calendar', '05-bookmarks', '06-streams', '07-map', '08-publications-article']);
-    expect(set('tablet7')[3]).toBe('04-calendar|copy:03-calendar');
-    for (const s of ['iphone', 'iphone63']) expect(set(s).slice(8)).toEqual(['09-quotes|shot:09-quotes', '10-visited|copy:09-visited']);
-    expect(set('ipad').map((r) => r.split('|')[0])).toEqual(['01-home-dark', '02-monasteries', '03-scripture', '04-calendar', '05-bible-bookmarks', '06-streams', '07-map', '08-publications-article', '09-quotes', '10-chronicle']);
-    expect(FRAMES).not.toMatch(/card\|/);
-    expect(FRAMES).not.toMatch(/raPara2|1-0-23/);
-    if (sets) expect(execFileSync('python3', ['-I', new URL('../../scripts/store_assemble.py', import.meta.url).pathname, '--check'], { encoding: 'utf8' })).toMatch(/store line-up: PASS/);
+// cloud_52 T13a (A-291, FRAMES §3): the line-up of 1.0.25, every frame of every set shot anew
+describe('store line-up 1.0.25 (scripts/store_frames.txt, scripts/store_assemble.py)', () => {
+  const FRAMES = readFileSync(new URL('../../scripts/store_frames.txt', import.meta.url), 'utf8').split('\n').filter((l) => l && !l.startsWith('#')).map((l) => l.split('|'));
+  const set = (s: string) => FRAMES.filter((l) => l[0].split(',').includes(s)).map((l) => l[1]);
+  const FIRST = ['01-home-dark', '02-monasteries', '03-scripture', '04-calendar'];
+  it('the table of FRAMES §3: each set, its order; nothing copied, 10-visited gone from the iPhone', () => {
+    expect(set('phone')).toEqual([...FIRST, '05-bookmarks', '06-streams', '07-map', '08-article-listen']);
+    for (const s of ['tablet7', 'tablet10']) expect(set(s)).toEqual([...FIRST, '05-bookmarks', '06-streams', '07-map', '08-publications-article']);
+    for (const s of ['iphone', 'iphone63']) expect(set(s)).toEqual([...FIRST, '05-bookmarks', '06-streams', '07-map', '08-article-listen', '09-quotes', '10-parallels']);
+    expect(set('ipad')).toEqual([...FIRST, '05-bible-bookmarks', '06-streams', '07-map', '08-publications-article', '09-quotes', '10-chronicle']);
+    const site = ['13-search', '14-card', '15-eparchy', '16-publications', '17-tags', '18-chronicle', '19-visited'];
+    expect(set('phone_extra')).toEqual(['11-quotes', '12-parallels', ...site]); expect(set('iphone_extra')).toEqual(site);
+    expect(FRAMES.flat().join('|')).not.toMatch(/copy:|shot:|1-0-24/);
+    expect(FRAMES.filter((l) => l[5] === 'join').map((l) => l[1])).toEqual(['07-map', '07-map', '15-eparchy']); // the maps a simulator cannot draw
   });
-  it.skipIf(!sets)('every copied frame (where it stands now: its new name, or its source before the assembly) = its source in 2c468f2b', async () => {
-    const { createHash } = await import('node:crypto');
-    const C = JSON.parse(readFileSync(new URL('./store_copies_1024.json', import.meta.url), 'utf8')) as { files: Record<string, { source: string; sha256: string }> };
-    expect(Object.keys(C.files).length).toBe(54);
-    for (const [to, { source, sha256 }] of Object.entries(C.files)) {
-      const p = new URL(`../../${existsSync(new URL(`../../${to}`, import.meta.url)) ? to : source}`, import.meta.url);
-      expect(createHash('sha256').update(readFileSync(p)).digest('hex'), to).toBe(sha256);
-    }
+  it('the assembly reads the same table: no gap in the numbers, every /app/versions/ frame a frame of its set', () => {
+    expect(execFileSync('python3', ['-I', 'scripts/store_assemble.py', '--check'], { encoding: 'utf8' })).toMatch(/store line-up: PASS \(phone 8, tablet7 8, tablet10 8, iphone 10, iphone63 10, ipad 10, phone_extra 9, iphone_extra 7\)/);
+    expect(FRAMES.filter((l) => l[0] === 'history').map((l) => l[1])).toEqual(['scripture', 'search', 'parallels', 'calendar', 'bookmarks', 'quotes', 'listen'].flatMap((k) => ['android', 'iphone'].map((d) => `1-0-25-${k}-${d}`)));
+  });
+  it('the simulator passes the joined frames by, the emulator shoots them (store_lib `frames`)', () => {
+    const o = (e: string) => runLib(`${e} frames iphone | cut -d'|' -f1 | tr '\\n' ' '`);
+    expect(o('')).toContain('07-map'); expect(o('STORE_NOJOIN=1')).not.toContain('07-map'); expect(o('STORE_NOJOIN=1')).toContain('10-parallels');
+  });
+  it('a frame whose state is wrong (FRAMES §4) is a fault line; a screen with no state of its own is not asked', () => {
+    const bad = { state_monasteries: 'FAIL count 1 / export 2' };
+    const run = (name: string) => runLib(`shot_frame "$S/${name}.png" ${name} /x ready -; cat "$LOG"; grep FAIL "$S/nav.txt" || true`, bad);
+    expect(run('02-monasteries')).toMatch(/check state:monasteries[\s\S]*STATE FAIL .*02-monasteries\.png: FAIL count 1 \/ export 2/); expect(run('17-tags')).not.toContain('check state:');
+    for (const n of new Set(FRAMES.filter((l) => l.length > 4).map((l) => l[1].slice(3)))) if (!['card', 'eparchy', 'publications', 'tags', 'chronicle'].includes(n)) expect(Object.keys(CHECKS as object), n).toContain(`state:${n}`);
+  });
+  it('the parallels frame wants its sheet, closes it after the shot; the marks «Я тут був» are taken off after theirs', () => {
+    const calls = (steps: string) => runLib(`shot_frame "$S/10-x.png" 10-x /x ready ${steps}; cat "$LOG"`, { overlays: 'dialog' }).split('\n');
+    const p = calls('do:parallels'), v = calls('do:visitLavras');
+    expect(p.indexOf('do closeSheet')).toBeGreaterThan(p.findIndex((c) => c.startsWith('capture'))); expect(v.indexOf('do unvisitLavras')).toBeGreaterThan(v.findIndex((c) => c.startsWith('capture')));
+  });
+  it('the shoot has jobs of its own (tags store / extra); the ring of API 34 shoots nothing', () => {
+    expect(readFileSync('scripts/emulator_smoke.sh', 'utf8')).not.toMatch(/emu_store/);
+    expect(readFileSync('.github/workflows/emulator.yml', 'utf8')).toMatch(/\(matrix\.tag == 'store' \|\| matrix\.tag == 'extra'\) && 'emu_frames\.sh'/);
   });
   it('the article frames use raLead with its fault line; «Трансляції» has its own', async () => {
     // @ts-expect-error - plain .mjs
@@ -270,6 +282,6 @@ describe('CD S406 Q9: the assembly with no frames never imports PIL (the release
     const r = spawnSync('python3', ['-I', '-c', `import sys, runpy; sys.modules['PIL'] = None; sys.argv = ['store_assemble.py', '--play', ${JSON.stringify(empty)}]; runpy.run_path('scripts/store_assemble.py', run_name='__main__')`], { encoding: 'utf8' });
     expect(r.stderr).not.toMatch(/PIL/);
     expect(r.status).toBe(0);
-    expect(r.stdout).toMatch(/history 1-0-24-scripture-android: SKIPPED/);
+    expect(r.stdout).toMatch(/history 1-0-25-scripture-android: SKIPPED/);
   });
 });

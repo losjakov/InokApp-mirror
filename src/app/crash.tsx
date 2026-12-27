@@ -18,7 +18,8 @@ import { isNative } from '@/native/platform';
  *    it, «На головну», «Надіслати»); the tab bar and Back keep working. Code R-…
  *  - a render error outside every route (the app shell) -> `CrashBoundary` -> THE stop screen; its «Спробувати ще раз» = Home
  *    (`location.replace('/')`), never a reload of the same URL (1.0.22: the chapter crash looped there).
- *  - the WebView renderer gone (Android RenderGuard recreates the activity, `window.inokNativeCrash`) -> kept + the note.
+ *  - the WebView renderer gone (Android RenderGuard recreates the activity, `window.inokNativeCrash`) -> kept + the note; KILLED by the system
+ *    for memory (A-292 (3)) = no fault: the same address opens again, nothing shown, nothing kept, one report.
  * A screen error or a stop is KEPT: the next launch shows a closable card at the top of Home (`CrashCard`), never a full screen.
  * Safe start: the same kept code twice within LOOP_MS of a start -> the next start opens Home and restores no screen; reset after HEALTHY_MS.
  * Every view shows THE SAME facts as the «Надіслати розробнику» text (errorReport.ts `reportLines`, one source).
@@ -243,6 +244,15 @@ export function reportQuietly(err: unknown, src: CrashSource, gl = false): void 
 /** A-245 test seam (screens and the device walks): `inok.plant` = 'reject' | 'throw' | 'render:<path>' | 'shell' - a planted failure */
 export function planted(): string { try { return localStorage.getItem('inok.plant') ?? ''; } catch { return ''; } }
 
+/** A-292 (3): the address to open again after a system kill -> its one listener (links.ts); told before it listens = handed over then */
+let again: ((address: string) => void) | null = null;
+let waiting: string | null = null;
+export function onReopen(f: (address: string) => void): () => void {
+  again = f;
+  if (waiting) { const a = waiting; waiting = null; f(a); }
+  return () => { if (again === f) again = null; };
+}
+
 /** Once, first thing in main.tsx: the global handlers, the native renderer hook, safe start, the reports kept offline. */
 export function installCrashGuard(): void {
   if (deathReload(isNative(), here())) noteWebDeath(here());
@@ -258,10 +268,16 @@ export function installCrashGuard(): void {
     if (routeMapGlFailure(why)) { reportQuietly(why, 'promise', true); return; }
     reportCrash(why, 'promise', 'note');
   });
-  (window as { inokNativeCrash?: (code: string, path?: string) => void }).inokNativeCrash = (code, path) => {
-    if (path) noteWebDeath(path); // A-254 (3): Android's renderer death on that screen
-    const c: Crash = { code, line: '', where: '', at: new Date().toISOString(), path: path || here() };
+  (window as { inokNativeCrash?: (code: string, path?: string, address?: string, priority?: number) => void }).inokNativeCrash = (code, path, address, priority) => {
+    const loop = !!path && noteWebDeath(path); // A-254 (3): Android's renderer death on that screen
+    const killed = code === 'RPG-KILLED';
+    const c: Crash = { code, line: killed && priority != null && priority >= 0 ? `renderer priority at exit ${priority}` : '', where: '', at: new Date().toISOString(), path: path || here() };
     console.error(`InokBoot: error ${code}`);
+    if (killed && !loop) { // the same screen twice in 60 s = as a fault: «Головна» + the card
+      sendAuto(c);
+      if (address) { if (again) again(address); else waiting = address; }
+      return;
+    }
     save(c); sendAuto(c); showNote(c);
   };
   // A-182: a map GL failure kept by 1.0.18 (it showed the stop screen) is not shown again; any other kept error = the Home card

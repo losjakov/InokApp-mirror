@@ -296,4 +296,26 @@ RL=$(adb logcat -d 2>/dev/null | grep -a -c "Failed to open database" || true)
 RT=$(adb logcat -d 2>/dev/null | grep -a "database closed with the activity\|database locked on open" | sed 's/.*InokBoot: //' | head -3 | tr '\n' ' ')
 echo "recreate during import: $RH closed=${RC:-0} failed-opens=${RL:-0} [$RT]" >> "$L"
 [ "$RH" = home ] && [ "${RC:-0}" -ge 1 ] && step recreate-import ok || step recreate-import "FAIL:$RH closed=${RC:-0} failed=${RL:-0}"
+# ---- cloud_52 T12 (A-292 (3)): the system takes the page's memory back = `kill -9` of the WebView's renderer (root) -> RPG-KILLED, the SAME chapter at
+#      its verse, no note and no card; the same screen killed again within 60 s = a loop: «Головна» + the note; a page once started by a link:
+#      killed on ANOTHER screen, it opens that screen (the old link is not followed again)
+rkill() { local p; p=$(adb shell ps -A -o PID,NAME 2>/dev/null | tr -d '\r' | awk '/sandboxed_process/ {print $1}' | tr '\n' ' '); echo "renderers killed: [$p]" >> "$L"; [ -n "$p" ] && adb shell kill -9 $p; }
+gone() { adb logcat -d 2>/dev/null | grep -a "InokBoot: after RPG" | tail -1 | sed 's/.*InokBoot: //' | tr -d '\r'; }
+CARDS="String(document.querySelectorAll('[data-testid=crash-note], [data-testid=crash-card], [data-testid=crash]').length)"
+fresh 12; node "$NAV" go /bible/mt/10 >> "$L" 2>&1; waitfor '[data-testid=rv-24]' 30; sleep 2
+ev "(Array.from(document.querySelectorAll('[data-testid=rv-24]')).pop().scrollIntoView({ block: 'start' }), 'at 24')" >> "$L"; sleep 4
+adb logcat -c 2>/dev/null || true; rkill; sleep 3; waitfor '[data-testid=rv-24]' 40; sleep 3
+KU=$(ev "location.pathname"); KN=$(ev "$CARDS"); KG=$(gone)
+KV=$(ev "(() => { const e = Array.from(document.querySelectorAll('[data-testid=rv-24]')).pop(); if (!e) return 'none'; const y = e.getBoundingClientRect().top; return (y > 20 && y < innerHeight * 0.6 ? 'at ' : 'off ') + Math.round(y); })()")
+adb exec-out screencap -p > "$OUT/a292_killed.png"; echo "a292 killed: url=$KU verse24=$KV cards=$KN log=[$KG]" >> "$L"
+case "$KU|$KV|$KN|$KG" in '/bible/mt/10|at '*'|0|after RPG-KILLED: opens /bible/mt/10,'*) step a292-killed ok;; *) step a292-killed "FAIL:$KU $KV cards=$KN [$KG]";; esac
+rkill; sleep 3; waitfor '[data-testid=crash-note]' 20 && LN=note || LN=none; LU=$(ev "location.pathname")
+adb exec-out screencap -p > "$OUT/a292_loop.png"; echo "a292 killed twice in 60 s: url=$LU $LN" >> "$L"
+[ "$LU|$LN" = "/home|note" ] && step a292-loop ok || step a292-loop "FAIL:$LU $LN"
+ev "(localStorage.removeItem('inok.crash'), 'cleared')" >> "$L"; sleep 65 # more than a minute since both deaths (RenderGuard's own count)
+adb shell am force-stop "$PKG"; sleep 2; adb logcat -c 2>/dev/null || true
+adb shell am start -n "$PKG/.MainActivity" -a android.intent.action.VIEW -d "https://inok.info/monasteries/" > /dev/null; sleep 12; SU=$(ev "location.pathname")
+node "$NAV" go /bible/jn/3 >> "$L" 2>&1; waitfor '[data-testid=rv-1]' 30; sleep 3; rkill; sleep 3; waitfor '[data-testid=rv-1]' 40; sleep 2
+OU=$(ev "location.pathname"); echo "a292 started by a link: $SU, then killed on /bible/jn/3 -> $OU [$(gone)]" >> "$L"
+[ "$OU" = /bible/jn/3 ] && step a292-link ok || step a292-link "FAIL:$OU"
 [ "$RES" = ok ] && echo "chapter ok" >> "$L" || echo "chapter $RES" >> "$L"

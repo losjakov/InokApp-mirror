@@ -25,7 +25,8 @@
     for (let i = 0; i < 400; i++) {
       await wait(10);
       const h = pg.querySelector('[data-testid=bs-results] .bs__hit'); const c = pg.querySelector('[data-testid=bs-count]');
-      if (h && c && (first || c.textContent !== ask.prev)) { ask.prev = c.textContent; return { ms: Math.round(performance.now() - t0 - pause), n: pg.querySelectorAll('.bs__hit').length }; }
+      // 1.0.25: the last rows stay while the next search runs (`aria-busy`), the count is empty meanwhile
+      if (h && c && !pg.querySelector('[data-testid=bs-results][aria-busy]') && (first || c.textContent !== ask.prev)) { ask.prev = c.textContent; return { ms: Math.round(performance.now() - t0 - pause), n: pg.querySelectorAll('.bs__hit').length }; }
     }
     return { ms: -1, n: 0 };
   };

@@ -14,9 +14,10 @@ import { useBackCloses } from '@/app/nav';
  * button at its foot that only closes (`tests/unit/a284.test.ts`).
  * T2 (A-271): `onBack` = the sheet's content has turned to a second step - an arrow (48 px, spoken `back`) before the title; the system Back / the
  * gesture do the same (above Ionic's own «close the overlay», priority 100). The title takes the focus when the content turns.
+ * T10 (A-290): `under` = a line of the fixed head under the title row (the way to the list's second part).
  */
-export function FormSheet({ open, onClose, title, testId, done, onDone, onBack, back, children }: {
-  open: boolean; onClose: () => void; title: string; testId: string; done?: string; onDone?: () => void; onBack?: () => void; back?: string; children: ReactNode;
+export function FormSheet({ open, onClose, title, testId, done, onDone, onBack, back, under, children }: {
+  open: boolean; onClose: () => void; title: string; testId: string; done?: string; onDone?: () => void; onBack?: () => void; back?: string; under?: ReactNode; children: ReactNode;
 }) {
   const id = useId();
   const [off, setOff] = useState(false);
@@ -41,6 +42,7 @@ export function FormSheet({ open, onClose, title, testId, done, onDone, onBack, 
               <h2 id={`${id}-t`} ref={head} tabIndex={-1} className="form-sheet__title">{title}</h2>
               {done && <button type="button" className="form-sheet__done" onClick={onDone ?? onClose} data-testid={`${testId}-top-done`}>{done}</button>}
             </div>
+            {under}
           </div>
           <div className="form-sheet__scroll" ref={words} onScroll={(e) => setOff(e.currentTarget.scrollTop > 2)} data-testid={`${testId}-scroll`}>
             {children}{/* the body ends with its own `.form-sheet__actions` (the state of its buttons is the body's) */}

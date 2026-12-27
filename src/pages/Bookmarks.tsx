@@ -69,7 +69,7 @@ export function BookmarksPage() {
       ],
     });
   };
-  const chapters = (n: number) => tCount(t, lang, 'scripture.chapters_n', n);
+  const chapters = (n: number) => tCount(t, lang, 'scripture.chapters_n', n).replace(/ /g, '\u00a0'); // C3: «1 глава» never apart
   return (
     <IonPage>
       <PageHeader title={t('bookmarks.title')} end={<IonButton fill="clear" onClick={tools.menu} aria-label={t('quotes.menu_a11y')} data-testid="bm-page-menu"><IonIcon slot="icon-only" icon={ellipsisVertical} aria-hidden="true" /></IonButton>} />

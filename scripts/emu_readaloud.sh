@@ -44,6 +44,7 @@ if [ "$xy" != none ] && [ -n "$xy" ]; then
   adb exec-out screencap -p > "$D/ra_playing.png"
   P1=$(session); F1=$(fgs)
   NOVOICE=$(ev "document.querySelector('ion-alert') ? 'alert: ' + document.querySelector('ion-alert').textContent.slice(0, 80) : 'no alert'"); echo "message: $NOVOICE" >> "$L"
+  WAY=$(ev "$(cat "$ROOT/scripts/ra_back.js")"); echo "way back (A-283): $WAY; session=$(session)" | tee -a "$L"; adb exec-out screencap -p > "$D/ra_back.png"
   adb shell input keyevent 26; sleep 6; adb shell input keyevent 224; sleep 3; state "locked"; P2=$(session)
   echo "media button session: $(adb shell dumpsys media_session 2>/dev/null | grep -m1 -iE 'media button session is' | tr -d '\r')" | tee -a "$L"
   adb exec-out screencap -p > "$D/ra_locked.png"
@@ -56,6 +57,7 @@ if [ "$xy" != none ] && [ -n "$xy" ]; then
   ev "(document.querySelector('[data-testid=ra-stop]') || { click() {} }).click(), 'stop tapped'" >> "$L"; sleep 3; state "stopped"; P5=$(session)
   echo "states: playing=$P1 locked=$P2 pause=$P3 play=$P4 stopped=$P5 fg=$F1" >> "$L"
   [ "$P1" = 3 ] || RES="FAIL:not playing after «Слухати» ($P1)"
+  [ "$RES" = ok ] && case "$WAY" in ok*) ;; *) RES="FAIL:the way back: $WAY";; esac
   [ "$RES" = ok ] && { [ "$P2" = 3 ] || RES="FAIL:stopped when the screen locked ($P2)"; }
   [ "$RES" = ok ] && { [ "$P3" = 2 ] && [ "$P4" = 3 ] || RES="FAIL:controls pause=$P3 play=$P4"; }
   [ "$RES" = ok ] && { [ "$F1" = isForeground=true ] || RES="FAIL:service not in the foreground ($F1)"; }

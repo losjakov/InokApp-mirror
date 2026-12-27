@@ -806,7 +806,9 @@ h2.more__group { margin: 14px 16px 2px; font-size: var(--inok-type-caption); fon
 .wide-link__icon { flex: 0 0 auto; display: flex; font-size: 24px; color: var(--ion-color-primary); }
 .wide-link__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .wide-link__title { font-size: var(--inok-type-title); font-weight: 600; }
-.wide-link__sub { font-size: var(--inok-type-secondary); color: var(--ion-color-step-600, var(--ion-background-color-step-600, var(--ion-text-color))); overflow-wrap: anywhere; }
+.wide-link__sub { font-size: var(--inok-type-secondary); color: var(--ion-color-step-600, var(--ion-background-color-step-600, var(--ion-text-color))); }
+.wide-link__title, .wide-link__sub, .cal-hd__date, .rd-label__in { overflow-wrap: normal; } /* useWholeWords.ts */
+.rd-label__in[data-long="1"], .wide-link__title[data-long="1"], .wide-link__sub[data-long="1"], .cal-hd__date[data-long="1"] { overflow-wrap: anywhere; }
 .wide-link__end { flex: 0 0 auto; font-size: 18px; color: var(--ion-color-medium); }
 .sections__list { display: flex; flex-direction: column; gap: 12px; padding: 16px; max-width: 760px; margin: 0 auto; }
 .section-card { display: flex; align-items: center; gap: 16px; width: 100%; padding: 18px 14px 18px 16px; border: 1px solid var(--ion-color-step-150, var(--ion-background-color-step-150, #ddd)); border-radius: 16px;

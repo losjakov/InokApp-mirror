@@ -1,27 +1,25 @@
 import { test, expect } from '@playwright/test';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 // @ts-expect-error - a plain ESM module of scripts/ (no types): THE store actions / read-backs
 import { ACTIONS, CHECKS } from '../scripts/store_checks.mjs';
 import { KYIV, localPictures, picturesSettled } from './shared';
 
 /**
- * cloud_40 (A-129, C1): the App Store frames 04-eparchy / 05-map that a GPU-less CI simulator cannot draw (WebGL), made from the SAME code in
- * the browser engine with the DEVICE's own layout numbers, measured by the simulator in the same run (`insets-<device>.json`: the safe-area
- * insets, the root text size WKWebView takes from -apple-system-body, the CSS viewport, the scale) - so every row sits where it sits on the
- * device. The iPhone's marks (status bar, home indicator) are NOT drawn here: scripts/appstore_join.py cuts them from that run's real
- * simulator frames of the same size, theme and language. The line-up = scripts/store_frames.txt (phone = iPhone, tablet = iPad).
+ * cloud_40 (A-129, C1), cloud_52 (FRAMES §3a): the App Store frames that a GPU-less CI simulator cannot draw (WebGL: the map, the eparchy's small
+ * map) = the lines of scripts/store_frames.txt marked `join`, made from the SAME code in the browser engine with the DEVICE's own layout
+ * numbers, measured by the simulator in the same run (`insets-<device>.json`: the safe-area insets, the root text size WKWebView takes from
+ * -apple-system-body, the CSS viewport, the scale) - so every row sits where it sits on the device. The marks (status bar, home indicator) are
+ * NOT drawn here: scripts/appstore_join.py cuts them from that run's real simulator frame of the same size, theme and language.
  */
 const INSETS = process.env.INSETS ?? '';
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
 const OUT = process.env.APPSTORE_RAW ?? new URL('./out/appstore_raw/', import.meta.url).pathname;
 const frames = readFileSync(new URL('../scripts/store_frames.txt', import.meta.url), 'utf8').split('\n')
-  // cloud_51 RUN 2: the 1.0.24 line-up's 04-calendar / 05-bookmarks matched «0[45]-» and were shot here too (no seeds: «bm-page-add» not found,
-  // 3 failed - never a gate, the simulator's frames stand) -> only the frames a GPU-less simulator cannot draw: the eparchy and the map
-  .filter((l) => /^(phone|tablet)\|0[45]-(eparchy|map)\|/.test(l)).map((l) => l.split('|'));
+  .filter((l) => !l.startsWith('#') && l.endsWith('|join')).map((l) => l.split('|'));
 type Insets = { top: number; right: number; bottom: number; left: number; rootPx: number; w: number; h: number; dpr: number };
 
-// cloud_44 (A-168 (3)): the 6.3-inch iPhone gets its OWN 04 / 05 at its own measured numbers (never the 6.9-inch frames scaled - 1.0.17 had those)
-for (const [set, device] of [['phone', 'iphone'], ['phone', 'iphone63'], ['tablet', 'ipad']] as const) for (const lang of ['uk', 'ru', 'en'] as const) {
+// cloud_44 (A-168 (3)): the 6.3-inch iPhone gets its OWN frames at its own measured numbers (never the 6.9-inch frames scaled - 1.0.17 had those)
+for (const [device, sets] of [['iphone', ['iphone', 'iphone_extra']], ['iphone63', ['iphone63']], ['ipad', ['ipad']]] as const) for (const lang of ['uk', 'ru', 'en'] as const) {
   test(`${device} ${lang}`, async ({ browser }) => {
     test.skip(!INSETS, 'INSETS=<dir> (the simulator run\'s insets-<device>.json)');
     const ins: Insets = JSON.parse(readFileSync(`${INSETS}/insets-${device}.json`, 'utf8'));
@@ -40,9 +38,8 @@ for (const [set, device] of [['phone', 'iphone'], ['phone', 'iphone63'], ['table
     }, { i: ins, l: lang });
     await localPictures(page);
     const act = (name: string) => page.evaluate(async (x) => String(await (0, eval)(x)), ACTIONS[name]);
-    const check = (name: string) => page.evaluate((x) => String((0, eval)(x)), CHECKS[name]);
-    mkdirSync(`${OUT}/${lang}/${device}`, { recursive: true });
-    for (const [, name, path, ready, steps] of frames.filter((f) => f[0] === set)) {
+    const check = (name: string) => page.evaluate(async (x) => String(await (0, eval)(x)), CHECKS[name]);
+    for (const set of sets) for (const [, name, path, ready, steps] of frames.filter((f) => f[0].split(',').includes(set))) {
       await page.goto(path);
       await expect(page.locator(ready).locator('visible=true').last()).toBeVisible({ timeout: 60_000 });
       if (name.includes('map')) await expect(page.getByTestId('map').locator('visible=true')).toHaveAttribute('data-drawn', '1', { timeout: 60_000 });
@@ -55,9 +52,10 @@ for (const [set, device] of [['phone', 'iphone'], ['phone', 'iphone63'], ['table
       await expect.poll(() => check('photos'), { timeout: 30_000 }).toBe('ok');
       await expect.poll(() => check('overlays'), { timeout: 20_000 }).toBe('clear');
       expect(await check('lang')).toBe(lang);
+      const st = `state:${name.slice(3)}`; if (st in CHECKS) await expect.poll(() => check(st), { timeout: 15_000, message: `${lang} ${name}` }).toBe('ok'); // FRAMES §4: the same as on a device
       expect(await check('crash')).toBe('none');
       await page.mouse.move(0, 0); await page.waitForTimeout(500);
-      await page.screenshot({ path: `${OUT}/${lang}/${device}/${name}.png` });
+      await page.screenshot({ path: `${OUT}/${lang}/${set}/${name}.png` });
     }
     await page.close();
   });

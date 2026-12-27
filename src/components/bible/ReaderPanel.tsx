@@ -1,4 +1,5 @@
 import { IonButton, IonToggle } from '@ionic/react';
+import { OPENBIBLE } from '@/components/bible/Parallels';
 import { useId, type ReactNode } from 'react';
 import { FormSheet } from '@/components/FormSheet';
 import { useManifest } from './useBible';
@@ -83,7 +84,7 @@ export function ReaderPanel({ open, onClose, s, set, sample, hasReading, groundS
             <summary>{t('scripture.about_text')}</summary>
             <ul>{m.texts.filter((x) => x.key !== 'csg').map((x) => <li key={x.key}><b>{name(x.key as OfferedText)}</b>: {x.name}{editionOf(x.edition) ? `. ${editionOf(x.edition)}` : ''}</li>)}</ul>
             <p className="rpanel__fonts" data-testid="rp-fonts">{t('scripture.fonts')}</p>{/* T10: the licence texts ship in the app: public/licenses/ */}
-            <p className="rpanel__fonts" data-testid="rp-lists">{t('scripture.forms_source')}</p>
+            <p className="rpanel__fonts" data-testid="rp-lists">{t('scripture.forms_source')}<br />{t('par.source', { list: `${t('par.eusebius')}; ${OPENBIBLE}` })}</p>
           </details>
         )}
       </div>

@@ -84,6 +84,9 @@ export function CoverImage({ code, url, alt, className, version, small, keep, fu
     return () => io.disconnect();
   }, [inScope]);
   const shown = !!res?.src;
+  // C5 (cloud_52): outside a card / an article the picture is there only once ITS observer said «visible»: the browser's own lazy loading on top
+  // left a cover 16 of 56 px in view «pending» (the emulator's WebView)
+  const load = inScope ? 'lazy' : 'eager';
   useEffect(() => { onShown?.(shown); }, [onShown, shown]);
   const key = `${code}|${url}`;
   const wait = res && res.src === null ? res : null;
@@ -98,9 +101,9 @@ export function CoverImage({ code, url, alt, className, version, small, keep, fu
         ? <button type="button" className="photo-open" onClick={() => (typeof openable === 'object' && 'open' in openable ? openable.open(res.src!)
             : setViewer(onePhoto(code, url!, res.src!, alt, openable === true ? null : openable.full)))}
             aria-label={typeof openable === 'object' && 'open' in openable ? openable.label : alt ? `${t('photos.open')}: ${alt}` : t('photos.open')} data-testid="photo-open">
-            <img src={res.src} alt={alt} loading="lazy" onError={lost} />
+            <img src={res.src} alt={alt} loading={load} onError={lost} />
             <span className="over-photo photo-open__hint" aria-hidden="true"><IonIcon icon={expandOutline} aria-hidden="true" /></span></button>
-        : <img src={res.src} alt={alt} loading="lazy" onError={lost} />)
+        : <img src={res.src} alt={alt} loading={load} onError={lost} />)
         : wait && url && !(small && fallback) ? <PhotoWait r={wait} full={full} onLoad={() => setManual(true)} />
         : fallback}
       {openable && !(typeof openable === 'object' && 'open' in openable) && <PhotoViewer set={viewer} onClose={() => setViewer(null)} />}

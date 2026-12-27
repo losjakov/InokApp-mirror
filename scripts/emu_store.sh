@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # emu_store.sh - the Google Play screenshots from the REAL app (1.0.1 A-68; 1.0.2 A-75: N8 no mobile icon, uk words read back, frame 06 = ART; 1.0.3 A-78: map 03 = the three lavras, tablet 06 at the selected row, colours read back) on the Actions emulator, by A-68 (ref/DECISIONS_8.md) and Google Play
 # Help 1078870: the live export, NO captions / frames / overlays, no dialog over a screen (the A-64 / A-67 soft questions are answered
-# before the run through the app's own settings), status bar in demo mode, gesture navigation. Called by scripts/emulator_smoke.sh on the
-# required API 34 image, after its checks, with the app already imported. Three sets, each in uk / ru / en (the app's language switched):
+# before the run through the app's own settings), status bar in demo mode, gesture navigation. Called by scripts/emu_frames.sh in a job
+# of its own (API 34 google_apis, tags `store` / `extra`; cloud_52: the ring of API 34 shoots nothing), the app already imported. Three sets, each in uk / ru / en (the app's language switched):
 #   phone     8 shots 1080 x 1920 portrait (9:16), 480 dpi = 360 x 640 dp
-#   tablet7   7 shots 1920 x 1080 LANDSCAPE (16:9), 320 dpi = 960 x 540 dp (two-pane)
-#   tablet10  7 shots 1920 x 1080 landscape, 240 dpi = 1280 x 720 dp (two-pane) - two REAL profiles, never one image in both slots
+#   tablet7   8 shots 1920 x 1080 LANDSCAPE (16:9), 320 dpi = 960 x 540 dp (two-pane)
+#   tablet10  8 shots 1920 x 1080 landscape, 240 dpi = 1280 x 720 dp (two-pane) - two REAL profiles, never one image in both slots
 # 1.0.11 (A-120 (4), A-122): THE line-up = scripts/store_frames.txt (the dark «Головна» first in every set); the frame's shooting and its
 # read-backs = scripts/store_lib.sh (shared with the App Store set of the iOS simulator, scripts/ios_sim_tour.sh).
 # The emulator's display stops at 1920 px, so a set that keeps a system navigation area at the bottom is shot TALLER by that area
@@ -13,7 +13,7 @@
 # Then the launcher (A-69): the app's label under its icon = «inok.info» (uiautomator) + its picture.
 # Output: $OUT/store/<lang>/<set>/<NN>-<screen>.png, sizes.txt (every rule checked per file), home-label.png, label.txt. Nothing is uploaded.
 set -u
-OUT="${1:?out dir}"; ROOT="$(cd "$(dirname "$0")/.." && pwd)"; PKG=info.inok.app
+OUT="${1:?out dir}"; WHICH="${2:-store}"; ROOT="$(cd "$(dirname "$0")/.." && pwd)"; PKG=info.inok.app
 S="$OUT/store"; mkdir -p "$S"
 ART=${STORE_ARTICLE:-3641} # cloud_50 T9 (A-251): «Бог покликав мене, і я пішов» (the article frames read aloud; was 1832, A-122)
 capture() { adb exec-out screencap -p > "$1"; }
@@ -80,25 +80,24 @@ shoot_set() { # set W H density
   # cloud_38 D16: a size / density change with pages (the map) kept in the WebView's stack drew the 1.0.11 map frames in a corner - every set
   # starts from a FRESH app process at its final size (the settings, language included, live in Preferences and come back with it)
   adb shell am force-stop $PKG; sleep 2; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 12; demo_all
-  local lists=phone; [ "$set" = phone ] || lists=tablet
   for lang in uk ru en; do
     local d="$S/$lang/$set"
     set_lang "$lang"
     units_ok "$lang" || return 1
-    shoot_frames "$lists" "$d" "$lang" || return 1
-    # cloud_50 T9 (A-251 (3)): the /app/versions/ «search» frame - Android phone, uk (the site's tags / chronicle frames are kept, not re-shot)
-    if [ "$set" = phone ] && [ "$lang" = uk ]; then extra_frame search "$S/history/phone/search.png"; fi
+    shoot_frames "$set" "$d" "$lang" || return 1
     # N8: the status bar of the first frame (Wi-Fi full, battery 100, no mobile icon) - the strip PNG is the evidence
-    local b; b=$(statusbar); echo "first frame $set/$lang: statusbar=$b" >> "$S/demo.txt"; strip "$d/01-home-dark.png" "$S/statusbar-$set-$lang.png"
+    local b; b=$(statusbar); echo "first frame $set/$lang: statusbar=$b" >> "$S/demo.txt"; strip "$(ls "$d"/*.png | head -1)" "$S/statusbar-$set-$lang.png"
     statusbar_ok "$b" || { echo "FIRST FRAME FAIL $set/$lang: statusbar=$b" >> "$S/nav.txt"; return 1; }
   done
   echo "$set $W $H" >> "$S/sets.txt"
 }
 
-shoot_set phone 1080 1920 480 && shoot_set tablet7 1920 1080 320 && shoot_set tablet10 1920 1080 240 \
+# cloud_52 T13a (FRAMES §3b): `store` = the three upload sets + the launcher; `extra` = the frames for the site only (never uploaded)
+if [ "$WHICH" = extra ]; then shoot_set phone_extra 1080 1920 480; else shoot_set phone 1080 1920 480 && shoot_set tablet7 1920 1080 320 && shoot_set tablet10 1920 1080 240; fi \
   || echo "store shots STOPPED early: $(grep -E '^(FIRST FRAME|UNITS|COLOUR|PHOTOS MODE) FAIL' "$S/nav.txt" | tail -1)" | tee -a "$S/demo.txt"
 adb shell wm size reset; adb shell wm density reset; demo exit
 
+if [ "$WHICH" = store ]; then
 # A-69: the launcher - the label under the icon is the whole «inok.info» (the app list, uk system language as the emulator's)
 set_lang uk
 adb shell wm size 1080x1920; adb shell wm density 480; sleep 4; demo_all
@@ -109,10 +108,11 @@ LABEL=$(grep -o 'text="inok\.info"' "$S/launcher.xml" | head -1)
 OLD=$(grep -o 'text="Монастир[^"]*"' "$S/launcher.xml" | head -1)
 echo "launcher label: ${LABEL:-NOT FOUND} (old name: ${OLD:-none})" | tee "$S/label.txt"
 adb shell wm size reset; adb shell wm density reset; demo exit; adb shell input keyevent 3
+fi
 
 # every rule per file (A-68): exact 9:16 / 16:9, short side >= 1080, PNG 24-bit without alpha, <= 8 MB; counts = the shot lines of store_frames.txt
-python3 "$ROOT/scripts/store_png.py" "$S" | tee "$S/sizes.txt"
+python3 "$ROOT/scripts/store_png.py" "$S" "--$WHICH" | tee "$S/sizes.txt"
 store_summary | tee -a "$S/sizes.txt"
-echo "status bar (N8): $(grep -m1 '^first frame phone/uk: statusbar' "$S/demo.txt" | sed 's/.*statusbar=//')" | tee -a "$S/sizes.txt"
+echo "status bar (N8): $(grep -m1 '^first frame [a-z0-9_]*/uk: statusbar' "$S/demo.txt" | sed 's/.*statusbar=//')" | tee -a "$S/sizes.txt"
 grep -h 'STOPPED' "$S/demo.txt" 2>/dev/null | tee -a "$S/sizes.txt" || true
-cat "$S/label.txt" >> "$S/sizes.txt"
+cat "$S/label.txt" >> "$S/sizes.txt" 2>/dev/null || true

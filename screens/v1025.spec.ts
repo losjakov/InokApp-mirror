@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
-import { ANDROID_UA, longPress } from './shared';
-import { onShown, settled } from './settle';
-import { androidBack, axe0, brokenWords, I18N, keep, OUT, seedBookmarks, shown, tapWords } from './help';
+import { ANDROID_UA, fakeSpeech, longPress } from './shared';
+import { onShown, settled, watchTransitions } from './settle';
+import { androidBack, axe0, brokenWords, cutWords, I18N, keep, OUT, seedBookmarks, shown, tapWords } from './help';
 
 /**
  * cloud_52 - the 1.0.25 screens (A-269 ... A-293): what the browser can prove; the native halves are the device walks (emu_writes.sh,
@@ -334,7 +334,7 @@ test.describe('T3 A-272 the place read, kept right', () => {
     await page.goto('/articles'); await shown(page, '[data-testid^=arow-]').first().click();
     const pos = () => page.evaluate(() => { const c = [...document.querySelectorAll('.ion-page:not(.ion-page-hidden) article')].filter((e) => e.getClientRects().length).pop(); return c ? Math.round(c.getBoundingClientRect().top) : null; });
     await expect.poll(pos, { timeout: 30_000 }).not.toBeNull(); await page.waitForTimeout(1500);
-    await page.mouse.move(200, 500); for (let i = 0; i < 20; i++) { await onShown(page, 'home-map').waitFor(); await page.mouse.wheel(0, 100); await page.waitForTimeout(1050); } // 20 s and past the first screen = «started»
+    await page.mouse.move(200, 500); for (let i = 0; i < 20; i++) { await page.mouse.wheel(0, 100); await page.waitForTimeout(1050); } // 20 s and past the first screen = «started»
     const was = await pos();
     await page.locator('ion-tab-button[tab=more]').click(); await page.waitForTimeout(1500);
     await page.goBack(); await page.waitForTimeout(1500);
@@ -647,5 +647,414 @@ test.describe('T8 the searches', () => {
     await box.fill('« — »'); await page.waitForTimeout(200); await expect(rows).toHaveCount(1);
     await box.fill('верблюд'); await expect(rows).toHaveCount(0);
   });
+  });
+});
+
+// ---- T10 (A-285, A-287, A-290). RED on v1.0.24: one row that scrolls sideways with no numbers, no doors, no parallel places
+test.describe('T10 the choice of the text and the place; the parallel places', () => {
+  const HITS = `${PAGE} [data-testid^=bs-hit-]`;
+  /** a verse of the chapter in FRONT (the page under it stays in the tree, hidden) */
+  const seen = (p: Page, v: number) => p.locator(`${PAGE} [data-testid=bible-chapter] [data-v="${v}"]:visible`);
+  const n = async (p: Page, id: string) => Number(/(\d+)$/.exec((await shown(p, `[data-testid=bs-scope-${id}]`).innerText()).trim())?.[1] ?? -1);
+  const openCh = async (p: Page, path: string) => { await p.goto(path); await shown(p, '[data-testid=bible-chapter] [data-v="1"]').waitFor({ timeout: 30_000 }); };
+  const findIn = async (p: Page, w: string) => { await shown(p, '[data-testid=rd-find-open]').click(); await shown(p, '[data-testid=find-field]').fill(w); };
+  /** every choice of the rows inside the screen, nothing wider than it, each >= 44 px high */
+  const rowsFit = (p: Page) => p.evaluate((pg) => { const xs = Array.from(document.querySelectorAll<HTMLElement>(`${pg} .ss-chip`)).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
+    return { n: xs.length, out: xs.filter((r) => r.left < 0 || r.right > innerWidth + 0.5 || r.height < 43.5).length, wide: document.documentElement.scrollWidth > innerWidth + 1 }; }, PAGE);
+
+  for (const l of LOOKS) test.describe(l.name, () => {
+    test.use(use(l, 'ru-RU'));
+    test('«якорь» in Hebrews 13 (cs + ru): not here -> the rows -> the book -> Heb 6:19 lit; Back = the find as it was', async ({ page }) => {
+      await bigText(page, l.font);
+      await watchTransitions(page); await keep(page, 'reader.v1', { text: 'ru', second: 'cs' });
+      await openCh(page, '/bible/hebr/13');
+      await findIn(page, 'якорь');
+      await expect(shown(page, '[data-testid=find-none]')).toHaveText(I18N.ru['find.none'], { timeout: 15_000 });
+      await expect.poll(() => n(page, 'all'), { timeout: 15_000 }).toBe(4);
+      expect([await n(page, 'book'), await rowsFit(page)]).toEqual([1, { n: 8, out: 0, wide: false }]);
+      await page.screenshot({ path: `${OUT}find-panel__${l.name}.png` });
+      await axe0(page, '[data-testid=bible-chapter]');
+      await shown(page, '[data-testid=bs-scope-book]').click();
+      await expect(page).toHaveURL(/\/bible\/hebr$/);
+      await expect(page.locator(HITS)).toHaveCount(1, { timeout: 15_000 });
+      await expect(shown(page, '[data-testid=bs-scope-chapter]')).toHaveText(/0$/);
+      expect((await rowsFit(page)).out).toBe(0);
+      await settled(page); await page.screenshot({ path: `${OUT}find-results__${l.name}.png` });
+      await axe0(page, '[data-testid=bible-book]');
+      await page.locator(HITS).click();
+      await expect(seen(page, 19)).toHaveClass(/rv--lit/, { timeout: 15_000 });
+      await page.goBack(); await expect(page).toHaveURL(/\/bible\/hebr$/); await expect(page.locator(HITS)).toHaveCount(1);
+      await page.goBack(); await expect(page).toHaveURL(/hebr\/13$/); await settled(page);
+      await expect(shown(page, '[data-testid=find-field]')).toHaveValue('якорь');
+      await expect(shown(page, '[data-testid=find-panel]')).toBeVisible();
+      await androidBack(page); // the find's own Back, the page stays
+      await expect(shown(page, '[data-testid=rd-line]')).toBeVisible(); await expect(page).toHaveURL(/hebr\/13$/);
+    });
+    test('«Христос» in Hebrews 13: two doors with their numbers, verses; the results hold as many', async ({ page }) => {
+      await bigText(page, l.font);
+      await keep(page, 'reader.v1', { text: 'ru', second: null });
+      await openCh(page, '/bible/hebr/13');
+      await findIn(page, 'Христос');
+      const book = shown(page, '[data-testid=find-door-book]'), all = shown(page, '[data-testid=find-door-all]');
+      await expect(all).toBeVisible({ timeout: 15_000 });
+      const num = async (x: typeof book) => Number(/(\d+)\D*$/.exec(await x.innerText())![1]);
+      const [a, b] = [await num(book), await num(all)];
+      expect(b).toBeGreaterThan(a);
+      expect(await all.evaluate((e) => e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(47.5);
+      await settled(page); await page.screenshot({ path: `${OUT}find-doors__${l.name}.png` });
+      await axe0(page, '[data-testid=bible-chapter]');
+      await book.click();
+      await expect(page.locator(HITS)).toHaveCount(a, { timeout: 15_000 });
+      expect([await n(page, 'book'), await n(page, 'all')]).toEqual([a, b]);
+    });
+    test('Mt 14:19: the row in the menu, two groups, the way down, a place, Back = the list where it was', async ({ page }) => {
+      await bigText(page, l.font);
+      await keep(page, 'reader.v1', { text: 'ru', second: null });
+      await openCh(page, '/bible/mt/14');
+      const v = shown(page, '[data-testid=rd-n-19]'); await v.scrollIntoViewIfNeeded(); await v.click();
+      const row = page.locator('[data-testid=qpick-par]');
+      await expect(row).toBeVisible({ timeout: 10_000 });
+      const total = Number(/(\d+)/.exec(await row.innerText())![1]);
+      const over = await page.evaluate(() => { const r = Array.from(document.querySelectorAll('[data-testid=qpick] .selbar__word')).map((e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); });
+        return r.some((a, i) => r.some((b, j) => i < j && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)) || r.some((a) => a.left < 0 || a.right > innerWidth); });
+      expect(over, 'the words under the icons: none over another').toBe(false);
+      await settled(page); await page.screenshot({ path: `${OUT}par-menu__${l.name}.png` });
+      await axe0(page, '[data-testid=qpick]');
+      expect(await cutWords(page, '[data-testid=qpick]')).toEqual([]);
+      const at0 = await page.evaluate((pg) => (document.querySelector(`${pg} [data-testid=bible-chapter]`) as HTMLIonContentElement).getScrollElement().then((e) => Math.round(e.scrollTop)), PAGE);
+      await row.click();
+      const sheet = page.locator('ion-modal[data-testid=par]');
+      await expect(sheet.locator('.bs__hit')).toHaveCount(total, { timeout: 15_000 });
+      await expect(sheet.locator('[data-testid=par-Mk-6-35-6-44] .bs__verse')).toContainText('пяти тысяч'); // 10 verses = whole (A-290)
+      await expect(sheet.locator('[data-testid=par-jump]')).toHaveText(new RegExp(`${total - 3}\\s↓`));
+      await page.waitForTimeout(500); await page.screenshot({ path: `${OUT}par-sheet__${l.name}.png` });
+      await axeRest(page, '[data-testid=par]');
+      expect(await cutWords(page, '[data-testid=par] .form-sheet__top, [data-testid=par] .par-h'), 'no word broken inside').toEqual([]);
+      await sheet.locator('[data-testid=par-jump]').click();
+      const sense = sheet.locator('[data-testid=par-sense]');
+      await expect(sense).toBeFocused();
+      const under = await sense.evaluate((e) => e.getBoundingClientRect().top - e.closest('.form-sheet__scroll')!.getBoundingClientRect().top);
+      expect(Math.abs(under)).toBeLessThanOrEqual(2);
+      const place = sheet.locator('[data-testid=par-Mk-8-6-8-7]'); await place.scrollIntoViewIfNeeded();
+      const top = await sheet.locator('.form-sheet__scroll').evaluate((e) => Math.round(e.scrollTop));
+      for (let i = 0; i < 3; i++) {
+        await place.evaluate((e: HTMLElement) => e.click()); // Playwright's own click scrolls the list first
+        await expect(page).toHaveURL(/\/bible\/mk\/8$/); await settled(page);
+        for (const x of [6, 7]) await expect(seen(page, x)).toHaveClass(/rv--found/, { timeout: 15_000 });
+        await expect(seen(page, 8)).not.toHaveClass(/rv--found/);
+        if (!i) { await page.waitForTimeout(700); await page.screenshot({ path: `${OUT}par-place__${l.name}.png` }); }
+        await page.goBack(); await expect(page).toHaveURL(/\/bible\/mt\/14$/);
+        await expect(sheet.locator('.bs__hit')).toHaveCount(total, { timeout: 15_000 });
+        await expect.poll(() => sheet.locator('.form-sheet__scroll').evaluate((e) => Math.round(e.scrollTop))).toBe(top);
+      }
+      expect(await openCount(page)).toBe(1);
+      await androidBack(page); // the system Back closes the sheet, the chapter stays at the verse
+      await expect.poll(() => openCount(page)).toBe(0); await expect(page).toHaveURL(/\/bible\/mt\/14$/);
+      const at1 = await page.evaluate((pg) => (document.querySelector(`${pg} [data-testid=bible-chapter]`) as HTMLIonContentElement).getScrollElement().then((e) => Math.round(e.scrollTop)), PAGE);
+      expect(Math.abs(at1 - at0)).toBeLessThanOrEqual(2);
+      await expect(v).toBeFocused();
+    });
+  });
+
+  test.describe('phone', () => {
+    test.use(use(LOOKS[0], 'ru-RU'));
+    test('the start page: the numbers = the rows; «Книга ▾» in the canon\'s order; the other text; Enter and a scroll fold the keyboard', async ({ page }) => {
+      await keep(page, 'reader.v1', { text: 'cs', second: 'ru' });
+      await page.goto('/bible');
+      const f = shown(page, '[data-testid=bs-field] input'); await f.waitFor({ timeout: 30_000 });
+      await f.fill('якорь');
+      const alt = shown(page, '[data-testid=bs-other-text]');
+      await expect(alt).toContainText('4', { timeout: 20_000 });
+      await settled(page); await page.screenshot({ path: `${OUT}bsearch-other-text__phone-light.png` });
+      await alt.click();
+      await expect(page.locator(HITS)).toHaveCount(4, { timeout: 15_000 });
+      await f.focus(); await page.keyboard.press('Enter'); await expect(f).not.toBeFocused();
+      await f.focus(); await shown(page, '[data-testid=bs-results]').dispatchEvent('touchmove'); await expect(f).not.toBeFocused();
+      for (const w of ['царство', 'вера', 'любовь', 'пастырь']) {
+        await f.fill(w); await page.waitForTimeout(100); await expect.poll(() => n(page, 'all'), { timeout: 15_000 }).toBeGreaterThan(0);
+        for (const id of ['gospels', 'apostle', 'all']) {
+          await shown(page, `[data-testid=bs-scope-${id}]`).click();
+          await expect(shown(page, '[data-testid=bs-count]')).toContainText(String(await n(page, id)));
+          expect(await page.locator(HITS).count()).toBe(Math.min(200, await n(page, id)));
+        }
+      }
+      await shown(page, '[data-testid=bs-scope-other]').click();
+      const names = page.locator('ion-modal[data-testid=bs-books] .place-list__row');
+      await expect(names.nth(1)).toContainText('Матфея');
+      await axeRest(page, '[data-testid=bs-books]'); await page.screenshot({ path: `${OUT}bsearch-books__phone-light.png` });
+      const jn = names.filter({ hasText: 'Иоанна' }).first(); const k = Number(/(\d+)$/.exec((await jn.innerText()).trim())![1]);
+      await jn.click();
+      await expect(shown(page, '[data-testid=bs-scope-other]')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator(HITS)).toHaveCount(k);
+      expect((await page.locator(HITS).evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')!.split('-')[2]))).every((c) => c === 'Jn')).toBe(true);
+    });
+    test('fast typing: a number never stands beside another word', async ({ page }) => {
+      await page.goto('/bible');
+      const f = shown(page, '[data-testid=bs-field] input'); await f.waitFor({ timeout: 30_000 });
+      await f.fill('вера'); await expect.poll(() => n(page, 'all'), { timeout: 15_000 }).toBeGreaterThan(0);
+      await f.fill('верблюд'); expect(await n(page, 'all')).toBe(-1);
+      await expect.poll(() => n(page, 'all'), { timeout: 15_000 }).toBeGreaterThan(0); expect(await n(page, 'all')).toBeLessThan(20);
+    });
+    test('John 11:44-45 picked together: each place once, one group = no headings, no way down; a place in the same chapter and Back; no network', async ({ page, context }) => {
+      await keep(page, 'reader.v1', { text: 'uk', second: 'cs' });
+      await openCh(page, '/bible/jn/11');
+      await page.waitForTimeout(1500); await context.setOffline(true);
+      const v = shown(page, '[data-testid=rd-n-44]'); await v.scrollIntoViewIfNeeded(); await v.click();
+      await expect(page.locator('[data-testid=qpick-par]')).toContainText('5', { timeout: 10_000 });
+      await page.locator('[data-testid=qpick-par]').click();
+      const sheet = page.locator('ion-modal[data-testid=par]');
+      await expect(sheet.locator('.bs__hit')).toHaveCount(5, { timeout: 15_000 });
+      await expect(sheet.locator('.par-h')).toHaveCount(0); await expect(sheet.locator('[data-testid=par-jump]')).toHaveCount(0);
+      await expect(sheet.locator('[data-testid=par-source]')).toHaveText(I18N.ru['par.source'].replace('{list}', 'OpenBible.info (CC BY)'));
+      await page.waitForTimeout(700); // the text went up over the menu (150 ms), the sheet stands
+      const at0 = await page.evaluate((pg) => (document.querySelector(`${pg} [data-testid=bible-chapter]`) as HTMLIonContentElement).getScrollElement().then((e) => Math.round(e.scrollTop)), PAGE);
+      await sheet.locator('[data-testid=par-Jn-11-25-11-26]').click();
+      for (const x of [25, 26]) await expect(seen(page, x)).toHaveClass(/rv--lit/, { timeout: 15_000 });
+      await page.waitForTimeout(600);
+      await page.goBack();
+      await expect(sheet.locator('.bs__hit')).toHaveCount(5, { timeout: 15_000 });
+      const at1 = await page.evaluate((pg) => (document.querySelector(`${pg} [data-testid=bible-chapter]`) as HTMLIonContentElement).getScrollElement().then((e) => Math.round(e.scrollTop)), PAGE);
+      expect(Math.abs(at1 - at0)).toBeLessThanOrEqual(2);
+      await sheet.locator('[data-testid=par-top-done]').click(); await expect.poll(() => openCount(page)).toBe(0);
+      const w = shown(page, '[data-testid=rd-n-45]'); await v.click(); await w.click();
+      const both = Number(/(\d+)/.exec(await page.locator('[data-testid=qpick-par]').innerText())![1]);
+      await page.locator('[data-testid=qpick-par]').click(); await expect(sheet.locator('.bs__hit')).toHaveCount(both, { timeout: 15_000 });
+      const ids = await sheet.locator('.bs__hit').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid'))); expect(new Set(ids).size).toBe(ids.length);
+    });
+    test('the menu of a whole verse has no search of itself; selected words keep it', async ({ page }) => {
+      await openCh(page, '/bible/eph/2');
+      const v = shown(page, '[data-testid=rd-n-17]'); await v.scrollIntoViewIfNeeded(); await v.click();
+      await expect(page.locator('[data-testid=qpick-copy]')).toBeVisible();
+      await expect(page.locator('[data-testid=qpick-more]')).toHaveCount(0); // the browser has no translator: nothing stands behind «Ещё»
+    });
+  });
+});
+
+// ---- T11 (A-283, A-273). RED on v1.0.24: no way back from another text or screen; paused = no button; the arrow ‹ opens at verse 1; «Уся глава»
+// loses the light; a bracket with a reference is handed to the voice.
+test.describe('T11 A-283 the way back to the text read aloud', () => {
+  const base = { userAgent: ANDROID_UA, locale: 'uk-UA' };
+  const start = async (p: Page, path: string, steps: number, pause = true) => { // the voice is set on step `steps` (0 = the first)
+    await fakeSpeech(p, true); await watchTransitions(p); await p.goto(path);
+    await onShown(p, 'ra-listen').waitFor({ timeout: 30_000 }); await onShown(p, 'ra-listen').click();
+    await p.getByTestId('ra-toggle').click(); await expect(p.getByTestId('ra-bar')).toHaveAttribute('data-state', 'paused');
+    const at = Number(await p.getByTestId('ra-bar').getAttribute('data-index'));
+    await p.evaluate((n) => { const b = document.querySelector<HTMLElement>('[data-testid=ra-next]')!; for (let i = 0; i < n; i++) setTimeout(() => b.click(), i * 30); }, steps - at);
+    await expect(p.getByTestId('ra-bar')).toHaveAttribute('data-index', String(steps));
+    if (pause) await p.getByTestId('ra-toggle').click();
+  };
+  /** where the lit verse stands in the page in front: its middle as a part of the text's height; null = none in view */
+  const lit = (p: Page) => p.evaluate((pg) => { const c = document.querySelector(`${pg} ion-content`)!.getBoundingClientRect();
+    const e = Array.from(document.querySelectorAll<HTMLElement>(`${pg} .ra-hl`)).find((x) => x.getClientRects().length > 0); if (!e) return null;
+    const r = e.getBoundingClientRect(); return { v: e.dataset.v ?? e.dataset.ra, at: (r.top + r.height / 2 - c.top) / c.height }; }, PAGE);
+  const inMiddle = async (p: Page, v: string) => { await expect.poll(async () => { const x = await lit(p); return x && x.v === v && x.at > 0.2 && x.at < 0.8 ? 'middle' : JSON.stringify(x); }, { timeout: 10_000 }).toBe('middle'); };
+  const next = (p: Page) => shown(p, '[data-testid=rd-next]').click();
+  const pill = (p: Page) => p.getByTestId('ra-back');
+
+  test.describe('phone', () => {
+    test.use({ ...base, viewport: { width: 360, height: 760 } });
+    test('another chapter: ↩, a tap = the verse sounding at arrival in the middle; Back = where one was; paused too; the arrow ‹ the same', async ({ page }) => {
+      await start(page, '/bible/hebr/10', 16, false);
+      await inMiddle(page, '17'); await expect(pill(page)).toHaveCount(0);
+      await next(page); await expect(page).toHaveURL(/hebr\/11$/);
+      await expect(pill(page)).toHaveText(T['read.back_to']);
+      await expect(page.getByTestId('ra-go')).toHaveCount(0);
+      expect(await pill(page).evaluate((e) => e.firstElementChild?.getAttribute('aria-hidden'))).toBe('true');
+      await page.waitForTimeout(900); // the voice goes on meanwhile
+      await page.getByTestId('ra-toggle').click();
+      const v = String(Number(await page.getByTestId('ra-bar').getAttribute('data-index')) + 1); expect(Number(v)).toBeGreaterThan(17);
+      await page.screenshot({ path: `${OUT}ra-away__phone-light.png` });
+      await pill(page).click(); await expect(page).toHaveURL(/hebr\/10$/); await inMiddle(page, v);
+      await expect(pill(page)).toHaveCount(0);
+      await page.goBack(); await expect(page).toHaveURL(/hebr\/11$/); await expect(pill(page)).toBeVisible();
+      await page.goBack(); await expect(page).toHaveURL(/hebr\/10$/); await inMiddle(page, v); // the arrow ‹ / Back: at the verse, not at 1
+      await expect(page.getByTestId('ra-bar')).toHaveAttribute('data-state', 'paused');
+      // paused, scrolled away by hand: ↓, and back
+      await page.mouse.move(180, 300); await page.mouse.wheel(0, -4000);
+      await expect(pill(page)).toHaveText(T['read.back']);
+      await pill(page).click(); await inMiddle(page, v); await expect(pill(page)).toHaveCount(0);
+    });
+    test('every other screen: the player\'s line is the button, no pill; 96 px; the tap opens the verse; the map, a list, «Ще»; a chapter over closes it', async ({ page }) => {
+      await start(page, '/bible/hebr/10', 16);
+      for (const to of ['/monasteries', '/more', '/map', '/bible', '/articles', '/home']) {
+        await inApp(page, to); await settled(page);
+        const go = page.getByTestId('ra-go'); await expect(go, to).toBeVisible(); await expect(pill(page), to).toHaveCount(0);
+        const m = await page.evaluate(() => ({ bar: document.querySelector('.ra-bar')!.getBoundingClientRect().height, go: document.querySelector('.ra-go')!.getBoundingClientRect().height,
+          hit: (() => { const r = document.querySelector('.ra-go')!.getBoundingClientRect(); return [r.top - 7, r.bottom + 3].every((y) => (document.elementFromPoint(150, y) as HTMLElement).closest('.ra-go') !== null); })() }));
+        expect(m.go).toBe(32); expect(m.bar).toBeLessThanOrEqual(97); expect(m.hit, '44 px to the finger').toBe(true);
+      }
+      await expect(page.getByTestId('ra-go')).toHaveAccessibleName(new RegExp(`Євр\\. 10.*${T['read.back_to'].slice(2)}`));
+      await axe0(page, '[data-testid=ra-bar]'); await page.screenshot({ path: `${OUT}ra-line__phone-light.png` });
+      await page.getByTestId('ra-go').click(); await expect(page).toHaveURL(/hebr\/10$/); await inMiddle(page, '17');
+      await page.goBack(); await expect(page).toHaveURL(/home$/);
+      await page.getByTestId('ra-toggle').click(); // the text's end while another screen is open: the player goes, no button left
+      await page.evaluate(() => { const b = document.querySelector<HTMLElement>('[data-testid=ra-next]')!; for (let i = 0; i < 30; i++) setTimeout(() => b.click(), i * 30); });
+      await expect(page.getByTestId('ra-bar')).toHaveCount(0, { timeout: 10_000 });
+    });
+    test('a reading: «Уся глава» keeps the light; the reading read alone comes back as the reading; two chapters: the verse of the second', async ({ page }) => {
+      await keep(page, 'reader.v1', { text: 'uk', readingOnly: true });
+      await start(page, '/bible/hebr/10?r=19-25', 3); await inMiddle(page, '22');
+      await inApp(page, '/more'); await page.getByTestId('ra-go').click(); await expect(page).toHaveURL(/hebr\/10\?r=19-25$/); await inMiddle(page, '22');
+      await shown(page, '[data-testid=rd-reading-whole]').click();
+      await expect(shown(page, '[data-v="1"]')).toBeVisible({ timeout: 10_000 }); await inMiddle(page, '22');
+      await page.getByTestId('ra-stop').click();
+    });
+    test('two chapters in a reading: the light and the way back by chapter + verse', async ({ page }) => {
+      await keep(page, 'reader.v1', { text: 'uk', readingOnly: true });
+      await start(page, '/bible/lk/21?r=37-22:8', 4); await inMiddle(page, '3');
+      await inApp(page, '/more'); await page.getByTestId('ra-go').click(); await expect(page).toHaveURL(/lk\/21\?r=37-22:8$/); await inMiddle(page, '3');
+      expect(await page.evaluate((pg) => Array.from(document.querySelectorAll<HTMLElement>(`${pg} .ra-hl`)).map((e) => `${e.dataset.ch}:${e.dataset.v}`), PAGE)).toEqual(['22:3']);
+    });
+    test('a target of its own wins (a found verse), the follow stops; the text changed to Church Slavonic keeps the light', async ({ page }) => {
+      await start(page, '/bible/hebr/10', 16);
+      await inApp(page, '/more');
+      await page.evaluate(() => { history.pushState({ usr: { v: 3, found: true }, key: 'own3' }, '', '/bible/hebr/10'); dispatchEvent(new PopStateEvent('popstate', { state: history.state })); });
+      await expect(shown(page, '[data-testid=rv-3]')).toBeInViewport({ timeout: 10_000 }); await expect(pill(page)).toHaveText(T['read.back']);
+      await page.waitForTimeout(1800); await expect(shown(page, '[data-testid=rv-3]')).toBeInViewport();
+      await pill(page).click(); await inMiddle(page, '17');
+      await shown(page, '[data-testid=rd-settings]').click(); await page.getByTestId('reader-panel').getByTestId('rp-text-cs').click();
+      await page.getByTestId('reader-panel-top-done').click();
+      await expect(shown(page, '[data-testid=rd-text]')).toHaveAttribute('lang', 'cu-Cyrs'); await inMiddle(page, '17');
+    });
+    test('a publication: another one in front = ↩; its kept place does not pull it from the voice; Back', async ({ page }) => {
+      await start(page, '/articles?id=2869', 5); await inMiddle(page, '5');
+      await inApp(page, '/articles?id=2868'); await settled(page);
+      await expect(pill(page)).toHaveText(T['read.back_to']); await expect(page.getByTestId('ra-go')).toHaveCount(0);
+      await pill(page).click(); await expect(page).toHaveURL(/id=2869$/); await inMiddle(page, '5'); await page.waitForTimeout(700); await inMiddle(page, '5');
+      await expect(pill(page)).toHaveCount(0);
+    });
+    test('A-273: the brackets with references are on the screen, the voice does not get them', async ({ page }) => {
+      const P = '<p>Блаженні чисті серцем (Мф. 5:8), бо вони Бога побачать (пор. Пс. 23:3-4; Євр. 12, 14).</p><p>Початок (о 10:30) у храмі.</p><p>(Мф. 5:8)</p><p>Кінець (Ін. 1:1, за перекладом єпархії).</p>';
+      await page.route(/\/fixtures\/articles\.json(\?.*)?$/, async (r) => { const j = await (await r.fetch()).json() as { items: Array<{ id: number }> };
+        await r.fulfill({ json: { ...j, items: j.items.map((x) => (x.id === 2869 ? { ...x, lead: null, subtitle: null, body: P } : x)) } }); });
+      await fakeSpeech(page, true); await page.goto('/articles?id=2869');
+      await onShown(page, 'ra-listen').click({ timeout: 30_000 });
+      await expect(shown(page, '.aview__body')).toContainText('(Мф. 5:8), бо'); await expect(shown(page, '.aview__body')).toContainText('Євр. 12, 14');
+      await expect.poll(() => page.evaluate(() => (window as unknown as { __said: string[] }).__said.slice(1)), { timeout: 10_000 })
+        .toEqual(['Блаженні чисті серцем, бо вони Бога побачать.', 'Початок (о 10:30) у храмі.', 'Кінець (за перекладом єпархії).']);
+    });
+  });
+  test.describe('320 px at 200 %, dark', () => {
+    test.use({ ...base, viewport: { width: 320, height: 640 }, colorScheme: 'dark' });
+    test('the pill and the line inside the screen, nothing wider', async ({ page }) => {
+      await page.addInitScript(() => { const f = () => { document.documentElement.style.fontSize = '200%'; }; if (document.documentElement) f(); addEventListener('DOMContentLoaded', f); });
+      await start(page, '/bible/hebr/10', 3); await next(page); await expect(page).toHaveURL(/hebr\/11$/);
+      const b = (await pill(page).boundingBox())!; expect(b.x).toBeGreaterThanOrEqual(4); expect(b.x + b.width).toBeLessThanOrEqual(316);
+      await page.screenshot({ path: `${OUT}ra-away__320-font200.png` }); await axe0(page, '[data-testid=ra-bar]');
+      await inApp(page, '/more'); await settled(page);
+      const g = (await page.getByTestId('ra-go').boundingBox())!; expect(g.x + g.width).toBeLessThanOrEqual(320);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+      await page.screenshot({ path: `${OUT}ra-line__320-font200.png` }); await axe0(page, '[data-testid=ra-bar]');
+    });
+  });
+  test.describe('two panes', () => {
+    test.use({ ...base, viewport: { width: 1024, height: 768 } });
+    test('the publication in the right pane is the text; the list without one = the line', async ({ page }) => {
+      await start(page, '/articles?id=2869', 4); await expect(pill(page)).toHaveCount(0); await expect(page.getByTestId('ra-go')).toHaveCount(0);
+      await inApp(page, '/articles'); await expect(page.getByTestId('ra-go')).toBeVisible();
+      await page.getByTestId('ra-go').click(); await expect(page).toHaveURL(/id=2869$/);
+      await expect.poll(async () => (await lit(page))?.v).toBe('4'); await expect(pill(page)).toHaveCount(0);
+      await page.screenshot({ path: `${OUT}ra-pane__tablet.png` });
+    });
+  });
+});
+
+// ---- T12 (S4 = A-292 (3), S5, C1, C2, C3, C5, C13). RED on v1.0.24: a system kill = «Головна» + the card; «Джерело» in every language; the reader's
+// first verse under the line at 200 %; «1 / глава»; a visible cover left to the browser's lazy loading; words broken inside at 320 px, 200 %.
+test.describe('T12 A-292 (3) the page taken back by the system opens again where it was', () => {
+  test.use({ viewport: { width: 390, height: 844 }, userAgent: ANDROID_UA, locale: 'uk-UA' });
+  type W = Window & { inokNativeCrash: (code: string, path: string, address?: string, prio?: number) => void };
+  const kill = (p: Page, address: string, code = 'RPG-KILLED') => p.evaluate(([a, c]) => (window as unknown as W).inokNativeCrash(c, a.split('?')[0], c === 'RPG-KILLED' ? a : '', 2), [address, code]);
+  /** the report the app sends (the test seam lets the browser send it) */
+  const reports = async (p: Page) => { const out: Array<Record<string, unknown>> = [];
+    await p.addInitScript(() => localStorage.setItem('inok.errreport', 'on'));
+    await p.route(/error-report/, async (r) => { if (r.request().method() === 'POST') out.push(r.request().postDataJSON()); await r.fulfill({ status: 204 }); }); return out; };
+  const quiet = async (p: Page) => { await p.waitForTimeout(600); expect(await p.locator('[data-testid=crash-note], [data-testid=crash-card], [data-testid=crash-screen]').count()).toBe(0); expect(await p.evaluate(() => localStorage.getItem('inok.crash'))).toBeNull(); };
+
+  test('a chapter at its verse, a reading with ?r= (its second chapter), a publication: no card, one report with the priority; Back = the parent', async ({ page }) => {
+    const sent = await reports(page);
+    await page.goto('/home'); await shown(page, '[data-testid=cal-open]').waitFor({ timeout: 30_000 });
+    await inApp(page, '/bible/mt/10'); await shown(page, '[data-v="24"]').waitFor({ timeout: 30_000 }); await page.waitForTimeout(800);
+    await shown(page, '[data-testid=rv-24]').evaluate((e) => e.scrollIntoView({ block: 'start' })); await page.waitForTimeout(1700);
+    await inApp(page, '/home'); await page.waitForTimeout(500);
+    await kill(page, '/bible/mt/10');
+    await expect(page).toHaveURL(/\/bible\/mt\/10$/);
+    await expect.poll(() => shown(page, '[data-testid=rv-24]').evaluate((e) => Math.round(e.getBoundingClientRect().top)), { timeout: 10_000 }).toBeLessThan(260);
+    expect(await shown(page, '[data-testid=rv-24]').evaluate((e) => e.getBoundingClientRect().top)).toBeGreaterThan(40);
+    await quiet(page);
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toMatchObject({ code: 'RPG-KILLED', line: 'renderer priority at exit 2', where: '' });
+    await inApp(page, '/home');
+    await kill(page, '/articles?id=2869'); await expect(page).toHaveURL(/articles\?id=2869$/); await expect(shown(page, '[data-testid=article]')).toBeVisible(); await quiet(page);
+    await inApp(page, '/home');
+    await kill(page, '/bible/lk/21?r=37-22:8'); await expect(page).toHaveURL(/lk\/21\?r=37-22:8$/); await expect(shown(page, '[data-testid=rd-reading]')).toBeVisible(); await quiet(page);
+  });
+  test('the same screen twice within 60 s = «Головна» + the note and the card; a crash = as before; somebody already elsewhere is left there', async ({ page }) => {
+    await page.goto('/home'); await shown(page, '[data-testid=cal-open]').waitFor({ timeout: 30_000 });
+    await kill(page, '/bible/mt/10'); await expect(page).toHaveURL(/mt\/10$/);
+    await inApp(page, '/home'); await kill(page, '/bible/mt/10');
+    await expect(page.locator('[data-testid=crash-note]')).toBeVisible(); await expect(page).toHaveURL(/home$/);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('inok.crash')!).code)).toBe('RPG-KILLED');
+    await page.evaluate(() => localStorage.clear()); await page.locator('[data-testid=crash-note-close]').click();
+    await kill(page, '/bible/jn/3', 'RPG-CRASH'); await expect(page.locator('[data-testid=crash-note]')).toBeVisible(); await expect(page).toHaveURL(/home$/);
+    await page.evaluate(() => localStorage.clear()); await page.locator('[data-testid=crash-note-close]').click();
+    await inApp(page, '/more'); await kill(page, '/bible/jn/3'); await page.waitForTimeout(600); await expect(page).toHaveURL(/more$/); await quiet(page);
+  });
+  test('told before the start page has opened: straight there, never «Головна» after it; Back = its parent', async ({ page }) => {
+    await page.addInitScript(() => { let f: unknown; Object.defineProperty(window, 'inokNativeCrash', { configurable: true, get: () => f, set: (v) => { f = v; (v as W['inokNativeCrash'])('RPG-KILLED', '/bible/jn/3', '/bible/jn/3', 0); } }); });
+    await page.goto('/'); await expect(shown(page, '[data-testid=rv-1]')).toBeVisible({ timeout: 30_000 }); await page.waitForTimeout(800); await expect(page).toHaveURL(/jn\/3$/);
+    await shown(page, '[data-testid=back]').click(); await expect(page).toHaveURL(/\/bible\/jn$/); // opened first: Back (the arrow = the system Back, `useGoBack`) = its parent
+  });
+});
+test.describe('T12 S5 the word before the source', () => {
+  for (const [l, tag] of [['uk', 'uk-UA'], ['ru', 'ru-RU'], ['en', 'en-GB']] as const) test.describe(l, () => {
+    test.use({ viewport: { width: 390, height: 844 }, locale: tag });
+    test(`${l}: the interface's own word, the source as the manifest gives it`, async ({ page }) => {
+      await keep(page, 'reader.v1', { text: 'uk', second: 'cs' }); await page.goto('/bible/mt/5');
+      for (const k of ['uk', 'cs']) { const a = shown(page, `[data-testid=rd-source-${k}] a`); await expect(a).toHaveText(`${I18N[l]['calendar.source']}blagovist.info`, { timeout: 30_000 }); await expect(a).toHaveAttribute('href', 'https://blagovist.info/'); }
+    });
+  });
+});
+test.describe('T12 320 px at 200 %', () => {
+  const big = (p: Page) => p.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = 'html { font-size: 200% !important; }'; document.head.append(st); }));
+  for (const [l, tag] of [['uk', 'uk-UA'], ['ru', 'ru-RU'], ['en', 'en-GB']] as const) test.describe(l, () => {
+    test.use({ viewport: { width: 320, height: 640 }, locale: tag, userAgent: ANDROID_UA });
+    test(`${l}: «Головна», «Ще»: no word broken inside; the reader: the first verse under the line, the chapter's name whole on one line, «Aa» inside the screen`, async ({ page }) => {
+      await big(page); await page.goto('/home'); await shown(page, '[data-testid=cal-open]').waitFor({ timeout: 30_000 }); await page.waitForTimeout(500);
+      expect(await brokenWords(page, '.wide-link__title, .ion-page:not(.ion-page-hidden) .wide-link__sub, .ion-page:not(.ion-page-hidden) .cal-hd__date')).toEqual([]);
+      await page.screenshot({ path: `${OUT}home-${l}__320-font200.png` });
+      await inApp(page, '/more'); await shown(page, '[data-testid=more-list]').waitFor(); await page.waitForTimeout(400);
+      expect(await brokenWords(page, '.wide-link__title, .ion-page:not(.ion-page-hidden) .wide-link__sub')).toEqual([]);
+      for (const path of ['/bible/hebr/10', '/bible/2cor/11']) {
+        await page.goto(path); /* a load: one chapter in the document, not the hidden one before it */ await expect(shown(page, '[data-testid=rd-label]')).toContainText(path.split('/')[3], { timeout: 20_000 }); await shown(page, '[data-testid=rv-1]').waitFor(); await page.waitForTimeout(400);
+        const m = await page.evaluate((pg) => { const q = (s: string) => document.querySelector(`${pg} ${s}`)!; const line = q('[data-testid=rd-line]').getBoundingClientRect(), set = q('[data-testid=rd-settings]').getBoundingClientRect();
+          const first = (q('[data-testid=ra-listen]') ?? q('[data-testid=rv-1]')).getBoundingClientRect(); const lab = q('.rd-label__in') as HTMLElement; const r = document.createRange(); r.selectNodeContents(lab);
+          return { under: first.top - line.bottom, right: innerWidth - set.right, lines: new Set(Array.from(r.getClientRects()).map((x) => Math.round(x.top))).size, over: lab.scrollWidth - lab.clientWidth }; }, PAGE);
+        expect(m.under, path).toBeGreaterThanOrEqual(4); expect(m.right, path).toBeGreaterThanOrEqual(0); expect(m.over, path).toBeLessThanOrEqual(1);
+        const past = await page.locator(`${PAGE} .rd-arrows ion-button`).evaluateAll((es) => es.map((e) => Math.round(innerWidth - e.getBoundingClientRect().right))); expect(past.length, path).toBe(2); expect(Math.min(...past), path).toBeGreaterThanOrEqual(0);
+        if (path.includes('hebr') && l !== 'en') expect(m.lines, path).toBe(1);
+        expect(await brokenWords(page, '.rd-label__in'), path).toEqual([]);
+      }
+      await page.screenshot({ path: `${OUT}reader-${l}__320-font200.png` });
+    });
+  });
+});
+test.describe('T12 C5', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  test('a cover in a list, once seen, is not left to the browser\'s lazy loading; an article\'s own pictures stay lazy', async ({ page }) => {
+    await page.goto('/articles'); const im = shown(page, '[data-testid^=arow-] [data-photo=shown] img'); await expect(im).toBeVisible({ timeout: 30_000 });
+    expect(await page.locator(`${PAGE} [data-testid^=arow-] [data-photo=shown] img`).evaluateAll((es) => es.map((e) => (e as HTMLImageElement).loading))).not.toContain('lazy');
+  });
+});
+test.describe('A-261 the calendar on «Головна» with neither the day nor the site\'s line', () => {
+  test.use({ viewport: { width: 390, height: 844 }, locale: 'uk-UA' });
+  test('the block stays with its date and the offline notice: it never vanishes and moves the page', async ({ page }) => {
+    await page.route(/\/fixtures\/(live-status|live|calendar)\.json/, (r) => r.abort());
+    await page.addInitScript(() => { let seen = false; const w = window as unknown as { __gone: number }; w.__gone = 0;
+      new MutationObserver(() => { const h = !!document.querySelector('.home'), c = !!document.querySelector('.home [data-testid=calendar]'); if (c) seen = true; else if (h && seen) { w.__gone++; seen = false; } }).observe(document, { childList: true, subtree: true }); });
+    await page.goto('/home'); await onShown(page, 'home-map').waitFor(); await page.waitForTimeout(4000);
+    expect(await page.evaluate(() => (window as unknown as { __gone: number }).__gone), 'the block taken off the page').toBe(0);
+    await expect(onShown(page, 'calendar').getByTestId('calendar-offline')).toBeVisible(); await expect(onShown(page, 'calendar'), 'its date').toContainText(/\d{1,2} \p{L}+/u);
+    await shot(page, 'home-calendar-offline', LOOKS[0]);
   });
 });

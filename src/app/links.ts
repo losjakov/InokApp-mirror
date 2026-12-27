@@ -1,6 +1,9 @@
-import { safeStart } from './crash';
+import { onReopen, safeStart } from './crash';
 import { useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { getBiblePlace } from '@/data/bible/place';
+import { placeState } from '@/data/bible/refs';
+import type { Db } from '@/data/db/types';
 import { openLink } from '@/native/intents';
 import { launchUrl, onUrlOpen } from '@/native/appLinks';
 import { useApp } from '@/state/AppContext';
@@ -31,6 +34,17 @@ export function useFollowLink(): (href: string) => Promise<void> {
  * The link's screen carries `START`: its Back is the screen's parent, as for any screen opened first (A-25, `backAction`).
  */
 export const START = { start: true } as const;
+/** A-292 (3): after the system killed the page. `reopen` = the address waits for StartRoute; `led` = a link, a notification or a quick action
+ *  already leads somewhere in this page load: it wins */
+let reopen: string | null = null;
+let opened = false;
+let led = false;
+export const ledByLink = (): void => { led = true; };
+/** the address with the state its screen needs to stand at the kept place (a chapter: the verse of the place row; a publication keeps its own) */
+async function reopenAt(db: Db | null, address: string): Promise<object> {
+  const p = db && address.startsWith('/bible/') ? await getBiblePlace(db).catch(() => null) : null;
+  return { ...START, ...(p ? placeState(address, p) : {}) };
+}
 let started = false; // ONCE per page load: the effect re-runs whenever `navigate` changes (any location change), it must decide nothing then
 export function StartRoute(): null {
   const { db, lang } = useApp();
@@ -42,7 +56,11 @@ export function StartRoute(): null {
     if (safeStart()) { navigate('/home', { replace: true }); return; }
     void launchUrl().then(async (u) => {
       const to = u ? await linkRoute(db, u) : null;
-      navigate(to?.to ?? '/home', { replace: true, state: to ? { ...START, ...to.entry } : undefined });
+      if (u) led = true;
+      const back = led ? null : reopen;
+      const at = back ? await reopenAt(db, back) : null;
+      opened = true;
+      navigate(to?.to ?? back ?? '/home', { replace: true, state: to ? { ...START, ...to.entry } : at ?? undefined });
       if (to?.play) streamsPlay(() => undefined, to.play); // A-161 (3): the cold start's «Трансляції» is open - the stream on top
       if (u && !to) await openLink(u, lang);
       cancelFrom(u);
@@ -57,10 +75,18 @@ export function StartRoute(): null {
  */
 export function useAppLinks(): void {
   const follow = useFollowLink();
+  const { db } = useApp();
+  const navigate = useNavigate();
+  const nav = useRef({ db, navigate });
+  useEffect(() => { nav.current = { db, navigate }; }, [db, navigate]);
+  useEffect(() => onReopen((address) => { // the start page may be open already: replaced only while nobody has gone further
+    if (!opened && window.location.pathname === '/') { reopen = address; return; }
+    void reopenAt(nav.current.db, address).then((state) => { if (!led && window.location.pathname === '/home') nav.current.navigate(address, { replace: true, state }); });
+  }), []);
   const latest = useRef(follow);
   useEffect(() => { latest.current = follow; }, [follow]);
   useEffect(() => {
-    const go = (u: string) => void latest.current(u);
+    const go = (u: string) => { led = true; void latest.current(u); };
     let launch: string | undefined | null = null; // null = not known yet; the cold start's URL (followed by StartRoute)
     const t0 = Date.now(); // a twin of the cold start's URL is dropped only right after the start
     const early: string[] = []; // URLs that came by `appUrlOpen` before the launch URL was known

@@ -11,7 +11,7 @@ import { approved, GONE } from './approvedStrings';
  */
 const FILE = 'reports/cloud_51/strings_1024.md';
 const D = { uk, ru, en } as Record<string, Record<string, string>>;
-const PIN: Record<string, string> = { 'find.chapter': 'Шукати в главі', 'bookmarks.title': 'Мої закладки', 'common.expand': 'Розгорнути', 'bsearch.short': 'Напишіть слово з трьох або більше літер' };
+const PIN: Record<string, string> = { 'find.none': 'У цій главі немає', 'bookmarks.title': 'Мої закладки', 'common.expand': 'Розгорнути', 'bsearch.short': 'Напишіть слово з трьох або більше літер' };
 
 describe('strings 1024 (CLOUD_RULES 11)', () => {
   it('the pinned uk words', () => { for (const [k, v] of Object.entries(PIN)) expect(D.uk[k]).toBe(v); });

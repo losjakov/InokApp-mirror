@@ -3,7 +3,7 @@ import { BookmarkSheet, ChapterEnd, Ribbon } from '@/components/bible/Bookmarks'
 import type { Bookmark } from '@/data/bible/bookmarks';
 import { useBookmarks } from '@/state/bookmarks';
 import { awakeIdle } from '@/state/awakeIdle';
-import { IonButton, IonContent, IonIcon, IonPage, useIonRouter, useIonViewDidEnter, useIonViewWillLeave } from '@ionic/react';
+import { IonButton, IonContent, IonIcon, IonPage, useIonRouter, useIonViewDidEnter, useIonViewDidLeave, useIonViewWillLeave } from '@ionic/react';
 import { bookmark, bookmarkOutline, caretDown, chevronBack, chevronDown, chevronForward, chevronUp, closeOutline, searchOutline, settingsOutline } from 'ionicons/icons';
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -14,9 +14,9 @@ import { useSwipe } from '@/components/useSwipe';
 import { useViewsEye } from '@/components/ViewsEye';
 import { ReaderPanel } from '@/components/bible/ReaderPanel';
 import { ListenButton, SpeakerButton, useReadable } from '@/components/ReadAloud';
-import type { ReadDoc } from '@/state/readAloud';
+import { placeOf, useReadAloud, type ReadDoc } from '@/state/readAloud';
 import { prefetchChapter, useChapterText, useManifest } from '@/components/bible/useBible';
-import { bookBySlug, bookLabel, bookLong, chapterPath, chapterSiteUrl, chaptersIn, chOf, inRanges, keyAt, keyCss, keysLabel, LANG_ATTR, neighbour, parseR, partsLabel, partText, vkey, vOf, type Part4, sourceUrl, textName } from '@/data/bible/refs';
+import { bookByCode, bookBySlug, bookLabel, bookLong, bookPath, chapterPath, chapterSiteUrl, chaptersIn, chOf, inRanges, keyAt, keyCss, keysLabel, LANG_ATTR, neighbour, parseR, partsLabel, sourceText, partText, vkey, vOf, type Part4, sourceUrl, textName } from '@/data/bible/refs';
 import { saveBiblePlace } from '@/data/bible/place';
 import { biblePlaceChanged } from '@/state/biblePlace';
 import type { BibleBook, BibleManifest, Chapter, Part, Span, TextKey, Verse } from '@/data/bible/types';
@@ -24,6 +24,7 @@ import { openLink, siteUrl } from '@/native/intents';
 import { isNative } from '@/native/platform';
 import { doorText, groundOf, keyOf, READER_SIZES, readerKept, useReaderSettings, type OfferedText, type ReaderSettings } from '@/state/readerSettings';
 import { isDark } from '@/state/theme';
+import { useWholeWords } from '@/components/useWholeWords';
 import { useWide } from '@/state/useWide';
 import { useApp } from '@/state/AppContext';
 import { QuotePickBar } from '@/components/bible/QuotePickBar';
@@ -37,8 +38,10 @@ import { tCount } from '@/i18n';
 import { useToast } from '@/components/toast';
 import { searchScripture, warmScripture } from '@/data/bible/scriptureSearch';
 import { typedQuery } from '@/data/bible/search';
+import { Elsewhere, type SearchDoor } from '@/components/bible/SearchScope';
+import { ParallelsRow, ParallelsSheet, parallelsOf, partsOf, useParallels, type PlaceWords } from '@/components/bible/Parallels';
 import { chapterStops, stepStop, type FindStop, type FindWords } from '@/data/bible/find';
-import { useBackCloses } from '@/app/nav';
+import { inPlaceTo, STEPPED, useBackCloses } from '@/app/nav';
 
 const SAVE_MS = 700;
 /** the span kinds of a pack (en: KJV's supplied words `add`, the words of Christ `wj`, the divine name `nd`) -> the reader's look */
@@ -76,7 +79,7 @@ function Words({ p, k, stress, marks = [], lit = null, open, vno, hits = [] }: {
 /** cloud_49 T19 + cloud_51 T9 (A-264 (2)): the picked verses = ONE range in ONE shown text (`side`: 1 = the first, 2 = the second; a tap
  *  on the words or on the number) and this chapter's saved quotes (❝) */
 interface Pick { /** the address's chapter */ ch: number; find?: Map<TextKey, Map<number, FindStop[]>>; range: Range2 | null; side: 1 | 2; toggle(v: number, side: 1 | 2): void;
-  /** T10 (A-264 (6)): this chapter's bookmarks by verse; a ribbon opens the sheet */ bms: Map<number, Bookmark[]>; openMark(v: number): void; saved: Map<TextKey, Map<number, QMark[]>>; open(id: number): void; lit: number | null; found: { v: number; lit: boolean } | null }
+  /** T10 (A-264 (6)): this chapter's bookmarks by verse; a ribbon opens the sheet */ bms: Map<number, Bookmark[]>; openMark(v: number): void; saved: Map<TextKey, Map<number, QMark[]>>; open(id: number): void; lit: number | null; found: { v: number; to: number; lit: boolean } | null }
 /** a test id: the verse in the address's own chapter, «22:3» in another one of the reading */
 const tid = (ch: number, key: number): string => (chOf(key) === ch ? `${vOf(key)}` : `${chOf(key)}:${vOf(key)}`);
 /** one chapter's verses under their own numbers (a quote's anchor, its words) */
@@ -97,7 +100,7 @@ function VerseNo({ v, side, hid }: { v: number; side: 1 | 2; hid: boolean }) {
 function useVerseClass(): (v: number) => string {
   const p = useContext(PickCtx);
   // A-247: a search result's verse is lit on arrival as a quote's words are (A-248: LIGHT_MS, then the 1 s fade - one look)
-  return (v: number) => (inPick(p, v) ? (p!.side === 2 ? ' rv--pick2' : ' rv--pick') : '') + (p?.found?.v === v ? ` rv--found${p.found.lit ? ' rv--lit' : ''}` : '');
+  return (v: number) => (inPick(p, v) ? (p!.side === 2 ? ' rv--pick2' : ' rv--pick') : '') + (p?.found && v >= p.found.v && v <= p.found.to ? ` rv--found${p.found.lit ? ' rv--lit' : ''}` : '');
 }
 
 /** one verse of one text: its headings (en), the number (canonical `v`, the reader's numbering), the words */
@@ -136,11 +139,11 @@ function VerseBody({ verse, k, s, num, side = 1 }: { verse: Verse | undefined; k
 
 /** «Джерело: blagovist.info» under the last verse of a text that names its source (uk / cs / csg); a link opened in the browser (offline -> NetNotice) */
 function SourceLine({ m, k }: { m: BibleManifest; k: TextKey }) {
-  const { lang } = useApp();
+  const { t, lang } = useApp();
   const line = m.texts.find((x) => x.key === k)?.source_line;
   const url = line ? sourceUrl(line) : null;
   if (!line || !url) return null;
-  return <p className="rd-source" data-testid={`rd-source-${k}`}><a href={url} onClick={(e) => { e.preventDefault(); void openLink(url, lang); }}>{line}</a></p>;
+  return <p className="rd-source" data-testid={`rd-source-${k}`}><a href={url} onClick={(e) => { e.preventDefault(); void openLink(url, lang); }}>{sourceText(line, t('calendar.source'))}</a></p>;
 }
 
 function ChapterEye({ code, ch, shown }: { code: string; ch: number; shown: React.RefObject<HTMLElement | null> }) {
@@ -154,8 +157,8 @@ function ChapterEye({ code, ch, shown }: { code: string; ch: number; shown: Reac
  * the text goes down; a deliberate swipe / the round arrows = the next chapter; «Джерело» under the last verse (uk / cs / csg). Every choice of
  * the panel is kept (Preferences). Works offline (the bundled texts). T13: the chapter's eye + the place for «Продовжити читання».
  */
-/** the chapter paths reached by ›/‹ (or a swipe) in this run: their Back is instant (A-250 (5)) */
-const STEPPED = new Set<string>();
+/** the open list of parallel places: the picked verses (keys), the text they were picked in, the list's scroll */
+interface ParAt { r: Range2; k: TextKey; scroll: number }
 
 const queryOf = (search: string, k: string): string | null => new URLSearchParams(search).get(k);
 
@@ -183,7 +186,7 @@ export function BibleChapterPage() {
   // A-266: EVERY door opens with the person's own «Аа» (the first text always on top). A link's `?lang=` counts only while nothing is kept; a
   // quote's / a found verse's text (`state.text`) that is not open stands SECOND for this opening only (the arrows give the person's pair
   // back); open already = as it is. Nothing of this is saved (A-258 (5)).
-  const st = loc.state as { v?: number; text?: TextKey; quote?: unknown; found?: boolean } | null;
+  const st = loc.state as { v?: number; c?: number; to?: number; text?: TextKey; quote?: unknown; found?: boolean } | null;
   const askLang = queryOf(loc.search, 'lang') as OfferedText | null;
   const asked: Partial<ReaderSettings> | null = stored ? doorText(stored, st?.text ?? null, readerKept() ? null : askLang) : null;
   const [over, setOver] = useState<{ key: string; p: Partial<ReaderSettings> } | null>(null);
@@ -211,25 +214,39 @@ export function BibleChapterPage() {
   // A-250 (5): the next chapter REPLACES this one in place - Ionic's documented `useIonRouter().push(path, 'none')` (no page animation); every
   // chapter stays a history entry (system Back / the back gesture = the previous chapter); a prefetched chapter draws in its first frame
   const router = useIonRouter();
-  const go = (dir: 1 | -1) => { if (!m || !book) return; const n = neighbour(m, book, dir > 0 ? lastCh : chs[0], dir); if (!n) return; const to = chapterPath(n.book.slug, n.ch); STEPPED.add(to); router.push(to, 'none', 'push'); };
+  const go = (dir: 1 | -1) => { if (!m || !book) return; const n = neighbour(m, book, dir > 0 ? lastCh : chs[0], dir); if (!n) return; inPlaceTo(router, chapterPath(n.book.slug, n.ch)); };
   const swipe = useSwipe(go);
 
   // the place: the verse at the reading line, kept while reading (T13); the target verse (continue / a reading) scrolled to once per open
   const placeV = useRef(vkey(ch, 1)); // the verse's key: the chapter really on the screen
   const qid = (loc.state as { quote?: { id?: number } } | null)?.quote?.id;
   const targetV = (loc.state as { quote?: { v1: number } } | null)?.quote?.v1 ?? st?.v ?? null;
-  const target = targetV != null ? vkey(ch, targetV) : ranges && !s?.readingOnly ? vkey(ranges[0][0], ranges[0][1]) : null;
+  const target = targetV != null ? vkey(st?.c ?? ch, targetV) : ranges && !s?.readingOnly ? vkey(ranges[0][0], ranges[0][1]) : null;
+  const ra = useReadAloud();
+  const heard = book && targetV == null && ra.follow && ra.cur?.doc.keys && placeOf(ra.cur.doc.home) === chapterPath(book.slug, ch) ? ra.cur.doc.keys[ra.cur.index] : null;
   const scrolledFor = useRef('');
   const openedAs = (only: boolean) => `${loc.key}|${book?.code}|${ch}|${only ? 1 : 0}`;
   const scroller = useRef<HTMLElement | null>(null); // Ionic gives it by a promise: asked once, used in the frame of A-277
   useEffect(() => { void content.current?.getScrollElement().then((e) => { scroller.current = e; }); }, []);
   const [jumped, setJumped] = useState(''); // the arrival's light starts WITH the jump (mirror screens 49280404848: lit before the scroll)
   const jumpAt = useRef(0); // the app's own jump to a verse is not the reader scrolling down: the header stays
+  // C1 (cloud_52): the reader line's real height (52 px; more with a large text) - the text begins, and a verse is brought, under it
+  const lineEl = useRef<HTMLDivElement>(null);
+  const lineH = useRef(52);
+  const labelEl = useRef<HTMLSpanElement>(null);
+  const measure = () => { // the verse at the reading line
+    const top = (content.current?.getBoundingClientRect().top ?? 0) + lineH.current + 20;
+    const el = Array.from(textRef.current?.querySelectorAll<HTMLElement>('[data-v]') ?? []).find((e) => e.getBoundingClientRect().bottom > top);
+    if (el) placeV.current = keyAt(el);
+  };
   useEffect(() => {
     if (!c1 || !book) return;
     const id = openedAs(!!s?.readingOnly);
     if (scrolledFor.current === id) return;
     scrolledFor.current = id;
+    const back = parBack.current.get(loc.key); // Back from a parallel place in this same chapter: the page where it was
+    if (back) { jumpAt.current = Date.now(); if (scroller.current) scroller.current.scrollTop = back.top; measure(); return; }
+    if (heard && textRef.current?.querySelector(keyCss(heard))) { placeV.current = heard; jumpAt.current = Date.now(); return; } // A-283 (6): read aloud and followed - `useReadable` jumps to the verse
     placeV.current = target ?? (ranges ? vkey(ranges[0][0], ranges[0][1]) : vkey(ch, 1));
     const el = target ? textRef.current?.querySelector<HTMLElement>(keyCss(target)) : null;
     // a page brought back from the stack («Перейти до місця» to a chapter already open) is still hidden while Ionic shows it: wait for its box
@@ -253,11 +270,6 @@ export function BibleChapterPage() {
     document.addEventListener('visibilitychange', h);
     return () => document.removeEventListener('visibilitychange', h);
   });
-  const measure = () => { // the verse at the reading line
-    const top = (content.current?.getBoundingClientRect().top ?? 0) + 72;
-    const el = Array.from(textRef.current?.querySelectorAll<HTMLElement>('[data-v]') ?? []).find((e) => e.getBoundingClientRect().bottom > top);
-    if (el) placeV.current = keyAt(el);
-  };
   const lastY = useRef(0);
   const onScroll = (y: number) => {
     const dy = y - lastY.current; lastY.current = y;
@@ -267,6 +279,9 @@ export function BibleChapterPage() {
     if (!saveT.current) saveT.current = window.setTimeout(write, SAVE_MS);
   };
 
+  // A-287: the parallel places' sheet; `parBack` = by history entry, what Back from a place brings again: the verse(s), the list, both scrolls
+  const [par, setPar] = useState<ParAt | null>(null);
+  const parBack = useRef(new Map<string, ParAt & { top: number }>());
   const [findS, setFindS] = useState<{ key: string; q: string } | null>(null); // T8 (A-259): the find in this chapter (below)
   const [pickS, setPickS] = useState<{ key: string; r: Range2 | null; side: 1 | 2 }>({ key: '', r: null, side: 1 }); // T19 / T9 (below)
   // «Екран не гасне»: the native keep-awake while THIS chapter is in front (never the Wake Lock API - A-47's floor)
@@ -276,8 +291,10 @@ export function BibleChapterPage() {
   const outlet = () => content.current?.closest('ion-router-outlet') ?? null;
   // T3: leaving = the pending place goes out at once, with its true verse; coming back to a chapter = the place is here again
   useEffect(() => { if (c1 && scrolledFor.current && (front || saveT.current)) write(); }, [front]); // eslint-disable-line react-hooks/exhaustive-deps
-  useIonViewDidEnter(() => { setFront(true); const o = outlet(); if (o) o.animated = !STEPPED.has(loc.pathname); });
-  useIonViewWillLeave(() => { const o = outlet(); if (o) o.animated = true; setFront(false); setPanel(false); setPickS({ key: '', r: null, side: 1 }); setFindS(null); });
+  const keepFind = useRef(false); // A-285 (3): left through the find's own door -> Back finds it as it was
+  useIonViewDidEnter(() => { setFront(true); keepFind.current = false; const o = outlet(); if (o) o.animated = !STEPPED.has(loc.pathname); });
+  useIonViewDidLeave(() => setHdrHidden(false)); // cloud_52 (the ring: quote-goto): brought to the front again (a quote's place, Back) = with its header, as in 1.0.24
+  useIonViewWillLeave(() => { const o = outlet(); if (o) o.animated = true; setFront(false); setPanel(false); setPickS({ key: '', r: null, side: 1 }); if (!keepFind.current) setFindS(null); });
   useEffect(() => {
     if (!isNative() || !s?.awake || !front) return;
     // A-242: held while used, let go after 20 min with no scroll / swipe / tap / key, taken again by the next act; A-245: ONE helper
@@ -297,10 +314,11 @@ export function BibleChapterPage() {
   // cloud_49 T14 / T15: «Слухати главу» - the first text's verses (never cs / csg / grc, A-222 / A-229); the verse = the step
   const speechLang = k1 === 'uk' || k1 === 'ru' || k1 === 'en' ? k1 : null;
   const doc = useMemo<ReadDoc | null>(() => (speechLang && book && verses.length && s
-    ? { key: `bible:${book.code}:${ch}:${speechLang}:${s.readingOnly && ranges ? 'r' : 'w'}`, title: label, lang: speechLang, unit: 'verse',
+    ? { key: `bible:${book.code}:${ch}:${speechLang}:${s.readingOnly && ranges ? 'r' : 'w'}`, title: label, lang: speechLang, unit: 'verse', keys: verses.map((v) => v.v),
+        home: chapterPath(book.slug, ch, ranges && (s.readingOnly || chs.length > 1) ? rRaw : null),
         paras: verses.map((v) => v.parts.map((p) => partText(p, speechLang, s.stress)).join(' ')), labels: verses.map((v) => (chs.length > 1 ? `${chOf(v.v)}:${vOf(v.v)}` : vOf(v.v))) }
     : null), [speechLang, book, verses, ch, chs, label, s?.stress, s?.readingOnly, ranges]); // eslint-disable-line react-hooks/exhaustive-deps
-  useReadable(doc, textRef);
+  useReadable(doc, textRef, chapterPath(slug, ch), () => targetV != null || parBack.current.has(loc.key), verses);
   const prev = m && book ? neighbour(m, book, chs[0], -1) : null; // T4: back from the reading's first chapter, on from its last
   const next = m && book ? neighbour(m, book, lastCh, 1) : null;
   // T4 (A-277): the end of «Тільки читання»: verses left in its last chapter = the whole opens FOR THIS OPENING (`over`, never saved), the reading's
@@ -352,6 +370,7 @@ export function BibleChapterPage() {
   }, [bmAll, book?.code, chs]);
   const [bmSheet, setBmSheet] = useState<{ v: number; verse: boolean } | null>(null);
 
+  const table = useParallels(!!c1 && front);
   const range = pickS.key === pickKey ? pickS.r : null;
   const side: 1 | 2 = range && pickS.side === 2 && k2 && c2 ? 2 : 1;
   const [kP, cP] = side === 2 ? [k2, c2] : [k1, c1]; // T9 (A-264 (2h)): the tapped text is the one lit, copied, quoted, shared
@@ -362,7 +381,8 @@ export function BibleChapterPage() {
   }, [quotes, book, chs, k1, c1, k2, c2, s?.stress]);
   // A-248 (4): the arrival lights exactly the quote's words LIGHT_MS (3 s), then the CSS fade (1 s); a tap ends it at once
   const qst = (loc.state as { quote?: { id?: number; v1: number; v2: number; place: string } } | null)?.quote ?? null;
-  const foundV = (loc.state as { found?: boolean } | null)?.found && st?.v ? vkey(ch, st.v) : null;
+  const foundV = st?.found && st.v ? vkey(ch, st.v) : null;
+  const foundTo = foundV ? Math.max(foundV, st?.to ?? 0) : 0; // A-287 (4): a parallel place lights ALL its verses
   const [litDone, setLitDone] = useState('');
   useEffect(() => {
     if ((!qst && !foundV) || jumped !== loc.key) return;
@@ -414,17 +434,58 @@ export function BibleChapterPage() {
     box.querySelectorAll('mark.f-hit--cur').forEach((e) => e.classList.remove('f-hit--cur'));
     const ms = Array.from(box.querySelectorAll<HTMLElement>(`mark[data-stop="${cur}"]`));
     ms.forEach((e) => e.classList.add('f-hit--cur'));
-    if (ms[0]) { jumpAt.current = Date.now(); scrollToThird(ms[0]); }
+    if (!ms[0]) return;
+    const line = findBox.current?.closest('.rd-find');
+    jumpAt.current = Date.now(); scrollToThird(ms[0], (line?.clientHeight ?? 0) + 8);
+    // T10: the doors come a moment later and a large text makes the line tall: the current place is never left under it
+    if (!line || typeof ResizeObserver === 'undefined') return;
+    const clear = () => {
+      const by = line.getBoundingClientRect().bottom + 8 - ms[0].getBoundingClientRect().top;
+      if (by > 0 && by < line.clientHeight + 8 && scroller.current) { jumpAt.current = Date.now(); scroller.current.scrollTop -= by; }
+    };
+    const ro = new ResizeObserver(clear); ro.observe(line);
+    return () => ro.disconnect();
   }, [stops, cur]);
+  useWholeWords(labelEl, label, find == null);
+  useLayoutEffect(() => {
+    const el = lineEl.current, host = content.current;
+    if (!el || !host || typeof ResizeObserver === 'undefined') return;
+    const size = () => { // without the status bar's part (`rd--bare`)
+      const h = el.offsetHeight - (parseFloat(getComputedStyle(el).paddingTop) || 4) + 4;
+      if (h > 0) { lineH.current = h; host.style.setProperty('--rd-line', `${h}px`); }
+    };
+    const ro = new ResizeObserver(size); ro.observe(el); size();
+    return () => ro.disconnect();
+  }, [find == null, !!book]); // eslint-disable-line react-hooks/exhaustive-deps -- the line stands while no find is open
   const stepFind = (d: 1 | -1) => { findBox.current?.blur(); setCur((c) => stepStop(c, nStops, d)); };
   const pick: Pick = {
-    ch, find: stops?.at, range, side, saved, bms: chapterBms, openMark: (v) => setBmSheet({ v, verse: true }), lit: lighting ? qst?.id ?? null : null, found: foundV ? { v: foundV, lit: lighting } : null,
+    ch, find: stops?.at, range, side, saved, bms: chapterBms, openMark: (v) => setBmSheet({ v, verse: true }), lit: lighting ? qst?.id ?? null : null, found: foundV ? { v: foundV, to: foundTo, lit: lighting } : null,
     toggle: (v, sd) => { // a verse picked -> the system selection is dropped; widening keeps the first tapped text
       document.getSelection()?.removeAllRanges();
       setPickS((cur) => { const r0 = cur.key === pickKey ? cur.r : null; return { key: pickKey, r: nextRange(r0, v), side: r0 ? cur.side : sd }; });
     },
     open: (id) => navigate(quotePath(id)),
   };
+  // A-287: the picked verses' parallel places (the picked SIDE's text), the sheet over the chapter
+  const parGroups = (r: Range2) => parallelsOf(table, book?.code ?? '', (cP?.verses ?? []).map((v) => v.v).filter((v) => v >= r[0] && v <= r[1]));
+  const parAt = useMemo(() => (par && book && c1 ? parallelsOf(table, book.code, c1.verses.map((v) => v.v).filter((v) => v >= par.r[0] && v <= par.r[1])) : null), [par, book, c1, table]);
+  const closePar = () => {
+    const r = par?.r; setPar(null);
+    if (r) window.setTimeout(() => textRef.current?.querySelector<HTMLElement>(`${keyCss(r[0])} .rd-n--btn`)?.focus({ preventScroll: true }), 60); // the reader stays on the verse
+  };
+  const goPar = (x: PlaceWords, scroll: number) => {
+    const b = m ? bookByCode(m, x.p[0]) : undefined;
+    if (!b || !par) return;
+    parBack.current.set(loc.key, { ...par, scroll, top: scroller.current?.scrollTop ?? 0 });
+    setPar(null);
+    navigate(chapterPath(b.slug, chOf(x.from)), { state: { v: vOf(x.from), to: x.to, text: par.k, found: true } });
+  };
+  useEffect(() => { // back on the entry a place was opened from: the same verse, the same list at the same scroll
+    if (!front || !mine || live.key !== loc.key) return;
+    const b = parBack.current.get(loc.key);
+    if (b) { parBack.current.delete(loc.key); setPar(b); }
+  }, [front, mine, live.key, loc.key]);
+  const goSearch = (d: SearchDoor) => { if (!book) return; keepFind.current = true; navigate(bookPath(book.slug), { state: d }); };
   const clearPick = () => setPickS({ key: '', r: null, side: 1 });
   // T9 (A-264 (2a-d)): ONE listener on the text - a plain tap = the verse menu, system-selected words = the selection bar, never both
   const tap = useRef({ toggle: pick.toggle, clear: clearPick, lit: lighting });
@@ -504,25 +565,26 @@ export function BibleChapterPage() {
           <div className="rd-line rd-find" slot="fixed" role="search" data-testid="rd-find">
             <div className="rd-find__box">{/* A-276: the ✕ inside; a div - a label would take the button's tap */}
               <IonIcon icon={searchOutline} aria-hidden="true" />
-              <input ref={findBox} autoFocus type="search" enterKeyHint="search" value={find} placeholder={t('find.chapter')} aria-label={t('find.chapter')}
-                onChange={(e) => setFind(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setCur((c) => stepStop(c, nStops, 1)); } }} data-testid="find-field" />
+              <input ref={findBox} autoFocus type="search" enterKeyHint="search" value={find} placeholder={t('find.field')} aria-label={t('find.field')}
+                onChange={(e) => setFind(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (nStops) setCur((c) => stepStop(c, nStops, 1)); else e.currentTarget.blur(); } }} data-testid="find-field" />
               <span className="rd-find__n" aria-live="polite" data-testid="find-count">{ask && stops ? (nStops ? t('find.count', { i: cur + 1, n: nStops }) : '0') : ''}</span>
               <button type="button" className="rd-find__b" onClick={closeFind} aria-label={t('common.close')} data-testid="find-close"><IonIcon icon={closeOutline} aria-hidden="true" /></button>
             </div>
             <button type="button" className="rd-find__b" disabled={!nStops} onClick={() => stepFind(-1)} aria-label={t('find.prev')} data-testid="find-prev"><IonIcon icon={chevronUp} aria-hidden="true" /></button>
             <button type="button" className="rd-find__b" disabled={!nStops} onClick={() => stepFind(1)} aria-label={t('find.next')} data-testid="find-next"><IonIcon icon={chevronDown} aria-hidden="true" /></button>
-            {ask && stops && (fw?.sim || !nStops) && (
+            {ask && stops && (fw?.short || (fw?.sim && nStops > 0)) && (
               <div className="rd-find__strip" data-testid="find-strip">
-                {fw?.short ? <span data-testid="find-short">{t('bsearch.short')}</span> : fw?.sim && nStops ? `${t('bsearch.similar')}: ${stops.words}` : <><span>{t('find.none')}</span><button type="button" onClick={() => book && navigate(`/bible/${book.slug}`, { state: { q: ask } })} data-testid="find-in-book">{t('find.in_book')}<span aria-hidden="true"> ›</span></button></>}
+                {fw.short ? <span data-testid="find-short">{t('bsearch.short')}</span> : `${t('bsearch.similar')}: ${stops.words}`}
               </div>
             )}
+            {ask && stops && !fw?.short && book && s && <Elsewhere q={ask} book={book} ch={ch} chs={chs} first={s.text} civil={s.civil} has={nStops > 0} go={goSearch} />}
           </div>
-        ) : <div className="rd-line" slot="fixed" data-testid="rd-line">
-          <button type="button" className="rd-round rd-glass" onClick={() => { clearPick(); if (db && k1) { warmScripture(db, k1); if (k2) warmScripture(db, k2); } setFind(''); }} aria-label={t('find.chapter')} data-testid="rd-find-open"><IonIcon icon={searchOutline} aria-hidden="true" /></button>
+        ) : <div className="rd-line" slot="fixed" ref={lineEl} data-testid="rd-line">
+          <button type="button" className="rd-round rd-glass" onClick={() => { clearPick(); if (db && k1) { warmScripture(db, k1); if (k2) warmScripture(db, k2); } setFind(''); }} aria-label={t('find.field')} data-testid="rd-find-open"><IonIcon icon={searchOutline} aria-hidden="true" /></button>
           <button type="button" className="rd-round" disabled={!prev} onClick={() => go(-1)} aria-label={t('scripture.prev')} data-testid="rd-prev"><IonIcon icon={chevronBack} aria-hidden="true" /></button>
           <button type="button" className="rd-label" onClick={() => book && navigate(`/bible/${book.slug}`)} data-testid="rd-label"
             aria-label={book ? `${label} — ${bookLong(book, lang)} ${ch}. ${t('scripture.chapters')}` : undefined} title={book ? `${bookLong(book, lang)} ${ch}` : undefined}>
-            {label} <IonIcon icon={caretDown} aria-hidden="true" />
+            <span ref={labelEl} className="rd-label__in">{label.replace(/\S+ \d+$/, '')}<span className="rd-label__nw">{/\S+ \d+$/.exec(label)?.[0] ?? ''}</span></span> <IonIcon icon={caretDown} aria-hidden="true" />
           </button>
           <button type="button" className="rd-round" disabled={!next} onClick={() => go(1)} aria-label={t('scripture.next')} data-testid="rd-next"><IonIcon icon={chevronForward} aria-hidden="true" /></button>
           <button type="button" className="rd-set" onClick={() => { closeFind(); setPanel(true); }} aria-label={t('scripture.settings')} data-testid="rd-settings">
@@ -573,13 +635,15 @@ export function BibleChapterPage() {
         </div>
         {book && <ShareFooter title={`${bookLong(book, lang)}, ${ch}`} url={siteUrl(chapterSiteUrl(book.slug, ch), lang)} />}
         {qst && lighting && <div className="resume-pill q-pill" role="status" data-testid="q-pill">❝ {t('quotes.pill', { place: qst.place })}</div>}
-        {foundV && !qst && lighting && book && <div className="resume-pill q-pill" role="status" data-testid="bs-pill">{keysLabel(book, lang, [foundV, foundV])}</div>}
+        {foundV && !qst && lighting && book && <div className="resume-pill q-pill" role="status" data-testid="bs-pill">{partsLabel(book, lang, [partsOf(foundV, foundTo)])}</div>}
         {range && book && (
           <QuotePickBar head={`${keysLabel(book, lang, range)} · ${tCount(t, lang, 'quotes.verse', range[1] - range[0] + 1)}${side === 2 && kP ? ` · ${textName(t, kP)}` : ''}`}
             acts={{ kind: 'scripture', copy: () => void pickCopy(), add: () => pickQuote(false), comment: () => pickQuote(true), share: pickShare, words: pickWords }} onClose={clearPick}
+            below={(() => { const g = parGroups(range), n = g[0].length + g[1].length; return n > 0 && kP && <ParallelsRow n={n} onOpen={() => { const r = range; clearPick(); setPar({ r, k: kP, scroll: 0 }); }} />; })()}
             mark={<button type="button" className="qpick__mark" onClick={() => { const v = range[0]; clearPick(); setBmSheet({ v, verse: true }); }} data-testid="qpick-mark">
               <span><IonIcon icon={bookmarkOutline} aria-hidden="true" />{t('bookmarks.word')}</span></button>} />
         )}
+        {book && k1 && <ParallelsSheet at={parAt} label={par ? keysLabel(book, lang, par.r) : ''} k={par?.k ?? k1} stress={!!s?.stress} scroll={par?.scroll ?? 0} onClose={closePar} go={goPar} />}
         {book && <BookmarkSheet open={!!bmSheet} onClose={() => setBmSheet(null)} place={{ code: book.code, ch: chOf(bmSheet?.v ?? vkey(ch, 1)), v: vOf(bmSheet?.v ?? 1) }} verse={!!bmSheet?.verse} book={book} />}
         {s && <ReaderPanel open={panel} onClose={() => setPanel(false)} s={s} set={change} sample={c1?.verses[0] ?? null} hasReading={!!ranges} groundShown={ground} />}
       </IonContent>

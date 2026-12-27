@@ -437,7 +437,7 @@ test.describe('T7 A-260 tablet: no link beside its own list', () => {
 });
 
 // T8 A-259: the find in a chapter - the glass, «N з M» inside the field, ︿ ﹀ wrap, Enter, the current stop framed and in view under the
-// line, the similar words strip, nothing -> «Шукати в книзі ›» (the book page with the words), ✕ / Back close it and keep the place
+// line, the similar words strip, nothing -> the two rows (A-285), a place = its results, ✕ / Back close it and keep the place
 const findFacts = (p: Page) => p.evaluate(() => {
   const box = document.querySelector<HTMLElement>('.ion-page:not(.ion-page-hidden) [data-testid=bible-chapter]')!;
   const line = box.querySelector('[data-testid=rd-find]')?.getBoundingClientRect();
@@ -458,7 +458,7 @@ for (const vp of [{ name: 'phone', w: 390, h: 844, font: 100, app: 'light', grou
       await page.goto('/bible/mt/5');
       await shown(page, '[data-testid=bible-chapter] [data-v="3"]').waitFor({ timeout: 30_000 });
       const glass = shown(page, '[data-testid=rd-find-open]');
-      await expect(glass).toHaveAccessibleName(I18N.ru['find.chapter']);
+      await expect(glass).toHaveAccessibleName(I18N.ru['find.field']);
       const lab = await shown(page, '[data-testid=rd-label]').evaluate((e) => e.scrollWidth <= e.clientWidth + 1);
       expect(lab, '«Мф. 5 ▾» not cut beside the glass').toBe(true);
       await glass.click();
@@ -489,7 +489,7 @@ for (const vp of [{ name: 'phone', w: 390, h: 844, font: 100, app: 'light', grou
       await expect(shown(page, '[data-testid=find-count]')).toHaveText('0', { timeout: 10_000 });
       await expect(shown(page, '[data-testid=find-next]')).toBeDisabled();
       await page.screenshot({ path: `${OUT}find-none__${vp.name}.png` });
-      await shown(page, '[data-testid=find-in-book]').click();
+      await shown(page, '[data-testid=find-panel] [data-testid=bs-scope-book]').click(); // A-285: «В этой главе нет» + the two rows
       await expect(page).toHaveURL(/\/bible\/mt$/);
       await expect(shown(page, '[data-testid=bs-field] input')).toHaveValue('Вифлеем');
       await page.goBack();
@@ -514,10 +514,10 @@ test.describe('T8 A-259 two texts and the book', () => {
   test('the book page: «Пошук у книзі», «Ця книга» first, the link hidden while results show; Back returns to the results', async ({ page }) => {
     await page.goto('/bible/mt');
     const f = shown(page, '[data-testid=bs-field] input');
-    await expect(f).toHaveAttribute('placeholder', I18N.uk['find.book']);
+    await expect(f).toHaveAttribute('placeholder', I18N.uk['find.field']);
     await f.fill('Віфлеєм');
     await expect(shown(page, '[data-testid=bs-scope-book]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(shown(page, '[data-testid=bs-scope-book]')).toHaveText(I18N.uk['bsearch.scope_book']);
+    await expect(shown(page, '[data-testid=bs-scope-book]')).toHaveText(new RegExp(`^${I18N.uk['bsearch.scope_book']} \\d+$`)); // A-285: with its number
     const hits = page.locator('.ion-page:not(.ion-page-hidden) [data-testid^=bs-hit-]');
     await expect(hits.first()).toBeVisible({ timeout: 10_000 });
     expect((await hits.evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')!.split('-')[2]))).every((c) => c === 'Mt')).toBe(true);

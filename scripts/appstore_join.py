@@ -19,7 +19,7 @@ import sys
 
 from PIL import Image
 
-SIZES = {(1320, 2868), (2064, 2752)}
+SIZES = {(1320, 2868), (1206, 2622), (2064, 2752)}  # cloud_52: the 6.3-inch too (never taken before: every join of iphone63 was refused)
 SEAM = 4
 
 

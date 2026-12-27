@@ -34,7 +34,7 @@ jobs:
     name: API ${{ matrix.api-level }} ${{ matrix.target }} ${{ matrix.tag }} ${{ matrix.required && '(required)' || '(informational)' }}
     needs: plan
     runs-on: ubuntu-24.04 # pinned (A-39 / cloud_13 0b): every green build, screens and KVM emulator run is on 24.04; ubuntu-latest moves to 26.04 gradually 19.10-19.11.2026
-    timeout-minutes: 80 # cloud_22: API 34 also shoots A-68's 60 store screenshots (3 sets x 3 languages) + the launcher
+    timeout-minutes: 80 # cloud_52: the store frames in two jobs of their own (tags `store`, `extra`); the ring of API 34 took 47 - 49 min without them
     continue-on-error: ${{ !matrix.required }}
     strategy:
       fail-fast: false
@@ -57,12 +57,14 @@ jobs:
       - uses: actions/checkout@v7
       # cloud_52 T0 (A-270): a tag `t0...` = the v1.0.24 BUILD (the mirror's own snapshot «release: v1.0.24», as ios.yml's `t7` takes v1.0.21) under
       # this tree's scripts/emu_writes.sh; APP_ROOT = the tree the steps below build (empty = this one); a tag `kept...` = the same script on THIS build
-      - name: T0 - the v1.0.24 tree beside this one
-        if: startsWith(matrix.tag, 't0')
+      # `over21` / `over24` = scripts/emu_over.sh: that old version's build with the person's data, THIS build installed over it (SPEC §5)
+      - name: The old version's tree beside this one (t0 / over24 = v1.0.24, over21 = v1.0.21)
+        if: startsWith(matrix.tag, 't0') || startsWith(matrix.tag, 'over')
         run: |
+          V=v1.0.${{ startsWith(matrix.tag, 'over21') && '21' || '24' }}
           git fetch -q --depth=300 origin main
-          SHA=$(git log --format='%H %s' FETCH_HEAD | grep -m1 ': release: v1.0.24$' | cut -d' ' -f1)
-          [ -n "$SHA" ] || { echo "::error::no snapshot «release: v1.0.24» in the last 300 commits"; exit 1; }
+          SHA=$(git log --format='%H %s' FETCH_HEAD | grep -m1 ": release: $V\$" | cut -d' ' -f1)
+          [ -n "$SHA" ] || { echo "::error::no snapshot «release: $V» in the last 300 commits"; exit 1; }
           git worktree add -q "$RUNNER_TEMP/old" "$SHA" && echo "APP_ROOT=$RUNNER_TEMP/old" >> "$GITHUB_ENV"
           mkdir -p "$INOK_CI_DIR"; echo "- the build under test: $(git log -1 --format=%s "$SHA")" | tee -a "$INOK_SUMMARY"
       - name: A-87 the planted dead Ubuntu mirror (no step may need apt; the DB reads are Python's own sqlite3 - scripts/db_read.py)
@@ -71,7 +73,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - name: Install + web build
         working-directory: ${{ env.APP_ROOT || '.' }}
-        run: bash scripts/ci_step.sh "npm ci" net -- npm ci && bash scripts/ci_step.sh "bundled export" net -- node scripts/bundle_export.mjs && bash scripts/ci_step.sh "bundled bible" net -- node scripts/bundle_bible.mjs && bash scripts/ci_step.sh "web build" test -- npm run build
+        run: bash scripts/ci_step.sh "npm ci" net -- npm ci && bash scripts/ci_step.sh "bundled export" net -- node scripts/bundle_export.mjs && bash scripts/ci_step.sh "bundled bible" net -- bash -c '[ ! -f scripts/bundle_bible.mjs ] || node scripts/bundle_bible.mjs' && bash scripts/ci_step.sh "web build" test -- npm run build
         env: { VITE_PUSH_TEST: '1', VITE_BRIDGE_PROBE: '1' }
       - name: google-services.json from the GOOGLE_SERVICES_JSON_B64 secret (never in git)
         working-directory: ${{ env.APP_ROOT || '.' }}
@@ -91,13 +93,19 @@ jobs:
         working-directory: ${{ env.APP_ROOT || '.' }}
         run: |
           cd android && bash ../scripts/ci_step.sh "gradle: qa + debug APKs" net -- ./gradlew --no-daemon assembleQa assembleDebug
+      - name: Over - THIS build too, in the same job (the same debug key, else Android refuses to install it over the old one)
+        if: startsWith(matrix.tag, 'over')
+        run: |
+          bash scripts/ci_step.sh "npm ci" net -- npm ci && bash scripts/ci_step.sh "bundled export" net -- node scripts/bundle_export.mjs && bash scripts/ci_step.sh "bundled bible" net -- node scripts/bundle_bible.mjs && bash scripts/ci_step.sh "web build" test -- npm run build && npx cap sync android
+          cp "$APP_ROOT/android/app/google-services.json" android/app/ 2>/dev/null || true
+          cd android && bash ../scripts/ci_step.sh "gradle: qa APK" net -- ./gradlew --no-daemon assembleQa
       # the system image fetched by US (retried, named) - the emulator action then finds it installed; no image cache (REF_gotchas: the
       # AVD / image tarballs filled the runner's disk)
       - name: Emulator + system image (dl.google.com)
         run: |
           bash scripts/ci_step.sh "sdkmanager: emulator image" net -- bash -c 'yes | sdkmanager --install emulator "system-images;android-$0;$1;x86_64"' "${{ matrix.api-level }}" "${{ matrix.target }}"
-      - name: Pillow for the store set only (PyPI, never apt; API 34 default = the store set, scripts/emu_store.sh)
-        if: matrix.api-level == 34
+      - name: Pillow for the store frames only (PyPI, never apt; the jobs `store` / `extra`, scripts/emu_frames.sh)
+        if: matrix.tag == 'store' || matrix.tag == 'extra'
         run: |
           bash scripts/ci_step.sh "pip: pillow" net -- python3 -m pip install --user --break-system-packages --retries 5 --timeout 60 pillow
       # the google_apis image + the SDK leave ~7.1 GB free on ubuntu-latest and the emulator wants a 7.2 GB userdata partition
@@ -120,7 +128,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
           # cloud_29 (A-66): a Play Store image (no root) = the Play Integrity token through our plugin on the qa build (scripts/emu_integrity.sh)
           # cloud_39 (B2): a smoke that lost the DEVICE runs once more after an adb restart (scripts/emu_once_more.sh); a CODE failure never
-          script: bash scripts/emu_once_more.sh screens/emu-${{ matrix.api-level }}-${{ matrix.target }}${{ matrix.tag }} bash scripts/${{ (startsWith(matrix.tag, 't0') || startsWith(matrix.tag, 'kept')) && 'emu_writes.sh' || matrix.target == 'google_apis_playstore' && 'emu_integrity.sh' || 'emulator_smoke.sh' }} ${{ matrix.api-level }}-${{ matrix.target }}${{ matrix.tag }} ${{ startsWith(matrix.tag, 't0') && 'lost' || startsWith(matrix.tag, 'kept') && 'kept' || '' }}
+          script: bash scripts/emu_once_more.sh screens/emu-${{ matrix.api-level }}-${{ matrix.target }}${{ matrix.tag }} bash scripts/${{ (startsWith(matrix.tag, 't0') || startsWith(matrix.tag, 'kept')) && 'emu_writes.sh' || startsWith(matrix.tag, 'over') && 'emu_over.sh' || (matrix.tag == 'store' || matrix.tag == 'extra') && 'emu_frames.sh' || matrix.target == 'google_apis_playstore' && 'emu_integrity.sh' || 'emulator_smoke.sh' }} ${{ matrix.api-level }}-${{ matrix.target }}${{ matrix.tag }} ${{ startsWith(matrix.tag, 't0') && 'lost' || startsWith(matrix.tag, 'kept') && 'kept' || (matrix.tag == 'store' || matrix.tag == 'extra' || startsWith(matrix.tag, 'over')) && matrix.tag || '' }}
       - name: Verdict (job summary; its FIRST line = OK / INFRA re-run / CODE fix / UNCLASSIFIED, A-87)
         if: always()
         run: |

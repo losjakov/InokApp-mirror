@@ -38,7 +38,7 @@ export function CalendarBlock() {
   const step = (n: number) => { const d = addDays(date, n); return inRange(d, range) ? () => setPicked(d === own ? null : d) : null; };
   const box = useHoldHeight<HTMLElement>(sw.vkey);
   const full = () => navigate(calendarPath(date.slice(0, 7)), { state: { day: date } });
-  if (!day && shown === own && got && sw.ready) return <LegacyCalendar onFull={full} />;
+  if (!day && shown === own && got && sw.ready && live?.status.calendar) return <LegacyCalendar onFull={full} />;
   return (
     <section ref={box} className="streams__cal cal cal--block" aria-label={t('streams.calendar')} data-testid="calendar" data-date={shown} data-ready={sw.ready ? '1' : '0'}>
       {shown > kyivToday() && shown === own && <p className="cal__note" data-testid="calendar-tomorrow">{t('calendar.tomorrow')}</p>}

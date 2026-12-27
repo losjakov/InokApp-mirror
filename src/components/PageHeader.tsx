@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useT } from '@/state/AppContext';
 import { useGoBack } from '@/app/nav';
+import { useWholeWords } from './useWholeWords';
 import logo from '@/assets/brand/inok.svg?url'; // ONE brand source: the launcher icons are made from it too (scripts/make_icons.mjs)
 
 /**
@@ -13,9 +14,6 @@ import logo from '@/assets/brand/inok.svg?url'; // ONE brand source: the launche
  * off the home screen it is the way home (the owner's word 01.11: the common «logo = home» convention; «Ще → Головна» as well).
  * A-25 #6: the back arrow on EVERY screen but «Головна», the SAME handler as the system Back (`useGoBack`, one history).
  */
-/** NOTE 4: the smallest size a header title shrinks to so that no word is broken inside (the type scale's secondary size) */
-const TITLE_MIN_PX = 14;
-
 export function PageHeader({ title, name, end, search, fit, hidden, noBack }: { title: string; end?: ReactNode; search?: ReactNode;
   /** cloud_51 T8 (A-259 (6)): an open search's own ✕ stands at the end - no arrow beside the field (it would leave the list and lose the search) */
   noBack?: boolean;
@@ -27,18 +25,11 @@ export function PageHeader({ title, name, end, search, fit, hidden, noBack }: { 
   hidden?: boolean }) {
   const { t } = useT();
   const h1 = useRef<HTMLHeadingElement>(null);
+  useWholeWords(h1, title, !fit);
   useLayoutEffect(() => {
     const el = h1.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    // NOTE 4 (REVIEW cloud_38): a wrapping title never breaks INSIDE a word - a word wider than the room shrinks the title's size step by step
-    // (to 14 px at least; only a word longer even then may break: `data-long`); measured again whenever the room changes
-    const shrink = () => {
-      el.style.fontSize = ''; el.dataset.long = '0';
-      let px = parseFloat(getComputedStyle(el).fontSize);
-      while (el.scrollWidth > el.clientWidth + 1 && px > TITLE_MIN_PX) { px -= 1; el.style.fontSize = `${px}px`; }
-      if (el.scrollWidth > el.clientWidth + 1) el.dataset.long = '1';
-    };
-    const check = fit ? () => { el.dataset.dropped = el.scrollWidth > el.clientWidth + 1 ? '1' : '0'; } : shrink; // fit: measured with the text laid out (transparent, not removed)
+    if (!fit || !el || typeof ResizeObserver === 'undefined') return;
+    const check = () => { el.dataset.dropped = el.scrollWidth > el.clientWidth + 1 ? '1' : '0'; }; // fit: measured with the text laid out (transparent, not removed)
     const ro = new ResizeObserver(check);
     ro.observe(el); check();
     return () => ro.disconnect();

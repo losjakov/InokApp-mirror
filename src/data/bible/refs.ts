@@ -43,6 +43,14 @@ export function parseR(r: string | null | undefined, ch: number): Part4[] | null
 /** the chapters a reading touches, in order: those of each part, never those BETWEEN two parts (Mt 10:32-33,37-38,19:27-30 = 10 and 19) */
 export const chaptersIn = (rs: Part4[]): number[] =>
   [...new Set(rs.flatMap(([c1, , c2]) => Array.from({ length: c2 - c1 + 1 }, (_, i) => c1 + i)))].sort((a, b) => a - b);
+/** A-292 (3): the page's address + the kept place -> the state that opens it at the verse: only a chapter the page really shows, else nothing */
+export function placeState(address: string, p: { slug: string; ch: number; v: number }): { v?: number; c?: number } {
+  const m = /^\/bible\/([^/?]+)\/(\d+)(?:\?(.*))?$/.exec(address);
+  if (!m || m[1] !== p.slug) return {};
+  const ch = Number(m[2]);
+  const rs = parseR(new URLSearchParams(m[3] ?? '').get('r'), ch);
+  return (rs ? chaptersIn(rs) : [ch]).includes(p.ch) ? { v: p.v, c: p.ch } : {};
+}
 export const inRanges = (key: number, rs: Part4[] | null): boolean => !!rs && rs.some(([c1, v1, c2, v2]) => key >= vkey(c1, v1) && key <= vkey(c2, v2));
 /** A-243: what a book is CALLED on the chapter screen (header, line, arrows, reading block) = `names[lang].label` (en: SBL, from the
  *  site); `long` only for the Scripture list and as the accessible name of every short one - never typed */
@@ -75,6 +83,9 @@ export function neighbour(m: BibleManifest, book: BibleBook, ch: number, dir: 1 
 export const partText = (p: Part, key: TextKey, stress: boolean): string => (key === 'uk' && !stress ? p.text_plain : p.text);
 /** the `lang` attribute of a text (the screen reader's voice, the face): cs = church script */
 export const LANG_ATTR: Record<TextKey, string> = { uk: 'uk', ru: 'ru', en: 'en', cs: 'cu-Cyrs', csg: 'cu', grc: 'grc' };
+/** S5 (cloud_52): the manifest's line is one Ukrainian string per text («Джерело: blagovist.info»): the word before the source = the interface's
+ *  own (`calendar.source`), the source as it stands after the colon; a line without a colon = as it is */
+export const sourceText = (line: string, word: string): string => { const m = /^[^:]*:(?!\/\/)\s*(\S.*)$/.exec(line); return m ? word + m[1] : line; };
 /** «Джерело: blagovist.info» -> the site it names (a link opened in the browser) */
 export const sourceUrl = (line: string): string | null => { const m = /([a-z0-9.-]+\.[a-z]{2,})\s*$/i.exec(line); return m ? `https://${m[1]}/` : null; };
 /** Q18 (A-268): ONE name of a Scripture text in the INTERFACE's language - the quote's row, its card, the verse menu's head (csg = the same

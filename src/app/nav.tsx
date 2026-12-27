@@ -35,6 +35,9 @@ export const eparchyPath = (id: number): string => `${EPARCHIES_PATH}/${id}`;
 export const MAP_NEAR = `${MAP_PATH}?near=1`;
 /** A-196 (3): «Налаштування» (the photo-placeholder intent lands here) */
 export const SETTINGS_PATH = '/more/settings';
+/** the chapter paths reached IN PLACE in this run - by ›/‹, a swipe (A-250 (5)), the way back to the text read aloud (A-283): their Back is instant */
+export const STEPPED = new Set<string>();
+export function inPlaceTo(router: { push(to: string, d: 'none', a: 'push'): void }, to: string): void { STEPPED.add(to.split('?')[0]); router.push(to, 'none', 'push'); }
 const TAB_ROOTS = new Set<string>(Object.values(TABS));
 
 /** The tab a path belongs to (the same prefix rule as Ionic's tab bar); «Головна» belongs to none. */

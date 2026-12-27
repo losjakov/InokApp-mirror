@@ -1,6 +1,7 @@
 import { IonButton, IonIcon } from '@ionic/react';
 import { arrowUndoOutline, calendarOutline, chevronBack, chevronForward } from 'ionicons/icons';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
+import { useWholeWords } from './useWholeWords';
 import type { CalDay as Day, CalReading } from '@/data/api/types';
 import { useFollowLink } from '@/app/links';
 import { openLink } from '@/native/intents';
@@ -89,11 +90,13 @@ export function CalHead({ line, day, onPrev, onNext, prevLabel, nextLabel, onTod
   const red = day?.red ? ' cal--red' : '';
   const week = day?.week ?? null;
   const main = !week && day?.main ? day.main : null;
+  const date = useRef<HTMLParagraphElement>(null);
+  useWholeWords(date, line); // C13: «понеділок» at 320 px, 200 %
   return (
     <div className={`cal-hd${onToday ? ' cal-hd--away' : ''}`} data-testid={testId}>
       {eye && <div className="cal-hd__eye">{eye}</div>}
       {/* A-250 (6): the new day is said politely after the swap; the focus stays on the arrow pressed */}
-      <p className={`cal-hd__date${red}`} aria-live="polite" data-testid={`${testId}-line`}>
+      <p ref={date} className={`cal-hd__date${red}`} aria-live="polite" data-testid={`${testId}-line`}>
         {dateLines(line).map((l, i) => <span key={i}>{l}</span>)}{day?.red && <span className="sr-only">{t('calendar.feast')}</span>}
       </p>
       {/* A-278 (1)(2): the calendar icon of every place = the month of the shown day (no system picker) */}

@@ -9,7 +9,55 @@ const NO_LOC = JSON.stringify(['uk', 'ru', 'en'].map((l) => JSON.parse(readFileS
 const QUOTES = JSON.stringify(JSON.parse(readFileSync(new URL('../screens/fixtures/quotes_1024.json', import.meta.url), 'utf8')));
 // cloud_51 T12 (A-268, SPEC §3): THE bookmarks of the frames - put into `seedBookmarks` (days relative to the run, the app's own `localDay`)
 const BOOKMARKS = JSON.stringify(JSON.parse(readFileSync(new URL('../screens/fixtures/bookmarks_1024.json', import.meta.url), 'utf8')));
+const MAP_FULL = JSON.stringify(Object.fromEntries(['uk', 'ru', 'en'].map((l) => [l, JSON.parse(readFileSync(new URL(`../src/i18n/${l}.json`, import.meta.url), 'utf8'))['map.full']])));
+/** cloud_52 T13a (FRAMES §4): THE state of a frame, read before the shot: the button of the bar marked (`` = none) + what the screen must show -
+ *  'ok' | 'FAIL <why>; <why>'. The names = the frames' own after the number: `state:<screen>` of CHECKS (scripts/store_lib.sh, the browser ring,
+ *  screens/appstore_frames.ts read the same). */
+const state = (mark, body = '') => `(async () => {
+  const pg = Array.from(document.querySelectorAll('ion-tabs ion-router-outlet > .ion-page')).filter((p) => !p.classList.contains('ion-page-hidden')).pop(); if (!pg) return 'FAIL no page';
+  const vis = (e) => !!e && e.getClientRects().length > 0; const all = (css) => Array.from(pg.querySelectorAll(css)).filter(vis); const one = (id) => all('[data-testid="' + id + '"]')[0];
+  const box = (e) => e.getBoundingClientRect(); const whole = (e) => vis(e) && box(e).top >= 0 && box(e).bottom <= innerHeight && box(e).left >= 0 && box(e).right <= innerWidth + 1;
+  const l = document.documentElement.lang; const bad = [];
+  const on = Array.from(document.querySelectorAll('ion-tab-button.tab-selected')).filter(vis).map((b) => b.getAttribute('tab')).join(','); if (on !== '${mark}') bad.push('the bar marks «' + on + '», not «${mark}»');
+  ${body}
+  return bad.length ? 'FAIL ' + bad.join('; ') : 'ok';
+})()`;
+/** the calendar's head (FRAMES §4): no date picker anywhere, its icon in the date's line */
+const PICKER = `if (document.querySelector('ion-datetime, ion-datetime-button, input[type="date"]')) bad.push('a date picker');`;
+const HEAD = `const ico = one('cal-open'), dl = all('.cal-hd__date')[0]; if (!ico || !dl || box(ico).top >= box(dl).bottom || box(ico).bottom <= box(dl).top) bad.push('the icon not in the date line');`;
+const STATES = {
+  'home-dark': state('', `const bar = Array.from(document.querySelectorAll('ion-tab-button ion-label')).map((e) => e.textContent.trim()).slice(0, 4).join('|');
+  const tiles = all('[data-testid="tiles"] .tile').map((e) => e.textContent.trim()).join('|'); if (tiles !== bar) bad.push('tiles ' + tiles + ' / bar ' + bar);
+  if (all('[data-testid^="home-scr"]').length) bad.push('a Scripture plate');
+  const cal = one('calendar'), map = one('home-map'); if (!cal || !map) bad.push('no calendar / map plate'); else { const g = box(map).top - box(cal).bottom; if (g < -1 || g > 40) bad.push('the map plate ' + Math.round(g) + ' px from the calendar'); }
+  ${PICKER} ${HEAD}`),
+  monasteries: state('monasteries', `let m = null; for (const u of ['/bundled/manifest.json', '/fixtures/manifest.json']) { try { m = m ?? (await (await fetch(u)).json()).counts.monasteries; } catch { /* the next */ } }
+  const n = parseInt((one('count')?.textContent ?? '').replace(/\\D/g, ''), 10); if (n !== m) bad.push('count ' + n + ' / export ' + m);
+  if (all('[data-testid="visited-count"]').length) bad.push('«відвідано» in the strip'); if (all('[data-testid="filters-count"]').length) bad.push('a filter is on');
+  for (const id of ['map-open', 'eparchies-open']) if (!whole(one(id))) bad.push(id + ' not whole in view');`),
+  scripture: state('scripture', `const c = new Set(all('.rd-n:not(.rd-n--hid)').map((e) => getComputedStyle(e).color)); if (c.size !== 1) bad.push('verse numbers in ' + c.size + ' colours');`),
+  calendar: state('', `${PICKER}
+  if (one('cal-day-view')) { ${HEAD} if (!whole(all('.cal-back')[0])) bad.push('no way back to the current day in view'); }
+  else { if (one('cal-month-view')?.dataset.ym !== '2027-01') bad.push('another month'); if (!one('cal-cell-2027-01-07')?.classList.contains('cal--red')) bad.push('the 7th not red'); }`),
+  bookmarks: state('more', `const kids = Array.from(one('bm-page')?.children ?? []).filter(vis); const kind = (e) => e.dataset.testid === 'bm-card' || e.querySelector('[data-testid="bm-card"]') ? 'card' : e.dataset.testid || e.className;
+  const order = kids.map(kind).filter((k, i, a) => k !== a[i - 1]).join(' > '); if (order !== 'bm-note > card > bm-page-add > bm-optina > bm-about') bad.push('order ' + order);
+  const cards = all('[data-testid="bm-card"]'); if (cards.length !== 3) bad.push(cards.length + ' cards');
+  for (const e of cards) { const d = e.querySelector('[data-testid="bm-dots"]'); if (!vis(d) || box(e).right - box(d).right > 16) bad.push('the dots not at the right end'); }`),
+  'bible-bookmarks': state('scripture', `const n = all('.continue').length; if (n !== 1) bad.push(n + ' blocks «Продовжити читання»'); if (!whole(one('bible-continue-open'))) bad.push('no «Де зупинилися»');`),
+  streams: state('streams', `if (all('[data-testid="calendar"], .cal').length) bad.push('a calendar block');`),
+  map: state('', `const t = one('page-title')?.textContent.trim(); if (t !== ${MAP_FULL}[l]) bad.push('title ' + t); if (!one('back')) bad.push('no arrow');
+  const m = window.__inokMap; const ls = ['clusters', 'points', 'lavras'].filter((x) => m?.getLayer(x)); const n = ls.length ? m.queryRenderedFeatures({ layers: ls }).length : 0;
+  const total = (m?.getSource('monasteries')?.serialize?.().data?.features ?? []).length; if (n < (total && total < 100 ? 3 : 10)) bad.push(n + ' marks in view of ' + total);`), // the sample export (the browser ring) has 18 houses
+  'article-listen': state('articles'), 'publications-article': state('articles'), quotes: state('more'),
+  parallels: state('scripture', `const sh = document.querySelector('ion-modal[data-testid="par"]:not(.overlay-hidden)'); const rows = Array.from(sh?.querySelectorAll('.bs__hit') ?? []); const w = rows.map((r) => r.querySelector('.bs__verse'));
+  if (rows.length < 6) bad.push(rows.length + ' places'); if (w.some((e) => !e || !e.textContent.trim() || e.textContent.trim() === '…')) bad.push('a place without its words');
+  if (w.some((e) => e && !e.lang.startsWith(l))) bad.push('words of another language');
+  const n = rows.filter((r) => box(r).top < innerHeight && box(r).bottom <= innerHeight + 1).length; if (n < (innerHeight >= 800 ? 6 : 3)) bad.push(n + ' places in view');`), // the Android phone of the extras is 640 dp high
+  search: state('scripture', `if (!all('.bs__hit mark').length) bad.push('no lit result'); if (!/\\d/.test(one('bs-scope-all')?.textContent ?? '')) bad.push('no numbers in «Де»');`),
+  visited: state('monasteries', `const n = all('[data-testid="row-visited"]').length; if (n < 3) bad.push(n + ' marks of 3');`),
+};
 export const CHECKS = {
+  ...Object.fromEntries(Object.entries(STATES).map(([k, v]) => [`state:${k}`, v])),
   /** cloud_48 T8 (A-197 (2)): the card's SHOWN cover hashed in the page = the version the export gave it (`cover_large.sha256`, the slot's
    *  `data-version`) - 'match <sha>' | 'MISMATCH shown <sha> export <sha>' | 'none: <why>'. Async: emu_nav awaits it (the device runs only) */
   coverSha: `(async () => {
@@ -231,6 +279,13 @@ export const CHECKS = {
 };
 
 /** A-78 4: what a store frame DOES before its shot (scripts/emu_nav.mjs `do <name>`; the browser ring runs the same) - 'ok' | 'none' */
+/** the app's own router, as emu_nav `go` moves it (a POP with a fresh key), the place's state kept */
+const GO = `const go = (x, st) => { const s = { key: Math.random().toString(36).slice(2, 8), usr: st }; history.pushState(s, '', x); dispatchEvent(new PopStateEvent('popstate', { state: s })); };`;
+const MARK = (on) => `const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)); const top = (css) => Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) ' + css)).filter((e) => e.getClientRects().length > 0).pop();
+    ${GO}
+    for (const c of [242, 111, 98]) { go('/monasteries/' + c); const b = () => (location.pathname.endsWith('/' + c) ? top('[data-testid="visited"]') : null); for (let i = 0; i < 40 && !b(); i++) await wait(250); await wait(700);
+      if (!b()) return 'none: no card ' + c; if (b().dataset.on !== '${on}') b().click(); for (let i = 0; i < 20 && b()?.dataset.on !== '${on}'; i++) await wait(250); if (b()?.dataset.on !== '${on}') return 'none: card ' + c + ' not ${on}'; }
+    go('/monasteries'); for (let i = 0; i < 40; i++) { if (top('[data-testid^="mrow-"]')) return 'ok'; await wait(250); } return 'none: no list';`;
 export const ACTIONS = {
   /** cloud_50 S402 (B, CLOUD_RULES 8b): before every shot - each «Продовжити читання» card on the page on top dismissed (its ✕: the place left
    *  by a frame's reading, its title in the language of the pass before), «Головна» back at its top - 'ok' | 'none: <what stayed>' */
@@ -241,6 +296,10 @@ export const ACTIONS = {
     for (let i = 0; i < 10 && xs().length; i++) { xs()[0].click(); await wait(500); }
     for (const h of Array.from(document.querySelectorAll('.home__list')).filter(vis)) await h.closest('ion-content')?.scrollToTop(0);
     await wait(300);
+    // cloud_52 (ios 52119929227, iPhone en 01: «Location is unavailable» in view): the simulator had no fix yet when «Головна» asked - its own
+    // row «Поруч» is tapped, as a person would, until the place is known (10 s at most; cleanTop judges what stays)
+    const near = () => Array.from(document.querySelectorAll('[data-testid="home-locate"]')).find((e) => vis(e) && ${NO_LOC}.some((w) => e.textContent.includes(w)));
+    for (let i = 0; i < 5 && near(); i++) { near().click(); await wait(2000); }
     return xs().length ? 'none: ' + xs().length + ' cards stay' : 'ok';
   })()`,
   /** cloud_50 T9: the fixture's quotes of the app's language, the list emptied first (the app's copy-file import, src/state/quotes.tsx) */
@@ -329,12 +388,51 @@ export const ACTIONS = {
     }
     return ready() ? 'ok' : 'none: marks ' + !!pg.querySelector('.q-u') + ' cs ' + !!pg.querySelector('[lang="cu-Cyrs"]');
   })()`,
-  /** cloud_50 T9 (the /app/versions/ «search» frame): the Scripture search for «блаженні» / «блаженны» / «blessed» with its marks */
-  searchBlessed: `(async () => {
-    const q = { uk: 'блаженні', ru: 'блаженны', en: 'blessed' }[document.documentElement.lang] || 'блаженні';
-    const bar = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid="bs-field"]')).pop(); if (!bar) return 'none: no field';
+  /** cloud_52 T13a (FRAMES §4): the reader in ONE text, the interface's own (the scripture frame leaves two) */
+  readerOne: `(async () => {
+    const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    const pg = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden)')).filter((p) => p.querySelector('[data-testid="bible-chapter"]')).pop(); if (!pg) return 'none: no chapter';
+    const b = pg.querySelector('[data-testid="rd-settings"]'); if (!b) return 'none: no settings'; b.click(); await wait(900);
+    const panel = document.querySelector('[data-testid="reader-panel"]'); if (!panel) return 'none: no panel';
+    const tap = (id) => { const e = panel.querySelector('[data-testid="' + id + '"]'); if (e && e.getAttribute('aria-checked') !== 'true') e.click(); return !!e; };
+    const ok = tap('rp-text-' + document.documentElement.lang); await wait(300); const two = tap('rp-second-none'); await wait(300);
+    await panel.dismiss(); await wait(1200);
+    return ok && two ? 'ok' : 'none: no choice';
+  })()`,
+  /** verse 26 tapped, the row «Паралельні місця» of its bar: the sheet open, every place with its words; `closeSheet` after the shot */
+  parallels: `(async () => {
+    const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)); const open = () => document.querySelector('ion-modal[data-testid="par"]:not(.overlay-hidden)');
+    const pg = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden)')).filter((p) => p.querySelector('[data-testid="bible-chapter"]')).pop(); const v = pg?.querySelector('[data-testid="rv-26"]'); if (!v) return 'none: no verse';
+    if (!open()) {
+      v.scrollIntoView({ block: 'center' }); await wait(500);
+      const row = () => Array.from(document.querySelectorAll('[data-testid="qpick-par"]')).find((e) => e.getClientRects().length > 0);
+      if (!row()) v.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 1, clientY: 1 }));
+      for (let i = 0; i < 20 && !row(); i++) await wait(250);
+      if (!row()) return 'none: no row'; row().click(); await wait(1200);
+    }
+    for (let i = 0; i < 40; i++) { const w = Array.from(open()?.querySelectorAll('.bs__verse') ?? []); if (w.length >= 6 && w.every((e) => e.textContent.trim().length > 3)) return 'ok'; await wait(250); }
+    return 'none: no words';
+  })()`,
+  closeSheet: `(async () => { for (const m of document.querySelectorAll('ion-modal:not(.overlay-hidden)')) await m.dismiss();
+    Array.from(document.querySelectorAll('[data-testid="qpick-close"]')).find((e) => e.getClientRects().length > 0)?.click(); await new Promise((ok) => setTimeout(ok, 600)); return 'ok'; })()`,
+  /** the kept place of the frames (Mt 10:14), read as a person reads it: the chapter opened at the verse, then «Писання» again */
+  seedPlace: `(async () => {
+    const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)); const top = (css) => Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) ' + css)).filter((e) => e.getClientRects().length > 0).pop();
+    ${GO}
+    go('/bible/mt/10', { v: 14 }); for (let i = 0; i < 60 && !top('[data-testid="rv-14"]'); i++) await wait(250); if (!top('[data-testid="rv-14"]')) return 'none: no chapter'; await wait(2500);
+    go('/bible'); for (let i = 0; i < 40; i++) { const e = top('[data-testid="bible-continue-open"]'); if (e) return /10:1[345]/.test(e.textContent) ? 'ok' : 'none: ' + e.textContent; await wait(250); }
+    return 'none: no place';
+  })()`,
+  /** FRAMES §5 «visited»: the three lavras marked «Я тут був» (cloud_41's frame), the list again; `unvisitLavras` after the shot */
+  visitLavras: `(async () => { ${MARK(1)} })()`,
+  unvisitLavras: `(async () => { ${MARK(0)} })()`,
+  /** cloud_52 (A-285, the «search» frames): the Scripture search for «любов» / «любовь» / «love», its marks and its numbers */
+  searchLove: `(async () => {
+    const q = { uk: 'любов', ru: 'любовь', en: 'love' }[document.documentElement.lang] || 'любов'; const top = '.ion-page:not(.ion-page-hidden) ';
+    const bar = Array.from(document.querySelectorAll(top + '[data-testid="bs-field"]')).pop(); if (!bar) return 'none: no field';
     const input = await bar.getInputElement(); input.value = q; input.dispatchEvent(new Event('input', { bubbles: true }));
-    for (let i = 0; i < 40; i++) { await new Promise((ok) => setTimeout(ok, 250)); if (document.querySelector('.ion-page:not(.ion-page-hidden) .bs__hit mark')) { document.activeElement?.blur?.(); return 'ok'; } }
+    for (let i = 0; i < 40; i++) { await new Promise((ok) => setTimeout(ok, 250));
+      if (document.querySelector(top + '.bs__hit mark') && /\\d/.test(document.querySelector(top + '[data-testid="bs-scope-all"]')?.textContent ?? '')) { document.activeElement?.blur?.(); return 'ok'; } }
     return 'none: no hits';
   })()`,
   /** phone frame 03: the map fitted to the three lavras' bounds, the padding = a lavra pin's drawn size + 24 dp air + whatever sits over that edge */

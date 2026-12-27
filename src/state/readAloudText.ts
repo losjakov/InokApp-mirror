@@ -17,7 +17,8 @@ export const inAppOwn = (n: Node | null, block: Element): boolean => {
 const SKIP = APP_OWN + ', figure, figcaption, img, picture, video, audio, iframe, svg, sup, script, style, [aria-hidden="true"], .no-read, .rd-n, .rd-zach, .rd-source, .q-mark, .q-para';
 const ADDRESS = /^\s*(https?:\/\/|www\.)\S+\s*$/i;
 
-export function blockText(el: Element): string {
+/** `unsaid` = A-273's rule of the brackets (readAloudRefs.ts) */
+export function blockText(el: Element, unsaid: (s: string) => string = (s) => s): string {
   if (el.matches(SKIP)) return '';
   const c = el.cloneNode(true) as Element;
   c.querySelectorAll(SKIP).forEach((x) => x.remove());
@@ -25,15 +26,15 @@ export function blockText(el: Element): string {
   if (el.tagName === 'LI') c.querySelectorAll('ul, ol').forEach((x) => x.remove()); // a nested list's items are steps of their own
   c.querySelectorAll('a').forEach((a) => { if (ADDRESS.test(a.textContent ?? '')) a.remove(); });
   const s = (c.textContent ?? '').replace(/\u00ad/g, '').replace(/\s+/g, ' ').trim(); // the invisible soft hyphen is not for the voice
-  return ADDRESS.test(s) ? '' : s;
+  return ADDRESS.test(s) ? '' : unsaid(s);
 }
 
 /** the readable blocks of a root in order (each element gets its paragraph number in `data-ra`) */
-export function readableBlocks(root: Element, selector: string): { el: HTMLElement; text: string }[] {
+export function readableBlocks(root: Element, selector: string, unsaid?: (s: string) => string): { el: HTMLElement; text: string }[] {
   const out: { el: HTMLElement; text: string }[] = [];
   // A-262 (3): a list = its items as steps (nested ones too)
   Array.from(root.querySelectorAll<HTMLElement>(selector)).flatMap((el) => (/^(UL|OL)$/.test(el.tagName) ? Array.from(el.querySelectorAll<HTMLElement>('li')) : [el])).forEach((el) => {
-    const text = blockText(el);
+    const text = blockText(el, unsaid);
     if (!text) { el.removeAttribute('data-ra'); return; }
     el.dataset.ra = String(out.length);
     out.push({ el, text });

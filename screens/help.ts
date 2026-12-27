@@ -43,6 +43,7 @@ export const textContrast = (p: Page, root: string) => p.evaluate((sel) => {
 }, root);
 
 export const seedQuotes = async (p: Page, lang = 'uk') => {
+  await p.locator('ion-tabs').waitFor({ state: 'attached', timeout: 30_000 }); // the app has started: before that nobody hears the event (cloud_52: 800 ms were not enough on a loaded machine)
   const F = JSON.parse(readFileSync(new URL('./fixtures/quotes_1024.json', import.meta.url), 'utf8')) as Record<string, unknown>;
   await p.evaluate((file) => { (window as { __inokQuotesSeeded?: string }).__inokQuotesSeeded = ''; window.dispatchEvent(new CustomEvent('inok-quotes-import', { detail: { file, clear: true } })); }, F[lang]);
   await expect.poll(() => p.evaluate(() => (window as { __inokQuotesSeeded?: string }).__inokQuotesSeeded), { timeout: 15_000 }).toMatch(/^\d+$/);
@@ -62,9 +63,11 @@ const wordsAt = (p: Page, v: number, second = false) => p.evaluate(([v, second])
 export const tapWords = async (p: Page, v: number, second = false) => { const q = await wordsAt(p, v, second); await p.mouse.click(q.x, q.y); await p.waitForTimeout(350); };
 
 /** the words of `css` (shown page) that a line break cuts inside: a word drawn on two lines = its own range has 2+ line boxes */
-export const brokenWords = (p: Page, css: string) => p.evaluate((sel) => {
+export const brokenWords = (p: Page, css: string) => cutWords(p, `.ion-page:not(.ion-page-hidden) ${css}`);
+/** the same anywhere in the document (sheets and docks stand outside the pages) */
+export const cutWords = (p: Page, css: string) => p.evaluate((sel) => {
   const out: string[] = [];
-  for (const e of Array.from(document.querySelectorAll(`.ion-page:not(.ion-page-hidden) ${sel}`))) {
+  for (const e of Array.from(document.querySelectorAll(sel))) {
     const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     for (let n = tw.nextNode(); n; n = tw.nextNode()) {
       const t = n.textContent ?? ''; const re = /\S+/g; let m: RegExpExecArray | null;

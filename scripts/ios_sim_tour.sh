@@ -147,6 +147,7 @@ reboot_sim() {
   sb_override
   xcrun simctl location "$U" set 50.4344,30.5571 2>>"$OUT/nav.txt" || true
   launch
+  xcrun simctl location "$U" set 50.4344,30.5571 2>>"$OUT/nav.txt" || true   # and once the app runs (cloud_46: a fix set before a client may be lost)
 }
 
 # an A2 offer still open (ion-alert.soft-ask: «Повідомляти …?», a modal over every screen until answered) is answered «Ні, дякую» - THE one
@@ -571,6 +572,8 @@ a3_cloud49_ra() {
     node "$NAVJS" click '[data-testid="ra-listen"]' >> "$OUT/nav.txt" 2>&1; sleep 6
     v=$(ask "(() => { const b = document.querySelector('[data-testid=ra-bar]'); return b ? b.dataset.state + '#' + b.dataset.index : 'no bar'; })()")
     shot "$OUT/a3-readaloud__$TAG.png"
+    p=$(ask "$(cat "$ROOT/scripts/ra_back.js")"); shot "$OUT/a3-ra-back__$TAG.png"
+    case "$p" in ok*) a3 "read aloud: the way back from another screen (A-283)" PASS "$p";; *) a3 "read aloud: the way back from another screen (A-283)" FAIL "${p:-no answer}";; esac
     node "$NAVJS" click '[data-testid="ra-toggle"]' >> "$OUT/nav.txt" 2>&1; sleep 2
     p=$(ask "(document.querySelector('[data-testid=ra-bar]') || { dataset: {} }).dataset.state || 'no bar'")
     node "$NAVJS" click '[data-testid="ra-stop"]' >> "$OUT/nav.txt" 2>&1; sleep 2
@@ -862,7 +865,7 @@ a3_tray() {
 }
 
 # ---- the App Store set (newest runtime only): the frames of store_frames.txt, uk / ru / en, the LIVE export
-appstore() { # set(phone|tablet) dir-name
+appstore() { # set (iphone | iphone63 | ipad)
   local lang
   ev "(async () => { const P = Capacitor.Plugins.Preferences; const v = (await P.get({ key: 'settings' })).value;
     const s = Object.assign(v ? JSON.parse(v) : {}, { theme: 'light', photos: 'any', asked: ['articles', 'streams', 'hint_monastery', 'hint_article'], ownDevice: true });
@@ -874,19 +877,15 @@ appstore() { # set(phone|tablet) dir-name
   mkdir -p "$OUT/appstore"
   ev "(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
     document.body.append(d); const c = getComputedStyle(d); const r = { top: parseFloat(c.paddingTop), right: parseFloat(c.paddingRight), bottom: parseFloat(c.paddingBottom), left: parseFloat(c.paddingLeft),
-    rootPx: parseFloat(getComputedStyle(document.documentElement).fontSize), w: innerWidth, h: innerHeight, dpr: devicePixelRatio }; d.remove(); return JSON.stringify(r); })()" > "$OUT/appstore/insets-$2.json"
+    rootPx: parseFloat(getComputedStyle(document.documentElement).fontSize), w: innerWidth, h: innerHeight, dpr: devicePixelRatio }; d.remove(); return JSON.stringify(r); })()" > "$OUT/appstore/insets-$1.json"
   for lang in uk ru en; do
     sim_lang "$lang"   # cloud_41 (NOTE 7): the simulator's OWN language = the status bar in the frame's language (a fresh boot)
     set_lang "$lang"; units_ok "$lang" || return 1
-    # A-127: without 04-eparchy / 05-map - cloud_41 MEASURED it again natively from a FRESH simulator (ios 44251885403, appstore ipad: all six
-    # files BLANK, «MAP NOT PAINTED»): a GPU-less runner cannot draw WebGL; those two stay the joined frames (store/ios/screenshots/README)
-    # cloud_41 (E, REVIEW cloud_40 «APP STORE SUBMISSION»): the App Store iPad home NOT scrolled - its frames go without `do:wholeRows`
-    # cloud_48: Play's tablet 08-tags is the iPad's ADDED 09-tags (extra_frame below) - not shot twice (ios 47531292535: ipad 9 files)
-    # cloud_50 T9 (A-251): ONLY the re-shot / new frames (store_frames.txt); the visited / tags / chronicle / card / map / monasteries
-    # frames of the set are the 1.0.21 files COPIED by scripts/store_assemble.py (`set|` lines) - never re-shot
-    STORE_NOSCROLL=1 shoot_frames "$1" "$OUT/appstore/$lang/$2" "$lang" || return 1
-    # the /app/versions/ «search» frame (A-251 (3)): iPhone 6.3", uk
-    if [ "$2" = iphone63 ] && [ "$lang" = uk ]; then extra_frame search "$OUT/appstore/history/iphone63/search.png"; fi
+    # A-127: without the `join` frames of store_frames.txt - cloud_41 MEASURED it again natively from a FRESH simulator (ios 44251885403,
+    # appstore ipad: all six files BLANK, «MAP NOT PAINTED»): a GPU-less runner cannot draw WebGL; the action's next step makes them (FRAMES §3a)
+    STORE_NOJOIN=1 shoot_frames "$1" "$OUT/appstore/$lang/$1" "$lang" || return 1
+    # cloud_52 T13a (FRAMES §5): the frames for the site only, on the 6.9" iPhone (<set>_extra, never uploaded)
+    if [ "$1" = iphone ]; then STORE_NOJOIN=1 shoot_frames iphone_extra "$OUT/appstore/$lang/iphone_extra" "$lang" || return 1; fi
   done
 }
 # cloud_41 (NOTE 7 of REVIEW cloud_40): the status bar is the SYSTEM's, not the app's - the simulator's own language and region, then a boot
@@ -896,7 +895,6 @@ sim_lang() {
   xcrun simctl spawn "$U" defaults write -g AppleLocale -string "$loc" 2>>"$OUT/nav.txt" || true
   reboot_sim
 }
-# cloud_41's «Я тут був» frame (mark_visited / visited_frame) left with 1.0.23: 09-visited is the 1.0.21 file copied (store_frames.txt `set|`)
 
 # one device of $1 (iPhone | iPhone63 | iPad) on RTID, booted, the app installed and started: 0 = started; 1 = no «home painted» / no remote
 # hand; 2 = the loader refused the build (this runtime cannot start it); 4 = no device type
@@ -950,7 +948,7 @@ for kind in $KINDS; do
   else a3 "bundled directory (A-144)" FAIL "no «bundled export … imported» in ${TAG}_console.txt"; RC=1; fi
   case "$MODE" in walk|both) a3_walk;; t7) t7_proof;; esac
   case "$MODE" in appstore|both)
-    case "$kind" in iPhone) appstore phone iphone;; iPhone63) appstore phone iphone63;; *) appstore tablet ipad;; esac || { echo "App Store set STOPPED ($TAG): $(grep -E 'FAIL' "$OUT/nav.txt" | tail -1)" | tee -a "$OUT/demo.txt"; RC=1; };;
+    appstore "$TAG" || { echo "App Store set STOPPED ($TAG): $(grep -E 'FAIL' "$OUT/nav.txt" | tail -1)" | tee -a "$OUT/demo.txt"; RC=1; };;
   esac
   xcrun simctl shutdown "$U" || true
 done

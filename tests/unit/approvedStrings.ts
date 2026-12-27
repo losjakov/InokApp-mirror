@@ -1,7 +1,8 @@
 /** The approved tables of new words (CLOUD_RULES 11): one parser for every version's test. */
 /** words of earlier tables a later version took out of the app (its own table says so) */
 export const GONE = ['bookmarks.optina_go', 'bookmarks.rename', 'bookmarks.all', 'calendar.today', 'calendar.pick',
-  ...['tabs.map', 'home.map', 'visited.count_short', 'scripture.plate_sub', 'sections.scripture_text']]; // A-282
+  ...['tabs.map', 'home.map', 'visited.count_short', 'scripture.plate_sub', 'sections.scripture_text'], // A-282
+  ...['find.chapter', 'find.book', 'find.in_book']]; // A-285
 /** The rows of the approved table: key -> [uk, ru, en]; the ALT table (first cell = a frame name, no dot) is not i18n. */
 export function approved(md: string): Record<string, [string, string, string]> {
   const out: Record<string, [string, string, string]> = {};

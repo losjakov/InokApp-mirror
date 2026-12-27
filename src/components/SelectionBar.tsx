@@ -14,7 +14,7 @@ import { canTranslate, translateText } from '@/native/quoteMenu';
 /**
  * A-246 (cloud_50): ONE action list with ONE icon set for the selection bar (a selection inside a reading text) and the verse bar (picked
  * verse numbers): Копіювати · В цитати (the main one) · З коментарем · Поділитися · Ще (⋯: Виділити все - a selection only; the search by
- * context - A-247; Перекласти - only where the phone has a translator). Icon + the word under it; 48 dp targets.
+ * context - A-247, the Scripture's for selected WORDS only: a whole verse finds itself, A-287; Перекласти - only where the phone has a translator). Icon + the word under it; 48 dp targets.
  */
 export type TextKind = 'scripture' | 'publication';
 export interface Acts { copy(): void; add(): void; comment(): void; share(): void; words(): string; selectAll?: () => void; kind: TextKind }
@@ -44,12 +44,12 @@ export function ActionRow({ acts, testId }: { acts: Acts; testId: string }) {
   const { t } = useApp();
   const navigate = useNavigate();
   const [sheet] = useIonActionSheet();
+  const items: { text: string; handler(): void; testId: string }[] = [];
+  if (acts.selectAll) items.push({ text: t('sel.select_all'), handler: acts.selectAll, testId: 'select-all' });
+  if (acts.kind === 'scripture' && acts.selectAll) items.push({ text: t('sel.search_scripture'), handler: () => navigate('/bible/search', { state: { q: acts.words() } }), testId: 'search' });
+  if (acts.kind === 'publication') items.push({ text: t('sel.search_articles'), handler: () => navigate('/articles', { state: { find: searchWords(acts.words()) } }), testId: 'search' });
+  if (canTranslate()) items.push({ text: t('sel.translate'), handler: () => void translateText(acts.words()), testId: 'translate' });
   const more = () => {
-    const items: { text: string; handler(): void; testId: string }[] = [];
-    if (acts.selectAll) items.push({ text: t('sel.select_all'), handler: acts.selectAll, testId: 'select-all' });
-    if (acts.kind === 'scripture') items.push({ text: t('sel.search_scripture'), handler: () => navigate('/bible/search', { state: { q: acts.words() } }), testId: 'search' });
-    if (acts.kind === 'publication') items.push({ text: t('sel.search_articles'), handler: () => navigate('/articles', { state: { find: searchWords(acts.words()) } }), testId: 'search' });
-    if (canTranslate()) items.push({ text: t('sel.translate'), handler: () => void translateText(acts.words()), testId: 'translate' });
     void sheet({ header: t('tabs.more'), cssClass: 'selbar-more', htmlAttributes: { 'data-testid': `${testId}-more-sheet` },
       buttons: [...items.map((x) => ({ text: x.text, handler: x.handler, htmlAttributes: { 'data-testid': `${testId}-${x.testId}` } })),
         { text: t('common.close'), role: 'cancel' }] });
@@ -60,7 +60,7 @@ export function ActionRow({ acts, testId }: { acts: Acts; testId: string }) {
       <Btn icon={Q_ICON} word={t('quotes.menu_item')} main onClick={acts.add} testId={`${testId}-add`} />
       <Btn icon={<IonIcon icon={chatbubbleOutline} aria-hidden="true" />} word={t('quotes.with_comment')} onClick={acts.comment} testId={`${testId}-comment`} />
       <Btn icon={<IonIcon icon={isIos() ? shareOutline : shareSocialOutline} aria-hidden="true" />} word={t('common.share')} onClick={acts.share} testId={`${testId}-share`} />
-      <Btn icon={<IonIcon icon={ellipsisHorizontal} aria-hidden="true" />} word={t('tabs.more')} onClick={more} testId={`${testId}-more`} />
+      {items.length > 0 && <Btn icon={<IonIcon icon={ellipsisHorizontal} aria-hidden="true" />} word={t('tabs.more')} onClick={more} testId={`${testId}-more`} />}{/* nothing behind it = no button */}
     </div>
   );
 }

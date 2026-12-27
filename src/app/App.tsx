@@ -21,7 +21,7 @@ import { routeForPush } from '@/data/live/pushRoute';
 import { BibleBookPage, BiblePage } from '@/pages/Bible';
 import { BibleChapterPage } from '@/pages/BibleChapter';
 import { BIBLE_PATH, CALENDAR_PATH, EPARCHIES_PATH, MAP_PATH, SETTINGS_PATH, TabButton, useHardwareBack } from './nav';
-import { StartRoute, useAppLinks } from './links';
+import { ledByLink, StartRoute, useAppLinks } from './links';
 import { PageHeader } from '@/components/PageHeader';
 import { RouteGuard } from './RouteGuard';
 import { streamsPlay } from './streamsPlay';
@@ -104,6 +104,7 @@ function Tabs() {
   useEffect(() => {
     if (!pushTap) return;
     const r = routeForPush(pushTap, live?.status);
+    ledByLink();
     clearPushTap();
     if (r?.kind === 'streams-play') streamsPlay((p) => navigate(p), r.video); else if (r?.kind === 'navigate') navigate(r.to);
   }, [pushTap, clearPushTap, navigate, live]);
@@ -111,6 +112,7 @@ function Tabs() {
   const liveRef = useRef(live);
   useEffect(() => { liveRef.current = live; }, [live]);
   useEffect(() => onReminderTap((x) => {
+    ledByLink();
     navigate('/streams');
     const st = liveRef.current?.status;
     if (x.channel_id != null && st?.live.some((l) => l.channel_id === x.channel_id)) void openVideo(channelUrl({ id: x.channel_id, youtube_url: '' }, st));

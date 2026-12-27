@@ -10,7 +10,8 @@ check() { node "$NAVJS" check "$1" 2>/dev/null; }
 # a read-back polled until it says $2 (pictures arrive, a toast fades) - prints the last value; 1 = never
 waitcheck() { local v="" _; for _ in $(seq 1 "${3:-20}"); do v=$(check "$1"); [ "$v" = "$2" ] && { echo "$v"; return 0; }; sleep 1.5; done; echo "$v"; return 1; }
 # cloud_38 (the iOS simulator: after a WebGL map its picture stays white): STORE_SKIP / STORE_ONLY = a regex of frame names left out / kept
-frames() { grep "^$1|" "$ROOT/scripts/store_frames.txt" | cut -d'|' -f2- | sed "s/\\\$ART/$ART/g" \
+# cloud_52 T13a: the first field of a line = the comma list of its sets; STORE_NOJOIN=1 (the iOS simulator, no WebGL) = without the `join` frames
+frames() { awk -F'|' -v s="$1" -v nj="${STORE_NOJOIN:-}" '!/^#/ && index("," $1 ",", "," s ",") && !(nj != "" && $6 == "join")' "$ROOT/scripts/store_frames.txt" | cut -d'|' -f2-5 | sed "s/\\\$ART/$ART/g" \
   | { if [ -n "${STORE_SKIP:-}" ]; then grep -vE "^[^|]*(${STORE_SKIP})"; else cat; fi; } | { if [ -n "${STORE_ONLY:-}" ]; then grep -E "^[^|]*(${STORE_ONLY})"; else cat; fi; }; }
 
 set_lang() {
@@ -44,7 +45,7 @@ units_ok() {
 }
 
 shot_frame() { # file name path ready steps
-  local f=$1 name=$2 path=$3 ready=$4 steps=${5:--} v crash clean
+  local f=$1 name=$2 path=$3 ready=$4 steps=${5:--} v crash clean want=clear
   # cloud_50 R2 (emulator 49399279578, the first image WITH a voice): the reading started by a raPara2 frame went on - its bar and «До місця
   # читання» lay over every later frame and language. Every frame starts with the reading stopped; only a raLead frame (cloud_51; raPara2 before) shows the bar
   node "$NAVJS" eval "((document.querySelector('[data-testid=ra-stop]') || {}).click?.(), 'stopped')" >> "$S/nav.txt" 2>&1; sleep 1
@@ -64,7 +65,10 @@ shot_frame() { # file name path ready steps
   demo_all; sleep 2
   node "$NAVJS" drawn >> "$S/nav.txt" 2>&1 || echo "NOT DRAWN $f" >> "$S/nav.txt"   # D61: MapLibre `idle`, never a timer
   v=$(waitcheck photos ok 30) || echo "PHOTOS FAIL $f: $v" >> "$S/nav.txt"         # A-122: every picture in view loaded
-  v=$(waitcheck overlays clear 20) || echo "OVERLAY FAIL $f: $v" >> "$S/nav.txt"    # A-68 / A-122: nothing over the frame
+  case "$steps" in *do:parallels*) want=dialog;; esac   # cloud_52: that frame IS its sheet, open - and nothing beside it
+  v=$(waitcheck overlays "$want" 20) || echo "OVERLAY FAIL $f: $v" >> "$S/nav.txt"    # A-68 / A-122: nothing over the frame
+  # cloud_52 T13a (FRAMES §4): the frame's own state (the button of the bar marked, what the screen must show); a screen with no `state:` = no line
+  if grep -qE "^  '?${name#*-}'?: state\(|[ ,]'?${name#*-}'?: state\(" "$ROOT/scripts/store_checks.mjs"; then v=$(waitcheck "state:${name#*-}" ok 8) || echo "STATE FAIL $f: $v" >> "$S/nav.txt"; echo "state $f: $v" >> "$S/demo.txt"; fi
   # cloud_50 R2 (emulator 49399279578 ru phone 02: readerFrame answered on its 2nd ask and the chapter stood at verse 1 - no quote in view)
   case "$steps" in *do:readerFrame*) v=$(node "$NAVJS" eval "(() => { const pg = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden)')).filter((p) => p.querySelector('[data-testid=bible-chapter]')).pop(); const v = pg && pg.querySelector('[data-v=\"3\"] .q-u'); if (!v) return 'no mark'; const v3 = pg.querySelector('[data-v=\"3\"]'); const l = pg.querySelector('[data-testid=rd-line]'); const line = l ? l.getBoundingClientRect().bottom : 0; const r = v.getBoundingClientRect(); return v3.getBoundingClientRect().top >= line && r.bottom <= innerHeight - 80 ? 'in view' : 'out ' + Math.round(v3.getBoundingClientRect().top) + ' line ' + Math.round(line); })()" 2>>"$S/nav.txt"); v="${v#eval: }"
     echo "scripture quote $f: $v" >> "$S/demo.txt"; [ "$v" = "in view" ] || echo "SCRIPTURE FAIL $f: the quoted verse 3 $v" >> "$S/nav.txt";; esac
@@ -77,7 +81,7 @@ shot_frame() { # file name path ready steps
   case "$steps" in *do:showSelected*) v=$(check articleTop); echo "articleTop $f: $v" >> "$S/demo.txt"; [ "$v" = ok ] || echo "ARTICLE TOP FAIL $f: $v" >> "$S/nav.txt";; esac
   case "$name" in *card*) v=$(check gallery); echo "gallery $f: $v" >> "$S/demo.txt"; [ "$v" = in-app ] || echo "GALLERY FAIL $f: $v" >> "$S/nav.txt";; esac
   case "$name" in *publications*) v=$(check kind); echo "kind $f: $v" >> "$S/demo.txt"; [ "$v" = publication ] || echo "KIND FAIL $f: $v" >> "$S/nav.txt";; esac
-  case "$name" in 02-home) v=$(check live); echo "live on air $f: $v" >> "$S/demo.txt";; esac
+  case "$name" in 01-home-dark) v=$(check live); echo "live on air $f: $v" >> "$S/demo.txt";; esac
   case "$steps" in *do:wholeRows*) v=$(check rowsWhole); echo "rowsWhole $f: $v" >> "$S/demo.txt"; [ "$v" = ok ] || echo "ROWS CUT FAIL $f: $v" >> "$S/nav.txt";; esac
   case "$steps" in *do:showSelected*) v=$(check listTop); echo "listTop $f: $v" >> "$S/demo.txt"; [ "$v" = ok ] || echo "LIST TOP FAIL $f: $v" >> "$S/nav.txt";; esac
   case "$name" in *map*) v=$(check mapview); echo "mapview $f: $v" >> "$S/demo.txt"; [ "$v" = ok ] || echo "MAP VIEW FAIL $f: $v" >> "$S/nav.txt"
@@ -93,23 +97,12 @@ shot_frame() { # file name path ready steps
   case "$steps" in *do:raLead*) v=$(check raLeadFrame); s2=$(node "$NAVJS" eval "document.querySelector('[data-testid=ra-bar]')?.getAttribute('data-state')" 2>>"$S/nav.txt"); s2="${s2#eval: }"
     echo "raLead after the shot $f: $v, $s2" >> "$S/demo.txt"; [ "$v|$s2" = "ok|playing" ] || echo "RA LEAD FAIL $f: after the shot $v, $s2" >> "$S/nav.txt";; esac
   # each verdict its own variable (CD S402: the crash verdict overwritten by cleanTop deleted every frame)
+  # what the frame changed is put back before the next one: the sheet closed, the marks «Я тут був» taken off
+  case "$steps" in *do:parallels*) node "$NAVJS" "do" closeSheet >> "$S/nav.txt" 2>&1 || echo "STEP FAIL $f: do:closeSheet" >> "$S/nav.txt";; *do:visitLavras*) node "$NAVJS" "do" unvisitLavras >> "$S/nav.txt" 2>&1 || echo "STEP FAIL $f: do:unvisitLavras" >> "$S/nav.txt";; esac
   [ "$crash" = none ] || rm -f "$f"   # E11: a crash frame is not kept (the set is then short: store_png.py says FAIL)
 }
 
 # one set in one language: every frame of store_frames.txt for `set`, in its order; the «-dark» frames in the dark theme
-# cloud_48 (T11): ONE frame outside the sets' line-up, by its screen's name (`tags`, `chronicle`) - the definition read from store_frames.txt
-# (`extra|<screen>`; a tablet: its `tablet|NN-<screen>` line first)
-extra_frame() { # screen file [tablet]
-  local line name path ready steps
-  [ "${3:-}" = tablet ] && line=$(grep -m1 -E "^wide\|$1\|" "$ROOT/scripts/store_frames.txt" | cut -d'|' -f2-)
-  [ "${3:-}" = tablet ] && [ -z "${line:-}" ] && line=$(grep -m1 -E "^tablet\|[0-9]+-$1\|" "$ROOT/scripts/store_frames.txt" | cut -d'|' -f2-)
-  [ -n "${line:-}" ] || line=$(grep -m1 -E "^extra\|$1\|" "$ROOT/scripts/store_frames.txt" | cut -d'|' -f2-) || true
-  [ -n "$line" ] || { echo "EXTRA FAIL $2: no line for $1" >> "$S/nav.txt"; return 1; }
-  IFS='|' read -r name path ready steps <<< "$line"
-  mkdir -p "$(dirname "$2")"
-  shot_frame "$2" "$name" "$path" "$ready" "$steps"
-}
-
 # CD S402 (emulator 49491576017: every article frame «Фото завантажиться через Wi-Fi» - photos:'any' written into Preferences did not hold
 # on a METERED network): the mode READ BACK, as stored AND as the app holds it, before each language's frames - not 'any' = the shoot stops
 photos_any() { # label
@@ -154,7 +147,7 @@ store_summary() {
     'unit words / first frames wrong:UNITS FAIL|FIRST FRAME FAIL' 'lavras cut / steps failed:LAVRAS FAIL|STEP FAIL' 'article top cut:ARTICLE TOP FAIL' \
     'colours wrong:COLOUR FAIL' 'crash screen in a frame (E11):CRASH FAIL' 'map view not on Ukraine / canvas not sized (D16):MAP VIEW FAIL' \
     'list beside the article starts on a cut row (NOTE 7):LIST TOP FAIL' 'a home frame ends on a cut row (NOTE 9):ROWS CUT FAIL' \
-    '«Я тут був» frame without its three marks (cloud_41):VISITED FAIL' 'the read-aloud bar over a frame that does not read (cloud_50 R2):READER FAIL' 'the scripture frame without its quote in view (cloud_50 R2):SCRIPTURE FAIL' \
+    'the state of a frame - the bar, the title, what must stand on it (cloud_52, FRAMES §4):STATE FAIL' 'an App Store map / eparchy frame not made or not joined (cloud_52, FRAMES §3a):JOIN FAIL' 'the read-aloud bar over a frame that does not read (cloud_50 R2):READER FAIL' 'the scripture frame without its quote in view (cloud_50 R2):SCRIPTURE FAIL' \
     'a leftover continue card / home not at its top / location-off words (CLOUD_RULES 8b):CLEAN FAIL' \
     'the photo mode not «any» after the restart (CD S402):PHOTOS MODE FAIL' \
     'the article frame without the lead lit under its title / «До місця читання» in view (cloud_51 T12):RA LEAD FAIL' \

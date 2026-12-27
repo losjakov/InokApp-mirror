@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { crashOf, whereOf } from '@/app/crash';
 
@@ -79,5 +80,22 @@ describe('safe start (A-245)', () => {
     sess.set('inok.selfreload', '1');
     expect(deathReload(true, '/more/settings')).toBe(false); // the app's own reload (Door)
     expect(sess.has('inok.selfreload')).toBe(false);
+  });
+});
+
+// cloud_52 S4 (A-292 (3)): the page killed by the system for memory is no fault. RED on v1.0.24 (kept + the note + «Головна»)
+describe('the renderer KILLED by the system', () => {
+  const java = readFileSync('android/app/src/main/java/info/inok/app/MainActivity.java', 'utf8');
+  it('Java: the address (path + query) and the priority kept only for a kill, used only in the same process, the start link not followed twice', () => {
+    expect(java).toContain('putString(KEY_ADDRESS, crashed ? "" : addressOf(view))');
+    expect(java).toContain('p.getInt(KEY_PID, 0) == android.os.Process.myPid() ? p.getString(KEY_ADDRESS, "") : ""');
+    expect(java).toMatch(/if \(!crashed\) setIntent\(new Intent\(Intent\.ACTION_MAIN\)/);
+    for (const k of ['KEY_CODE', 'KEY_PATH', 'KEY_ADDRESS', 'KEY_PRIORITY', 'KEY_PID']) expect(java, k).toContain(`.remove(${k})`);
+  });
+  it('Java: every address the app opens passes the address filter; nothing that ends a JS string does', () => {
+    const src = /a\.matches\("([^"]+)"\)/.exec(java)?.[1]; expect(src).toBeTruthy();
+    const re = new RegExp(`^${src}$`);
+    for (const a of ['/home', '/bible/mt/10', '/bible/lk/21?r=37-22:8', '/bible/mt/10?r=32-33,37-38,19:27-30', '/articles?id=2869', '/monasteries?q=%D0%BA&page=2', '/more/quotes?id=3']) expect(re.test(a), a).toBe(true);
+    for (const a of ["/x'+alert(1)+'", '/x\\', '/x"', '/x\n', '/x(1)', 'https://a.b/', '']) expect(re.test(a), a).toBe(false);
   });
 });

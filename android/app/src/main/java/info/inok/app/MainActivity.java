@@ -29,6 +29,9 @@ public class MainActivity extends BridgeActivity {
     private static final String KEY_CODE = "render_gone";
     private static final String KEY_TIMES = "render_gone_times";
     private static final String KEY_PATH = "render_gone_path";
+    private static final String KEY_ADDRESS = "render_gone_address"; // A-292 (3): path + query, the place to open again after a KILL
+    private static final String KEY_PRIORITY = "render_gone_priority";
+    private static final String KEY_PID = "render_gone_pid"; // the app's own process then: gone too = an ordinary start on «Головна»
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -172,8 +175,11 @@ public class MainActivity extends BridgeActivity {
      * A-48 (a): the page must never die white. When the WebView's renderer process is gone (crashed or killed for memory) the
      * system kills the app unless we handle it (API 26+); a WebView whose renderer is gone cannot be used again, so the activity
      * is recreated (a fresh WebView; Bridge.onDetachedFromWindow destroys the old one). The cause is kept and handed to the page
-     * on its next load (`window.inokNativeCrash`, src/app/crash.ts), which shows THE error screen with the code. More than two
+     * on its next load (`window.inokNativeCrash`, src/app/crash.tsx), which shows THE error screen with the code. More than two
      * renderer deaths in a minute = no recreate loop: the activity finishes and the code is shown at the next launch.
+     * A-292 (3) (cloud_52): RPG-KILLED = the system took the page's memory back, no fault: the page opens the same address again, no card.
+     * The link / notification that once STARTED this activity is not followed a second time (`setIntent`: a relaunch keeps the activity's
+     * intent); one that comes after the death reaches the new page through onNewIntent and wins.
      */
     private class RenderGuard extends WebViewListener {
         @Override
@@ -195,7 +201,10 @@ public class MainActivity extends BridgeActivity {
             kept.append(now);
             // A-254 (3): the dead page's route goes to the page's crash-loop guard (src/app/crash.tsx noteWebDeath): the same screen twice
             // within 60 s = the next start opens Home (here the recreate already starts at «/»; the count is shared with iOS)
-            p.edit().putString(KEY_CODE, code).putString(KEY_TIMES, kept.toString()).putString(KEY_PATH, pathOf(view)).apply();
+            p.edit().putString(KEY_CODE, code).putString(KEY_TIMES, kept.toString()).putString(KEY_PATH, pathOf(view))
+                .putString(KEY_ADDRESS, crashed ? "" : addressOf(view)).putInt(KEY_PID, android.os.Process.myPid())
+                .putInt(KEY_PRIORITY, !crashed && detail != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? detail.rendererPriorityAtExit() : -1).apply();
+            if (!crashed) setIntent(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClass(MainActivity.this, MainActivity.class));
             if (recent >= 2) finish(); else recreate();
             return true;
         }
@@ -209,14 +218,27 @@ public class MainActivity extends BridgeActivity {
             } catch (RuntimeException e) { return ""; }
         }
 
+        /** the same with its query (`/articles?id=3641`, `/bible/lk/21?r=37-22:8`): no quote, no backslash can pass */
+        private String addressOf(WebView view) {
+            try {
+                android.net.Uri u = android.net.Uri.parse(String.valueOf(view.getUrl()));
+                String q = u.getEncodedQuery();
+                String a = u.getEncodedPath() + (q == null ? "" : "?" + q);
+                return a.matches("/[A-Za-z0-9/._?=&:,%-]*") ? a : "";
+            } catch (RuntimeException e) { return ""; }
+        }
+
         @Override
         public void onPageLoaded(WebView webView) {
             SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
             String code = p.getString(KEY_CODE, null);
             if (code == null) return;
             String path = p.getString(KEY_PATH, "");
-            p.edit().remove(KEY_CODE).remove(KEY_PATH).apply();
-            webView.evaluateJavascript("window.inokNativeCrash&&window.inokNativeCrash('" + code + "','" + path + "')", null);
+            String address = p.getInt(KEY_PID, 0) == android.os.Process.myPid() ? p.getString(KEY_ADDRESS, "") : "";
+            int priority = p.getInt(KEY_PRIORITY, -1);
+            p.edit().remove(KEY_CODE).remove(KEY_PATH).remove(KEY_ADDRESS).remove(KEY_PRIORITY).remove(KEY_PID).apply();
+            Log.i("InokBoot", "after " + code + ": opens " + (address.isEmpty() ? "home" : address) + ", renderer priority at exit " + priority);
+            webView.evaluateJavascript("window.inokNativeCrash&&window.inokNativeCrash('" + code + "','" + path + "','" + address + "'," + priority + ")", null);
         }
     }
 }

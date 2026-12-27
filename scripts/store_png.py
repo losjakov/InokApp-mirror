@@ -24,21 +24,22 @@ def nav_fails(root, only=None):
         if os.path.isfile(p):
             with open(p, encoding='utf-8', errors='replace') as f:
                 lines = [ln.rstrip('\n') for ln in f if FAIL_RE.match(ln)]
-            sets = ('phone', 'tablet7', 'tablet10', 'iphone', 'iphone63', 'ipad')
+            sets = list(SETS) + list(EXTRA) + list(APPSTORE)
             return [ln for ln in lines if only is None or '/%s/' % only in ln or not any('/%s/' % s in ln for s in sets)]
     return []
 
-# cloud_50 T9 (A-251): the count of each set = its SHOT lines in scripts/store_frames.txt (`phone|` for Play phone + iPhones, `tablet|` for the
-# Play tablets + iPad); the rest of an upload set is copied by scripts/store_assemble.py. --appstore = the iOS simulator's set (ios_sim_tour.sh)
-def shot_count(kind):
+# cloud_52 T13a: the count of a set = the lines of scripts/store_frames.txt that name it in their first field; the App Store's without its `join`
+# frames (made after the tour: .github/actions/ios-sim-run, a missing one = a JOIN FAIL line). --extra = the Android frames for the site only
+def shot_count(name, joined=True):
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'store_frames.txt'), encoding='utf-8') as f:
-        return sum(1 for line in f if line.startswith(kind + '|'))
+        rows = [line.rstrip('\n').split('|') for line in f if not line.startswith('#')]
+    return sum(1 for r in rows if name in r[0].split(',') and (joined or r[-1] != 'join'))
 
 
-SETS = {'phone': (1080, 1920, shot_count('phone')), 'tablet7': (1920, 1080, shot_count('tablet')), 'tablet10': (1920, 1080, shot_count('tablet'))}
-APPSTORE = {'iphone': (1320, 2868, shot_count('phone')), 'iphone63': (1206, 2622, shot_count('phone')), 'ipad': (2064, 2752, shot_count('tablet'))}
-# the /app/versions/ frames outside the sets (store_frames.txt `extra|`, uk): <root>/history/<set>/<screen>.png at that set's size
-HISTORY = {'phone': 1, 'iphone63': 1}
+SETS = {'phone': (1080, 1920, shot_count('phone')), 'tablet7': (1920, 1080, shot_count('tablet7')), 'tablet10': (1920, 1080, shot_count('tablet10'))}
+EXTRA = {'phone_extra': (1080, 1920, shot_count('phone_extra'))}
+APPSTORE = {'iphone': (1320, 2868, shot_count('iphone', False)), 'iphone_extra': (1320, 2868, shot_count('iphone_extra', False)),
+            'iphone63': (1206, 2622, shot_count('iphone63', False)), 'ipad': (2064, 2752, shot_count('ipad', False))}
 LANGS = ('uk', 'ru', 'en')
 MAX_BYTES = 8 * 1024 * 1024
 BLANK_MIN = 0.985  # the share of the body (below the status bar, above the navigation) in ONE colour that makes a frame blank
@@ -122,21 +123,10 @@ def main(root, sets=SETS):
             if len(files) != n:
                 fails += 1
                 print('%s/%s: %d files, not %d - FAIL' % (lang, name, len(files), n))
-    for name, (w, h, _) in sets.items():  # the history frames (uk only): the same rules, their own count
-        if name in HISTORY and os.path.isdir(os.path.join(root, 'history')):
-            e = os.path.join(root, 'history', name)
-            extra = sorted(f for f in os.listdir(e) if f.endswith('.png')) if os.path.isdir(e) else []
-            for f in extra:
-                bad = finish(os.path.join(e, f), w, h)
-                fails += bool(bad)
-                print('history/%s/%s %dx%d %s' % (name, f, w, h, 'ok' if not bad else 'FAIL: ' + '; '.join(bad)))
-            if len(extra) != HISTORY[name]:
-                fails += 1
-                print('history/%s: %d files, not %d - FAIL' % (name, len(extra), HISTORY[name]))
     for ln in nav_fails(root):
         fails += 1
         print('shoot: ' + ln)
-    rule = ('exact 9:16 / 16:9, short side >= 1080' if sets == SETS else 'exact iPhone 6.9" / iPad 13" size') + ', 24-bit PNG without alpha, <= 8 MB, ' \
+    rule = ('exact 9:16 / 16:9, short side >= 1080' if not set(sets) & set(APPSTORE) else 'exact iPhone 6.9" / iPad 13" size') + ', 24-bit PNG without alpha, <= 8 MB, ' \
         + ' / '.join(str(n) for _, _, n in sets.values()) + ' x uk ru en'
     print('store screenshots: %s (rules: %s)' % ('PASS' if not fails else 'FAIL (%d)' % fails, rule))
     return 0
@@ -147,13 +137,13 @@ def selftest():
     from PIL import Image
     t = tempfile.mkdtemp()
     for lang in LANGS:
-        for name, (w, h, n) in SETS.items():
+        for name, (w, h, _) in SETS.items():
             os.makedirs(os.path.join(t, lang, name))
-            for i in range(n):
+            for i in range(2):  # two a set: the rules are per file (all 72 = 54 s beside another ring)
                 im = Image.new('RGBA', (w, h + (60 if w > h else 0)), (10, 20, 30, 255))
                 im.paste((240, 240, 240, 255), (0, 0, w // 2, h))  # content: a frame of one colour is BLANK (E11)
                 im.save(os.path.join(t, lang, name, '0%d-x.png' % (i + 1)))
-    main(t)
+    main(t, {k: (w, h, 2) for k, (w, h, _) in SETS.items()})
     im = Image.open(os.path.join(t, 'uk', 'tablet7', '01-x.png'))
     assert im.size == (1920, 1080) and im.mode == 'RGB', (im.size, im.mode)
     assert check(os.path.join(t, 'uk', 'phone', '01-x.png'), 1080, 1920) == []
@@ -174,5 +164,5 @@ if __name__ == '__main__':
         sys.exit(0)
     if a[:1] == ['--appstore']:  # [iphone|ipad ...]: one device's set (a CI job per device, cloud_38)
         only = ' '.join(a[2:]).split() or list(APPSTORE)
-        sys.exit(main(a[1], {k: v for k, v in APPSTORE.items() if k in only}))
-    sys.exit(selftest() if a == ['--selftest'] else main(a[0]))
+        sys.exit(main(a[1], {k: v for k, v in APPSTORE.items() if k.split('_')[0] in only}))
+    sys.exit(selftest() if a == ['--selftest'] else main(a[0], EXTRA if '--extra' in a else SETS))

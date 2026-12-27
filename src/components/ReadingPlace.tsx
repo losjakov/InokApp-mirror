@@ -20,11 +20,13 @@ const SAVE_MS = 700;
  * reached. Reopening a started, unfinished article jumps straight to the place and shows the pill «↺ Продовжено… · З початку» (it fades).
  * A−/A+ and a rotation re-place the SAME anchor (the text reflows, the reader stays at his paragraph). A video keeps nothing (4).
  */
-export function useReadingPlace(a: Article | null | undefined, root: RefObject<HTMLElement | null>, scale: number): { resumed: boolean; fromStart: () => void } {
+export function useReadingPlace(a: Article | null | undefined, root: RefObject<HTMLElement | null>, scale: number, voiced = false): { resumed: boolean; fromStart: () => void } {
   const { db, lang } = useApp();
   const [resumed, setResumed] = useState(false);
   const st = useRef({ id: 0, el: null as HTMLElement | null, anchor: { anchor: 0, frac: 0 }, opened: 0, scrolledPast: false, started: false, finished: false,
     lastSeenSince: 0, pct: 0, restoring: false });
+  const voicedRef = useRef(voiced); // the text read aloud and followed: the page opens at the voice, the kept place does not pull it away
+  useEffect(() => { voicedRef.current = voiced; });
   const id = a && keepsPlace(a.kind) ? a.id : null;
   const kind = a?.kind;
   const aRef = useRef(a);
@@ -88,7 +90,8 @@ export function useReadingPlace(a: Article | null | undefined, root: RefObject<H
       if (cur) await noteOpened(db, cur, Date.now(), langRef.current);
       const back = resumeOf(await getPlace(db, id));
       if (!on) return;
-      if (back) { // straight to the place: twice (the pictures above may settle the layout after the first frame)
+      if (back && voicedRef.current) s.started = true;
+      else if (back) { // straight to the place: twice (the pictures above may settle the layout after the first frame)
         s.anchor = back; s.restoring = true;
         await new Promise((ok) => requestAnimationFrame(() => ok(null)));
         replace();

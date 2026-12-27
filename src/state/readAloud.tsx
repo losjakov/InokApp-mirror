@@ -12,14 +12,30 @@ import { useApp } from './AppContext';
  */
 export interface ReadDoc {
   key: string; title: string; lang: SpeechLang; paras: string[];
+  /** A-283: the address the text lives at: a chapter (`?r=` where the reading alone is read, or a reading over several chapters), `/articles?id=N` */
+  home: string;
   /** `verse` = a Scripture chapter (the step is a verse; `labels` = its verse numbers) */
   unit: 'para' | 'verse'; labels?: (number | string)[];
+  /** a chapter's steps by verse key (refs.ts): the verse is found on the page by it, whichever text or part of the chapter stands there */
+  keys?: number[];
 }
+/** A-283 (1): THE rule «the same text»: a chapter by its path (whichever text stands first, a reading or the whole), a publication by its id
+ *  (`?id=`, in the lists of tags and the chronicle `?a=`); any other screen holds no text = null */
+export const placeOf = (address: string): string | null => {
+  const [path, q = ''] = address.split('?');
+  if (/^\/bible\/[^/]+\/\d+\/?$/.test(path)) return path.replace(/\/$/, '');
+  const p = new URLSearchParams(q);
+  const id = path.startsWith('/articles') ? p.get('id') ?? p.get('a') : null;
+  return id ? `publication ${id}` : null;
+};
 export type PlayState = 'playing' | 'paused';
 export interface ReadAloud {
   cur: { doc: ReadDoc; index: number; state: PlayState } | null;
   rate: number;
   follow: boolean;
+  /** A-283 (2): the paragraph / verse read stands on the page in FRONT (pages stay mounted in the stack: each says it for itself) */
+  shown: boolean;
+  show(page: object, on: boolean): void;
   offered(key: string): ReadDoc | undefined;
   offer(doc: ReadDoc): () => void;
   start(key: string, index?: number): Promise<void>;
@@ -46,6 +62,13 @@ export function ReadAloudProvider({ children }: { children: ReactNode }) {
   useEffect(() => { curRef.current = cur; }, [cur]);
   const [rate, setRateS] = useState(1);
   const [follow, setFollow] = useState(true);
+  const [pages, setPages] = useState<ReadonlySet<object>>(() => new Set());
+  const show = useCallback((page: object, on: boolean) => setPages((s) => {
+    if (s.has(page) === on) return s;
+    const n = new Set(s); if (on) n.add(page); else n.delete(page);
+    return n;
+  }), []);
+  const shown = pages.size > 0;
   useEffect(() => { void Preferences.get({ key: RATE_KEY }).then((r) => { const v = Number(r.value); if ([0.75, 1, 1.25, 1.5].includes(v)) setRateS(v); }).catch(() => undefined); }, []);
   const [voices, setVoices] = useState<Partial<Record<SpeechLang, VoicePick | null>>>({});
   const voicesRef = useRef(voices);
@@ -109,8 +132,8 @@ export function ReadAloudProvider({ children }: { children: ReactNode }) {
     keepVoice(lang, v);
     const c = curRef.current; if (c && c.doc.lang === lang) void Speech.setVoice({ voice: v });
   }, [keepVoice]);
-  const value = useMemo<ReadAloud>(() => ({ cur, rate, follow, offered: (k) => docs.current.get(k), offer, start, toggle, step, stop, setRate, setFollow, voiceOf, setVoice }),
-    [cur, rate, follow, offer, start, toggle, step, stop, setRate, voiceOf, setVoice]);
+  const value = useMemo<ReadAloud>(() => ({ cur, rate, follow, shown, show, offered: (k) => docs.current.get(k), offer, start, toggle, step, stop, setRate, setFollow, voiceOf, setVoice }),
+    [cur, rate, follow, shown, show, offer, start, toggle, step, stop, setRate, voiceOf, setVoice]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

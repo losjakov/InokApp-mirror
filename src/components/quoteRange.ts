@@ -70,9 +70,9 @@ export function unwrapQuotes(root: Element): void {
 
 /** A-248 (4): the arrival - the first word to ~1/3 of the screen, exactly the quote's pieces lit 3 000 ms, then a 1 000 ms fade (CSS) */
 export const LIGHT_MS = 3000;
-export function scrollToThird(el: Element): void {
+export function scrollToThird(el: Element, under = 0): void { // `under` = what covers the page's top: never beneath it
   const c = el.closest('ion-content') as (HTMLElement & { getScrollElement?: () => Promise<HTMLElement> }) | null;
-  const go = (sc: HTMLElement) => { const r = el.getBoundingClientRect(), b = sc.getBoundingClientRect(); sc.scrollTop += r.top - b.top - b.height / 3; };
+  const go = (sc: HTMLElement) => { const r = el.getBoundingClientRect(), b = sc.getBoundingClientRect(); sc.scrollTop += r.top - b.top - Math.max(b.height / 3, under); };
   if (c?.getScrollElement) void c.getScrollElement().then(go, () => el.scrollIntoView({ block: 'center' }));
   else el.scrollIntoView({ block: 'center' });
 }
