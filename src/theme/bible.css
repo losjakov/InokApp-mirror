@@ -347,7 +347,7 @@ mark.f-hit.f-hit--cur { background: #ff9f1c; color: #1d2428; outline: 2px solid 
 .rd-line .ss-doors button { display: inline-flex; align-items: center; min-height: 48px; max-width: 100%; padding: 4px 0; color: var(--rd-accent); font-size: var(--inok-type-secondary); font-weight: 600; }
 .ss-doors button span { box-sizing: border-box; min-height: 40px; padding: 8px 14px; border: 1.5px solid var(--rd-accent); border-radius: 20px; line-height: 1.4; text-align: start; }
 /* A-287: the verse menu's row and the sheet of the parallel places; `vw` caps = the longest word («Параллельные») whole at 320 px, 200 % */
-[data-testid=par] .form-sheet__title { font-size: min(var(--inok-type-heading), 11vw); }
+[data-testid=par] .form-sheet__title { font-size: min(var(--inok-type-heading), 10vw); }
 .par-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 4px; border: 0; border-top: 1px solid var(--inok-divider); border-bottom: 1px solid var(--inok-divider);
   background: none; color: var(--ion-color-primary); font: inherit; font-weight: 600; text-align: start; }
 .par-row span { flex: 1 1 auto; min-width: 0; font-size: min(1em, 8.2vw); }

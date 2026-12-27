@@ -3755,7 +3755,10 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
     ready: async (p: Page) => {
       await expect(onShown(p, 'card')).toBeVisible({ timeout: 20_000 }); // the 10th card
       await settled(p);
-      await p.locator('ion-tab-button[tab="more"]').click(); await settled(p);
+      // RUN 4: `settled` right after the tap answered BEFORE the transition began, the logo was tapped in the page being left and two transitions
+      // crossed (reproduced: a second tap 60 ms after the first on a slow machine leaves two pages shown): «Ще» itself is waited for
+      const toMore = async () => { await p.locator('ion-tab-button[tab="more"]').click(); await expect(p.locator(SHOWN).getByTestId('more-list').first()).toBeVisible({ timeout: 15_000 }); await settled(p); };
+      await toMore();
       // A-196 (1): the logo is the way home (no «Головна» row); the VISIBLE one (the card's own, in «Монастирі», is not ion-page-hidden)
       // cloud_48 (mirror screens 47531292501 / 47545068237: both 1.0 m on the runner, 5 s here): a DOM click, as the store ring (CI 42476738475:
       // a pointer click waits behind the entering page's transition); each step bounded, so a red names its step
@@ -3764,7 +3767,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
         await expect(p, `${step}: the logo leads home`).toHaveURL(/\/home$/, { timeout: 15_000 }); };
       await goHome('first'); await settled(p); // the next tab tap after the transition (review-not-play: want 0 = no wait here)
       await expect.poll(() => p.evaluate(() => (window as unknown as { __reviewAsked?: number }).__reviewAsked ?? 0), { timeout: 10_000 }).toBe(want);
-      await p.locator('ion-tab-button[tab="more"]').click(); await settled(p);
+      await toMore();
       await goHome('second');
       await p.waitForTimeout(1500);
       expect(await p.evaluate(() => (window as unknown as { __reviewAsked?: number }).__reviewAsked ?? 0), 'never twice').toBe(want);
