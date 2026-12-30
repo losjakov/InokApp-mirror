@@ -63,8 +63,15 @@ public class PlacePlugin extends Plugin {
         try { for (String p : m.getProviders(false)) b.append(p).append(m.isProviderEnabled(p) ? "" : " (off)").append(": ").append(aged(m, p)).append("; "); } catch (RuntimeException e) { b.append(e); }
         try {
             com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(getContext()).getLastLocation()
-                .addOnCompleteListener(t -> { b.append("Google: ").append(t.isSuccessful() ? age(t.getResult()) : String.valueOf(t.getException())); tellFacts(call, b); });
+                .addOnCompleteListener(t -> { b.append("Google last: ").append(t.isSuccessful() ? age(t.getResult()) : String.valueOf(t.getException())); current(call, b); });
         } catch (RuntimeException e) { b.append("Google: ").append(e); tellFacts(call, b); }
+    }
+    private void current(PluginCall call, StringBuilder b) {
+        long t0 = System.currentTimeMillis();
+        com.google.android.gms.location.CurrentLocationRequest r = new com.google.android.gms.location.CurrentLocationRequest.Builder()
+            .setPriority(com.google.android.gms.location.Priority.PRIORITY_BALANCED_POWER_ACCURACY).setMaxUpdateAgeMillis(3600000).setDurationMillis(10000).build();
+        com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(getContext()).getCurrentLocation(r, null).addOnCompleteListener(t -> {
+            b.append("; Google current, an hour allowed: ").append(t.isSuccessful() ? age(t.getResult()) : String.valueOf(t.getException())).append(" in ").append(System.currentTimeMillis() - t0).append(" ms"); tellFacts(call, b); });
     }
     private static String aged(LocationManager m, String p) { try { return age(m.getLastKnownLocation(p)); } catch (RuntimeException e) { return e.getClass().getSimpleName(); } }
     private static String age(Location l) { return l == null ? "none" : (android.os.SystemClock.elapsedRealtimeNanos() - l.getElapsedRealtimeNanos()) / 1000000000L + " s old, " + Math.round(l.getAccuracy()) + " m"; }
