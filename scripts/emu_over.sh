@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # emu_over.sh - cloud_52 (SPEC §5 «old -> new data»): an OLD version with the person's data, the new build installed over it, the rows compared.
-#   bash scripts/emu_over.sh <label> over21|over24|over25   (emulator.yml; APP_ROOT = the old version's tree, built in the same job = the same debug key)
+#   bash scripts/emu_over.sh <label> over21|over24|over25|over26   (emulator.yml; APP_ROOT = the old version's tree, built in the same job = the same debug key)
 # The old app makes its own tables (a real first start); scripts/db_over.py puts one row of every kind into them while the app is stopped, the old
 # app starts once more on them; then `install -r` of this build, a start, the screens that show the rows, a second start; the rows are read by a
 # query from the app's own files. Output: screens/emu-<label>/over.txt, before.json, after.json, PNG; exit 1 = a row lost or changed, or not shown.
 set -u
-LABEL="${1:?label}"; OLD="${2:?over21|over24|over25}"
+LABEL="${1:?label}"; OLD="${2:?over21|over24|over25|over26}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; OUT="$ROOT/screens/emu-$LABEL"; mkdir -p "$OUT"
 PKG=info.inok.app; NAV="$ROOT/scripts/emu_nav.mjs"; L="$OUT/over.txt"; : > "$L"; D=/data/data/$PKG/databases; A=android/app/build/outputs/apk/qa/app-qa.apk
 T=$(mktemp -d); USERDB="$T/inok_userSQLite.db"; [ "$OLD" = over21 ] && USERDB=- # 1.0.21 kept the person's tables in the one file
@@ -34,7 +34,7 @@ shows() { nav go "$1"; nav wait "$2" 40; sleep 2; adb exec-out screencap -p > "$
 adb wait-for-device; adb root > /dev/null 2>&1 || true; sleep 2; adb wait-for-device
 say "device: API $(adb shell getprop ro.build.version.sdk | tr -d '\r')"
 adb install -r "${APP_ROOT:?the old tree}/$A" > "$OUT/install.txt" 2>&1 || fail "install of the old build"
-for p in POST_NOTIFICATIONS ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do adb shell pm grant "$PKG" "android.permission.$p" 2>/dev/null || true; done # the place allowed in the old version
+F=ACCESS_FINE_LOCATION; [ "$OLD" = over26 ] && F=; for p in POST_NOTIFICATIONS $F ACCESS_COARSE_LOCATION; do adb shell pm grant "$PKG" "android.permission.$p" 2>/dev/null || true; done # the place allowed in the old version
 say "old: $(version)"; start "the old build, first start" 15
 nav go /articles; nav wait '[data-testid^=arow-]' 60; nav click '[data-testid^=arow-]'; sleep 6 # an article with its body in the old cache
 stopped; pull || fail "the old databases cannot be read"

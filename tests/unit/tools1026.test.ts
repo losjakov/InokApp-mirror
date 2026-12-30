@@ -11,8 +11,8 @@ describe('T7 the tools', () => {
     const y = read('.github/workflows/emulator.yml');
     const line = /T='\$\{\{ matrix\.tag \}\}'; (case .* esac)/.exec(y)![1];
     const run = (t: string) => { const r = spawnSync('bash', ['-c', `T='${t}'; ${line}; echo "$V"`], { encoding: 'utf8' }); return [r.status, r.stdout.trim().split('\n').pop()]; };
-    for (const [t, v] of [['over21', 'v1.0.21'], ['over24', 'v1.0.24'], ['over25', 'v1.0.25'], ['t0lost', 'v1.0.24']]) expect(run(t), t).toEqual([0, v]);
-    expect(run('over26')[0]).toBe(1); expect(run('over')[0]).toBe(1);
+    for (const [t, v] of [['over21', 'v1.0.21'], ['over24', 'v1.0.24'], ['over25', 'v1.0.25'], ['over25near_gate', 'v1.0.25'], ['over26near_gate', 'v1.0.26'], ['t0lost', 'v1.0.24']]) expect(run(t), t).toEqual([0, v]);
+    expect(run('over27')[0]).toBe(1); expect(run('over')[0]).toBe(1);
     expect(read('scripts/emu_over.sh')).not.toMatch(/= over24 \]/);
   });
   it.runIf(existsSync('store/history'))('the three pictures of /app/versions/: all with their words, or nothing is taken', () => {

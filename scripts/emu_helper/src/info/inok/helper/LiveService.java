@@ -18,6 +18,8 @@ import android.util.Log;
 public class LiveService extends Service {
     private final Handler h = new Handler(Looper.getMainLooper());
     private int n = 0;
+    /** the silence of the gate: nothing more from here */
+    @Override public void onDestroy() { h.removeCallbacksAndMessages(null); Log.i("InokHelper", "live: over"); super.onDestroy(); }
     @Override public IBinder onBind(Intent i) { return null; }
     @Override public int onStartCommand(Intent i, int f, int id) {
         getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("live", "live", NotificationManager.IMPORTANCE_LOW));

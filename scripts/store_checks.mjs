@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 // cloud_50 T9 (A-251): THE quotes of the frames (one file for the browser ring, the emulator and the simulator) - put into `seedQuotes`
 // cloud_50 S402 (B, CLOUD_RULES 8b): the location-off words of the three languages - never in a frame (iPhone uk 01 «Місцезнаходження недоступне»)
-const NO_LOC = JSON.stringify(['uk', 'ru', 'en'].map((l) => JSON.parse(readFileSync(new URL(`../src/i18n/${l}.json`, import.meta.url), 'utf8'))['monasteries.no_location']));
+const NO_LOC = JSON.stringify(['uk', 'ru', 'en'].flatMap((l) => { const d = JSON.parse(readFileSync(new URL(`../src/i18n/${l}.json`, import.meta.url), 'utf8')); return [d['monasteries.no_location'], d['place.not_found'], d['place.finding']]; }));
 const QUOTES = JSON.stringify(JSON.parse(readFileSync(new URL('../screens/fixtures/quotes_1024.json', import.meta.url), 'utf8')));
 // cloud_51 T12 (A-268, SPEC §3): THE bookmarks of the frames - put into `seedBookmarks` (days relative to the run, the app's own `localDay`)
 const BOOKMARKS = JSON.stringify(JSON.parse(readFileSync(new URL('../screens/fixtures/bookmarks_1024.json', import.meta.url), 'utf8')));

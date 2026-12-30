@@ -13,12 +13,13 @@ import { sitePageUrl } from '@/data/links/sitePages';
 import { PageHeader } from '@/components/PageHeader';
 import { MonasteryRow } from '@/components/MonasteryRow';
 import { useQuickHint } from '@/components/QuickSheet';
+import { StatusNote } from '@/components/StatusNote';
 import { FilterSheet } from '@/components/FilterSheet';
 import { EMPTY_FILTERS, clearOne, listQueryOf, type FilterKey, type FilterState } from '@/data/repo/filterState';
 import { MonasteryCardView, MonasteryDetail } from '@/pages/MonasteryCard';
 import { getFacets, listByCodes, listKeys, listMonasteries, type LeanRow as Row, type ListKey } from '@/data/repo/monasteries';
 import { field, type Facets } from '@/data/repo/types';
-import { currentPosition, type Position } from '@/native/geolocation';
+import { askPlace, placeWords, usePlace } from '@/native/geolocation';
 import { useApp } from '@/state/AppContext';
 import { distanceOf } from '@/data/search/geo';
 import { sideRow } from '@/components/sideRow';
@@ -56,8 +57,6 @@ export function MonasteriesPage() {
   const [facets, setFacets] = useState<Facets | null>(null);
   const [fs, setFs] = useState<FilterState>(EMPTY_FILTERS);
   const [sheet, setSheet] = useState(false);
-  const [pos, setPos] = useState<Position | null>(null);
-  const [posError, setPosError] = useState(false);
   const debounce = useRef<number | undefined>(undefined);
   // A-138: the site's list link (`/monasteries/`) = this tab as if just opened: no search, no filters, the default order, the top
   const listTop = useRef<HTMLDivElement>(null);
@@ -69,10 +68,13 @@ export function MonasteriesPage() {
   }, [db, fs.filters]);
 
   // the user's position only when asked for («near me» or distance sort)
-  useEffect(() => {
-    if (!(fs.nearMe || fs.sort === 'distance') || pos) return;
-    currentPosition().then((p) => { setPos(p); setPosError(false); }).catch(() => setPosError(true));
-  }, [fs.nearMe, fs.sort, pos]);
+  const wants = fs.nearMe || fs.sort === 'distance';
+  const [wanted, setWanted] = useState(false); // once asked for, the distances stay on the rows
+  if (wants && !wanted) setWanted(true);
+  useEffect(() => { if (wants) void askPlace(true); }, [wants, fs]); // every «Показати» with «Поруч» asks again
+  const place = usePlace();
+  const pos = wanted && place.s === 'known' ? place.pos : null;
+  const posWords = wants ? placeWords(place) : null;
 
   const ctx = useMemo(() => ({ q, lang, pos }), [q, lang, pos]);
   const load = useCallback(async () => {
@@ -140,7 +142,7 @@ export function MonasteriesPage() {
           ))}
         </div>
       )}
-      {posError && fs.nearMe && <IonNote color="danger" className="ion-padding-horizontal">{t('monasteries.no_location')}</IonNote>}
+      <StatusNote text={posWords && t(posWords)} testId="list-place" />
       </div>
       {!rows ? <div className="empty"><Busy /></div> : rows.length === 0 ? (
         <div className="empty" data-testid="empty">

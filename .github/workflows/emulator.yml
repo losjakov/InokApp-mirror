@@ -59,11 +59,11 @@ jobs:
       # this tree's scripts/emu_writes.sh; APP_ROOT = the tree the steps below build (empty = this one); a tag `kept...` = the same script on THIS build
       # `n26...` = scripts/emu_1026.sh (the device checks of 1.0.26), `place...` = scripts/emu_place.sh (the place without Play services; with `eng` in the tag
       # the emulator offers OpenGL ES 3 and gets a newer engine) - cloud_54
-      # `over21` / `over24` / `over25` = scripts/emu_over.sh: that old version's build with the person's data, THIS build installed over it (SPEC §5)
+      # `over21` / `over24` / `over25` / `over26` (with `near_gate`: scripts/emu_near.sh) = scripts/emu_over.sh: that old version's build with the person's data, THIS build installed over it (SPEC §5)
       - name: The old version's tree beside this one (t0 = v1.0.24; overNN = v1.0.NN, the tag's own digits)
         if: startsWith(matrix.tag, 't0') || startsWith(matrix.tag, 'over')
         run: |
-          T='${{ matrix.tag }}'; case "$T" in t0*) V=v1.0.24;; over21*|over24*|over25*) V="v1.0.${T:4:2}";; *) echo "::error::unknown tag $T: which old version?"; exit 1;; esac
+          T='${{ matrix.tag }}'; case "$T" in t0*) V=v1.0.24;; over21*|over24*|over25*|over26*) V="v1.0.${T:4:2}";; *) echo "::error::unknown tag $T: which old version?"; exit 1;; esac
           git fetch -q --depth=300 origin main
           SHA=$(git log --format='%H %s' FETCH_HEAD | grep -m1 ": release: $V\$" | cut -d' ' -f1)
           [ -n "$SHA" ] || { echo "::error::no snapshot «release: $V» in the last 300 commits"; exit 1; }
@@ -150,7 +150,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics ${{ contains(matrix.tag, 'eng') && '-feature GLESDynamicVersion' || '' }}
           # cloud_29 (A-66): a Play Store image (no root) = the Play Integrity token through our plugin on the qa build (scripts/emu_integrity.sh)
           # cloud_39 (B2): a smoke that lost the DEVICE runs once more after an adb restart (scripts/emu_once_more.sh); a CODE failure never
-          script: bash scripts/emu_once_more.sh screens/emu-${{ matrix.api-level }}-${{ matrix.target }}${{ matrix.tag }} bash scripts/${{ (startsWith(matrix.tag, 't0') || startsWith(matrix.tag, 'kept')) && 'emu_writes.sh' || startsWith(matrix.tag, 'over25near') && 'emu_near.sh' || startsWith(matrix.tag, 'over') && 'emu_over.sh' || startsWith(matrix.tag, 'n26') && 'emu_1026.sh' || startsWith(matrix.tag, 'place') && 'emu_place.sh' || (matrix.tag == 'store' || matrix.tag == 'extra') && 'emu_frames.sh' || matrix.target == 'google_apis_playstore' && 'emu_integrity.sh' || 'emulator_smoke.sh' }} ${{ matrix.api-level }}-${{ matrix.target }}${{ matrix.tag }} ${{ startsWith(matrix.tag, 't0') && 'lost' || startsWith(matrix.tag, 'kept') && 'kept' || (matrix.tag == 'store' || matrix.tag == 'extra' || startsWith(matrix.tag, 'over')) && matrix.tag || '' }}
+          script: bash scripts/emu_once_more.sh screens/emu-${{ matrix.api-level }}-${{ matrix.target }}${{ matrix.tag }} bash scripts/${{ (startsWith(matrix.tag, 't0') || startsWith(matrix.tag, 'kept')) && 'emu_writes.sh' || contains(matrix.tag, 'near_') && 'emu_near.sh' || startsWith(matrix.tag, 'over') && 'emu_over.sh' || startsWith(matrix.tag, 'n26') && 'emu_1026.sh' || startsWith(matrix.tag, 'place') && 'emu_place.sh' || (matrix.tag == 'store' || matrix.tag == 'extra') && 'emu_frames.sh' || matrix.target == 'google_apis_playstore' && 'emu_integrity.sh' || 'emulator_smoke.sh' }} ${{ matrix.api-level }}-${{ matrix.target }}${{ matrix.tag }} ${{ startsWith(matrix.tag, 't0') && 'lost' || startsWith(matrix.tag, 'kept') && 'kept' || (matrix.tag == 'store' || matrix.tag == 'extra' || startsWith(matrix.tag, 'over')) && matrix.tag || '' }}
       - name: Verdict (job summary; its FIRST line = OK / INFRA re-run / CODE fix / UNCLASSIFIED, A-87)
         if: always()
         run: |

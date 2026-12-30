@@ -11,7 +11,14 @@ class InokBridgeViewController: CAPBridgeViewController {
         return InokWebView(frame: frame, configuration: configuration)
     }
 
+    /// cloud_54 (A-317, capacitor#8723): how many bridges one start makes - Info.plist names a storyboard scene AND SceneDelegate makes the window.
+    /// The walk counts these two lines (scripts/ios_sim_tour.sh «one bridge»)
+    private static var loaded = 0
+    override func awakeFromNib() { super.awakeFromNib(); NSLog("InokBridge: made by the storyboard") }
+
     override open func capacitorDidLoad() {
+        Self.loaded += 1
+        NSLog("InokBridge: loaded %d", Self.loaded)
         bridge?.registerPluginInstance(FcmTopicsPlugin())
         bridge?.registerPluginInstance(AppAttestPlugin()) // cloud_39: App Attest for iOS casts (A-127, R-53)
         bridge?.registerPluginInstance(InAppReviewPlugin()) // cloud_41: the store's own rating window (A-133 C2)

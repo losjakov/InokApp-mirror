@@ -344,6 +344,7 @@ ion-tab-button { position: relative; }
   position: absolute; top: 8px; left: 8px; right: 56px; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 8px 12px;
   border-radius: 10px; font-size: var(--inok-type-secondary);
 }
+.map-say { width: 0; } /* the standing live region: nothing of it lies over the map while it is empty */
 .map-banner--error { color: var(--ion-color-danger); }
 .map-card {
   position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 6; padding: 12px 12px 6px; border-radius: 14px;
@@ -698,12 +699,13 @@ ion-modal.form-sheet { --height: auto; --width: 100%; --max-width: 640px; --bord
 @media (prefers-reduced-motion: reduce) { .form-sheet__body--back { transition: none; } }
 .form-sheet__top { flex: none; padding: 8px 20px 6px; border-bottom: 1px solid transparent; touch-action: none; user-select: none; -webkit-user-select: none; background: inherit; }
 .form-sheet__top--off { border-bottom-color: var(--ion-color-step-150, var(--ion-background-color-step-150, #d7dadc)); }
+.status-note ion-note { display: block; } /* a second line keeps the padding of the first */
 .form-sheet__head { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; min-height: 44px; }
 .form-sheet__top .form-sheet__grip { margin-bottom: 4px; }
 /* RUN 3 (mirror screens, 320 px at 200 %): «Налаштування» = one word wider than the row with the runner's font (42 px out). The title keeps its
    line logic (min-content basis: «Готово» goes under it when both do not fit) and may shrink to the row; only a word longer than the row breaks */
 .form-sheet__head .form-sheet__title { margin: 0; flex: 1 1 min-content; min-width: 0; max-width: 100%; overflow-wrap: break-word; }
-.form-sheet__done { flex: none; min-width: 48px; min-height: 48px; margin: -2px -12px -2px auto; padding: 0 12px; border: 0; border-radius: 8px; background: none;
+.form-sheet__done { flex: 0 1 auto; max-width: calc(100% + 12px); overflow-wrap: break-word; text-align: end; min-width: 48px; min-height: 48px; margin: -2px -12px -2px auto; padding: 0 12px; border: 0; border-radius: 8px; background: none;
   color: var(--ion-color-primary); font: inherit; font-weight: 600; }
 .form-sheet__back { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin: -2px 0 -2px -14px; padding: 0; border: 0; border-radius: 8px;
   background: none; color: var(--ion-color-primary); font-size: 24px; cursor: pointer; }

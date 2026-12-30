@@ -33,7 +33,7 @@ describe('version (A-62)', () => {
     expect(gradle.match(/return x \* 10000 \+ y \* 100 \+ z/g)).toHaveLength(1);
   });
   it('the rule: 1.0.0 -> 10000, 1.2.3 -> 10203, X.99.99 the top of X; Y / Z > 99 and non-X.Y.Z fail', () => {
-    expect(oracle(APP_VERSION)).toBe(10026); // 1.0.26 (cloud_54) - Play AND the App Store
+    expect(oracle(APP_VERSION)).toBe(10027); // 1.0.27 (cloud_54, A-317) - Play AND the App Store
     expect(oracle('1.0.1')).toBe(10001);
     expect(oracle('1.2.3')).toBe(10203);
     expect(oracle('1.99.99')).toBe(19999);

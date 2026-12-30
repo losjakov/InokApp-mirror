@@ -226,6 +226,9 @@ a3_walk() {
     const ok = tb.top >= st - 1 && bar.bottom >= innerHeight - 1 && btn <= innerHeight - sb + 1;
     return (ok ? 'PASS' : 'FAIL') + ' safe top ' + st + ' bottom ' + sb + '; the title top ' + Math.round(tb.top) + '; tab bar bottom ' + Math.round(bar.bottom) + ' / ' + innerHeight + '; buttons end ' + Math.round(btn); })()")
   a3 "bars + safe areas" "${v%% *}" "${v#* }"; shot "$OUT/a3-safe__$TAG.png"
+  # cloud_54 (A-317 X2, capacitor#8723): one start = one bridge; the storyboard's own controller is only told of
+  local bl bs; bl=$(grep -ac 'InokBridge: loaded [2-9]' "$OUT/${TAG}_console.txt" 2>/dev/null || true); bs=$(grep -ac 'InokBridge: made by the storyboard' "$OUT/${TAG}_console.txt" 2>/dev/null || true)
+  a3 "one bridge at a start" "$([ "${bl:-0}" = 0 ] && echo PASS || echo FAIL)" "second loads: ${bl:-0}; starts: $(grep -ac 'InokBridge: loaded 1' "$OUT/${TAG}_console.txt" 2>/dev/null || true); made by the storyboard as well: ${bs:-0}"
   guard_crash spot2
   # 2 «назад»: list -> card -> the header arrow -> the list; eparchy -> its map -> arrow -> the eparchy (A-25 #1)
   # (each arrow tapped after the page's transition and its map are over - a tap during the transition is refused, D45)

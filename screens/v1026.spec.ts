@@ -319,10 +319,10 @@ for (const l of LOOKS) test.describe(`T6 A-316 the approximate place, ${l.name}`
     await page.goto('/'); await page.locator(`${PAGE} .mrow__dist`).first().waitFor({ timeout: 30_000 });
     whole(await words('.mrow__dist')); await page.locator(`${PAGE} .mrow__dist`).first().scrollIntoViewIfNeeded(); await shot(page, 'place-home', l);
     expect(await cutWords(page, `${PAGE} .mrow__dist`)).toEqual([]);
-    await page.goto('/map?near=1'); await expect(onShown(page, 'near-list')).toBeVisible({ timeout: 30_000 });
+    await page.goto('/map?near=1'); await expect(onShown(page, 'near-list')).toBeVisible({ timeout: 30_000 }); await expect(onShown(page, 'map')).toHaveAttribute('data-ready', '1', { timeout: 30_000 }); // the list comes first; while the network's style replaces the local one the map has no sources of ours
     whole(await words('.mrow__dist'));
     const drawn = () => page.evaluate(() => { const m = (window as unknown as { __inokMap: { getSource(n: string): { serialize(): { data: { features: { geometry: { coordinates: number[][][] } }[] } } } } }).__inokMap;
-      const f = (n: string) => m.getSource(n).serialize().data.features; const r = f('about')[0]?.geometry.coordinates[0].map((c) => c[1]); return { dot: f('me').length, km: r ? Math.round((Math.max(...r) - Math.min(...r)) * 111.32 / 2 * 10) / 10 : 0 }; });
+      if (!m.getSource('about')) return null; const f = (n: string) => m.getSource(n).serialize().data.features; const r = f('about')[0]?.geometry.coordinates[0].map((c) => c[1]); return { dot: f('me').length, km: r ? Math.round((Math.max(...r) - Math.min(...r)) * 111.32 / 2 * 10) / 10 : 0 }; });
     await expect.poll(drawn).toEqual({ dot: 0, km: 2 });
     await page.waitForTimeout(900); await shot(page, 'place-map', l);
     await page.locator(`${PAGE} [data-testid=near-list] [data-testid=mrow-242]`).click();
@@ -334,8 +334,8 @@ for (const l of LOOKS) test.describe(`T6 A-316 the approximate place, ${l.name}`
 test.describe('T6 A-316 an exact place (iPhone)', () => {
   test.use({ ...use(LOOKS[0]), geolocation: { ...KYIV, accuracy: 20 }, permissions: ['geolocation'] });
   test('as before: one decimal, the dot, no circle', async ({ page }) => {
-    await page.goto('/map?near=1'); await expect(onShown(page, 'near-list')).toBeVisible({ timeout: 30_000 });
+    await page.goto('/map?near=1'); await expect(onShown(page, 'near-list')).toBeVisible({ timeout: 30_000 }); await expect(onShown(page, 'map')).toHaveAttribute('data-ready', '1', { timeout: 30_000 }); // the list comes before the map's own sources
     await expect(page.locator(`${PAGE} .mrow__dist`).first()).toHaveText(/^\d+(\.\d)? км від вас$/);
-    await expect.poll(() => page.evaluate(() => { const m = (window as unknown as { __inokMap: { getSource(n: string): { serialize(): { data: { features: unknown[] } } } } }).__inokMap; return ['me', 'about'].map((n) => m.getSource(n).serialize().data.features.length); })).toEqual([1, 0]);
+    await expect.poll(() => page.evaluate(() => { const m = (window as unknown as { __inokMap: { getSource(n: string): { serialize(): { data: { features: unknown[] } } } } }).__inokMap; return ['me', 'about'].map((n) => (m.getSource(n) as { serialize(): { data: { features: unknown[] } } } | undefined)?.serialize().data.features.length); })).toEqual([1, 0]);
   });
 });

@@ -17,7 +17,7 @@ import { getMonastery, listByCodes, listMapPoints } from '@/data/repo/monasterie
 import { eparchyTitle, getEparchy } from '@/data/repo/eparchies';
 import { field, rowParts, type MapPoint, type MonasteryListRow as Row, type MonasteryRow as CardRow } from '@/data/repo/types';
 import { ABOUT_KM, distanceFrom, distanceOf, distanceWords } from '@/data/search/geo';
-import { currentPosition, type Position } from '@/native/geolocation';
+import { askPlace, placeWords, usePlace } from '@/native/geolocation';
 import { useApp } from '@/state/AppContext';
 import { tCount } from '@/i18n';
 import { sideRow } from '@/components/sideRow';
@@ -64,11 +64,12 @@ export function MapPage() {
   useEffect(() => { if (mode !== 'apple') return; const read = () => void online().then((o) => setNetOff(!o)); read(); return onNetChange(read); }, [mode]);
   const loc = useLocation();
   const [selected, setSelected] = useState<number | null>(() => showRequest(loc.search));
-  const [pos, setPos] = useState<Position | null>(null);
-  const [locating, setLocating] = useState(false);
-  const [posError, setPosError] = useState(false);
-  const [radius, setRadius] = useState<number>(25);
   const [nearOn, setNearOn] = useState(false);
+  const [asked, setAsked] = useState(false); // the map shows the place only once the person asked for it here
+  const place = usePlace();
+  const pos = asked && place.s === 'known' ? place.pos : null;
+  const posWords = nearOn && !pos ? placeWords(place) : null;
+  const [radius, setRadius] = useState<number>(25);
   const [dirs, setDirs] = useState(false);
   const [placeOpen, setPlaceOpen] = useState(false); // D51: the office's name on a tap of its pin
   // D58(в): opened with nothing to show = the whole map framed by its houses, until a house is picked or «near me» asked
@@ -218,19 +219,11 @@ export function MapPage() {
     return () => { map.off('resize', fit); map.off('movestart', stop); };
   }, [ready, rows, eparchyId, whole]);
 
-  const locate = useCallback(async () => {
-    setLocating(true);
-    setPosError(false);
+  const locate = useCallback(() => {
     setWhole(false);
-    try {
-      const p = await currentPosition();
-      setPos(p);
-      setNearOn(true);
-    } catch {
-      setPosError(true);
-    } finally {
-      setLocating(false);
-    }
+    setAsked(true);
+    setNearOn(true); // drawn when the place is known, also when it comes after the words
+    void askPlace(true);
   }, []);
 
   // `?near=1` (MAP_NEAR, «Головна → Поруч → Всі»): the locate button's own start, once; the address drops the flag (Back / a return do not repeat it)
@@ -277,11 +270,11 @@ export function MapPage() {
   return (
     <>
       <PageHeader title={t('map.full')} end={
-        <IonButton onClick={() => (nearOn ? setNearOn(false) : void locate())} aria-label={t('map.near_me')} data-testid="near-me" fill={nearOn ? 'solid' : 'clear'} color={nearOn ? 'secondary' : undefined}>
+        <IonButton onClick={() => (nearOn && pos ? setNearOn(false) : locate())} aria-label={t('map.near_me')} data-testid="near-me" fill={nearOn && pos ? 'solid' : 'clear'} color={nearOn && pos ? 'secondary' : undefined}>
           <IonIcon slot="icon-only" icon={locateOutline} aria-hidden="true" />
         </IonButton>} />
       {mode === 'list' ? (
-        <IonContent><MapFallback pos={nearOn ? pos : null} eparchyId={eparchyId} onRetry={noWebgl ? undefined : retryMap} focus={focusN > 0 ? selected : null} /></IonContent>
+        <IonContent><MapFallback pos={nearOn ? pos : null} asked={nearOn} eparchyId={eparchyId} onRetry={noWebgl ? undefined : retryMap} focus={focusN > 0 ? selected : null} /></IonContent>
       ) : mode === 'apple' ? (
         <IonContent scrollY={false}>
           <div className="map-split map-split--apple">
@@ -304,8 +297,8 @@ export function MapPage() {
             {/* A-133: the legend of the badge, only while some house of the map is marked (the same badge, its word) */}
             {visitedShown > 0 && <div className="map-legend over-map" data-testid="map-legend"><span className="map-legend__badge" aria-hidden="true" />{t('visited.legend')}</div>}
             {offline && <div className="map-banner over-map" role="status" data-testid="map-offline">{t('map.offline')}</div>}
-            {locating && <div className="map-banner over-map"><Busy name="dots" /> {t('map.locating')}</div>}
-            {posError && <div className="map-banner map-banner--error over-map">{t('monasteries.no_location')}</div>}
+            <div role="status" className="map-say">{posWords && (place.s === 'finding' ? <div className="map-banner over-map" data-testid="map-place"><Busy name="dots" /> {t(posWords)}</div>
+              : <div className="map-banner map-banner--error over-map" data-testid="map-place">{t(posWords)}</div>)}</div>
             {!rows && <div className="map-banner over-map"><Busy name="dots" /></div>}
             {placeOpen && at && !selRow && (
               <div className="map-card over-map" data-testid="map-place-card">

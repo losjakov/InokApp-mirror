@@ -2,7 +2,7 @@ import { CrashCard } from '@/app/crash';
 import { IonContent, IonIcon, IonItem, IonLabel, IonList, IonPage, useIonViewDidEnter, useIonViewWillLeave } from '@ionic/react';
 import { ListBox, ListHeading } from '@/components/ListHeading';
 import { bookOutline, locateOutline, newspaperOutline, refreshOutline, videocamOutline } from 'ionicons/icons';
-import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { HomeBlock } from '@/data/uiConfig';
 import { Link, useNavigate } from 'react-router-dom';
 import { MAP_NEAR, TABS } from '@/app/nav';
@@ -33,7 +33,7 @@ import { ArticleRow } from '@/components/ArticleRow';
 import type { Article } from '@/data/api/types';
 import { groupChannels, rowIds, streamTitle } from '@/data/live/streams';
 import type { ChannelRow, MonasteryListRow as Row } from '@/data/repo/types';
-import { currentPosition, locationGranted, type Position } from '@/native/geolocation';
+import { askPlace, placeWords, usePlace } from '@/native/geolocation';
 import { useApp } from '@/state/AppContext';
 import { pickLang } from '@/i18n';
 import { bootLog } from '@/app/bootLog';
@@ -62,21 +62,18 @@ export function HomePage() {
   useIonViewWillLeave(() => setActive(false));
   useEffect(() => (active ? whileSeen(() => void consumedArticles()) : undefined), [active]);
   const [channels, setChannels] = useState<ChannelRow[]>([]);
-  const [pos, setPos] = useState<Position | null>(null);
-  const [posError, setPosError] = useState(false);
+  const place = usePlace();
+  const pos = place.s === 'known' ? place.pos : null;
   useEffect(() => { listChannels(db, lang).then(setChannels); }, [db, lang]);
   const [allLive, setAllLive] = useState(false);
-  const locate = useCallback(async () => {
-    try { setPos(await currentPosition()); setPosError(false); } catch { setPosError(true); }
-  }, []);
   // no prompt on the home screen: fill «Поруч» by itself only when location is already granted
-  useEffect(() => { locationGranted().then((ok) => ok && void locate()); }, [locate]);
+  useEffect(() => { void askPlace(false); }, []);
 
   // A-52: the header button, the pull-down and the bottom line = the ONE full refresh (live, articles, directory) with one message;
   // the person's place («Поруч») follows every successful check (also the A-51 return refresh)
   const runRefresh = useDataRefresh();
   const refresh = useRefresh(runRefresh, refreshing);
-  useEffect(() => { if (lastCheck) locationGranted().then((ok) => ok && void locate()); }, [lastCheck, locate]);
+  useEffect(() => { if (lastCheck) void askPlace(false); }, [lastCheck]);
   const online = useMemo(() => groupChannels(channels, live?.status).online, [channels, live]);
   const liveId = rowIds();
   // D22: only the houses around the person, and only once the position is known — never the whole list on the first screen
@@ -111,11 +108,12 @@ export function HomePage() {
           </>,
     near: <>
           {header(t('home.near'), MAP_NEAR, 'home-near')}
-          {near ? (near.length === 0 ? <IonItem lines="none"><IonLabel className="home__quiet">{t('map.nearby_empty', { km: NEAR_RADIUS_KM })}</IonLabel></IonItem>
+          {pos && near ? (near.length === 0 ? <IonItem lines="none"><IonLabel className="home__quiet">{t('map.nearby_empty', { km: NEAR_RADIUS_KM })}</IonLabel></IonItem>
             : near.map((r) => <MonasteryRow key={r.code} row={r} onSelect={(c) => navigate(`/monasteries/${c}`)} />)) : (
-            <IonItem button detail={false} onClick={locate} data-testid="home-locate">
+            <IonItem button={place.s !== 'finding' && place.s !== 'start' && !pos} detail={false} onClick={() => void askPlace(true)} data-testid="home-locate">
               <IonIcon slot="start" icon={locateOutline} aria-hidden="true" />
-              <IonLabel className="ion-text-wrap">{posError ? t('monasteries.no_location') : t('home.near_invite')}</IonLabel>
+              {/* a polite live region that stands while its words change: «Визначаємо місце…» is said once; the invitation is not announced */}
+              <IonLabel className="ion-text-wrap" aria-live={place.s === 'none' ? 'off' : 'polite'}>{pos || place.s === 'start' ? ' ' : t(placeWords(place) ?? 'home.near_invite')}</IonLabel>
             </IonItem>
           )}
           </>,

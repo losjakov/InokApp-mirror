@@ -68,12 +68,15 @@ export const brokenWords = (p: Page, css: string) => cutWords(p, `.ion-page:not(
 /** the same anywhere in the document (sheets and docks stand outside the pages) */
 export const cutWords = (p: Page, css: string) => p.evaluate((sel) => {
   const out: string[] = [];
+  const aside = (e: Element | null): boolean => !!e && ((e.scrollWidth > e.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(e).overflowX)) || /absolute|fixed/.test(getComputedStyle(e).position) && getComputedStyle(e).clip !== 'auto' || aside(e.parentElement));
   for (const e of Array.from(document.querySelectorAll(sel))) {
     const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     for (let n = tw.nextNode(); n; n = tw.nextNode()) {
       const t = n.textContent ?? ''; const re = /\S+/g; let m: RegExpExecArray | null;
       while ((m = re.exec(t))) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
-        const tops = new Set(Array.from(r.getClientRects()).map((x) => Math.round(x.top))); if (tops.size > 1) out.push(m[0]); }
+        const rs = Array.from(r.getClientRects()).filter((x) => x.width > 0); const tops = new Set(rs.map((x) => Math.round(x.top))); if (tops.size > 1) out.push(m[0]);
+        // cloud_54 (E-17): a word whole on its line but past the screen's edge is cut too; a row that scrolls sideways is not
+        else if (rs.some((x) => x.right > innerWidth + 1 || x.left < -1) && !aside(n.parentElement)) out.push(`${m[0]} (past the edge)`); }
     }
   }
   return out;

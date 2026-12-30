@@ -7,6 +7,7 @@ import { useApp } from '@/state/AppContext';
 import { EMPTY_FILTERS, clearOne, countFor, type FilterKey, type FilterState, type ListContext } from '@/data/repo/filterState';
 import { closeCircle } from 'ionicons/icons';
 import { tCount } from '@/i18n';
+import { placeWords, usePlace } from '@/native/geolocation';
 import { FormSheet } from './FormSheet';
 
 interface Props {
@@ -29,6 +30,7 @@ const RADII = [5, 10, 25, 50, 100, 200];
  *  «Закрити», the drag, a tap outside, Back = the list as it was; only «Показати» applies the draft. */
 export function FilterSheet({ open, onClose, value, onApply, hasPosition, ctx }: Props) {
   const { db, fts, t, lang, dict } = useApp();
+  const words = placeWords(usePlace());
   const [v, setV] = useState<FilterState>(value);
   const [facets, setFacets] = useState<Facets | null>(null);
   const [count, setCount] = useState<number | null>(null);
@@ -109,7 +111,7 @@ export function FilterSheet({ open, onClose, value, onApply, hasPosition, ctx }:
               </IonRange>
             </IonItem>
           )}
-          {!hasPosition && v.nearMe && <IonItem lines="none"><IonLabel color="medium" className="ion-text-wrap">{t('monasteries.no_location')}</IonLabel></IonItem>}
+          {!hasPosition && v.nearMe && words && <IonItem lines="none"><IonLabel color="medium" className="ion-text-wrap">{t(words)}</IonLabel></IonItem>}
           <IonItem>
             <IonSelect label={t('monasteries.sort')} value={v.sort} interface="popover" onIonChange={(e) => setV((s) => ({ ...s, sort: e.detail.value }))}>
               <IonSelectOption value="name">{t('monasteries.sort_name')}</IonSelectOption>

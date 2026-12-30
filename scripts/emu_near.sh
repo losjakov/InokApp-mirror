@@ -6,6 +6,10 @@
 # again 20 s, 2, 5, 9, 11 min later: in ONE process and then on «Карта» / after a force-stop. A refusal there = the system rations THIS app.
 # provider gives a place every 20 s, asked three times; then `install -r` of THIS build and the same again. `on` / `off` = Google's «Location
 # Accuracy» (off: the network provider disabled too), read back. Output: screens/emu-<label>/near.txt (the table), dump_*.txt, near_*.png.
+# `gate` (tags over25near_gate, over26near_gate; 1.0.27, CD_ORDER_PLACE «the engineering basis») = the ring's own cell «coarse, silence», with a verdict:
+# a place every 5 s in the phone, the coarse permission alone, so the system answers THIS app once in 10 minutes. T-c the update with the place
+# allowed; T-a asked again at the return after 20 s, 2, 9, 11 min; T-b the same after a force-stop; T-f no network; T-e the location off, the
+# permission taken away. RED = no kilometres, or the words «not found» / «allow».
 set -u
 LABEL="${1:?label}"; MODE="${2##*near_}"; ROOT="$(cd "$(dirname "$0")/.." && pwd)"; OUT="$ROOT/screens/emu-$LABEL"; mkdir -p "$OUT"
 PKG=info.inok.app; NAV="$ROOT/scripts/emu_nav.mjs"; L="$OUT/near.txt"; : > "$L"; A=android/app/build/outputs/apk/qa/app-qa.apk
@@ -30,7 +34,7 @@ cell() { # name  since
   p=$(ev "Array.from(document.querySelectorAll('.mrow__dist, [data-testid=home-locate]')).filter((e) => e.getClientRects().length > 0).slice(0, 2).map((e) => e.textContent.trim()).join(' | ')")
   adb logcat -d 2>/dev/null | grep -aiE 'IONGLOC|OSGLOC|InokPlace|InokHelper|Geolocation|LocationManagerService|SettingsCheck' | tail -80 >> "$f"; adb exec-out screencap -p > "$OUT/near_$1.png" 2>/dev/null
   say "| $1 | $(($(now) - $2)) s | $a | $p |"; }
-facts() { ev "(async () => { try { return (await Capacitor.Plugins.InokPlace.facts()).text; } catch (e) { return 'no facts in this build'; } })()"; }
+facts() { ev "(async () => { try { return (await Capacitor.Plugins.InokPlace.last()).seen; } catch (e) { return 'no last() in this build'; } })()"; }
 screen() { ev "(() => { const w = ['ісцезнах', 'еопозиц', 'еолокац', 'місце']; const v = (e) => e.getClientRects().length > 0 && !e.closest('.ion-page-hidden'); const d = Array.from(document.querySelectorAll('.mrow__dist, [data-testid=near-count], [data-testid=home-locate]')).filter(v).slice(0, 3).map((e) => e.textContent.trim()); const t = Array.from(document.querySelectorAll('.map-banner, ion-label, p')).filter(v).map((e) => e.textContent.trim()).filter((x) => x.length < 200 && w.some((y) => x.includes(y))).slice(0, 1); return d.concat(t).join(' | ') || 'nothing'; })()"; }
 live_cell() { # name since
   local a b f="$OUT/dump_$1.txt"; adb logcat -c 2>/dev/null
@@ -47,13 +51,33 @@ round() { # v25|v26
   until_s $((t + 20)); cell "$1-silence-20s" "$t"; until_s $((t + 180)); cell "$1-silence-3min" "$t"; until_s $((t + 900)); cell "$1-silence-15min" "$t"
   if [ "$MODE" = on ]; then t=$(now); ( for _ in 1 2 3 4 5; do act steady 40000; done ) & local g=$!; sleep 50; cell "$1-steady-1" "$t"; sleep 30; cell "$1-steady-2" "$t"; sleep 30; cell "$1-steady-3" "$t"; wait "$g"; act clear; fi; }
 
+RED=""
+sees() { # name  want(km|invite)
+  local b ok=0; b=$(screen); [ "$2" = km ] && echo "$b" | grep -qE '[0-9] км від вас' && ! echo "$b" | grep -qE 'Не вдалося|недоступне' && ok=1; [ "$2" = invite ] && echo "$b" | grep -q 'потрібен доступ' && ok=1
+  adb exec-out screencap -p > "$OUT/near_$1.png" 2>/dev/null; say "| $1 | $(($(now) - T0)) s | $([ "$ok" = 1 ] && echo ok || echo RED) | $b | $(adb logcat -d -s InokPlace:I 2>/dev/null | grep -a 'InokPlace' | tail -2 | sed 's/.*InokPlace *: //' | tr -d '\r' | tr '\n' ';') |"; [ "$ok" = 1 ] || RED="$RED $1"; }
+away() { adb shell input keyevent KEYCODE_HOME; sleep 3; adb logcat -c 2>/dev/null; adb shell am start -n "$PKG/.MainActivity" > /dev/null; sleep "${1:-25}"; } # longer than the 20 s after which the words come
+again() { adb logcat -c 2>/dev/null; start; sleep "${1:-25}"; }
+gate() {
+  local m; T0=$(now); say "| cell | after the update | | «Головна» | the app's own lines |"
+  again; sees update km; T0=$(now)
+  for m in 20 120 540 660; do until_s $((T0 + m)); away; sees "return-${m}s" km; again; sees "start-${m}s" km
+    if [ "$m" = 120 ]; then adb shell cmd connectivity airplane-mode enable; sleep 3; away; sees no-network km; adb shell cmd connectivity airplane-mode disable; sleep 3
+      adb shell settings put secure location_mode 0; sleep 3; away; sees location-off km; adb shell settings put secure location_mode 3; sleep 3; fi; done
+  # the owner's own case, RED on 1.0.26 (emulator 52767048895, `off`: «NONE OS-PLUG-GLOC-0010», «Дозвольте доступ»): one place, then nothing for 15 minutes
+  adb shell am stopservice -n info.inok.helper/.LiveService >> "$OUT/setting.txt" 2>&1; accuracy off; start; adb shell am broadcast -f 32 -n info.inok.helper/.ActReceiver --es act single > /dev/null 2>&1 < /dev/null
+  T0=$(now); until_s $((T0 + 905)); away; sees silent-return km; again; sees silent-start km
+  say "   what 1.0.26 asked (the library, 2 minutes allowed), now: $(ev "$ASK"); the last places: $(facts)"
+  adb shell pm revoke "$PKG" android.permission.ACCESS_COARSE_LOCATION; sleep 2; again 8; sees taken-away invite
+  [ -z "$RED" ] || { echo "RED:$RED" | tee "$OUT/result.txt"; exit 1; }; echo "ok: the place stays through the silence" | tee "$OUT/result.txt"; exit 0; }
+
 adb wait-for-device; adb root > /dev/null 2>&1; sleep 3; adb wait-for-device; bash "$ROOT/scripts/logcat_big.sh" > /dev/null 2>&1
 bash "$ROOT/scripts/emu_helper.sh" "$OUT" || { echo "FAIL: no helper" > "$OUT/result.txt"; exit 1; }
 adb shell appops set info.inok.helper android:mock_location allow; adb shell settings put secure location_mode 3; adb shell svc wifi disable
 adb install -r "${APP_ROOT:?the tree of 1.0.25}/$A" > "$OUT/install.txt" 2>&1 || { echo "FAIL: install of 1.0.25" > "$OUT/result.txt"; exit 1; }
-for p in POST_NOTIFICATIONS ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do adb shell pm grant "$PKG" "android.permission.$p" 2>/dev/null; done
-say "device: API $(adb shell getprop ro.build.version.sdk | tr -d '\r'); Google's services $(adb shell dumpsys package com.google.android.gms | grep -m1 versionName | tr -d '\r ')"; case "$MODE" in same|again) R=live; accuracy on; adb shell am start-foreground-service -n info.inok.helper/.LiveService >> "$OUT/setting.txt" 2>&1; sleep 30;; *) R=round; accuracy "$MODE";; esac
-say "$(version); $(granted)"; say "| cell | after the place | the plugin | «Головна» |"; $R v25
+case "$LABEL" in *over25*) FINE=ACCESS_FINE_LOCATION;; *) FINE=;; esac; for p in POST_NOTIFICATIONS $FINE ACCESS_COARSE_LOCATION; do adb shell pm grant "$PKG" "android.permission.$p" 2>/dev/null; done
+say "device: API $(adb shell getprop ro.build.version.sdk | tr -d '\r'); Google's services $(adb shell dumpsys package com.google.android.gms | grep -m1 versionName | tr -d '\r ')"; case "$MODE" in same|again|gate) R=live; accuracy on; adb shell am start-foreground-service -n info.inok.helper/.LiveService >> "$OUT/setting.txt" 2>&1; sleep 30;; *) R=round; accuracy "$MODE";; esac
+say "$(version); $(granted)"; say "| cell | after the place | the plugin | «Головна» |"; 
+if [ "$MODE" = gate ]; then start; sleep 15; say "   the old build: $(screen)"; else $R v25; fi
 adb install -r "$ROOT/$A" >> "$OUT/install.txt" 2>&1 || { echo "FAIL: install of this build" > "$OUT/result.txt"; exit 1; }
-say "$(version); $(granted)"; [ "$R" = live ] || accuracy "$MODE"; $R v26
+say "$(version); $(granted)"; [ "$MODE" = gate ] && gate; [ "$R" = live ] || accuracy "$MODE"; $R v26
 echo "facts: $(grep -c '^| v2[56].*| PLACE' "$L") places, $(grep -c '^| v2[56].*| NONE' "$L") refusals" | tee "$OUT/result.txt"
