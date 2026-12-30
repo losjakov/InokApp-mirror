@@ -5,7 +5,8 @@
 #                  the phone's timeout 15 s: a publication open 60 s = the screen is on, a list open = it goes off;
 #   app     A-306  «Маршрут» -> Google Maps / Waze AFTER Chrome's service is bound: the app is on top, not the browser's window;
 #   place   A-316  no fine permission in the installed app; the accuracy the system gives; the words of the distance;
-#   voice   A-308  scripts/emu_readaloud.sh bg (P1 - P5, P7, S7).
+#   voice   A-308  scripts/emu_readaloud.sh bg (P1 - P5, P7, S7);
+#   history T7     the three pictures of /app/versions/ (API 34).   place... PlaceTwiceTest when its APK is built (emu_old_android.sh)
 #   bash scripts/emu_1026.sh <label>    -> screens/emu-<label>/n26.txt: «<check> ok|RED [facts]», result.txt, *.png; exit 1 = something is red
 set -u
 LABEL="${1:?label}"; ROOT="$(cd "$(dirname "$0")/.." && pwd)"; OUT="$ROOT/screens/emu-$LABEL"; mkdir -p "$OUT"
@@ -28,7 +29,7 @@ adb shell dumpsys webviewupdate 2>/dev/null | tr -d '\r' | grep -m1 'Current Web
 echo "webview_major=$(grep -oE ', [0-9]+\.' "$OUT/webview.txt" | grep -oE '[0-9]+')" >> "$OUT/webview.txt"
 bash "$ROOT/scripts/emu_helper.sh" "$OUT" || say "the helper app is not there: P2-focus, P5 and Waze are NOT PROVEN"
 adb install -r "$ROOT/android/app/build/outputs/apk/qa/app-qa.apk" > "$OUT/install.txt" 2>&1 || { say "FAIL install"; echo "FAIL install" > "$OUT/result.txt"; exit 1; }
-for p in POST_NOTIFICATIONS ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do adb shell pm grant "$PKG" "android.permission.$p" 2>/dev/null; done
+for p in POST_NOTIFICATIONS ACCESS_COARSE_LOCATION; do adb shell pm grant "$PKG" "android.permission.$p" 2>/dev/null; done
 adb shell svc power stayon false; adb emu geo fix 30.5234 50.4501 > /dev/null 2>&1
 say "device: API $(adb shell getprop ro.build.version.sdk | tr -d '\r'); $(adb shell dumpsys package "$PKG" | grep -m1 versionName | tr -d '\r '); maps/video on the image: $(adb shell pm list packages 2>/dev/null | tr -d '\r' | grep -iE 'maps|youtube|waze|android.chrome' | sed 's/package://' | tr '\n' ' ')"
 start
@@ -37,6 +38,8 @@ nav go /more/language; sleep 2; tap '[data-testid=lang-uk]' >> "$OUT/nav.txt"; s
 # --- awake (A-309)
 nav go /articles; nav wait '[data-testid^=arow-]' 60; H1=$(held)
 tap '[data-testid^=arow-]' >> "$OUT/nav.txt"; nav wait '[data-testid=article]' 40; sleep 3; H2=$(held); shot publication
+# RUN 1: the soft question «Повідомляти про нові публікації?» stood over every publication (the tap on «Слухати» and Back went to it) - answered once, for good
+ev "(() => { const b = Array.from(document.querySelectorAll('ion-alert button.alert-button')).pop(); if (!b) return 'no question'; b.click(); return 'the soft question: ' + b.textContent.trim(); })()" >> "$OUT/nav.txt"; sleep 2
 judge awake-publication "$([ "$H2" = true ] && echo 1)" "kept=$H2"
 judge awake-list "$([ "$H1" = false ] && echo 1)" "kept=$H1 on the list"
 wake; adb shell settings put system screen_off_timeout 15000; sleep 60; S=$(screen)
@@ -65,17 +68,48 @@ route() { # name  the button's word  the wanted package (regex)
 route waze '^Waze$' '^info.inok.helper/'
 if adb shell pm path com.google.android.apps.maps > /dev/null 2>&1; then route google '^Google Maps$' '^com.google.android.apps.maps/'; else say "app-google NOT PROVEN: no Google Maps on this image"; fi
 
+# A-307: a channel of «Трансляції» in the YouTube app of the image, the browser's service bound (its first start may show its own welcome: the package decides)
+if adb shell pm path com.google.android.youtube > /dev/null 2>&1; then
+  start; nav go /streams; nav wait '[data-testid^=srow-]' 60; sleep 6; B=$(adb shell dumpsys activity services 2>/dev/null | grep -ciE 'CustomTabs'); tap '[data-testid^=srow-]' >> "$OUT/nav.txt"; sleep 8; F=$(top); shot video
+  judge app-video "$(echo "$F" | grep -qE '^com.google.android.youtube/' && echo 1)" "the browser's service bound: $B; on top: $F"
+  for _ in 1 2 3; do case "$(top)" in "$PKG"/*) break;; esac; adb shell input keyevent 4; sleep 2; done
+else say "app-video NOT PROVEN: no YouTube on this image"; fi
+
 # --- place (A-316)
 F=$(adb shell dumpsys package "$PKG" | tr -d '\r' | grep -c 'android.permission.ACCESS_FINE_LOCATION')
 judge place-permission "$([ "$F" = 0 ] && echo 1)" "lines with ACCESS_FINE_LOCATION in the installed app: $F"
-start; ( for _ in $(seq 1 20); do adb emu geo fix 30.5234 50.4501 > /dev/null 2>&1; sleep 2; done ) & G=$!
-A=$(ev "Capacitor.Plugins.Geolocation.getCurrentPosition({ enableHighAccuracy: false, timeout: 20000, maximumAge: 120000 }).then((p) => 'accuracy ' + Math.round(p.coords.accuracy) + ' m, ' + p.coords.latitude.toFixed(3) + ' ' + p.coords.longitude.toFixed(3), (e) => 'refused: ' + (e.code || '') + ' ' + e.message)")
+adb shell appops set info.inok.helper android:mock_location allow > /dev/null 2>&1; adb shell settings put secure location_mode 3
+feed() { local a; for a in gps place; do adb shell am broadcast -f 32 -n info.inok.helper/.ActReceiver --es act "$a" --ei ms 50000 > /dev/null 2>&1; done; }
+start; ( for _ in $(seq 1 50); do adb emu geo fix 30.5234 50.4501 > /dev/null 2>&1; sleep 2; done ) & G=$!
+feed; sleep 6
+A=$(ev "Capacitor.Plugins.Geolocation.getCurrentPosition({ enableHighAccuracy: false, timeout: 20000, maximumAge: 120000 }).then((p) => 'accuracy ' + Math.round(p.coords.accuracy) + ' m, ' + p.coords.latitude.toFixed(3) + ' ' + p.coords.longitude.toFixed(3), (e) => 'refused: ' + e.code + ' ' + e.message)")
 say "the place the system gives: $A"
-start; tap '[data-testid=home-locate]' >> "$OUT/nav.txt"; sleep 12; W=$(ev "Array.from(document.querySelectorAll('.mrow__dist')).filter((e) => e.getClientRects().length > 0).slice(0, 3).map((e) => e.textContent.trim()).join(' | ')"); kill "$G" 2>/dev/null; shot near
-judge place-words "$(echo "$W" | grep -qE 'близько|менш' && echo 1)" "«Поруч»: $W"
+start; feed; sleep 6; tap '[data-testid=home-locate]' >> "$OUT/nav.txt"; sleep 14; W=$(ev "Array.from(document.querySelectorAll('.mrow__dist')).filter((e) => e.getClientRects().length > 0).slice(0, 3).map((e) => e.textContent.trim()).join(' | ')"); kill "$G" 2>/dev/null; shot place
+# the emulator's Play services may know no place at all (RUN 1): then the words are proven by API 28 (emu_place.sh) and the browser, not here
+if [ "$W" = none ] && [ "${A#refused}" != "$A" ]; then say "place-words NOT PROVEN: this image gives no place"; else
+  judge place-words "$(echo "$W" | grep -qE '(^|\| )(близько [0-9]+ км|до 2 км) від вас' && ! echo "$W" | grep -qE '[0-9][.,][0-9]' && echo 1)" "«Поруч»: $W"; fi
 
 # --- voice (A-308, S7)
 if bash "$ROOT/scripts/emu_readaloud.sh" "$OUT" bg; then say "voice ok"; else say "voice RED: $(tail -1 "$OUT/readaloud_bg.txt")"; RED="$RED voice"; fi
+# --- the three pictures of /app/versions/ (T7; API 34 alone): the size and the bar as the 1.0.25 ones, both put back
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 34 ]; then
+  # shellcheck disable=SC2034 # read by store_lib.sh
+  S="$OUT/history"; export ART=3641; mkdir -p "$S"
+  # shellcheck source=scripts/emu_demo.sh
+  . "$ROOT/scripts/emu_demo.sh"
+  capture() { adb exec-out screencap -p > "$1"; }
+  # shellcheck source=scripts/store_lib.sh
+  . "$ROOT/scripts/store_lib.sh"
+  ev "(async () => { const P = Capacitor.Plugins.Preferences; const v = (await P.get({ key: 'settings' })).value; await P.set({ key: 'settings', value: JSON.stringify(Object.assign(v ? JSON.parse(v) : {}, { lang: 'uk', theme: 'light', photos: 'any', awake: true, asked: ['articles', 'streams', 'hint_monastery', 'hint_article'], ownDevice: true })) }); return 'set'; })()" >> "$S/nav.txt"; sleep 6
+  adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural > /dev/null 2>&1; adb shell settings put global sysui_demo_allowed 1
+  adb shell wm size 1080x1920; adb shell wm density 480; sleep 4; start; demo_all
+  if W=$(versions_1026 "$S"); then judge history 1 "cancel, awake, letters"; else judge history 0 "$W"; fi
+  demo exit; adb shell wm size reset; adb shell wm density reset
+fi
+# PlaceTwice on a new Android (SPEC §12.8), last: it puts the debug build over this one
+if [ -f "$ROOT/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" ]; then
+  if bash "$ROOT/scripts/emu_old_android.sh" "$OUT"; then judge place-twice 1 "$(tail -1 "$OUT/instrumented.txt")"; else judge place-twice 0 "$(tail -2 "$OUT/instrumented.txt" | tr '\n' ' ')"; fi
+fi
 say "crashes since the start: $(bash "$ROOT/scripts/emu_crashes.sh" "$OUT")"
 adb logcat -d 2>/dev/null | grep -aE 'InokHelper|InokSpeech|InokPlace|InokOpen|FATAL|AndroidRuntime' | tail -200 > "$OUT/logcat_filtered.txt"
 if [ -z "$RED" ]; then echo "ok: 1.0.26 device checks, $N + the voice" | tee "$OUT/result.txt"; else echo "RED:$RED" | tee "$OUT/result.txt"; exit 1; fi

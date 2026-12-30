@@ -1,0 +1,4 @@
+# the labels of runners actionlint does not know yet (GitHub's image `xcode-27`, the probe job of ios.yml; cloud_54 T9)
+self-hosted-runner:
+  labels:
+    - xcode-27

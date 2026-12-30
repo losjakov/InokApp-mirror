@@ -8,7 +8,8 @@ import type { TextKey } from '@/data/bible/types';
  * choice of the reader's panel, kept in Preferences (`reader.v1`) and restored after closing / updating; an unknown or broken value = its
  * default. The panel = the site's (InokSite 757-767): Текст (5 offered; csg is NOT a text - it is «Букви: Звичайні» of cs), Другий текст
  * поруч, A− / A+, Фон (default = the app theme), Букви, Відстань між рядками, Номери віршів, Наголоси (uk: off = `text_plain`), По віршах
- * (ON by default, 770), Екран не гасне, Тільки читання / Уся глава (a reading range open).
+ * (ON by default, 770), Тільки читання / Уся глава (a reading range open). «Екран не гасне» stands in the panel too, but lives in the app's
+ * settings since 1.0.26 (A-309, src/state/settings.ts): a write of it here would mark the reader as «kept» (A-266).
  */
 export type OfferedText = 'uk' | 'ru' | 'en' | 'cs' | 'grc';
 export const OFFERED: readonly OfferedText[] = ['uk', 'ru', 'en', 'cs', 'grc'];
@@ -18,12 +19,12 @@ export const GROUNDS: readonly Ground[] = ['white', 'sepia', 'dark'];
 export const READER_SIZES = [15, 17, 19, 21, 24, 27, 31] as const;
 export interface ReaderSettings {
   text: OfferedText; second: OfferedText | null; size: number; ground: Ground | null; civil: boolean; spacing: 'normal' | 'more';
-  numbers: boolean; stress: boolean; byVerse: boolean; awake: boolean; readingOnly: boolean;
+  numbers: boolean; stress: boolean; byVerse: boolean; readingOnly: boolean;
 }
 export const readerDefaults = (lang: Lang): ReaderSettings => ({
-  text: lang, second: null, size: 2, ground: null, civil: false, spacing: 'normal', numbers: true, stress: false, byVerse: true, awake: true /* A-242: ON until the person turns it off */, readingOnly: true,
+  text: lang, second: null, size: 2, ground: null, civil: false, spacing: 'normal', numbers: true, stress: false, byVerse: true, readingOnly: true,
 });
-const KEY = 'reader.v1';
+export const READER_KEY = 'reader.v1';
 const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
 /** a kept value made safe: each field its own check, the rest its default */
 export function readerFrom(raw: unknown, lang: Lang): ReaderSettings {
@@ -36,7 +37,7 @@ export function readerFrom(raw: unknown, lang: Lang): ReaderSettings {
     size: Number.isInteger(o.size) && (o.size as number) >= 0 && (o.size as number) < READER_SIZES.length ? (o.size as number) : d.size,
     ground: GROUNDS.includes(o.ground as Ground) ? (o.ground as Ground) : null,
     civil: bool(o.civil, d.civil), spacing: o.spacing === 'more' ? 'more' : 'normal', numbers: bool(o.numbers, d.numbers), stress: bool(o.stress, d.stress),
-    byVerse: bool(o.byVerse, d.byVerse), awake: bool(o.awake, d.awake), readingOnly: bool(o.readingOnly, d.readingOnly),
+    byVerse: bool(o.byVerse, d.byVerse), readingOnly: bool(o.readingOnly, d.readingOnly),
   };
 }
 /** the text key a choice reads: cs + «Букви: Звичайні» = csg (the civil script) */
@@ -52,7 +53,7 @@ const users = new Set<(s: ReaderSettings) => void>();
 let loading: Promise<ReaderSettings> | null = null;
 export async function loadReader(lang: Lang): Promise<ReaderSettings> {
   if (current) return current;
-  loading ??= Preferences.get({ key: KEY }).then((r) => {
+  loading ??= Preferences.get({ key: READER_KEY }).then((r) => {
     let raw: unknown = null;
     try { raw = r.value ? JSON.parse(r.value) : null; } catch { raw = null; }
     kept = !!raw;
@@ -65,7 +66,7 @@ export async function saveReader(patch: Partial<ReaderSettings>, lang: Lang): Pr
   const next = readerFrom({ ...(await loadReader(lang)), ...patch }, lang);
   current = next; kept = true;
   users.forEach((f) => f(next));
-  await Preferences.set({ key: KEY, value: JSON.stringify(next) });
+  await Preferences.set({ key: READER_KEY, value: JSON.stringify(next) });
   return next;
 }
 /** tests: forget the run's copy (a new app start) */

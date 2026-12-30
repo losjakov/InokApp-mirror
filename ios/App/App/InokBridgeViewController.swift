@@ -21,6 +21,7 @@ class InokBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(InokSpeechPlugin()) // cloud_49 T14: read aloud - buffers -> AVAudioEngine, .playback (A-222, A-225 (2))
         bridge?.registerPluginInstance(InokQuotePlugin()) // cloud_49 T19: «В цитати» in the selection menu (A-232 (2))
         bridge?.registerPluginInstance(InokPdfPlugin()) // cloud_49 T23: «Мої цитати» -> PDF (A-232 (3))
+        bridge?.registerPluginInstance(InokOpenPlugin()) // cloud_54: a route / a video in its own app (A-306, A-307)
         InokNotificationDelegate.install() // cloud_46 (A-171 A6): «Позначити прочитаним» handled natively, all else to Capacitor's router
     }
 }

@@ -1,6 +1,6 @@
 import { IonButton, IonCheckbox } from '@ionic/react';
-import { useEffect, useId, useRef, useState } from 'react';
-import { FormSheet } from './FormSheet';
+import { useEffect, useId, useRef, useState, type RefObject } from 'react';
+import { FormSheet, useTyped } from './FormSheet';
 import { useCountLine } from './ReasonSheet';
 import { TEXT_MAX, TEXT_MIN, acceptRules, commentProblem, lastName, rulesAccepted, sendComment, type CommentField } from '@/data/repo/commentWrite';
 import { castMessage } from '@/data/repo/cast';
@@ -20,14 +20,15 @@ export function CommentSheet({ open, articleId, parent, rulesUrl, onClose, onSen
   open: boolean; articleId: number; parent: { id: number; author: string } | null; rulesUrl: string | null; onClose: () => void; onSent: () => void;
 }) {
   const { t } = useApp();
+  const typedRef = useRef(false); // the text alone: the prefilled name is nothing to lose
   return (
-    <FormSheet open={open} onClose={onClose} title={t('comments.new')} testId="comment-sheet">
-      {open && <CommentForm articleId={articleId} parent={parent} rulesUrl={rulesUrl} onClose={onClose} onSent={onSent} />}
+    <FormSheet open={open} onClose={onClose} title={t('comments.new')} testId="comment-sheet" typedRef={typedRef}>
+      {open && <CommentForm typedRef={typedRef} articleId={articleId} parent={parent} rulesUrl={rulesUrl} onClose={onClose} onSent={onSent} />}
     </FormSheet>
   );
 }
 
-function CommentForm({ articleId, parent, rulesUrl, onClose, onSent }: { articleId: number; parent: { id: number; author: string } | null; rulesUrl: string | null; onClose: () => void; onSent: () => void }) {
+function CommentForm({ typedRef, articleId, parent, rulesUrl, onClose, onSent }: { typedRef: RefObject<boolean>; articleId: number; parent: { id: number; author: string } | null; rulesUrl: string | null; onClose: () => void; onSent: () => void }) {
   const { db, t, lang } = useApp();
   const id = useId();
   const [name, setName] = useState('');
@@ -40,6 +41,7 @@ function CommentForm({ articleId, parent, rulesUrl, onClose, onSent }: { article
   const nameRef = useRef<HTMLInputElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { let on = true; void Promise.all([lastName(db), rulesAccepted(db)]).then(([n, r]) => { if (on) { setName(n); setAskRules(!r); } }); return () => { on = false; }; }, [db]);
+  useTyped(typedRef, text);
   const c = useCountLine(text, TEXT_MIN, TEXT_MAX);
   const focusField = (f: CommentField) => window.setTimeout(() => (f === 'name' ? nameRef : textRef).current?.focus(), 30);
   const send = async () => {

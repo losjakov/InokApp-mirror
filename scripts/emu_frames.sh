@@ -10,7 +10,7 @@ APK="$ROOT/android/app/build/outputs/apk/qa/app-qa.apk"; PKG=info.inok.app; NAV=
 fail() { echo "FAIL: $1" | tee "$OUT/result.txt"; adb logcat -d 2>/dev/null | grep -iE "InokBoot|chromium|AndroidRuntime|FATAL" | tail -n 200 > "$OUT/logcat_filtered.txt" || true; exit 1; }
 adb wait-for-device; adb root > /dev/null 2>&1 || true; sleep 2; adb wait-for-device
 adb install -r "$APK" > "$OUT/install.txt" 2>&1 || fail "install"
-for p in POST_NOTIFICATIONS ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do adb shell pm grant "$PKG" "android.permission.$p" 2>/dev/null || true; done
+for p in POST_NOTIFICATIONS ACCESS_COARSE_LOCATION; do adb shell pm grant "$PKG" "android.permission.$p" 2>/dev/null || true; done
 adb shell dumpsys webviewupdate 2>/dev/null | grep -m1 'Current WebView package' | tr -d '\r' | sed -E 's/.*, ([0-9]+)\..*/webview_major=\1/' > "$OUT/webview.txt" || true
 adb shell am start -n "$PKG/.MainActivity" > /dev/null
 node "$NAV" wait '[data-testid=tiles]' 180 > "$OUT/nav.txt" 2>&1 || fail "no home after 180 s"

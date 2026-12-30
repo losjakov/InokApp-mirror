@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { ANDROID_UA } from './shared';
 import { mkdirSync, readFileSync } from 'node:fs';
 
 /** The helpers of the version specs (v1024, v1025): ONE copy. A spec file is never imported by another - its tests would be registered twice. */
@@ -93,3 +94,28 @@ export const androidBack = (p: Page) => p.evaluate(() => {
   const run = (i: number): void => { hs[i]?.[1](() => run(i + 1)); };
   run(0);
 });
+
+/** the site's switches as they stand on inok.info today: the comments may be written in the app */
+export const commentsOn = async (p: Page): Promise<void> => { await p.addInitScript(() => { (window as { __inokConfig?: unknown }).__inokConfig = { features: { comments_write: true, embedded_player: false, articles_query: true, articles_sort_v2: true,
+  monastery_photos: true, articles_related: true, comments_ranked: true, photo_links: true, tags_api: true, chronicle: true, news_filters: true } }; }); };
+
+// cloud_52's own (v1025), shared since cloud_54
+export const PAGE = '.ion-page:not(.ion-page-hidden)';
+/** in-app: the browser's database lives in the page, a reload would empty it */
+export const inApp = (p: Page, to: string) => p.evaluate((u) => { history.pushState({}, '', u); dispatchEvent(new PopStateEvent('popstate')); }, to);
+/** the open web overlays (never two sheets at once) */
+export const OPEN = 'ion-modal:not(.overlay-hidden), ion-action-sheet:not(.overlay-hidden), ion-alert:not(.overlay-hidden)';
+export const openCount = (p: Page) => p.evaluate((sel) => Array.from(document.querySelectorAll(sel)).filter((e) => e.getBoundingClientRect().width > 0).length, OPEN);
+/** the four looks of a changed screen: phone light / dark, tablet, 320 px at 200 % */
+export const LOOKS = [{ name: 'phone-light', w: 390, h: 844, app: 'light', font: 100 }, { name: 'phone-dark', w: 390, h: 844, app: 'dark', font: 100 },
+  { name: 'tablet', w: 1000, h: 800, app: 'light', font: 100 }, { name: '320-font200', w: 320, h: 640, app: 'light', font: 200 }] as const;
+export type Look = (typeof LOOKS)[number];
+export const use = (l: Look, locale = 'uk-UA') => ({ viewport: { width: l.w, height: l.h }, colorScheme: l.app, userAgent: ANDROID_UA, locale } as const);
+export const bigText = (p: Page, f: number) => p.addInitScript((x) => document.addEventListener('DOMContentLoaded', () => {
+  const st = document.createElement('style'); st.textContent = `html { font-size: ${x}% !important; }`; document.head.append(st); }), f);
+/** axe on a sheet AT REST: in its opening slide the colours are half transparent */
+export const axeRest = async (p: Page, css: string) => { await p.waitForTimeout(450); await axe0(p, css); };
+export const shot = async (p: Page, name: string, l: Look) => { await p.waitForTimeout(450); await p.screenshot({ path: `${OUT}${name}__${l.name}.png` }); };
+/** nothing inside `css` wider than its box or past the right edge of it */
+export const cutIn = (p: Page, css: string) => p.evaluate((sel) => [...document.querySelectorAll<HTMLElement>(`${sel} *`)].filter((e) => { const r = e.getBoundingClientRect(); const c = e.closest(sel)!.getBoundingClientRect();
+  return r.width > 0 && !e.closest('svg, ion-icon, ion-input') && ((e.children.length === 0 && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') || r.right > c.right + 1); }).map((e) => e.className || e.tagName), css);

@@ -18,7 +18,7 @@ import json, re, struct, sys, zipfile
 
 PAGE = 16384
 APP_NAME = 'inok.info'  # A-69 - = android/app/src/main/res/values/strings.xml app_name (tests/unit/manifest.test.ts)
-FORBIDDEN_PERMS = ('AD_ID', 'USE_BIOMETRIC', 'USE_FINGERPRINT')  # R-9, N5
+FORBIDDEN_PERMS = ('AD_ID', 'USE_BIOMETRIC', 'USE_FINGERPRINT', 'ACCESS_FINE_LOCATION')  # R-9, N5, A-316 (2)
 # A-66 Play Integrity, judged by what R8 can NOT rename (cloud_29: the first R8 release, tag run 43148661649, failed the old marks - the
 # library never shipped a META-INF/*.version file and R8 renamed StandardIntegrityManager; the code was there, renamed: JOURNAL cloud_29):
 INTEGRITY_IPC = b'com.google.android.play.core.integrity.protocol.IExpressIntegrityService'  # the binder descriptor of Play's Standard

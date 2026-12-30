@@ -46,6 +46,9 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(QuotePlugin.class); // local plugin: «В цитати» in the selection menu (cloud_49 T19, A-232 (2))
         registerPlugin(PdfPlugin.class); // local plugin: «Мої цитати» -> PDF by the system web renderer (cloud_49 T23, A-232 (3))
         registerPlugin(WindowColorsPlugin.class); // local plugin: the window colour under the system bars follows the app theme (cloud_38 NOTE 6)
+        registerPlugin(OpenPlugin.class); // local plugin: a route / a video in its own app (cloud_54, A-306, A-307)
+        registerPlugin(PlacePlugin.class); // local plugin: one approximate place without Google Play services, Android 8 - 11 (cloud_54, A-316)
+        PlaceTwice.guard(); // cloud_54: the location library's second answer does not end the app
         super.onCreate(savedInstanceState);
         if (bridge != null) bridge.addWebViewListener(new RenderGuard());
         // 1.0.5 round 2 (owner 11.11.2026, Huawei P30 Pro): the page learns how far it REALLY lies under the navigation bar (NavOverlap) -

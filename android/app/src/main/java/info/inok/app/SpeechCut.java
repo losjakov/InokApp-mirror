@@ -32,6 +32,46 @@ final class SpeechCut {
         return out;
     }
 
+    /** where each piece of `pieces(text, max)` stands in the text (the pieces follow one another, only spaces between them) */
+    static int[] places(String text, List<String> pieces) {
+        int[] at = new int[pieces.size()];
+        int from = 0;
+        for (int i = 0; i < at.length; i++) {
+            int k = text.indexOf(pieces.get(i), from);
+            at[i] = Math.max(k, 0);
+            from = at[i] + pieces.get(i).length();
+        }
+        return at;
+    }
+
+    /**
+     * A-309 (cloud_54): where the sentence that holds the character `at` begins - the voice goes on from there after a pause. In doubt the EARLIER
+     * start: no end is a full stop after a word of 1 - 3 letters or digits («св. Миколай», «ст. 5»), nor any mark before a small letter or a digit.
+     */
+    static int sentenceStart(String text, int at) {
+        if (text == null || at <= 0) return 0;
+        for (int i = Math.min(at, text.length()) - 1; i > 0; i--) {
+            if (!sentenceEnd(text, i) || !surelyEnds(text, i)) continue;
+            int from = i + 1;
+            while (from < text.length() && Character.isWhitespace(text.charAt(from))) from++;
+            if (from <= at && from < text.length()) return from;
+        }
+        return 0;
+    }
+    private static boolean surelyEnds(String s, int i) {
+        int next = i + 1;
+        while (next < s.length() && !Character.isLetterOrDigit(s.charAt(next))) next++;
+        if (next < s.length() && !Character.isUpperCase(s.charAt(next))) return false;
+        int j = i;
+        while (j >= 0 && "»”\")]’".indexOf(s.charAt(j)) >= 0) j--;
+        if (j < 0 || s.charAt(j) != '.') return true;
+        int e = j - 1; // the word before the full stop («...до Мене».)
+        while (e >= 0 && "»”\")]’".indexOf(s.charAt(e)) >= 0) e--;
+        int w = e;
+        while (w >= 0 && Character.isLetterOrDigit(s.charAt(w))) w--;
+        return e - w > 3;
+    }
+
     /** `i` = the last character of a sentence: . ! ? … (closing quotes / brackets after them belong to it) followed by a space */
     private static boolean sentenceEnd(String s, int i) {
         if (i + 1 < s.length() && !Character.isWhitespace(s.charAt(i + 1))) return false;

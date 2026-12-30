@@ -16,7 +16,7 @@ import { EMPTY, HOUSE_LAYERS, InokMap, PLACE_ZOOM, SOURCES, SRC, boundsOf, fitHo
 import { getMonastery, listByCodes, listMapPoints } from '@/data/repo/monasteries';
 import { eparchyTitle, getEparchy } from '@/data/repo/eparchies';
 import { field, rowParts, type MapPoint, type MonasteryListRow as Row, type MonasteryRow as CardRow } from '@/data/repo/types';
-import { distanceKm, formatKm } from '@/data/search/geo';
+import { ABOUT_KM, distanceFrom, distanceOf, distanceWords } from '@/data/search/geo';
 import { currentPosition, type Position } from '@/native/geolocation';
 import { useApp } from '@/state/AppContext';
 import { tCount } from '@/i18n';
@@ -115,6 +115,9 @@ export function MapPage() {
         m.addSource('radius', { type: 'geojson', data: EMPTY });
         m.addLayer({ id: 'radius-fill', type: 'fill', source: 'radius', paint: { 'fill-color': '#0c6486', 'fill-opacity': 0.08 } }, 'clusters');
         m.addLayer({ id: 'radius-line', type: 'line', source: 'radius', paint: { 'line-color': '#0c6486', 'line-width': 1.5, 'line-dasharray': [2, 2] } }, 'clusters');
+        m.addSource('about', { type: 'geojson', data: EMPTY }); // A-316 (2): an approximate place = a circle in the dot's blue, no dot
+        m.addLayer({ id: 'about-fill', type: 'fill', source: 'about', paint: { 'fill-color': '#1e88e5', 'fill-opacity': 0.18 } }, 'clusters');
+        m.addLayer({ id: 'about-line', type: 'line', source: 'about', paint: { 'line-color': '#1e88e5', 'line-width': 1 } }, 'clusters');
         m.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-color': '#1e88e5', 'circle-radius': 7, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
         setReady(true);
         setLayersGen((g) => g + 1);
@@ -237,7 +240,7 @@ export function MapPage() {
     void Promise.resolve().then(locate); // after this render (React Compiler: no setState in the effect's body)
   }, [params, setParams, locate]);
 
-  // «near me»: the user's dot, the radius ring, the view fitted to the ring
+  // «near me»: the user's dot (or the circle of an approximate place), the radius ring, the view fitted to the ring
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
@@ -245,13 +248,16 @@ export function MapPage() {
     const ring = map.getSource('radius') as GeoJSONSource | undefined;
     // cloud_37 (the iOS simulator: R-TypeError «t.setData»): between a style swap (the local style -> the network one, A-117) and our layers'
     // return the screen's sources do not exist; nothing to draw now - `onLayers` bumps layersGen and this runs again on the new style
-    if (!me || !ring) return;
+    const about = map.getSource('about') as GeoJSONSource | undefined;
+    if (!me || !ring || !about) return;
     if (pos && nearOn) {
-      me.setData({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [pos.lon, pos.lat] } }] });
+      about.setData(pos.about ? radiusPolygon(pos, Math.max(pos.accuracy / 1000, ABOUT_KM)) : EMPTY);
+      me.setData(pos.about ? EMPTY : { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [pos.lon, pos.lat] } }] });
       ring.setData(radiusPolygon(pos, radius));
       map.fitBounds(radiusBounds(pos, radius), { padding: 24, duration: 600 });
     } else {
       me.setData(EMPTY);
+      about.setData(EMPTY);
       ring.setData(EMPTY);
     }
   }, [pos, nearOn, radius, ready, layersGen]); // layersGen: «near me» switched on before the config style arrived (MAP_NEAR) is drawn again on it
@@ -262,11 +268,11 @@ export function MapPage() {
   useEffect(() => {
     let on = true;
     if (nearPts) void listByCodes(db, nearPts.map((p) => p.code)).then((rs) => on && setNearRows({ key: nearPts,
-      rows: rs.map((r, i) => ({ ...r, distance_km: nearPts[i]?.code === r.code ? nearPts[i].distance_km : undefined })) }));
+      rows: rs.map((r, i) => ({ ...r, ...distanceOf(nearPts[i]?.code === r.code ? nearPts[i] : null) })) }));
     return () => { on = false; };
   }, [db, nearPts]);
   const near = nearPts ? (nearRows?.key === nearPts ? nearRows.rows : nearRows?.rows ?? []) : null;
-  const selDist = selRow && pos && selRow.lat != null && selRow.lon != null ? distanceKm(pos.lat, pos.lon, selRow.lat, selRow.lon) : null;
+  const selDist = selRow && pos && selRow.lat != null && selRow.lon != null ? distanceFrom(pos, selRow) : null;
 
   return (
     <>
@@ -316,7 +322,7 @@ export function MapPage() {
                 <h2 className="map-card__title">{field(selRow, 'name', lang)}</h2>
                 {/* A-140 (3): «↳ <parent> ›» (-> the parent's card), then «<town>, <oblast>» for EVERY house (+ the distance when known) */}
                 <ParentLine row={selRow} onOpen={() => navigate(`/monasteries/${selRow.parent_code}`)} className="map-card__parent" />
-                <MetaLine className="map-card__sub" testId="map-card-place" groups={[placeOf(selRow), selDist != null && t('card.distance', { km: formatKm(selDist) })]} />
+                <MetaLine className="map-card__sub" testId="map-card-place" groups={[placeOf(selRow), selDist && distanceWords(t, selDist)]} />
                 <div className="card__actions">
                   <IonButton size="small" onClick={() => navigate(`/monasteries/${selRow.code}`)} data-testid="map-card-details">{t('map.details')}</IonButton>
                   {selRow.lat != null && (

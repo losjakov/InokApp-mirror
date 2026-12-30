@@ -2,7 +2,7 @@ import { normalize } from '@/data/search/normalize';
 import type { Db } from '@/data/db/types';
 import type { FtsMode } from '@/data/db/schema';
 import { searchMonasteries } from '@/data/search/query';
-import { distanceKm } from '@/data/search/geo';
+import { distanceFrom, type Distance, type From } from '@/data/search/geo';
 import type { Lang } from '@/i18n';
 import { field, MAP_POINT_COLS, type MapPoint, type Facets, type Filters, type MonasteryListRow, type MonasteryRow, type NamedRow, type Sort } from './types';
 
@@ -55,7 +55,7 @@ export interface ListQuery {
   sort?: Sort;
   lang: Lang;
   /** user position for the distance sort / distance labels */
-  at?: { lat: number; lon: number } | null;
+  at?: From | null;
 }
 
 /** Reads only from SQLite; search ranks via FTS, filters via SQL, sort via Intl.Collator (locale-aware). */
@@ -65,7 +65,7 @@ export async function listMonasteries(db: Db, fts: FtsMode, query: ListQuery): P
 
 /** PLAN 6 (cloud_11): the list's ORDER and COUNT — what search, filters, «near me» and both sorts need, nothing to show.
  *  316 houses: the list opened with 1 082 173 b of rows (live export 2026-11-02); the keys + the first page — see listWeight.test.ts. */
-export type ListKey = Pick<MonasteryListRow, 'code' | 'name_uk' | 'name_ru' | 'name_en' | 'lat' | 'lon' | 'sort'> & { distance_km?: number };
+export type ListKey = Pick<MonasteryListRow, 'code' | 'name_uk' | 'name_ru' | 'name_en' | 'lat' | 'lon' | 'sort'> & Distance;
 const KEY = 'm.code, m.name_uk, m.name_ru, m.name_en, m.lat, m.lon, m.sort';
 
 /** R-31 (A-44, InokSite 275): THE order of houses the site uses - the card's SORT ascending (the three lavras 10 / 20 / 30, the rest
@@ -97,7 +97,7 @@ async function listOf<R extends ListKey>(db: Db, fts: FtsMode, query: ListQuery,
   }
   const at = query.at ?? (f.near ? { lat: f.near.lat, lon: f.near.lon } : null);
   if (at) {
-    for (const r of rows) if (r.lat != null && r.lon != null) r.distance_km = distanceKm(at.lat, at.lon, r.lat, r.lon);
+    for (const r of rows) if (r.lat != null && r.lon != null) Object.assign(r, distanceFrom(at, r));
     if (f.near) rows = rows.filter((r) => r.distance_km != null && r.distance_km <= f.near!.radius_km);
   }
   const sort: Sort = query.sort ?? 'name';
@@ -114,13 +114,13 @@ async function listOf<R extends ListKey>(db: Db, fts: FtsMode, query: ListQuery,
 
 /** D22 (cloud_09, measured: the first home pulled all 316 rows — 786 140 b through the bridge on the UI thread — for 3 nearby):
  *  the houses within `radiusKm` of `at`, nearest first, bounded in SQL (the same `near` filter as the list), at most `n`. */
-export async function nearbyMonasteries(db: Db, at: { lat: number; lon: number }, radiusKm: number, n: number): Promise<MonasteryListRow[]> {
+export async function nearbyMonasteries(db: Db, at: From, radiusKm: number, n: number): Promise<MonasteryListRow[]> {
   const { sql, params } = whereOf({ near: { lat: at.lat, lon: at.lon, radius_km: radiusKm } });
   const k = Math.cos((at.lat * Math.PI) / 180) ** 2; // the equirectangular order in SQL; the exact haversine below (a few spare rows)
   const rows = await db.query<MonasteryListRow>(
     `SELECT ${ROW} ${FROM}${sql} ORDER BY (m.lat - ?) * (m.lat - ?) + (m.lon - ?) * (m.lon - ?) * ? LIMIT ?`,
     [...params, at.lat, at.lat, at.lon, at.lon, k, n + 4]);
-  for (const r of rows) r.distance_km = distanceKm(at.lat, at.lon, r.lat!, r.lon!);
+  for (const r of rows) Object.assign(r, distanceFrom(at, r));
   return rows.filter((r) => r.distance_km! <= radiusKm).sort((a, b) => a.distance_km! - b.distance_km!).slice(0, n);
 }
 

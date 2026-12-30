@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { ANDROID_UA, fakeSpeech, longPress } from './shared';
 import { onShown, settled, watchTransitions } from './settle';
-import { androidBack, axe0, brokenWords, cutWords, I18N, keep, OUT, seedBookmarks, seedQuotes, shown, tapWords } from './help';
+import { androidBack, axe0, axeRest, bigText, brokenWords, cutIn, cutWords, I18N, inApp, keep, LOOKS, openCount, OUT, PAGE, seedBookmarks, seedQuotes, shot, shown, tapWords, use } from './help';
 // @ts-expect-error - a plain ESM module of scripts/ (no types): THE read-backs of a store frame
 import { ACTIONS } from '../scripts/store_checks.mjs';
 
@@ -11,13 +11,7 @@ import { ACTIONS } from '../scripts/store_checks.mjs';
  * emu_chapter.sh, ios_sim_tour.sh). One file for the version. Each block names its item; each was RED on v1.0.24 first (JOURNAL).
  */
 const T = I18N.uk;
-const PAGE = '.ion-page:not(.ion-page-hidden)';
-/** in-app: the browser's database lives in the page, a reload would empty it */
-const inApp = (p: Page, to: string) => p.evaluate((u) => { history.pushState({}, '', u); dispatchEvent(new PopStateEvent('popstate')); }, to);
 const cards = (p: Page) => p.locator(`${PAGE} [data-testid=bm-card]`);
-/** the open web overlays (never two sheets at once) */
-const OPEN = 'ion-modal:not(.overlay-hidden), ion-action-sheet:not(.overlay-hidden), ion-alert:not(.overlay-hidden)';
-const openCount = (p: Page) => p.evaluate((sel) => Array.from(document.querySelectorAll(sel)).filter((e) => e.getBoundingClientRect().width > 0).length, OPEN);
 const readChapter = async (p: Page) => { // a chapter opened and read: the place row is written (0.7 s after the arrival), the LAST write
   await inApp(p, '/bible/mt/10');
   await shown(p, '[data-testid=bible-chapter] [data-v="5"]').waitFor({ timeout: 30_000 });
@@ -67,19 +61,6 @@ test.describe('T1 A-270 (1) no write is lost after a chapter', () => {
   });
 });
 
-/** the four looks of a changed screen: phone light / dark, tablet, 320 px at 200 % */
-const LOOKS = [{ name: 'phone-light', w: 390, h: 844, app: 'light', font: 100 }, { name: 'phone-dark', w: 390, h: 844, app: 'dark', font: 100 },
-  { name: 'tablet', w: 1000, h: 800, app: 'light', font: 100 }, { name: '320-font200', w: 320, h: 640, app: 'light', font: 200 }] as const;
-type Look = (typeof LOOKS)[number];
-const use = (l: Look, locale = 'uk-UA') => ({ viewport: { width: l.w, height: l.h }, colorScheme: l.app, userAgent: ANDROID_UA, locale } as const);
-const bigText = (p: Page, f: number) => p.addInitScript((x) => document.addEventListener('DOMContentLoaded', () => {
-  const st = document.createElement('style'); st.textContent = `html { font-size: ${x}% !important; }`; document.head.append(st); }), f);
-/** axe on a sheet AT REST: in its opening slide the colours are half transparent */
-const axeRest = async (p: Page, css: string) => { await p.waitForTimeout(450); await axe0(p, css); };
-const shot = async (p: Page, name: string, l: Look) => { await p.waitForTimeout(450); await p.screenshot({ path: `${OUT}${name}__${l.name}.png` }); };
-/** nothing inside `css` wider than its box or past the right edge of it */
-const cutIn = (p: Page, css: string) => p.evaluate((sel) => [...document.querySelectorAll<HTMLElement>(`${sel} *`)].filter((e) => { const r = e.getBoundingClientRect(); const c = e.closest(sel)!.getBoundingClientRect();
-  return r.width > 0 && !e.closest('svg, ion-icon, ion-input') && ((e.children.length === 0 && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') || r.right > c.right + 1); }).map((e) => e.className || e.tagName), css);
 const top = (p: Page, css: string) => p.locator(`${PAGE} ${css}`).first().evaluate((e) => e.getBoundingClientRect().top);
 const bmPage = async (p: Page, seed?: string) => { await p.goto('/more/bookmarks'); await shown(p, '[data-testid=bm-page]').waitFor({ timeout: 30_000 }); if (seed) await seedBookmarks(p, seed); };
 

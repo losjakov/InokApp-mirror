@@ -1,8 +1,7 @@
-import { holdScreen } from '@/native/keepAwake';
 import { BookmarkSheet, ChapterEnd, Ribbon } from '@/components/bible/Bookmarks';
 import type { Bookmark } from '@/data/bible/bookmarks';
 import { useBookmarks } from '@/state/bookmarks';
-import { awakeIdle } from '@/state/awakeIdle';
+import { useAwake } from '@/state/useAwake';
 import { IonButton, IonContent, IonIcon, IonPage, useIonRouter, useIonViewDidEnter, useIonViewDidLeave, useIonViewWillLeave } from '@ionic/react';
 import { bookmark, bookmarkOutline, caretDown, chevronBack, chevronDown, chevronForward, chevronUp, closeOutline, searchOutline, settingsOutline } from 'ionicons/icons';
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -21,7 +20,6 @@ import { saveBiblePlace } from '@/data/bible/place';
 import { biblePlaceChanged } from '@/state/biblePlace';
 import type { BibleBook, BibleManifest, Chapter, Part, Span, TextKey, Verse } from '@/data/bible/types';
 import { openLink, siteUrl } from '@/native/intents';
-import { isNative } from '@/native/platform';
 import { doorText, groundOf, keyOf, READER_SIZES, readerKept, useReaderSettings, type OfferedText, type ReaderSettings } from '@/state/readerSettings';
 import { isDark } from '@/state/theme';
 import { useWholeWords } from '@/components/useWholeWords';
@@ -284,7 +282,6 @@ export function BibleChapterPage() {
   const parBack = useRef(new Map<string, ParAt & { top: number }>());
   const [findS, setFindS] = useState<{ key: string; q: string } | null>(null); // T8 (A-259): the find in this chapter (below)
   const [pickS, setPickS] = useState<{ key: string; r: Range2 | null; side: 1 | 2 }>({ key: '', r: null, side: 1 }); // T19 / T9 (below)
-  // «Екран не гасне»: the native keep-awake while THIS chapter is in front (never the Wake Lock API - A-47's floor)
   const [front, setFront] = useState(true);
   // A-250 (5): Back from a chapter reached by a step = the previous chapter IN PLACE too (Ionic animates every back, so the outlet's
   // animation is off while such a chapter is shown; the outlet reads it when a transition starts, before the pages' lifecycle events)
@@ -295,16 +292,7 @@ export function BibleChapterPage() {
   useIonViewDidEnter(() => { setFront(true); keepFind.current = false; const o = outlet(); if (o) o.animated = !STEPPED.has(loc.pathname); });
   useIonViewDidLeave(() => setHdrHidden(false)); // cloud_52 (the ring: quote-goto): brought to the front again (a quote's place, Back) = with its header, as in 1.0.24
   useIonViewWillLeave(() => { const o = outlet(); if (o) o.animated = true; setFront(false); setPanel(false); setPickS({ key: '', r: null, side: 1 }); if (!keepFind.current) setFindS(null); });
-  useEffect(() => {
-    if (!isNative() || !s?.awake || !front) return;
-    // A-242: held while used, let go after 20 min with no scroll / swipe / tap / key, taken again by the next act; A-245: ONE helper
-    const idle = awakeIdle(() => { void holdScreen(true); }, () => { void holdScreen(false); });
-    const ev = ['scroll', 'touchstart', 'pointerdown', 'keydown', 'wheel'] as const;
-    const on = () => idle.act();
-    ev.forEach((e) => document.addEventListener(e, on, { capture: true, passive: true }));
-    idle.act();
-    return () => { ev.forEach((e) => document.removeEventListener(e, on, { capture: true })); idle.stop(); };
-  }, [s?.awake, front]);
+  useAwake(chapterPath(slug, ch));
 
   const verses = useMemo(() => {
     if (!c1) return [];

@@ -12,7 +12,7 @@ export const VIDEO_FACE = {
 } as const;
 export const videoFace = (v: VideoLink) => VIDEO_FACE[v.host === 'youtube' || v.host === 'facebook' ? v.host : 'other'];
 
-/** The video of an item, any kind, above the lead; opens the video's own page in the phone's handler app (`openVideo`). */
+/** The video of an item, any kind, above the lead; opens the video's own page in its own app, else in the in-app window (`openVideo`). */
 export function VideoButton({ video }: { video: VideoLink }) {
   const { t } = useApp();
   const f = videoFace(video);

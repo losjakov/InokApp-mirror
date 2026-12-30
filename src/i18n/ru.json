@@ -96,7 +96,7 @@
   "common.back": "Назад",
   "common.close": "Закрыть",
   "common.ok": "Хорошо",
-  "common.cancel": "Отмена",
+  "common.cancel": "Отменить",
   "common.all": "Все",
   "common.loading": "Загрузка…",
   "dirs.google": "Google Maps",
@@ -702,9 +702,9 @@
   "quotes.goto": "Перейти к месту в тексте",
   "quotes.delete": "Удалить цитату",
   "quotes.delete_q": "Удалить цитату?",
-  "quotes.delete_text": "Цитата {place} и ваши комментарии будут удалены с телефона. Отменить это нельзя.",
+  "quotes.delete_text": "Цитата {place} и ваши комментарии будут удалены с телефона. Вернуть их будет нельзя.",
   "quotes.comment_delete_q": "Удалить комментарий?",
-  "quotes.no_undo": "Отменить это нельзя.",
+  "quotes.no_undo": "Вернуть будет нельзя.",
   "quotes.del": "Удалить",
   "quotes.pill": "Ваша цитата · {place}",
   "quotes.gone": "Этой публикации уже нет на сайте",
@@ -905,5 +905,11 @@
   "par.sense": "Близкие по смыслу",
   "par.source": "Указатель: {list}",
   "par.eusebius": "каноны Евсевия Кесарийского",
-  "par.jump": "Близкие по смыслу: {n} ↓"
+  "par.jump": "Близкие по смыслу: {n} ↓",
+  "settings.awake_hint": "Пока открыта статья или глава Писания. Погаснет через 20 минут без касаний и чтения вслух",
+  "form.leave_q": "Закрыть без отправки?",
+  "form.leave_text": "Набранный текст не сохранится.",
+  "form.leave_stay": "Продолжить",
+  "card.distance_near": "до 2 км от вас",
+  "card.distance_about": "около {km} км от вас"
 }

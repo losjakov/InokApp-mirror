@@ -32,6 +32,7 @@
 		1C0A11000000000000000021 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 1C0A11000000000000000020 /* FirebaseMessaging */; };
 		1C0A11430000000000000005 /* InokWidgetsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C0A11430000000000000004 /* InokWidgetsPlugin.swift */; };
 		1C0A114600000000000000D5 /* InokSpeechPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C0A114600000000000000D4 /* InokSpeechPlugin.swift */; };
+		1C0A115400000000000000D5 /* InokOpenPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C0A115400000000000000D4 /* InokOpenPlugin.swift */; };
 		1C0A114600000000000000D7 /* InokQuotePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C0A114600000000000000D6 /* InokQuotePlugin.swift */; };
 		1C0A114600000000000000D9 /* InokPdfPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C0A114600000000000000D8 /* InokPdfPlugin.swift */; };
 		1C0A114600000000000000B5 /* InokCountdownPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C0A114600000000000000B4 /* InokCountdownPlugin.swift */; };
@@ -83,6 +84,7 @@
 		1C0A114600000000000000C0 /* InokCountdown.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InokCountdown.swift; sourceTree = "<group>"; };
 		1C0A11430000000000000004 /* InokWidgetsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InokWidgetsPlugin.swift; sourceTree = "<group>"; };
 		1C0A114600000000000000D4 /* InokSpeechPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InokSpeechPlugin.swift; sourceTree = "<group>"; };
+		1C0A115400000000000000D4 /* InokOpenPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InokOpenPlugin.swift; sourceTree = "<group>"; };
 		1C0A114600000000000000D6 /* InokQuotePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InokQuotePlugin.swift; sourceTree = "<group>"; };
 		1C0A114600000000000000D8 /* InokPdfPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InokPdfPlugin.swift; sourceTree = "<group>"; };
 		1C0A114600000000000000B4 /* InokCountdownPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InokCountdownPlugin.swift; sourceTree = "<group>"; };
@@ -162,6 +164,7 @@
 				1C0A11430000000000000004 /* InokWidgetsPlugin.swift */,
 				1C0A114600000000000000B4 /* InokCountdownPlugin.swift */,
 				1C0A114600000000000000D4 /* InokSpeechPlugin.swift */,
+				1C0A115400000000000000D4 /* InokOpenPlugin.swift */,
 				1C0A114600000000000000D6 /* InokQuotePlugin.swift */,
 				1C0A114600000000000000D8 /* InokPdfPlugin.swift */,
 				1C0A114600000000000000A4 /* InokAppleMapPlugin.swift */,
@@ -402,6 +405,7 @@
 				1C0A11430000000000000005 /* InokWidgetsPlugin.swift in Sources */,
 				1C0A114600000000000000B5 /* InokCountdownPlugin.swift in Sources */,
 				1C0A114600000000000000D5 /* InokSpeechPlugin.swift in Sources */,
+				1C0A115400000000000000D5 /* InokOpenPlugin.swift in Sources */,
 				1C0A114600000000000000D7 /* InokQuotePlugin.swift in Sources */,
 				1C0A114600000000000000D9 /* InokPdfPlugin.swift in Sources */,
 				1C0A114600000000000000A5 /* InokAppleMapPlugin.swift in Sources */,

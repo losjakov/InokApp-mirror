@@ -295,7 +295,6 @@ if [ "$WV" -ge "$FLOOR" ]; then
   [ "$COVERS" -gt 0 ] || echo "::warning::API $API: no list thumbnails were cached (kept/ mkdir or download failed — see logcat_filtered.txt)"
   # stage 2: the map tab (MapLibre in the WebView, tiles from the live config's style), then «near me» with the
   # emulator's GPS set to Kyiv, then the first row of the nearby list → the marker card over the map
-  adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION || true
   adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
   adb emu geo fix 30.5234 50.4501 || true
   adb shell input tap 96 615; sleep 4     # tab «Монастирі» (2nd of 5 on the 320x640 skin), then «Карта» in its strip (A-282)

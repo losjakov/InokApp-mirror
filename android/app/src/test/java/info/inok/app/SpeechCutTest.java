@@ -47,4 +47,45 @@ public class SpeechCutTest {
         List<String> p = SpeechCut.pieces(t, 4000);
         assertTrue(p.get(0).startsWith("Він сказав: «Ідіть.»"));
     }
+
+    /** A-309: the voice goes on from the start of the sentence; `|` = that start, `^` = the word said last */
+    private static void from(String marked) {
+        String t = marked.replace("|", "").replace("^", "");
+        int want = marked.replace("^", "").indexOf('|'), at = marked.replace("|", "").indexOf('^');
+        assertEquals(marked, Math.max(want, 0), SpeechCut.sentenceStart(t, at));
+    }
+    @Test public void goesOnFromTheSentence() {
+        from("|Перше речення ^довге. Друге речення.");
+        from("Перше речення довге. |Друге ^речення. Третє.");
+        from("Перше речення довге. |^Друге речення.");
+        from("Навіщо прийшли? |Він ^мовчав.");
+        from("Сказав: «Прийдіть до Мене». |І ^пішли.");
+        from("Первое предложение… |Второе ^здесь.");
+        from("He went away. |— Follow ^me.");
+        from("The first sentence. |The second ^one! And more.");
+        assertEquals(0, SpeechCut.sentenceStart("Слово", 0));
+        assertEquals(0, SpeechCut.sentenceStart(null, 5));
+        assertEquals(0, SpeechCut.sentenceStart("Одне речення.", 99));
+    }
+    @Test public void aDotThatEndsNothing() {
+        from("Було давно. |Храм св. Миколая і св. ^Варвари стоїть.");
+        from("Читаємо далі. |Див. Мф. 5:13 та ст. 5 ^далі.");
+        from("Народився давно. |Прп. Антоний ^прийшов.");
+        from("|Митрополит (див. стор. 5) ^сказав.");
+        from("Перше речення. |Воно було… ^мабуть, так.");
+        from("|«Куди?» — спитав ^він.");
+        from("Кінець року. |Настав 1988 рік. 5 ^ченців прийшли.");
+        from("The abbot came. |Mr. Smith and St. ^John.");
+    }
+    @Test public void thePlacesOfThePieces() {
+        String t = "Перше речення.  Друге речення. Друге речення. Кінець усього";
+        for (int max = 5; max < 70; max++) {
+            java.util.List<String> p = SpeechCut.pieces(t, max);
+            int[] at = SpeechCut.places(t, p);
+            for (int i = 0; i < at.length; i++) {
+                assertTrue(t.startsWith(p.get(i), at[i]));
+                if (i > 0) assertTrue(t.substring(at[i - 1] + p.get(i - 1).length(), at[i]).trim().isEmpty());
+            }
+        }
+    }
 }

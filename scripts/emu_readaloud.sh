@@ -41,6 +41,8 @@ if [ "$V_UK" = true ]; then
 else
   node "$NAV" go '/bible/mt/5?lang=en' >> "$L" 2>&1; WHAT="chapter en (no uk voice on this image)"
 fi
+# a question over the page (the soft one, once per install) takes the tap: answered with its last button, «Ні, дякую»
+sleep 4; ev "(() => { const b = Array.from(document.querySelectorAll('ion-alert button.alert-button')).pop(); if (!b) return 'no question over the page'; b.click(); return 'answered: ' + b.textContent.trim(); })()" >> "$L"; sleep 1
 xy=none; for _ in 1 2 3 4 5 6 7 8 9 10; do sleep 2; xy=$(centre '[data-testid=ra-listen]'); [ "$xy" != none ] && [ -n "$xy" ] && break; done
 echo "opened: $WHAT; «Слухати» at: $xy" >> "$L"
 
@@ -62,7 +64,10 @@ if [ "$MODE" = bg ]; then
   if [ "$xy" = none ] || [ -z "$xy" ]; then echo "readaloud bg FAIL:no «Слухати» ($WHAT)" | tee -a "$L"; exit 1; fi
   adb shell svc power stayon false; adb logcat -c 2>/dev/null
   # shellcheck disable=SC2086
-  adb shell input tap $xy; sleep 8; state "playing"; [ "$(session)" = 3 ] || { echo "readaloud bg FAIL:not playing" | tee -a "$L"; exit 1; }
+  adb shell input tap $xy; sleep 8; state "playing"
+  # RUN 1 of cloud_54: a red here without a fact - now the screen, a question over the page and a frame are named
+  [ "$(session)" = 3 ] || echo "facts: screen=$(screen) over the page: $(ev "Array.from(document.querySelectorAll('ion-alert, ion-toast, ion-modal.show-modal')).map((e) => e.tagName + ' ' + e.textContent.slice(0, 60)).join(' | ') || 'nothing'")" | tee -a "$L"
+  [ "$(session)" = 3 ] || { adb exec-out screencap -p > "$D/bg_not_playing.png"; echo "readaloud bg FAIL:not playing" | tee -a "$L"; exit 1; }
   A=$(pid)
   # P1 + P7: the screen off by the button, 3 minutes
   adb shell input keyevent 26; sleep 4; I0=$(idx); LK=""; HELD=1; echo "P1 begins: screen=$(screen) index=$I0" >> "$L"

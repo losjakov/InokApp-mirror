@@ -1,6 +1,6 @@
 import { IonButton } from '@ionic/react';
-import { useId, useState } from 'react';
-import { FormSheet } from './FormSheet';
+import { useId, useRef, useState, type RefObject } from 'react';
+import { FormSheet, useTyped } from './FormSheet';
 import { REASON_MAX, REASON_MIN, reasonLength, reasonOk } from '@/data/repo/articles';
 import { useApp } from '@/state/AppContext';
 import { tCount, type Lang, type Translate } from '@/i18n';
@@ -25,17 +25,19 @@ export function countLine(t: Translate, lang: Lang, n: number, min: number, max:
  */
 export function ReasonSheet({ open, busy, error, onCancel, onSend }: { open: boolean; busy: boolean; error: string | null; onCancel: () => void; onSend: (reason: string) => void }) {
   const { t } = useApp();
+  const typedRef = useRef(false);
   return (
-    <FormSheet open={open} onClose={onCancel} title={t('why.title')} testId="why-sheet">
-      {open && <ReasonBody busy={busy} error={error} onCancel={onCancel} onSend={onSend} />}
+    <FormSheet open={open} onClose={onCancel} title={t('why.title')} testId="why-sheet" typedRef={typedRef}>
+      {open && <ReasonBody typedRef={typedRef} busy={busy} error={error} onCancel={onCancel} onSend={onSend} />}
     </FormSheet>
   );
 }
 
-function ReasonBody({ busy, error, onCancel, onSend }: { busy: boolean; error: string | null; onCancel: () => void; onSend: (reason: string) => void }) {
+function ReasonBody({ typedRef, busy, error, onCancel, onSend }: { typedRef: RefObject<boolean>; busy: boolean; error: string | null; onCancel: () => void; onSend: (reason: string) => void }) {
   const { t } = useApp();
   const id = useId();
   const [text, setText] = useState('');
+  useTyped(typedRef, text);
   const c = useCountLine(text, REASON_MIN, REASON_MAX);
   return (
     <>

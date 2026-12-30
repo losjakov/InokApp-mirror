@@ -1,7 +1,7 @@
 import type { FeatureCollection, Point, Polygon } from 'geojson';
 import type { StyleSpecification } from 'maplibre-gl';
 import { field, type MapPoint } from '@/data/repo/types';
-import { distanceKm } from '@/data/search/geo';
+import { distanceFrom, type From } from '@/data/search/geo';
 import { markerIcon } from './markerIcon';
 import type { Lang } from '@/i18n';
 
@@ -45,11 +45,11 @@ export function parseAt(v: string | null): [number, number] | null {
   return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? [lon, lat] : null;
 }
 
-/** Monasteries within `radiusKm` of `at`, nearest first, each with `distance_km` set (shares distanceKm with the list). */
-export function nearby<T extends MapPoint>(rows: T[], at: { lat: number; lon: number }, radiusKm: number): T[] {
+/** Monasteries within `radiusKm` of `at`, nearest first, each with `distance_km` set (shares distanceFrom with the list). */
+export function nearby<T extends MapPoint>(rows: T[], at: From, radiusKm: number): T[] {
   return rows
     .filter((r) => r.lat != null && r.lon != null)
-    .map((r) => ({ ...r, distance_km: distanceKm(at.lat, at.lon, r.lat!, r.lon!) }))
+    .map((r) => ({ ...r, ...distanceFrom(at, r) }))
     .filter((r) => r.distance_km! <= radiusKm)
     .sort((a, b) => a.distance_km! - b.distance_km!);
 }

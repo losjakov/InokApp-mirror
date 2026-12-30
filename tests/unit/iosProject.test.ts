@@ -82,25 +82,27 @@ describe('ios.yml (A-118): the mirror only, never a pull request, no secret prin
   });
   it('every job is skipped in the private home (macOS there = x10)', () => {
     const jobs = wf.slice(wf.indexOf('\njobs:'));
-    const names = [...jobs.matchAll(/^ {2}([a-z-]+):\n/gm)].map((m) => m[1]);
+    const names = [...jobs.matchAll(/^ {2}([a-z0-9-]+):\n/gm)].map((m) => m[1]);
     expect(names.length).toBeGreaterThan(0);
     // testflight runs `always()` after the ring (A-124: it signs as proof, uploads only after a green ring) - still never in the home
     // cloud_49 T7: the v1.0.21 link proof runs only on a snapshot whose subject carries «[t7]» - still never in the home
     // cloud_52 T0: a snapshot «[android-only]» (no app code in it) starts no iOS job - a second reason to skip, never a way into the home
-    for (const n of names) expect(jobs.slice(jobs.indexOf(`  ${n}:\n`)).split('\n')[1], n).toMatch(/^ {4}if: \$\{\{ (always\(\) && )?!github\.event\.repository\.private( && contains\(github\.event\.head_commit\.message, '\[t7\]'\)| && !contains\(github\.event\.head_commit\.message, '\[android-only\]'\))? \}\}$/);
-    expect([...jobs.matchAll(/runs-on: (\S+)/g)].map((m) => m[1]).every((r) => r === 'macos-26')).toBe(true);
+    // cloud_54: the App Store sets only on «[frames]» / the input `frames`; the Xcode 27 probe only on «[xcode27]», where the ring, the archive and the signed job stand still
+    const MSG = String.raw`contains\(github\.event\.head_commit\.message, '\[%\]'\)`; const has = (w: string) => MSG.replace('%', w);
+    for (const n of names) expect(jobs.slice(jobs.indexOf(`  ${n}:\n`)).split('\n')[1], n).toMatch(new RegExp(String.raw`^ {4}if: \$\{\{ (always\(\) && )?!github\.event\.repository\.private( && ${has('t7')}| && ${has('xcode27')}| && \(${has('frames')} \|\| inputs\.frames\)| && !${has('android-only')} && !${has('xcode27')}) \}\}$`));
+    expect([...jobs.matchAll(/^ {2}([a-z0-9-]+):\n(?: {4}(?!runs-on).*\n)* {4}runs-on: (\S+)/gm)].map((m) => `${m[1]} ${m[2]}`)).toEqual(['simulator macos-26', 'appstore macos-26', 't7 macos-26', 'archive macos-26', 'xcode27 xcode-27', 'testflight macos-26']);
   });
   it('no secret is echoed; the key file is removed; the build number is THE rule', () => {
     expect(wf).not.toMatch(/echo[^\n]*\$\{?(ASC_API_KEY_P8|ASC_KEY_ID|ASC_ISSUER_ID|APPLE_TEAM_ID)/);
     expect(wf).toMatch(/rm -f "\$K"/);
     const setup = read('.github/actions/ios-setup/action.yml'); // THE preparation of every iOS job
     expect(setup).toMatch(/scripts\/app_version\.py package\.json/);
-    expect(wf.match(/uses: \.\/\.github\/actions\/ios-setup/g)).toHaveLength(4); // simulator ring, App Store set, archive, testflight
+    expect(wf.match(/uses: \.\/\.github\/actions\/ios-setup/g)).toHaveLength(5); // simulator ring, App Store set, archive, the Xcode 27 probe, testflight
     expect(wf).toMatch(/MARKETING_VERSION="\$V" CURRENT_PROJECT_VERSION="\$C"/);
   });
   it('cloud_37: the remote hand (VITE_SIM_DRIVER) and localhost networking live in the simulator job ONLY - never in the archive / TestFlight', () => {
     const jobs = wf.slice(wf.indexOf('\njobs:'));
-    const job = (n: string) => { const i = jobs.indexOf(`  ${n}:\n`); const j = jobs.slice(i + 3).search(/\n {2}[a-z-]+:\n/); return jobs.slice(i, j < 0 ? undefined : i + 3 + j); };
+    const job = (n: string) => { const i = jobs.indexOf(`  ${n}:\n`); const j = jobs.slice(i + 3).search(/\n {2}[a-z0-9-]+:\n/); return jobs.slice(i, j < 0 ? undefined : i + 3 + j); };
     const simRun = read('.github/actions/ios-sim-run/action.yml'); // cloud_39: THE simulator work of the ring and of the App Store set
     for (const k of ['VITE_SIM_DRIVER=1', 'NSAllowsLocalNetworking']) {
       expect(simRun, k).toContain(k);
@@ -113,7 +115,7 @@ describe('ios.yml (A-118): the mirror only, never a pull request, no secret prin
   });
   it('cloud_38 (A-124, standing): the TestFlight upload waits for EVERY simulator job of the same run - green ring = upload, else none', () => {
     const jobs = wf.slice(wf.indexOf('\njobs:'));
-    const job = (n: string) => { const i = jobs.indexOf(`  ${n}:\n`); const j = jobs.slice(i + 3).search(/\n {2}[a-z-]+:\n/); return jobs.slice(i, j < 0 ? undefined : i + 3 + j); };
+    const job = (n: string) => { const i = jobs.indexOf(`  ${n}:\n`); const j = jobs.slice(i + 3).search(/\n {2}[a-z0-9-]+:\n/); return jobs.slice(i, j < 0 ? undefined : i + 3 + j); };
     const tf = job('testflight');
     expect(tf).toMatch(/needs: \[simulator\]/);
     const upload = /UPLOAD: "(.*)"/.exec(tf)![1];

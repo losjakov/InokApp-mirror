@@ -101,6 +101,8 @@
 .rpanel__choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .rpanel__pill { min-height: 44px; padding: 6px 14px; border-radius: 22px; font: inherit; font-size: var(--inok-type-secondary); color: var(--ion-text-color);
   background: transparent; border: 1px solid var(--ion-color-step-300, var(--ion-background-color-step-300, #b3b8bc)); }
+/* A-312: the two faces of the Scripture draw 13 % larger inside the file (scripts/bible_fonts.py SCALE); a text's NAME in the panel keeps its size */
+.rpanel__pill[lang='grc'], .rpanel__pill[lang='cu-Cyrs'] { font-size: calc(var(--inok-type-secondary) / 1.13); }
 .rpanel__pill--on { color: var(--ion-color-primary-contrast, #fff); background: var(--ion-color-primary); border-color: var(--ion-color-primary); font-weight: 600; }
 .rpanel__pill:focus-visible, .rpanel__pill:focus { outline: 2px solid var(--ion-color-primary); outline-offset: 2px; }
 /* RUN 2 (mirror screens, 320 px at 200 %): «Церковнослов’янська» = one word of 330 px in a 280 px row - it stood out of the sheet, cut. A pill

@@ -905,5 +905,11 @@
   "par.sense": "Close in meaning",
   "par.source": "Index: {list}",
   "par.eusebius": "the canons of Eusebius of Caesarea",
-  "par.jump": "Close in meaning: {n} ↓"
+  "par.jump": "Close in meaning: {n} ↓",
+  "settings.awake_hint": "While an article or a Scripture chapter is open. Turns off after 20 minutes without touches or reading aloud",
+  "form.leave_q": "Close without sending?",
+  "form.leave_text": "The text you typed will not be kept.",
+  "form.leave_stay": "Keep writing",
+  "card.distance_near": "within 2 km of you",
+  "card.distance_about": "about {km} km from you"
 }

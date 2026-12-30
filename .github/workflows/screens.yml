@@ -51,6 +51,8 @@ jobs:
           echo "- Playwright ${{ steps.pw.outputs.version }}, browser cache hit: ${{ steps.pwcache.outputs.cache-hit || 'false' }}" | tee -a "$INOK_SUMMARY"
           node -e "require('@playwright/test').chromium.launch().then(b => { console.log('chromium', b.version()); return b.close(); })" 2>&1 | tee /tmp/pw-launch.txt \
             || { python3 -I scripts/ci_infra.py mark IMAGE "Chromium cannot start: $(grep -m1 -oE "(lib[a-z0-9._+-]+\.so[0-9.]*|Executable doesn't exist).*" /tmp/pw-launch.txt | cut -c1-160)" "browser check"; exit 1; }
+      - name: The faces of this runner (scripts/preflight.sh plays them in the cloud's container, fonts_runner.conf)
+        run: for f in sans-serif system-ui serif Roboto; do echo "- $f = $(fc-match "$f")"; done | tee -a "$INOK_SUMMARY"
       - name: Screens (fixtures mode)
         run: bash scripts/ci_step.sh "screens" test -- npm run screens -- --repeat-each=${{ inputs.repeat || '1' }} ${{ inputs.grep && format('--grep "{0}"', inputs.grep) || '' }}
       - uses: actions/upload-artifact@v7

@@ -23,6 +23,7 @@ def snap(i, kind):
 
 PLACE = json.dumps({'id': -1, 'kind': 'bible', 'text': 'cs', 'code': 'Mt', 'slug': 'mt', 'ch': 5})
 ANCHOR = json.dumps({'kind': 'scripture', 'text': 'uk', 'book': 'Mt', 'slug': 'mt', 'ch': 5, 'v1': 3, 'v2': 3})
+ANCHOR_EN = json.dumps({'kind': 'scripture', 'text': 'en', 'book': 'Mt', 'slug': 'mt', 'ch': 5, 'v1': 13, 'v2': 13})  # with the sign, as 1.0.22 - 1.0.25 kept it (A-316 (3))
 FROM = json.dumps({'code': 'Mt', 'ch': 10, 'v': 1})
 
 
@@ -38,7 +39,9 @@ ROWS = {
     'reading': [dict(id=1832, kind='publication', snap=snap(1832, 'publication'), anchor=6, frac=0.4, pct=37, started=1, finished=0, dismissed=0, opened_at=T),
                 dict(id=1700, kind='publication', snap=snap(1700, 'publication'), anchor=9, frac=0, pct=100, started=1, finished=1, dismissed=0, opened_at=T - 5)],
     'quote': [dict(id=1, kind='scripture', created=T, anchor=ANCHOR, akey='over|mt5.3', quoted_text='Блаженні убогі духом', source_title='Український текст УПЦ (blagovist.info)', lang='uk',
-                   text_key='uk', removed_mark=0, place='Мф. 5:3', site_url='https://inok.info/bible/mt/5/?r=3-3', sort_key='00005003')],
+                   text_key='uk', removed_mark=0, place='Мф. 5:3', site_url='https://inok.info/bible/mt/5/?r=3-3', sort_key='00005003'),
+              dict(id=2, kind='scripture', created=T + 1, anchor=ANCHOR_EN, akey='over|en|mt5.13', quoted_text='¶ Ye are the salt of the earth: but if the salt have lost his savour, wherewith shall it be salted?', source_title='King James Version', lang='en',
+                   text_key='en', removed_mark=0, place='Mt. 5:13', site_url='https://inok.info/bible/mt/5/?r=13-13', sort_key='00005013')],
     'quote_comment': [dict(id=1, quote_id=1, created=T, edited=None, text='Перечитати')],
     # the Optina rule = its two bookmarks; and one of the person's own
     'bookmark': [bm(1, 'Євангеліє', 1, 'gospel', 'Mt', 11, 1, 'optina'), bm(2, 'Апостол', 2, 'apostol', 'Act', 5, 2, 'optina'), bm(3, 'З дітьми', 3, None, 'Lk', 2, 0, None)],
@@ -139,7 +142,7 @@ def self_test():
         y.execute('DELETE FROM quote')
         y.execute('UPDATE bookmark SET rule = NULL WHERE book = ?', ('Mt',))
         y.commit()
-        assert compare(a, rows(m, u)) == 2
+        assert compare(a, rows(m, u)) == 3  # two quotes and the changed rule
     print('db_over self-test: ok')
 
 

@@ -195,15 +195,18 @@
             <action android:name="android.intent.action.PROCESS_TEXT" />
             <data android:mimeType="text/plain" />
         </intent>
+        <!-- cloud_54 (PlacePlugin): is Google Play services on the phone? -->
+        <package android:name="com.google.android.gms" />
     </queries>
 
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- «near me» radius and distance sort (spec §3); asked at runtime, only when the user turns the filter on -->
+    <!-- «near me» radius and distance sort (spec §3); asked at runtime, only when the user turns the filter on. A-316 (2), cloud_54: the
+         APPROXIMATE place alone - the exact one is removed whatever a library declares (Google Play: a declaration of every app that has it) -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
     <!-- R-9: no advertising ID, whatever a library asks for (proven by the merged manifest in CI, build.yml) -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
     <!-- A-36: firebase-analytics also asks for the Privacy Sandbox ad id / attribution / topics — removed (build.yml R-9 greps AD_ID) -->

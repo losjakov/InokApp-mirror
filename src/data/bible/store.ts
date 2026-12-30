@@ -7,6 +7,7 @@ import { dataSource } from '@/data/source';
 import { sha256Hex, ChecksumError } from '@/data/api/exportLoader';
 import { isNative } from '@/native/platform';
 import { markNoBackup } from '@/native/noBackup';
+import { withoutPilcrows } from './pilcrow';
 import { SCRIPTURE_DIR, type BibleManifest, type Chapter, type Forms, type IntroPack, type ListKey, type Pack, type Parallels, type TextKey, type Titla } from './types';
 
 /**
@@ -106,8 +107,11 @@ export async function chapterOf(db: Db, key: TextKey, code: string, ch: number):
   const fix = await cacheGet<Fix>(db, fixKey(key, code, ch));
   return pickChapter(fix?.value?.chapter, fix?.value?.chapter ? null : await bookOf(db, key, code), ch);
 }
-/** ONE rule: the kept correction wins over the bundled chapter */
-const pickChapter = (fix: Chapter | undefined, book: Record<string, Chapter> | null, ch: number): Chapter | null => fix ?? book?.[String(ch)] ?? null;
+/** ONE rule: the kept correction wins over the bundled chapter; the paragraph sign leaves the words here, for every reader of them (A-316 (3)) */
+const pickChapter = (fix: Chapter | undefined, book: Record<string, Chapter> | null, ch: number): Chapter | null => {
+  const c = fix ?? book?.[String(ch)];
+  return c ? withoutPilcrows(c) : null;
+};
 
 /** cloud_50 T4 (RUN 10, API 31: the cold first search 1875 ms): the WHOLE text for the search's index - the kept corrections in ONE query,
  *  each book read once - never a query per chapter (a native bridge round trip each). (code, ch) -> the chapter, by the same rule. */

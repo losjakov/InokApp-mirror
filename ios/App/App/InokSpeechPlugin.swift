@@ -30,8 +30,8 @@ public class InokSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private let synth = AVSpeechSynthesizer()
     private let recSynth = AVSpeechSynthesizer() // T16 test recordings only
-    private let engine = AVAudioEngine()
-    private let player = AVAudioPlayerNode()
+    private var engine = AVAudioEngine() // built anew only after the system's audio service was reset (A-308 I3)
+    private var player = AVAudioPlayerNode()
     private var linked: AVAudioFormat?
     private var paras: [String] = []
     private var index = 0
@@ -45,6 +45,8 @@ public class InokSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
     private var scheduled = 0
     private var played = 0
     private var written = false
+    /// A-308: the buffers of this paragraph are lost (another output, the audio service reset, an engine that did not start): ▶ says it anew
+    private var again = false
     private var commandsOn = false
     /// A-249 (4): the chosen voice's identifier (nil = the language's default)
     private var chosen: String?
@@ -55,6 +57,8 @@ public class InokSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
         let nc = NotificationCenter.default
         nc.addObserver(self, selector: #selector(interrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
         nc.addObserver(self, selector: #selector(routeChanged(_:)), name: AVAudioSession.routeChangeNotification, object: nil)
+        nc.addObserver(self, selector: #selector(outputChanged(_:)), name: .AVAudioEngineConfigurationChange, object: nil)
+        nc.addObserver(self, selector: #selector(audioReset), name: AVAudioSession.mediaServicesWereResetNotification, object: nil)
     }
 
     private static func bcp(_ l: String) -> String { l == "en" ? "en-GB" : (l == "ru" ? "ru-RU" : "uk-UA") }
@@ -70,14 +74,20 @@ public class InokSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
     /// start the engine and the player only when the player has an output (else AVAudioEngine throws an uncatchable exception)
     private func startIfLinked() {
         guard linked != nil else { return }
-        if !engine.isRunning { do { try engine.start() } catch { return } }
+        if !engine.isRunning {
+            do { try engine.start() } catch { // A-308 I2: never «playing» in silence
+                CAPLog.print("InokSpeech the engine did not start: \(error.localizedDescription)")
+                if playing { playing = false; again = true; nowPlaying(); tell("paused") }
+                return
+            }
+        }
         if playing && !player.isPlaying { player.play() }
     }
 
     private func say() {
         guard index < paras.count else { return }
         gen += 1; let my = gen
-        scheduled = 0; played = 0; written = false
+        scheduled = 0; played = 0; written = false; again = false
         player.stop()
         synth.stopSpeaking(at: .immediate)
         let u = AVSpeechUtterance(string: paras[index])
@@ -103,7 +113,7 @@ public class InokSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
         // Objective-C exception («inputNode != nullptr || outputNode != nullptr») that `try?` cannot catch (mirror ios 49128667939)
         startIfLinked()
         nowPlaying()
-        tell(playing ? "playing" : "paused")
+        if !again { tell(playing ? "playing" : "paused") } // an engine that did not start has said «paused» already
     }
 
     private func checkDone(_ my: Int) {
@@ -141,11 +151,12 @@ public class InokSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
         c.previousTrackCommand.addTarget { [weak self] _ in guard let s = self else { return .commandFailed }; s.doSeek(s.index - 1); return .success }
     }
 
-    private func doPause() { guard playing else { return }; playing = false; player.pause(); nowPlaying(); tell("paused") }
+    /// the person's own pause also ends the wait for the end of a call: the voice never starts again by itself (A-308)
+    private func doPause() { pausedByInterruption = false; guard playing else { return }; playing = false; player.pause(); nowPlaying(); tell("paused") }
     private func doResume() {
         guard !playing, !paras.isEmpty else { return }
         activate(); playing = true
-        if scheduled > played || !written { startIfLinked(); nowPlaying(); tell("playing") } else { say() }
+        if !again && (scheduled > played || !written) { startIfLinked(); if !again { nowPlaying(); tell("playing") } } else { say() }
     }
     private func doSeek(_ i: Int) { guard !paras.isEmpty else { return }; index = max(0, min(i, paras.count - 1)); playing = true; activate(); say() }
     private func doStop() { playing = false; gen += 1; synth.stopSpeaking(at: .immediate); player.stop(); paras = []; index = 0; tell("stopped"); finish() }
@@ -154,7 +165,7 @@ public class InokSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc private func interrupted(_ n: Notification) {
         guard let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt, let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
         DispatchQueue.main.async {
-            if type == .began { if self.playing { self.pausedByInterruption = true; self.doPause() } }
+            if type == .began { if self.playing { self.doPause(); self.pausedByInterruption = true } }
             else {
                 let opts = (n.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt).map { AVAudioSession.InterruptionOptions(rawValue: $0) } ?? []
                 if self.pausedByInterruption && opts.contains(.shouldResume) { self.doResume() } // the system says resume - never on our own
@@ -165,6 +176,25 @@ public class InokSpeechPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc private func routeChanged(_ n: Notification) {
         guard let raw = n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt, let r = AVAudioSession.RouteChangeReason(rawValue: raw) else { return }
         if r == .oldDeviceUnavailable { DispatchQueue.main.async { self.doPause() } } // headphones out
+    }
+
+    /// A-308 I1: another output (headphones, a car) with another rate or channel count stops the engine and drops its buffers - the same paragraph anew
+    @objc private func outputChanged(_ n: Notification) {
+        DispatchQueue.main.async {
+            guard (n.object as? AVAudioEngine) === self.engine, !self.paras.isEmpty, !self.engine.isRunning else { return }
+            CAPLog.print("InokSpeech the output changed: paragraph \(self.index) \(self.playing ? "said anew" : "waits")")
+            if self.playing { self.say() } else { self.again = true }
+        }
+    }
+    /// A-308 I3: the system's audio service was reset - the engine and the player are dead: new ones, paused, ▶ says the paragraph anew
+    @objc private func audioReset() {
+        DispatchQueue.main.async {
+            self.gen += 1; self.synth.stopSpeaking(at: .immediate)
+            self.engine = AVAudioEngine(); self.player = AVAudioPlayerNode(); self.engine.attach(self.player); self.linked = nil
+            guard !self.paras.isEmpty else { return }
+            self.again = true
+            if self.playing { self.playing = false; self.nowPlaying(); self.tell("paused") }
+        }
     }
 
     // MARK: the calls

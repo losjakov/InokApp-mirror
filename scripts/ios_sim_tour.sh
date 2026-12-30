@@ -450,6 +450,7 @@ a3_walk() {
   a3_cloud48   # 1.0.21's own spots - last again
   a3_cloud49   # 1.0.22 part 1's own spots - last again
   a3_cloud50   # 1.0.23's own spots - last again
+  a3_cloud54   # 1.0.26's own spots - last again
 }
 
 # ---- cloud_47 (1.0.20, A-138: every item re-checked on the iPhone's engine): the computed «back» light (A-187), the collapsed tag block
@@ -499,7 +500,7 @@ a3_cloud48() {
   nav go /more/settings; node "$NAVJS" wait '[data-testid="settings-list"]' >> "$OUT/nav.txt" 2>&1; sleep 2
   v=$(ask "Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden) [data-testid=settings-list] > ion-item')).map((e) => e.dataset.testid.replace('more-', '')).join(' ')")
   shot "$OUT/a3-settings__$TAG.png"
-  case "$v" in 'language theme notifications photos photos-clear incognito update') a3 "«Налаштування» (A-196)" PASS "$v";; *) a3 "«Налаштування» (A-196)" FAIL "${v:-no answer}";; esac
+  case "$v" in 'language theme awake notifications photos photos-clear incognito update') a3 "«Налаштування» (A-196)" PASS "$v";; *) a3 "«Налаштування» (A-196)" FAIL "${v:-no answer}";; esac
   # «Інші розділи» (A-196 (2) + A-282): five cards (calendar, map, eparchies, chronicle, tags), live numbers only for eparchies and tags, no chronicle count, no «НОВЕ»
   nav go /more/sections; node "$NAVJS" wait '[data-testid="section-tags-n"]' >> "$OUT/nav.txt" 2>&1; sleep 2
   v=$(ask "(() => { const pg = document.querySelector('.ion-page:not(.ion-page-hidden)'); const n = (k) => ((pg && pg.querySelector('[data-testid=section-' + k + '-n]')) || {}).textContent || '-';
@@ -711,6 +712,32 @@ a3_cloud50() {
   vc=$(ask "$(cat "$ROOT/scripts/voice_check.js")"); vid=${vc##*id=}; sleep 1
   if echo "$vc" | grep -q 'en=[1-9][0-9]* .*pick=ok gone=missing' && grep -aq "now=$vid" "$OUT/${TAG}_console.txt" 2>/dev/null; then a3 "T6 voices + the chosen voice used (A-249)" PASS "$vc"
   else a3 "T6 voices + the chosen voice used (A-249)" FAIL "${vc:-no answer}; console now=${vid:-?} $(grep -ac "InokSpeech start" "$OUT/${TAG}_console.txt" 2>/dev/null || echo 0) lines"; fi
+}
+
+# ---- cloud_54 (1.0.26). A-309: the screen is held in a publication too, not on a list, and not with the switch of «Налаштування» off. A-306 / A-307:
+# an address without its app = the native «false» and the in-app window (the way «true» = the owner's phones; maps.apple.com = a fact, no gate).
+# A-316 (2): the place of the simulator is exact - one decimal, as before. T7: the three pictures of /app/versions/ (the newest iPhone).
+a3_cloud54() {
+  local v k1 k2 k3 _
+  guard_crash spot54
+  launch; answer_offers
+  nav go /articles; node "$NAVJS" wait '[data-testid^="arow-"]' >> "$OUT/nav.txt" 2>&1; sleep 2; k1=$(ask "Capacitor.Plugins.KeepAwake.isKeptAwake().then((r) => String(r.isKeptAwake))")
+  nav go "/articles?id=$ART"; node "$NAVJS" wait '[data-testid="article"] .card__title' >> "$OUT/nav.txt" 2>&1; sleep 4; answer_offers; k2=$(ask "Capacitor.Plugins.KeepAwake.isKeptAwake().then((r) => String(r.isKeptAwake))")
+  nav go /more/settings; node "$NAVJS" wait '[data-testid="awake-toggle"]' >> "$OUT/nav.txt" 2>&1; sleep 2
+  ev "(Array.from(document.querySelectorAll('[data-testid=awake-toggle]')).find((e) => e.getClientRects().length > 0).click(), 'off')" > /dev/null; sleep 2
+  nav go "/articles?id=$ART"; node "$NAVJS" wait '[data-testid="article"] .card__title' >> "$OUT/nav.txt" 2>&1; sleep 4; k3=$(ask "Capacitor.Plugins.KeepAwake.isKeptAwake().then((r) => String(r.isKeptAwake))")
+  nav go /more/settings; node "$NAVJS" wait '[data-testid="awake-toggle"]' >> "$OUT/nav.txt" 2>&1; sleep 2
+  ev "(Array.from(document.querySelectorAll('[data-testid=awake-toggle]')).find((e) => e.getClientRects().length > 0).click(), 'on')" > /dev/null; sleep 2
+  if [ "$k1$k2$k3" = falsetruefalse ]; then a3 "«Екран не гасне» in a publication (A-309)" PASS "list=$k1, publication=$k2, the switch off=$k3"; else a3 "«Екран не гасне» in a publication (A-309)" FAIL "list=${k1:-?}, publication=${k2:-?}, the switch off=${k3:-?}"; fi
+  v=$(ask "Promise.all(['https://waze.com/ul?ll=50.4,30.5&navigate=yes', 'https://www.google.com/maps/dir/?api=1&destination=50.4,30.5'].map((url) => Capacitor.Plugins.InokOpen.open({ url }).then((r) => String(r.ok)))).then((r) => r.join(' ')).catch((e) => 'error ' + e.message)")
+  if [ "$v" = 'false false' ]; then a3 "a route without its app = the in-app window (A-306)" PASS "Waze, Google Maps: $v"; else a3 "a route without its app = the in-app window (A-306)" FAIL "${v:-no answer}"; fi
+  if [ "$TAG $WHICH" = 'iphone newest' ]; then
+    ev "(async () => { const P = Capacitor.Plugins.Preferences; const v = (await P.get({ key: 'settings' })).value; await P.set({ key: 'settings', value: JSON.stringify(Object.assign(v ? JSON.parse(v) : {}, { theme: 'light', photos: 'any', awake: true, asked: ['articles', 'streams', 'hint_monastery', 'hint_article'], ownDevice: true })) }); return 'ok'; })()" > /dev/null; sleep 3
+    launch; set_lang uk
+    if v=$(versions_1026 "$OUT/history"); then a3 "the three pictures of /app/versions/ (T7)" PASS "cancel, awake, letters"; else a3 "the three pictures of /app/versions/ (T7)" FAIL "$v"; fi
+  fi
+  # last: Apple's own map may leave the app (a fact for the REPORT)
+  v=$(ask "Capacitor.Plugins.InokOpen.open({ url: 'https://maps.apple.com/?daddr=50.4,30.5' }).then((r) => String(r.ok)).catch((e) => 'error ' + e.message)"); a3 "an address with its app (maps.apple.com)" NOT-PROVABLE "a fact, no gate: $v"
 }
 
 # ---- cloud_49 T7 (InokSite 773 (4), A-220 (6)) - PROOF ONLY, run on the v1.0.21 BUILD (ios.yml job `t7`): once the site's AASA lists

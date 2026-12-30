@@ -1,5 +1,6 @@
 import { normalize } from '@/data/search/normalize';
 import type { Db } from '@/data/db/types';
+import { noPil } from '@/data/bible/pilcrow';
 import { textName, textWithSource } from '@/data/bible/refs';
 import type { BibleManifest, TextKey } from '@/data/bible/types';
 import { goodCopyBookmark, toCopyBookmarks, type CopyBookmark } from '@/data/repo/bookmarks';
@@ -21,6 +22,8 @@ export interface QuoteComment { id: number; created: number; edited: number | nu
 export interface Quote {
   id: number; kind: Anchor['kind']; created: number; anchor: Anchor; text: string; title: string; lang: Lang; textKey: string | null;
   removed: boolean; place: string; url: string; sort: string; comments: QuoteComment[];
+  /** A-316 (3): the words as they lie in the row, only when `text` shows them without the paragraph sign (the copy file writes these) */
+  stored?: string;
 }
 export type NewQuote = Pick<Quote, 'anchor' | 'text' | 'title' | 'lang' | 'place' | 'url' | 'sort'> & { textKey?: string | null };
 
@@ -60,8 +63,13 @@ type QRow = { id: number; kind: string; created: number; anchor: string; quoted_
   removed_mark: number; place: string; site_url: string; sort_key: string };
 type CRow = { id: number; quote_id: number; created: number; edited: number | null; text: string };
 
+/** ONE place: every screen, the share, the PDF, the search and the marks in the text read the words through here */
+const wordsOf = (r: QRow): Pick<Quote, 'text' | 'stored'> => {
+  const text = r.kind === 'scripture' ? noPil(r.quoted_text) : r.quoted_text;
+  return text === r.quoted_text ? { text } : { text, stored: r.quoted_text };
+};
 const toQuote = (r: QRow, cs: QuoteComment[]): Quote => ({
-  id: r.id, kind: r.kind as Quote['kind'], created: r.created, anchor: JSON.parse(r.anchor) as Anchor, text: r.quoted_text, title: r.source_title,
+  id: r.id, kind: r.kind as Quote['kind'], created: r.created, anchor: JSON.parse(r.anchor) as Anchor, ...wordsOf(r), title: r.source_title,
   lang: r.lang as Lang, textKey: r.text_key, removed: !!r.removed_mark, place: r.place, url: r.site_url, sort: r.sort_key, comments: cs,
 });
 
@@ -76,7 +84,17 @@ export async function listQuotes(db: Db): Promise<Quote[]> {
 export const countQuotes = async (db: Db): Promise<number> => Number((await db.query<{ n: number }>('SELECT COUNT(*) AS n FROM quote'))[0]?.n ?? 0);
 export const getQuote = async (db: Db, id: number): Promise<Quote | null> => (await listQuotes(db)).find((q) => q.id === id) ?? null;
 
+/** A-316 (3): the English Scripture as 1.0.22 - 1.0.25 kept it carries «¶ », and a fragment's places counted it: there the same = the same verses
+ *  and the same words without the sign, whatever the places (`from` / `to`); every other quote = its anchor and its words */
+const signed = (a: Anchor): a is ScriptureAnchor => a.kind === 'scripture' && a.text === 'en';
+const versesKey = (a: ScriptureAnchor): string => anchorKey({ ...a, from: undefined, to: undefined }).slice(0, -1);
+export const sameKey = (a: Anchor, text: string): string => (signed(a) ? `${versesKey(a)}\u0000${noPil(text)}` : `${anchorKey(a)}\u0000${text}`);
 async function findSame(db: Db, a: Anchor, text: string): Promise<number | null> {
+  if (signed(a)) {
+    const k = versesKey(a);
+    const rows = await db.query<{ id: number; quoted_text: string }>('SELECT id, quoted_text FROM quote WHERE substr(akey, 1, ?) = ? ORDER BY id', [k.length, k]);
+    return rows.find((r) => noPil(r.quoted_text) === noPil(text))?.id ?? null;
+  }
   const r = await db.query<{ id: number }>('SELECT id FROM quote WHERE akey = ? AND quoted_text = ?', [anchorKey(a), text]);
   return r[0]?.id ?? null;
 }
@@ -131,7 +149,7 @@ export interface CopyFile { format: typeof QUOTE_FORMAT; version: number; export
 
 export function toCopyFile(qs: Quote[], appVersion: string, now: Date = new Date(), bookmarks: Bookmark[] = []): CopyFile {
   return { format: QUOTE_FORMAT, version: QUOTE_FILE_VERSION, exported_at: now.toISOString(), app_version: appVersion,
-    quotes: qs.map(({ id: _i, comments, ...q }) => ({ ...q, comments: comments.map(({ id: _c, ...c }) => c) })),
+    quotes: qs.map(({ id: _i, comments, stored, ...q }) => ({ ...q, text: stored ?? q.text, comments: comments.map(({ id: _c, ...c }) => c) })),
     ...(bookmarks.length ? { bookmarks: toCopyBookmarks(bookmarks) } : {}) };
 }
 export const copyFileName = (now: Date = new Date()): string => `inok-quotes-${now.toISOString().slice(0, 10)}.json`;
@@ -152,7 +170,7 @@ export async function planMerge(db: Db, f: CopyFile): Promise<MergePlan> {
   const fresh: CopyQuote[] = [], known: MergePlan['known'] = [];
   const seen = new Set<string>();
   for (const q of f.quotes) {
-    const k = `${anchorKey(q.anchor)}\u0000${q.text}`;
+    const k = sameKey(q.anchor, q.text);
     const id = await findSame(db, q.anchor, q.text);
     if (id != null) known.push({ id, q });
     else if (!seen.has(k)) { seen.add(k); fresh.push(q); }

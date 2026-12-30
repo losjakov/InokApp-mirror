@@ -416,6 +416,28 @@ export const ACTIONS = {
     for (let i = 0; i < 40; i++) { const w = Array.from(open()?.querySelectorAll('.bs__verse') ?? []); if (w.length >= 6 && w.every((e) => e.textContent.trim().length > 3)) return 'ok'; await wait(250); }
     return 'none: no words';
   })()`,
+  /** cloud_54 T7 (/app/versions/ 1.0.26): the reader at Mt 5:5, the form «Нова закладка на Мф. 5:5» opened by the verse's own menu, the keyboard down */
+  newBookmark55: `(async () => {
+    const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)); const form = () => document.querySelector('ion-modal[data-testid="bm-new"]:not(.overlay-hidden)');
+    window.dispatchEvent(new CustomEvent('inok-bookmarks-import', { detail: { bookmarks: [], clear: true, rel: true } })); await wait(1200);
+    const pg = Array.from(document.querySelectorAll('.ion-page:not(.ion-page-hidden)')).filter((p) => p.querySelector('[data-testid="bible-chapter"]')).pop(); const v = pg?.querySelector('[data-testid="rv-5"]'); if (!v) return 'none: no verse';
+    const seen = (id) => Array.from(document.querySelectorAll('[data-testid="' + id + '"]')).find((e) => e.getClientRects().length > 0);
+    if (!form()) {
+      v.scrollIntoView({ block: 'start' }); await wait(500);
+      if (!seen('qpick-mark')) v.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 1, clientY: 1 }));
+      for (let i = 0; i < 20 && !seen('qpick-mark'); i++) await wait(250);
+      if (!seen('qpick-mark')) return 'none: no «Закладка» in the menu'; seen('qpick-mark').click(); await wait(1200);
+      if (!form() && seen('bm-add')) { seen('bm-add').click(); await wait(1200); }
+    }
+    document.activeElement?.blur?.(); await wait(400); const f = form(); const c = f?.querySelector('[data-testid="bm-new-cancel"]')?.getBoundingClientRect();
+    return f && f.textContent.includes('5:5') && c && c.height > 0 && c.bottom <= innerHeight ? 'ok' : 'none: ' + (f ? f.textContent.slice(0, 60) : 'no form');
+  })()`,
+  /** cloud_54 T7: «Налаштування», the row «Екран не гасне» whole in view, its switch on */
+  awakeRow: `(async () => {
+    const e = Array.from(document.querySelectorAll('[data-testid="more-awake"]')).find((x) => x.getClientRects().length > 0); if (!e) return 'none: no row';
+    e.scrollIntoView({ block: 'center' }); await new Promise((ok) => setTimeout(ok, 600)); const r = e.getBoundingClientRect();
+    return r.top > 60 && r.bottom < innerHeight - 60 && e.querySelector('ion-toggle')?.checked ? 'ok' : 'none: ' + Math.round(r.top) + '-' + Math.round(r.bottom);
+  })()`,
   closeSheet: `(async () => { for (const m of document.querySelectorAll('ion-modal:not(.overlay-hidden)')) await m.dismiss();
     Array.from(document.querySelectorAll('[data-testid="qpick-close"]')).find((e) => e.getClientRects().length > 0)?.click(); await new Promise((ok) => setTimeout(ok, 600)); return 'ok'; })()`,
   /** the kept place of the frames (Mt 10:14), read as a person reads it: the chapter opened at the verse, then «Писання» again */

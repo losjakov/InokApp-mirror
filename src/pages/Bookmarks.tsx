@@ -111,12 +111,12 @@ export function BookmarksPage() {
           </section>
         </div>
         {tools.node}
-        <FormSheet open={!!draft} onClose={closed} onDone={save} title={t(draft?.was ? 'bookmarks.edit' : 'bookmarks.new')} testId={draft?.was ? 'bm-edit' : 'bm-new'} done={t('chron.done')}>
+        <FormSheet open={!!draft} onClose={closed} onDone={save} title={t(draft?.was ? 'bookmarks.edit' : 'bookmarks.new')} testId={draft?.was ? 'bm-edit' : 'bm-new'} done={t('chron.done')} cancel={t('common.cancel')}>
           {draft && <BookmarkForm d={draft} set={setDraft} scopes={scopes} all={all} onDelete={(b) => void remove(b, () => setDraft(null))}
             start={!draft.was && m && <p className="bm-sub bm-start-at" data-testid="bm-start-at">{t('bookmarks.starts_at', { place: placeOf(P, startOf(m, draft.scope)) })}{' '}
               <button type="button" className="bm-link" onClick={other} data-testid="bm-other-place">{t('bookmarks.other_place')}</button></p>} />}
         </FormSheet>
-        <FormSheet open={!!pick} onClose={() => setPick(null)} onDone={begin} title={t('bookmarks.optina_title')} testId="bm-opt" done={t(pair ? 'chron.done' : 'bookmarks.optina_start')}>
+        <FormSheet open={!!pick} onClose={() => setPick(null)} onDone={begin} title={t('bookmarks.optina_title')} testId="bm-opt" done={t(pair ? 'chron.done' : 'bookmarks.optina_start')} cancel={t('common.cancel')}>
           {pick && m && <>
             <p className="bm-sub">{t('bookmarks.optina_lead')}</p>
             {RULE.map(([s]) => (

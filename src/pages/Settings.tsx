@@ -1,5 +1,5 @@
 import { IonContent, IonIcon, IonItem, IonLabel, IonList, IonNote, IonPage, IonSegment, IonSegmentButton, IonSelect, IonSelectOption, IonToggle, useIonViewDidEnter } from '@ionic/react';
-import { contrastOutline, eyeOffOutline, imagesOutline, languageOutline, notificationsOutline, refreshOutline } from 'ionicons/icons';
+import { contrastOutline, eyeOffOutline, imagesOutline, languageOutline, notificationsOutline, refreshOutline, sunnyOutline } from 'ionicons/icons';
 import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Busy } from '@/components/Busy';
@@ -14,7 +14,8 @@ import { useApp } from '@/state/AppContext';
 
 /**
  * A-196 (3) (frame 29): «Налаштування» - THE controls that stood at the bottom of «Ще» until 1.0.20, MOVED here (same test ids, same
- * behaviour): Мова (row -> the language screen, the current language's own name at the end), Тема (in place, A-16), Сповіщення (row),
+ * behaviour): Мова (row -> the language screen, the current language's own name at the end), Тема (in place, A-16), Екран не гасне (A-309),
+ * Сповіщення (row),
  * Автозавантаження фото (A-20) + «Очистити збережені фото» (A-111), Режим інкогніто (A-96 W-7), Оновити дані (A-52).
  */
 export function SettingsPage() {
@@ -46,6 +47,13 @@ export function SettingsPage() {
               {THEMES.map((v) => <IonSegmentButton key={v} value={v} data-testid={`theme-${v}`}><IonLabel>{t(`theme.${v}`)}</IonLabel></IonSegmentButton>)}
             </IonSegment>
             </div>
+          </IonItem>
+          {/* A-309: «Екран не гасне» - the same choice as in the reader's panel */}
+          <IonItem data-testid="more-awake">
+            <IonIcon slot="start" icon={sunnyOutline} aria-hidden="true" />
+            <IonToggle checked={settings.awake} onIonChange={(e) => void setSettings({ awake: e.detail.checked })} data-testid="awake-toggle" data-on={settings.awake ? '1' : '0'}>
+              <IonLabel className="ion-text-wrap">{t('scripture.awake')}<p>{t('settings.awake_hint')}</p></IonLabel>
+            </IonToggle>
           </IonItem>
           <IonItem button onClick={() => navigate('/more/notifications')} data-testid="more-notifications">
             <IonIcon slot="start" icon={notificationsOutline} aria-hidden="true" />

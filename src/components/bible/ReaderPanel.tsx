@@ -38,7 +38,7 @@ const Toggle = ({ on, set, children, testId }: { on: boolean; set: (v: boolean) 
 export function ReaderPanel({ open, onClose, s, set, sample, hasReading, groundShown }: {
   open: boolean; onClose: () => void; s: ReaderSettings; set: (p: Partial<ReaderSettings>) => void; sample: Verse | null; hasReading: boolean; groundShown: string;
 }) {
-  const { t } = useApp();
+  const { t, settings, setSettings } = useApp();
   const m = useManifest();
   const name = (k: OfferedText) => t(`scripture.name_${k}`);
   const texts = OFFERED.map((k) => ({ v: k, name: name(k), lang: LANG_ATTR[k] }));
@@ -74,7 +74,7 @@ export function ReaderPanel({ open, onClose, s, set, sample, hasReading, groundS
         <Toggle on={s.numbers} set={(v) => set({ numbers: v })} testId="rp-numbers">{t('scripture.numbers')}</Toggle>
         {(s.text === 'uk' || s.second === 'uk') && <Toggle on={s.stress} set={(v) => set({ stress: v })} testId="rp-stress">{t('scripture.stress')}</Toggle>}
         <Toggle on={s.byVerse} set={(v) => set({ byVerse: v })} testId="rp-byverse">{t('scripture.by_verse')}</Toggle>
-        <Toggle on={s.awake} set={(v) => set({ awake: v })} testId="rp-awake">{t('scripture.awake')}</Toggle>
+        <Toggle on={settings.awake} set={(v) => void setSettings({ awake: v })} testId="rp-awake">{t('scripture.awake')}</Toggle>
         {hasReading && (
           <Choice label={t('scripture.reading', { ref: '' }).replace(/[:\s]+$/, '')} value={s.readingOnly ? 'only' : 'whole'} testId="rp-reading"
             items={[{ v: 'only', name: t('scripture.reading_only') }, { v: 'whole', name: t('scripture.whole') }]} onPick={(v) => set({ readingOnly: v === 'only' })} />

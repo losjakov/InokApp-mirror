@@ -20,6 +20,7 @@ import { getFacets, listByCodes, listKeys, listMonasteries, type LeanRow as Row,
 import { field, type Facets } from '@/data/repo/types';
 import { currentPosition, type Position } from '@/native/geolocation';
 import { useApp } from '@/state/AppContext';
+import { distanceOf } from '@/data/search/geo';
 import { sideRow } from '@/components/sideRow';
 import { useWide } from '@/state/useWide';
 import { tCount, type Lang } from '@/i18n';
@@ -30,7 +31,7 @@ const PAGE = 30;
 async function pageOf(db: Parameters<typeof listByCodes>[0], keys: ListKey[], from: number, lang: Lang): Promise<Row[]> {
   const part = keys.slice(from, from + PAGE);
   const rows = await listByCodes(db, part.map((k) => k.code), lang);
-  return rows.map((r, i) => (part[i]?.distance_km != null ? { ...r, distance_km: part[i].distance_km } : r));
+  return rows.map((r, i) => (part[i]?.distance_km != null ? { ...r, ...distanceOf(part[i]) } : r));
 }
 /** a ref callback: `on` when the element comes within 600 px of the visible area (React 19 runs the returned cleanup) */
 const nearEnd = (on: () => void) => (el: HTMLElement | null) => {

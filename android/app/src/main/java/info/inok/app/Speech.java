@@ -43,6 +43,10 @@ final class Speech implements TextToSpeech.OnInitListener {
     float rate = 1f;
     String title = "";
     boolean playing;
+    /** A-309: the place in the step's text - `said` = where this saying of it began, `spot` = the word said last (-1 = the engine gave none) */
+    private int said;
+    private int spot = -1;
+    private int[] places = new int[0];
     /** a new utterance generation: a stale «done» of a stopped / replaced paragraph never advances */
     private int gen;
     /** the words of the notification (the app's language): channel, app, play, pause, prev, next, stop */
@@ -59,6 +63,7 @@ final class Speech implements TextToSpeech.OnInitListener {
         tts.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
             @Override public void onStart(String id) { }
+            @Override public void onRangeStart(String id, int start, int end, int frame) { spoken(id, start); }
             @Override public void onDone(String id) { if (!recorded(id) && !id.startsWith("sample|")) advance(id); }
             @Override public void onError(String id) { if (!recorded(id) && !id.startsWith("sample|")) failed(id); }
             // RUN 2 (API 31): «step 0 failed (piece 0/3)» twice with no reason in the log -> the engine's own error code is written first
@@ -141,11 +146,29 @@ final class Speech implements TextToSpeech.OnInitListener {
         say();
     }
     synchronized void pause() { if (!playing) return; playing = false; gen++; if (ready) tts.stop(); tell("paused"); }
-    synchronized void resume() { if (playing || paras.length == 0) return; playing = true; say(); }
+    /** A-309: from the start of the sentence that was interrupted; an engine that never told a place = the whole step, as before */
+    synchronized void resume() {
+        if (playing || paras.length == 0) return;
+        playing = true;
+        String p = paras[index];
+        int from = spot < 0 ? 0 : SpeechCut.sentenceStart(p, spot);
+        if (spot < 0) Log.i("InokSpeech", "step " + index + " said whole again: the engine gave no place");
+        else Log.i("InokSpeech", "step " + index + " goes on from " + from + " of " + p.length() + " (the last word at " + spot + "): " + p.substring(from, Math.min(p.length(), from + 40)));
+        say(from);
+    }
+    /** the engine says a word: its place in the whole step (the piece's place + the word's in it) */
+    private synchronized void spoken(String id, int start) {
+        String[] f = id.split(":");
+        if (f.length < 3 || !playing || !f[0].equals(String.valueOf(gen))) return;
+        int piece = Integer.parseInt(f[2].substring(0, f[2].indexOf('/')));
+        if (piece < places.length) spot = said + places[piece] + start;
+    }
     synchronized void seek(int i) { to(i); playing = true; say(); }
     synchronized void stop() { playing = false; gen++; if (ready) tts.stop(); paras = new String[0]; to(0); tell("stopped"); }
 
-    private void say() {
+    private void say() { say(0); }
+    /** the current step, from the character `from` of its text */
+    private void say(int from) {
         final int my = ++gen;
         whenReady(() -> {
             synchronized (Speech.this) {
@@ -155,7 +178,9 @@ final class Speech implements TextToSpeech.OnInitListener {
                 tts.setSpeechRate(rate);
                 // A-262 (5): a step over the engine's limit is said in pieces of the SAME step (QUEUE_ADD; the page sees one step); the id
                 // «gen:index:piece/pieces» - only the last piece advances; pause / seek / rate raise `gen` and drop them all
-                java.util.List<String> parts = SpeechCut.pieces(paras[index], maxInput());
+                String text = paras[index].substring(Math.min(from, paras[index].length()));
+                java.util.List<String> parts = SpeechCut.pieces(text, maxInput());
+                said = from; places = SpeechCut.places(text, parts); spot = from > 0 ? from : -1;
                 for (int i = 0; i < parts.size(); i++) {
                     int r = tts.speak(parts.get(i), i == 0 ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, my + ":" + index + ":" + i + "/" + parts.size());
                     if (r != TextToSpeech.SUCCESS) { Log.w("InokSpeech", "speak() returned " + r + " for piece " + i + "/" + parts.size() + " (" + parts.get(i).length() + " chars, max " + maxInput() + ")"); failed(my + ":" + index + ":" + i + "/" + parts.size()); return; }
@@ -200,7 +225,7 @@ final class Speech implements TextToSpeech.OnInitListener {
     /** the step a failed id belongs to was tried once more already */
     private int retried = -1;
     /** CD S406 (2): the ONLY way to set the step - a new reading, a seek or the next step forgets the earlier step's retry */
-    private void to(int i) { index = Math.max(0, Math.min(i, paras.length - 1)); retried = -1; }
+    private void to(int i) { index = Math.max(0, Math.min(i, paras.length - 1)); said = 0; spot = -1; retried = -1; }
     /** A-262 (5): an ERROR result or `onError` = the step once more, then the next one, and a line in the log - never a silent skip */
     private void failed(String id) {
         boolean again;
@@ -210,7 +235,7 @@ final class Speech implements TextToSpeech.OnInitListener {
             int step = Integer.parseInt(f[1]);
             again = retried != step;
             Log.w("InokSpeech", "step " + step + " of " + paras.length + " failed (" + (f.length > 2 ? "piece " + f[2] : "whole") + ", " + paras[step].length() + " chars)" + (again ? ": said once more" : ": skipped after a second failure"));
-            if (again) { retried = step; say(); return; }
+            if (again) { retried = step; say(said); return; }
         }
         advance(id, true);
     }

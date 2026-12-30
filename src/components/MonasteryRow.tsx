@@ -5,7 +5,7 @@ import { Hl } from './Hl';
 import { ParentLine, parentName } from './ParentLine';
 import { field, headLine, headPerson, rowParts, withoutPostcode } from '@/data/repo/types';
 import type { LeanRow as Row } from '@/data/repo/monasteries';
-import { formatKm } from '@/data/search/geo';
+import { distanceWords } from '@/data/search/geo';
 import { hiddenMatch } from '@/data/search/highlight';
 import { LANGS } from '@/i18n';
 import { useApp, useT } from '@/state/AppContext';
@@ -72,7 +72,7 @@ export function MonasteryRow({ row, onSelect, selected, q, noParent, onPage }: {
           </p>
         )}
         {why && <p className="mrow__sub mrow__why hrow__wide" data-testid="row-why">{t('search.match')} · {why.label}: <Hl text={why.text} q={q} /></p>}
-        {row.distance_km != null && <p className="mrow__dist hrow__wide">{t('card.distance', { km: formatKm(row.distance_km) })}</p>}
+        {row.distance_km != null && <p className="mrow__dist hrow__wide">{distanceWords(t, row)}</p>}
       </IonLabel>
       {/* A-133 (07:08): a marked house - a green check at the row's right edge (a shape, not only a colour); named for the screen reader */}
       {visited.has(row.code) && <IonIcon slot="end" icon={checkmarkCircle} className="mrow__visited" role="img" aria-label={t('visited.row')} data-testid="row-visited" />}

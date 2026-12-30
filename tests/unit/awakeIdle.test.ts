@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { awakeIdle, AWAKE_IDLE_MS } from '@/state/awakeIdle';
-import { readerDefaults, readerFrom } from '@/state/readerSettings';
 
 /** A-242: «Екран не гасне» ON by default, let go after 20 min idle, taken again by the next act (fake clock) */
 describe('A-242 keep-awake idle', () => {
@@ -17,5 +16,4 @@ describe('A-242 keep-awake idle', () => {
     a.stop(); expect(log).toEqual(['hold', 'release', 'hold', 'release']);
     vi.advanceTimersByTime(AWAKE_IDLE_MS * 2); expect(log.length).toBe(4);
   });
-  it('is ON when nothing is stored; a stored «off» wins', () => { expect(readerDefaults('uk').awake).toBe(true); expect(readerFrom({ awake: false }, 'uk').awake).toBe(false); });
 });

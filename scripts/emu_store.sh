@@ -19,20 +19,13 @@ ART=${STORE_ARTICLE:-3641} # cloud_50 T9 (A-251): «Бог покликав ме
 capture() { adb exec-out screencap -p > "$1"; }
 # shellcheck source=scripts/store_lib.sh
 . "$ROOT/scripts/store_lib.sh"
-demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null 2>&1 || true; }
+# shellcheck source=scripts/emu_demo.sh
+. "$ROOT/scripts/emu_demo.sh"
 
 # cloud_50 R2 (run 3: API 34 «default» has no TTS -> the read-aloud frames showed the no-voice dialog): the image's speech engines, measured
 echo "tts engines: $(adb shell cmd package query-services -a android.intent.action.TTS_SERVICE 2>/dev/null | tr -d '\r' | grep -o 'packageName=[^ ]*' | sort -u | tr '\n' ' ' | grep . || echo none)" >> "$S/sizes.txt"
 adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural >> "$S/demo.txt" 2>&1 || true
 adb shell settings put global sysui_demo_allowed 1 || true
-demo_all() { # D58: re-applied after every size / density change and before every shot
-  demo enter; demo clock -e hhmm 1000; demo battery -e level 100 -e plugged false -e powersave false
-  # N8 (REVIEW cloud_22): API 34 drew the mobile signal hollow (no data) even at level 4 - Google wants it full OR absent: no mobile icon at all
-  demo network -e wifi show -e level 4 -e fully true; demo network -e mobile hide
-  demo network -e airplane hide -e nosim hide -e carriernetworkchange hide
-  demo notifications -e visible false
-  demo status -e volume hide -e bluetooth hide -e location hide -e alarm hide -e zen hide -e sync hide -e tty hide -e eri hide -e mute hide -e speakerphone hide -e managed_profile hide
-}
 # the top row of the system navigation area that touches the bottom edge (0 = none), from `dumpsys window`
 nav_top() {
   adb shell dumpsys window 2>/dev/null | tr -d '\r' | python3 -c '

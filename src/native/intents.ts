@@ -1,3 +1,4 @@
+import { registerPlugin } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
 import { Share } from '@capacitor/share';
 import { isAndroid, isIos, isNative } from './platform';
@@ -35,6 +36,26 @@ export async function openExternal(url: string): Promise<void> {
 }
 
 /**
+ * A-306, A-307 (cloud_54): a route and a video open in their OWN app, every time (Google Maps, Waze, YouTube, Facebook) - the native helper asks the
+ * system for an app of this address, no app = the in-app window. Through that window alone it was chance: Android - @capacitor/browser binds a
+ * Custom Tabs session at every resume, and a tab with a session keeps the link; iPhone - SFSafariViewController never hands one over.
+ * Never for a page of the site: our own app would catch it. Without a network a route is still tried: the app may hold its maps.
+ */
+const InokOpen = registerPlugin<{ open(o: { url: string }): Promise<{ ok: boolean }> }>('InokOpen');
+/** a second tap while the first is being answered does nothing (at most OPENING_MS: a phone that never answers must not kill the button) */
+const OPENING_MS = 4000;
+let opening = 0;
+export async function openInApp(url: string): Promise<void> {
+  if (!isNative() || SITE_HOSTS.has(new URL(url).host)) return openExternal(url);
+  if (Date.now() - opening < OPENING_MS) return;
+  opening = Date.now();
+  try {
+    const { ok } = await InokOpen.open({ url }).catch(() => ({ ok: false }));
+    if (!ok) await openExternal(url);
+  } finally { opening = 0; }
+}
+
+/**
  * THE address of a page of inok.info in the interface language (A-15, one rule for every «open on the site»): uk = the page as
  * the site gives it; ru / en add `?lang=` unless the address already names a language (the feed's `site_url` does); `hash` =
  * an anchor the page acts on (A-33: `#skm-comment-add` opens the site's comment form at once, InokSite T-1319).
@@ -62,16 +83,18 @@ export async function openOnSite(url: string, lang: Lang, hash?: string): Promis
   try { await Browser.open({ url: to }); await done; } finally { await h.remove(); }
 }
 
-/** YouTube channel → the YouTube app via its https URL (Android resolves it to the app when installed; A-4.2). */
-/** R-47 (A-101): a video's own page - YouTube, Facebook or another host - by the SAME implicit VIEW intent as before (Capacitor Browser binds no
- *  Custom Tabs session, gotcha 3): the phone's handler app opens it (the YouTube / Facebook app when installed), else the browser. Never openOnSite. */
-export const openVideo = (url: string) => openExternal(url);
+/** R-47 (A-101): a video's own page - YouTube, Facebook or another host - in the phone's own app for it when there is one (A-307; the broadcasts and
+ *  channels of A-4.2 too), else the in-app window. Never openOnSite. Without a network the words come first: no app has the video either. */
+export async function openVideo(url: string): Promise<void> {
+  if (await offlineSaid(() => void openVideo(url))) return;
+  await openInApp(url);
+}
 
 export type DirectionsApp = 'google' | 'waze' | 'other';
 export function directions(lat: number, lon: number, label: string, app: DirectionsApp): Promise<void> | void {
   const q = `${lat},${lon}`;
-  if (app === 'google') return openExternal(`https://www.google.com/maps/dir/?api=1&destination=${q}`);
-  if (app === 'waze') return openExternal(`https://waze.com/ul?ll=${q}&navigate=yes`);
+  if (app === 'google') return openInApp(`https://www.google.com/maps/dir/?api=1&destination=${q}`);
+  if (app === 'waze') return openInApp(`https://waze.com/ul?ll=${q}&navigate=yes`);
   // cloud_36 (B2): iOS knows no `geo:` - the system Maps app by its own scheme (Capacitor hands a non-web scheme to the system)
   if (isIos()) return go(`maps://?daddr=${q}&q=${encodeURIComponent(label)}`);
   return go(`geo:${q}?q=${q}(${encodeURIComponent(label)})`);

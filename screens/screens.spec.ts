@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page, type Route } from '@playwright/test';
+import { commentsOn } from './help';
 import { onShown, settled, SHOWN, watchTransitions } from './settle';
 import { A11Y_PROFILES, axeScreen } from './a11y';
 import { ANDROID_UA, KYIV, jumpDrawn, localPictures, mapReady, picturesSettled, toastAboveTabs, benignPageError, fakeSpeech, longPress, openMap } from './shared';
@@ -904,8 +905,6 @@ const breakGlLink = async (p: Page) => { await p.addInitScript(() => {
   }
 }); };
 /** R-71 (cloud_47): the site's config with `comments_write` on (the fixtures' config is the 1.0.19 day's: off) */
-const commentsOn = async (p: Page): Promise<void> => { await p.addInitScript(() => { (window as any).__inokConfig = { features: { comments_write: true, embedded_player: false, articles_query: true, articles_sort_v2: true,
-  monastery_photos: true, articles_related: true, comments_ranked: true, photo_links: true, tags_api: true, chronicle: true, news_filters: true } }; }); };
 const screens: { name: string; path: string; tall?: number; width?: number; font?: number; only?: string[]; before?: (p: Page) => Promise<void>; ready: (p: Page) => Promise<void>;
   /** A-182: an uncaught error the screen EXPECTS (the browser reports it as a page error; the app contained it) */
   expectError?: RegExp }[] = [
@@ -4497,7 +4496,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await expect(onShown(p, 'settings-list')).toBeVisible();
       await expect(p.getByTestId('data-date')).toContainText('2026');
       const keys = await p.locator(`${SHOWN} [data-testid="settings-list"] > ion-item`).evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')));
-      expect(keys).toEqual(['more-language', 'more-theme', 'more-notifications', 'more-photos', 'more-photos-clear', 'more-incognito', 'more-update']);
+      expect(keys).toEqual(['more-language', 'more-theme', 'more-awake', 'more-notifications', 'more-photos', 'more-photos-clear', 'more-incognito', 'more-update']);
       const lang = await p.evaluate(() => document.documentElement.lang);
       await expect(onShown(p, 'settings-lang')).toHaveText((await words(p, [`language.${lang}`]))[0]);
       await expect(onShown(p, 'more-notifications')).toContainText((await words(p, ['more.notifications_sub']))[0]);

@@ -689,10 +689,14 @@ ion-item.row--back::part(native), .row--back:not(ion-item) { animation: row-back
 .rate-ask { color: var(--ion-text-color); font-weight: 600; margin-inline-end: 6px; }
 .aview__stars .aview__star--was { outline: 2px solid var(--ion-color-primary); outline-offset: -2px; border-radius: 8px; }
 /* cloud_47 (boards 03, 12): THE bottom sheet of a short form (FormSheet.tsx) - docked at the bottom, its own height, at most 85 % */
-ion-modal.form-sheet { --height: auto; --width: 100%; --max-width: 640px; --border-radius: 16px 16px 0 0; align-items: flex-end; }
+ion-modal.form-sheet { --height: auto; --width: 100%; --max-width: 640px; --border-radius: 16px 16px 0 0; --background: transparent; --box-shadow: none; align-items: flex-end; }
 /* A-263: the head stands, the body scrolls, the bottom safe area outside the scroller (nothing under the phone's buttons or the home bar) */
-.form-sheet__body { max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; padding: 0 0 var(--ion-safe-area-bottom, 0px); background: var(--ion-background-color, #fff); color: var(--ion-text-color); }
-.form-sheet__top { flex: none; padding: 8px 20px 6px; border-bottom: 1px solid transparent; }
+.form-sheet__body { max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; padding: 0 0 var(--ion-safe-area-bottom, 0px); background: var(--ion-background-color, #fff); color: var(--ion-text-color);
+  border-radius: 16px 16px 0 0; }
+/* cloud_54 T1 (A-313): the body is what a drag by the head moves (the wrapper stays Ionic's, transparent); let go = back in 0.2 s */
+.form-sheet__body--back { transition: transform 0.2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .form-sheet__body--back { transition: none; } }
+.form-sheet__top { flex: none; padding: 8px 20px 6px; border-bottom: 1px solid transparent; touch-action: none; user-select: none; -webkit-user-select: none; background: inherit; }
 .form-sheet__top--off { border-bottom-color: var(--ion-color-step-150, var(--ion-background-color-step-150, #d7dadc)); }
 .form-sheet__head { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; min-height: 44px; }
 .form-sheet__top .form-sheet__grip { margin-bottom: 4px; }
@@ -718,6 +722,18 @@ ion-modal.form-sheet { --height: auto; --width: 100%; --max-width: 640px; --bord
 .form-sheet__error { margin: 6px 0 0; color: var(--ion-color-danger); font-size: var(--inok-type-secondary); }
 .form-sheet__note { margin: 10px 0 0; color: var(--ion-color-medium); font-size: var(--inok-type-secondary); line-height: 1.4; }
 .form-sheet__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; } /* side by side; one under the other at a large text */
+/* the foot outside the scroller; with no room for the head, a field and the foot (a small screen with the keyboard up) all scroll under the head */
+.form-sheet__foot { flex: none; margin: 0; padding: 12px 20px; }
+.form-sheet__foot--main { flex-wrap: wrap-reverse; } /* two buttons: the second is the main one - above when they do not fit side by side */
+/* cloud_54 T1 (A-314): the filter - its rows go to the sheet's edges; «Закрити» about 30 %, the main button about 70 % */
+.filter__list { margin: 0 -20px; padding: 0; }
+.form-sheet__foot .filter__close { flex: 3 1 22%; min-width: min-content; }
+.form-sheet__foot .filter__apply { flex: 7 1 52%; min-width: min-content; }
+@media (max-height: 420px) {
+  .form-sheet__body--foot { overflow-y: auto; }
+  .form-sheet__body--foot .form-sheet__top { position: sticky; top: 0; z-index: 1; }
+  .form-sheet__body--foot .form-sheet__scroll { flex: none; overflow: visible; }
+}
 .form-sheet__actions ion-button { flex: 1 1 40%; margin: 0; min-height: 48px; --padding-start: 12px; --padding-end: 12px; white-space: normal; }
 .form-sheet__check { display: flex; align-items: flex-start; gap: 12px; margin: 14px 0 0; line-height: 1.4; }
 .form-sheet__check ion-checkbox { flex: 0 0 auto; min-width: 44px; min-height: 44px; --size: 24px; }

@@ -2,6 +2,7 @@
 # preflight.sh - the A-74 local gate (ref/DECISIONS_9.md, ref/REF_app_testing.md «Before a run»): everything the sandbox can prove, BEFORE a push
 # that starts build / screens and before any manual or emulator run. No PASS line = no push, no run.
 #   bash scripts/preflight.sh                      -> budgets, lint, typecheck, unit tests, actionlint, bash -n + shellcheck, bash 3.2 (macOS), the mirror snapshot
+#                                                     (+ the 320 px / 200 % screens in the runner's font, when the push touches src/ or screens/)
 #   bash scripts/preflight.sh '<playwright grep>'  -> + the screens the change touches (Playwright --grep), with THROTTLE=4 (a slow runner)
 # Tools: actionlint + shellcheck from PyPI (`pip install actionlint-py==1.7.12.25 shellcheck-py==0.11.0.1`: 0.12 adds SC2337, 17 old lines red by it alone).
 set -euo pipefail
@@ -33,4 +34,11 @@ for g in static unit mirror; do ( "$g" ) > "$TMP/$g.log" 2>&1 & echo "$!" > "$TM
 bad=0; for g in static unit mirror; do rc=0; wait "$(cat "$TMP/$g.pid")" || rc=$?; cat "$TMP/$g.log"; [ "$rc" = 0 ] || { echo "pre-flight FAIL: $g ($rc)"; bad=1; }; done
 [ "$bad" = 0 ] || exit 1
 if [ -n "${1:-}" ]; then step "screens ~ $1 (THROTTLE=4)"; THROTTLE=4 npx playwright test -c screens/playwright.config.ts --grep "$1" 2>&1 | tail -3; fi
+# cloud_54 T7 (RETRO cloud_52 (a)): GitHub's runner draws the system font a fifth wider than ours - a long word broke at 320 px / 200 % there only.
+# The same tests with ITS face (scripts/fonts_runner.conf), whenever this push touches what a person sees; NO_FONT=1 = said by hand (nothing drawn changed)
+if [ -z "${NO_FONT:-}" ] && ! git diff --quiet "$(git rev-parse -q --verify '@{u}' || git merge-base HEAD origin/main)" HEAD -- src screens index.html package-lock.json; then
+  step "320 px / 200 % in the runner's face"
+  FONTCONFIG_FILE="$PWD/scripts/fonts_runner.conf" npx playwright test -c screens/playwright.config.ts --trace off --grep '320.*200' > "$TMP/font.full" 2>&1 || { grep -E '^ +[0-9]+\) |Error:|✘' "$TMP/font.full" | head -40; echo "pre-flight FAIL: the runner's face"; exit 1; }
+  grep -E '^ +[0-9]+ (passed|skipped|flaky)' "$TMP/font.full"
+fi
 printf '\npre-flight PASS %s %s%s\n' "$(date -u +%FT%TZ)" "$(git rev-parse --short HEAD)" "$([ -n "$(git status --porcelain)" ] && echo ' +dirty')"

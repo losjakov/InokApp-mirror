@@ -1,4 +1,4 @@
-import { IonButton, IonButtons, IonIcon, IonContent, IonHeader, IonItem, IonLabel, IonList, IonModal, IonRange, IonSelect, IonSelectOption, IonTitle, IonToggle, IonToolbar } from '@ionic/react';
+import { IonButton, IonIcon, IonItem, IonLabel, IonList, IonRange, IonSelect, IonSelectOption, IonToggle } from '@ionic/react';
 import { useEffect, useState } from 'react';
 import type { FacetValue, Facets, Filters, NamedRow } from '@/data/repo/types';
 import { getFacets } from '@/data/repo/monasteries';
@@ -7,6 +7,7 @@ import { useApp } from '@/state/AppContext';
 import { EMPTY_FILTERS, clearOne, countFor, type FilterKey, type FilterState, type ListContext } from '@/data/repo/filterState';
 import { closeCircle } from 'ionicons/icons';
 import { tCount } from '@/i18n';
+import { FormSheet } from './FormSheet';
 
 interface Props {
   open: boolean;
@@ -23,23 +24,19 @@ const RADII = [5, 10, 25, 50, 100, 200];
 /** Filters = the site's /map/ facet set (values from the export, labels from the dictionary) + «has stream» + «near me».
  *  DEPENDENT as /monasteries/ (A-13): after every change the other lists are recounted from the DB for the draft; a value
  *  with no house is not offered, every value shows its count, so an impossible combination cannot be chosen. */
-export function FilterSheet(props: Props) {
-  // D33: no focusable drag handle — Ionic's modal sends its own focus to the handle (onModalFocus) while a select's popover,
-  // still dismissing, traps focus back: the two recursed (RangeError ×25). The sheet still drags by its header.
-  return (
-    <IonModal isOpen={props.open} onDidDismiss={props.onClose} initialBreakpoint={0.9} breakpoints={[0, 0.9, 1]} handle={false} data-testid="filter-sheet">
-      {props.open && <SheetBody {...props} />}
-    </IonModal>
-  );
-}
-
-function SheetBody({ onClose, value, onApply, hasPosition, ctx }: Props) {
+/** cloud_54 T1 (A-314): a user of THE sheet (FormSheet: the grip, the drag by the head, the fixed head and foot). Never Ionic's own drag handle:
+ *  D33 - the modal sent its focus to it while a select's popover, still dismissing, trapped focus back; the two recursed (RangeError ×25).
+ *  «Закрити», the drag, a tap outside, Back = the list as it was; only «Показати» applies the draft. */
+export function FilterSheet({ open, onClose, value, onApply, hasPosition, ctx }: Props) {
   const { db, fts, t, lang, dict } = useApp();
   const [v, setV] = useState<FilterState>(value);
   const [facets, setFacets] = useState<Facets | null>(null);
   const [count, setCount] = useState<number | null>(null);
-  useEffect(() => { getFacets(db, v.filters).then(setFacets); }, [db, v.filters]);
-  useEffect(() => { let on = true; countFor(db, fts, v, ctx).then((n) => on && setCount(n)); return () => { on = false; }; }, [db, fts, v, ctx]);
+  // every opening begins with the list's own filters (a draft left without «Показати» is forgotten)
+  const [was, setWas] = useState(false);
+  if (open !== was) { setWas(open); if (open) { setV(value); setCount(null); } }
+  useEffect(() => { if (!open) return; let on = true; void getFacets(db, v.filters).then((f) => { if (on) setFacets(f); }); return () => { on = false; }; }, [db, v.filters, open]);
+  useEffect(() => { if (!open) return; let on = true; void countFor(db, fts, v, ctx).then((n) => { if (on) setCount(n); }); return () => { on = false; }; }, [db, fts, v, ctx, open]);
   const col = new Intl.Collator(lang, { sensitivity: 'base' });
   const set = (patch: Partial<Filters>) => setV((s) => ({ ...s, filters: { ...s.filters, ...patch } }));
   // A-21(в): a chosen filter gets its own «×» — it clears THAT filter only, the other lists recount at once (A-13)
@@ -71,17 +68,15 @@ function SheetBody({ onClose, value, onApply, hasPosition, ctx }: Props) {
     </IonItem>
   );
   return (
-    <>
-      <IonHeader>
-        <IonToolbar>
-          <IonTitle>{t('monasteries.filters')}</IonTitle>
-          <IonButtons slot="end">
-            <IonButton onClick={() => setV(EMPTY_FILTERS)}>{t('monasteries.reset')}</IonButton>
-          </IonButtons>
-        </IonToolbar>
-      </IonHeader>
-      <IonContent>
-        {facets && <IonList data-testid="filter-list">
+    // it opens WITH its rows (the first time a moment later: they come from the DB) - never grows under the finger
+    <FormSheet open={open && !!facets} onClose={onClose} title={t('monasteries.filters')} testId="filter-sheet" act={{ word: t('monasteries.reset'), on: () => setV(EMPTY_FILTERS), testId: 'filters-reset' }}
+      footMain foot={<>
+        <IonButton className="filter__close" fill="outline" onClick={onClose} data-testid="filters-close">{t('common.close')}</IonButton>
+        <IonButton className="filter__apply" disabled={count === 0} data-testid="filters-apply" onClick={() => { onApply(v); onClose(); }}>
+          {count == null ? t('monasteries.apply') : count === 0 ? t('monasteries.show_none') : tCount(t, lang, 'monasteries.show', count)}
+        </IonButton>
+      </>}>
+        {facets && <IonList className="filter__list" data-testid="filter-list">
           {coded(facets.types, v.filters.type, 'type', dict.facet_type ?? t('monasteries.filters'), 'type_')}
           {coded(facets.object_types, v.filters.object_type, 'object_type', dict.facet_object_type ?? '', 'object_type_')}
           {coded(facets.subordinations, v.filters.subordination, 'subordination', dict.facet_subordination ?? '', 'subordination_')}
@@ -122,12 +117,6 @@ function SheetBody({ onClose, value, onApply, hasPosition, ctx }: Props) {
             </IonSelect>
           </IonItem>
         </IonList>}
-        <div className="ion-padding">
-          <IonButton expand="block" disabled={count === 0} data-testid="filters-apply" onClick={() => { onApply(v); onClose(); }}>
-            {count == null ? t('monasteries.apply') : count === 0 ? t('monasteries.show_none') : tCount(t, lang, 'monasteries.show', count)}
-          </IonButton>
-        </div>
-      </IonContent>
-    </>
+    </FormSheet>
   );
 }

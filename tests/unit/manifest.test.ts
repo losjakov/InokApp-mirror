@@ -27,6 +27,11 @@ describe('Android manifest - the phone name (A-69) and the permissions (N5)', ()
       expect(MAN).toMatch(new RegExp(`<uses-permission android:name="android\\.permission\\.${p}" tools:node="remove" />`));
     expect(readFileSync('capacitor.config.ts', 'utf8')).not.toMatch(/biometric/i);
   });
+  it('A-316 (2): the approximate place alone - the exact permission is removed, the release check refuses it', () => {
+    expect(MAN).toContain('<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />');
+    expect(MAN).toContain('<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />');
+    expect(readFileSync('scripts/release_check.py', 'utf8')).toMatch(/FORBIDDEN_PERMS = .*'ACCESS_FINE_LOCATION'/);
+  });
   it('A-76: ONE autoVerify App Links filter - https://inok.info, the three article sections and /monasteries/; the router opens what it names', () => {
     const activity = MAN.match(/<activity[\s\S]*?<\/activity>/)?.[0] ?? '';
     const filters = activity.match(/<intent-filter[^>]*>[\s\S]*?<\/intent-filter>/g) ?? [];

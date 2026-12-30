@@ -10,6 +10,7 @@ A file of the set in git that the line-up does not name - and no new shot of the
 `<root>/retired/<lang>/<set>/` (it stays in git). A set whose shots are not all given is left as it is (its line says SKIPPED).
 `history|<file>|<set>|<NN-name>` = the /app/versions/ frames (uk), half size, into store/history/frames/ + manifest.json (alt from
 store/history/frames/alt_1025.json). --check: the line-up only (no files).
+`--history <version> <dir>` = the pictures of ONE version alone, from the walks (cloud_54: no store shoot): <dir>/<key>-<android|iphone>.png.
 A set with a fault line of its shoot (store_png.py --nav-fails) is REFUSED. `--keep <lang>/<set>/<NN-name>:<reason>` (CD S402) = ONE named
 frame whose fault lines are excused because its COMMITTED file stays (not the shot); refused when the reason is empty, the committed file is
 missing or no fault line names that exact file - every other line of the set still refuses it.
@@ -151,7 +152,41 @@ def history(rows, shots):
     return out
 
 
+def history_dir(version, src):
+    """cloud_54 (SPEC §7.3): the pictures of ONE version, shot by the walks: <src>/<key>-<android|iphone>.png -> store/history/frames/ (half size) +
+    manifest.json, the words of alt_<version digits>.json. All of them or nothing: a key without its two pictures or its words = refused."""
+    d = os.path.join(ROOT, 'store', 'history', 'frames')
+    dash = version.replace('.', '-')
+    alt = {k: v for k, v in json.load(open(os.path.join(d, 'alt_%s.json' % version.replace('.', '')), encoding='utf-8')).items() if k != 'about'}
+    want = ['%s-%s' % (k, s) for k in alt for s in ('android', 'iphone')]
+    got = sorted(f[:-4] for f in os.listdir(src) if f.endswith('.png'))
+    if sorted(want) != got or not all(sorted(v) == ['en', 'ru', 'uk'] and all(v.values()) for v in alt.values()):
+        raise SystemExit('history %s: REFUSED - wanted %s, given %s' % (version, sorted(want), got))
+    from PIL import Image  # after the refusals: the unit tests of the release build have no Pillow (CD S406 Q9)
+    man_path = os.path.join(d, 'manifest.json')
+    man = json.load(open(man_path, encoding='utf-8'))
+    out = []
+    for key in want:
+        im = Image.open(os.path.join(src, key + '.png')).convert('RGB')
+        w, h = im.size
+        name = '%s-%s.png' % (dash, key)
+        im.resize((w // 2, h // 2), Image.LANCZOS).save(os.path.join(d, name), optimize=True)
+        entry = {'version': version, 'key': key, 'file': name,
+                 'source': 'the walk of %s on the %s (%dx%d, uk), whole frame, %d -> %d px by scripts/store_assemble.py --history' % (
+                     version, 'emulator' if key.endswith('android') else 'iOS simulator', w, h, w, w // 2),
+                 'crop': [0, 0, w, h], 'size': [w // 2, h // 2], 'alt': alt[key.rsplit('-', 1)[0]]}
+        man = [e for e in man if e.get('file') != name] + [entry]
+        out.append('history %s: %dx%d -> %dx%d' % (name, w, h, w // 2, h // 2))
+    with open(man_path, 'w', encoding='utf-8') as f:
+        json.dump(man, f, ensure_ascii=False, indent=1)
+        f.write('\n')
+    return out
+
+
 def main(a):
+    if a[:1] == ['--history'] and len(a) == 3:
+        print('\n'.join(history_dir(a[1], a[2])))
+        return 0
     sets, hist = lineup()
     bad = check(sets, hist)
     for b in bad:

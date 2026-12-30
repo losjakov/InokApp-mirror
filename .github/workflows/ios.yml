@@ -17,6 +17,10 @@ on:
         description: 'Upload the signed build to TestFlight (its build number must be new for Apple)'
         type: boolean
         default: false
+      frames:
+        description: 'Shoot the App Store sets (three Macs)'
+        type: boolean
+        default: false
 concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: "${{ !contains(github.event.head_commit.message, ': release: v') }}" # a release snapshot's upload is never cancelled
@@ -33,7 +37,7 @@ jobs:
   # remote hand (VITE_SIM_DRIVER=1, src/app/simDriver.ts) and may call http://localhost. The TestFlight upload waits for EVERY job of
   # this matrix: one red / cancelled job = no upload (A-124).
   simulator:
-    if: ${{ !github.event.repository.private && !contains(github.event.head_commit.message, '[android-only]') }}
+    if: ${{ !github.event.repository.private && !contains(github.event.head_commit.message, '[android-only]') && !contains(github.event.head_commit.message, '[xcode27]') }}
     runs-on: macos-26
     timeout-minutes: 180 # cloud_50: + the a3_cloud50 steps - the newest iPhone walk reached its last third at 84 min and was cancelled at 120 (ios 49325851568); cloud_41: 90 cancelled the newest iPad walk (ios 44251885403)
     strategy:
@@ -58,9 +62,10 @@ jobs:
         with: { runtime: '${{ matrix.runtime }}', device: '${{ matrix.device }}', task: '${{ matrix.task }}' }
 
   # cloud_39 (A-127): the App Store set (the newest iOS, the LIVE export; exits 1 unless whole and checked) - its OWN job, OUTSIDE the
-  # A-124 lock (never in `testflight`'s needs): its result is read and written in the REPORT; the same code as the ring (ios-sim-run).
+  # A-124 lock (never in `testflight`'s needs): its result is read and written in the REPORT; the same code as the ring (ios-sim-run). cloud_54
+  # (A-316 (1)): only when a version shoots - the snapshot's subject carries «[frames]», or a manual run with `frames` (three Macs spared)
   appstore:
-    if: ${{ !github.event.repository.private && !contains(github.event.head_commit.message, '[android-only]') }}
+    if: ${{ !github.event.repository.private && (contains(github.event.head_commit.message, '[frames]') || inputs.frames) }}
     runs-on: macos-26
     timeout-minutes: 150 # cloud_41: the language reboots per frame language (NOTE 7); 90 cancelled the 6.3-inch job (ios 44251885403)
     strategy:
@@ -124,7 +129,7 @@ jobs:
 
   # the Release archive WITHOUT signing (green whenever the code builds) + the size of the app
   archive:
-    if: ${{ !github.event.repository.private && !contains(github.event.head_commit.message, '[android-only]') }}
+    if: ${{ !github.event.repository.private && !contains(github.event.head_commit.message, '[android-only]') && !contains(github.event.head_commit.message, '[xcode27]') }}
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -151,10 +156,31 @@ jobs:
   # the SIGNED archive by the App Store Connect API key (cloud-managed signing), exported as a signed IPA (proof), or UPLOADED to
   # TestFlight on the release snapshot / a manual run with `upload`. A refusal by Apple is written as it comes (REPORT / QUESTIONS),
   # never worked around - and it never turns the unsigned archive red (its own job).
+  # cloud_54 T9 (SPEC §9) - PROOF ONLY: does the app build with Xcode 27 (Apple takes only its SDK from April 2027) and walk on its newest iPhone?
+  # Runs on a snapshot whose subject carries «[xcode27]»; that run skips the ring, the archive and the signed job, so it can upload nothing.
+  xcode27:
+    if: ${{ !github.event.repository.private && contains(github.event.head_commit.message, '[xcode27]') }}
+    runs-on: xcode-27
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/ios-setup
+        with: { google_plist_b64: '${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}' }
+      - name: Release archive, NOT signed + every warning of the new compiler
+        run: |
+          set -o pipefail; O=ios-out/xcode27; mkdir -p "$O"; xcodebuild -version | tee "$O/xcode.txt"
+          rc=0; xcodebuild -project "$PROJECT" -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/unsigned.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO MARKETING_VERSION="$V" CURRENT_PROJECT_VERSION="$C" archive > "$RUNNER_TEMP/unsigned.log" 2>&1 || rc=$?
+          grep -E '(warning|error): ' "$RUNNER_TEMP/unsigned.log" | sed "s|$PWD/||" | sort | uniq -c | sort -rn > "$O/warnings.txt" || true
+          echo "Xcode 27 archive: exit $rc, $(wc -l < "$O/warnings.txt" | tr -d ' ') different warnings / errors" | tee -a "$O/xcode.txt" "$GITHUB_STEP_SUMMARY"; head -40 "$O/warnings.txt"; exit $rc
+      - uses: ./.github/actions/ios-sim-run
+        if: always()
+        with: { runtime: newest, device: iphone, task: walk }
+
   # A-124 (standing): it RUNS after the whole simulator ring (`needs`) and always signs (the proof), but it UPLOADS only when every
   # simulator job of THIS run is green (needs.simulator.result == 'success') AND the run is a release snapshot (or a manual `upload`).
   testflight:
-    if: ${{ always() && !github.event.repository.private && !contains(github.event.head_commit.message, '[android-only]') }}
+    if: ${{ always() && !github.event.repository.private && !contains(github.event.head_commit.message, '[android-only]') && !contains(github.event.head_commit.message, '[xcode27]') }}
     needs: [simulator]
     runs-on: macos-26
     timeout-minutes: 60

@@ -23,9 +23,9 @@ describe('reader settings', () => {
     expect(keyOf('uk', true)).toBe('uk');
   });
   it('every choice survives a restart (closing / an update); a broken value = its default; the second text never = the first', async () => {
-    await saveReader({ text: 'cs', second: 'uk', size: 5, ground: 'sepia', civil: true, spacing: 'more', numbers: false, stress: true, byVerse: false, awake: true, readingOnly: false }, 'uk');
+    await saveReader({ text: 'cs', second: 'uk', size: 5, ground: 'sepia', civil: true, spacing: 'more', numbers: false, stress: true, byVerse: false, readingOnly: false }, 'uk');
     resetReaderMemory();
-    expect(await loadReader('uk')).toEqual({ text: 'cs', second: 'uk', size: 5, ground: 'sepia', civil: true, spacing: 'more', numbers: false, stress: true, byVerse: false, awake: true, readingOnly: false });
+    expect(await loadReader('uk')).toEqual({ text: 'cs', second: 'uk', size: 5, ground: 'sepia', civil: true, spacing: 'more', numbers: false, stress: true, byVerse: false, readingOnly: false });
     store.set('reader.v1', '{"size": 99, "second": "uk", "text": "uk", "ground": "pink"');
     resetReaderMemory();
     expect(await loadReader('en')).toEqual(readerDefaults('en'));

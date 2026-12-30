@@ -43,6 +43,7 @@ import { useLocation } from 'react-router-dom';
 import { useManifestQuiet } from '@/components/bible/useBible';
 import { bookNames, unsaidRefs } from '@/state/readAloudRefs';
 import { useReadAloud, type ReadDoc } from '@/state/readAloud';
+import { useAwake } from '@/state/useAwake';
 import { getSaved, refreshSaved } from '@/data/repo/reading';
 
 /** R-29 (D52): a read's fresh numbers onto the shown article (stars, votes, «Коментарі · N»). */
@@ -108,6 +109,7 @@ export function ArticleView({ id }: { id: number }) {
     setDoc(bl.length > 1 ? { key: `a${a.id}`, home: `/articles?id=${a.id}`, title: a.title, lang, paras: bl.map((x) => x.text), unit: 'para' } : null);
   }, [a, lang, unsaid]);
   useReadable(doc, root, home, () => !!qnav);
+  useAwake(home); // A-309: the screen stays on while the publication is read or listened to
   useArticleQuotes(a, root); // cloud_49 T19 / T21
   if (a === undefined) return <div className="empty"><Busy /></div>;
   if (!a && fail) return (

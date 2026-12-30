@@ -66,7 +66,7 @@ shot_frame() { # file name path ready steps
   demo_all; sleep 2
   node "$NAVJS" drawn >> "$S/nav.txt" 2>&1 || echo "NOT DRAWN $f" >> "$S/nav.txt"   # D61: MapLibre `idle`, never a timer
   v=$(waitcheck photos ok 30) || echo "PHOTOS FAIL $f: $v" >> "$S/nav.txt"         # A-122: every picture in view loaded
-  case "$steps" in *do:parallels*) want=dialog;; esac   # cloud_52: that frame IS its sheet, open - and nothing beside it
+  case "$steps" in *do:parallels*|*do:newBookmark55*) want=dialog;; esac   # cloud_52: that frame IS its sheet, open - and nothing beside it
   v=$(waitcheck overlays "$want" 20) || echo "OVERLAY FAIL $f: $v" >> "$S/nav.txt"    # A-68 / A-122: nothing over the frame
   # cloud_52 T13a (FRAMES §4): the frame's own state (the button of the bar marked, what the screen must show); a screen with no `state:` = no line
   if grep -qE "^  '?${name#*-}'?: state\(|[ ,]'?${name#*-}'?: state\(" "$ROOT/scripts/store_checks.mjs"; then v=$(waitcheck "state:${name#*-}" ok 8) || echo "STATE FAIL $f: $v" >> "$S/nav.txt"; echo "state $f: $v" >> "$S/demo.txt"; fi
@@ -99,7 +99,7 @@ shot_frame() { # file name path ready steps
     echo "raLead after the shot $f: $v, $s2" >> "$S/demo.txt"; [ "$v|$s2" = "ok|playing" ] || echo "RA LEAD FAIL $f: after the shot $v, $s2" >> "$S/nav.txt";; esac
   # each verdict its own variable (CD S402: the crash verdict overwritten by cleanTop deleted every frame)
   # what the frame changed is put back before the next one: the sheet closed, the marks «Я тут був» taken off
-  case "$steps" in *do:parallels*) node "$NAVJS" "do" closeSheet >> "$S/nav.txt" 2>&1 || echo "STEP FAIL $f: do:closeSheet" >> "$S/nav.txt";; *do:visitLavras*) node "$NAVJS" "do" unvisitLavras >> "$S/nav.txt" 2>&1 || echo "STEP FAIL $f: do:unvisitLavras" >> "$S/nav.txt";; esac
+  case "$steps" in *do:parallels*|*do:newBookmark55*) node "$NAVJS" "do" closeSheet >> "$S/nav.txt" 2>&1 || echo "STEP FAIL $f: do:closeSheet" >> "$S/nav.txt";; *do:visitLavras*) node "$NAVJS" "do" unvisitLavras >> "$S/nav.txt" 2>&1 || echo "STEP FAIL $f: do:unvisitLavras" >> "$S/nav.txt";; esac
   [ "$crash" = none ] || rm -f "$f"   # E11: a crash frame is not kept (the set is then short: store_png.py says FAIL)
 }
 
@@ -156,4 +156,21 @@ store_summary() {
     echo "${w%%:*}: $(grep -cE "^(${w#*:})" "$S/nav.txt" 2>/dev/null || true)"
   done
   echo "on air at the minute of the frames: $(grep '^live on air' "$S/demo.txt" | sed 's/.*: //' | tr '\n' ' ')"
+}
+
+# cloud_54 T7 (SPEC §7.3): the three pictures of 1.0.26 for /app/versions/ (uk, light), shot by the walk itself (emu_1026.sh, ios_sim_tour.sh);
+# the caller has set the language, the theme and the soft questions. <dir>/<key>.png; prints what is wrong, 1 = some frame is not clean
+versions_1026() { # dir
+  local line key path ready steps n0 bad="" k
+  mkdir -p "$1"
+  for line in 'letters|/bible/mt/5|[data-testid="bible-chapter"] [data-v="3"]|do:seedQuotes;do:seedBookmarks55;do:readerFrame' \
+    'cancel|/bible/mt/5|[data-testid="bible-chapter"] [data-v="5"]|do:newBookmark55' 'awake|/more/settings|[data-testid="more-awake"]|do:awakeRow'; do
+    IFS='|' read -r key path ready steps <<< "$line"
+    for k in 1 2; do # a fault of the machine = the frame once more; twice = said
+      n0=$(wc -l < "$S/nav.txt" 2>/dev/null || echo 0)
+      shot_frame "$1/$key.png" "$key" "$path" ".ion-page:not(.ion-page-hidden) $ready" "$steps"
+      bad=$(tail -n "+$((n0 + 1))" "$S/nav.txt" | grep -E '^(MISSING|NOT DRAWN|[A-Z ]*FAIL)' | head -2 | tr '\n' ';'); [ -n "$bad" ] || break
+    done
+    if [ -n "$bad" ] || [ ! -s "$1/$key.png" ]; then echo "$key: ${bad:-no picture}"; return 1; fi
+  done
 }

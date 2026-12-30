@@ -16,6 +16,7 @@ import android.util.Log;
  * `am broadcast -f 32 -n info.inok.helper/.ActReceiver --es act focus --ei ms 3000`: the focus a message's sound takes (NotificationPlayer:
  * GAIN_TRANSIENT_MAY_DUCK), held for `ms`, given back. `--es act place --ei ms 40000`: the network provider answers with a place in Kyiv once a
  * second (the shell first allows it: `appops set info.inok.helper android:mock_location allow`).
+ * `--es act gps`: a listener on the GPS, so that the place of `adb emu geo fix` is taken by the system at all (the Play services then know one).
  */
 public class ActReceiver extends BroadcastReceiver {
     @Override public void onReceive(final Context c, final Intent i) {
@@ -23,7 +24,7 @@ public class ActReceiver extends BroadcastReceiver {
         new Thread(() -> {
             try {
                 long ms = Math.min(50_000, i.getIntExtra("ms", 3000));
-                if ("place".equals(i.getStringExtra("act"))) place(c, ms); else focus(c, ms);
+                if ("place".equals(i.getStringExtra("act"))) place(c, ms); else if ("gps".equals(i.getStringExtra("act"))) gps(c, ms); else focus(c, ms);
             } catch (Exception e) { Log.w("InokHelper", String.valueOf(e)); } finally { end.finish(); }
         }).start();
     }
@@ -36,6 +37,14 @@ public class ActReceiver extends BroadcastReceiver {
         Log.i("InokHelper", "focus asked: " + a.requestAudioFocus(r) + " (1 = granted) for " + ms + " ms");
         Thread.sleep(ms);
         Log.i("InokHelper", "focus given back: " + a.abandonAudioFocusRequest(r));
+    }
+
+    private static void gps(Context c, long ms) throws InterruptedException {
+        LocationManager m = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
+        android.location.LocationListener l = x -> Log.i("InokHelper", "gps: a place, " + Math.round(x.getAccuracy()) + " m");
+        m.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, l, android.os.Looper.getMainLooper());
+        Thread.sleep(ms);
+        m.removeUpdates(l);
     }
 
     private static void place(Context c, long ms) throws InterruptedException {

@@ -45,7 +45,7 @@ storm storm-fine
 fresh "$B/place-coarse.apk" ACCESS_COARSE_LOCATION; say "place-coarse: fine declared: $(adb shell dumpsys package "$PKG" | grep -c ACCESS_FINE_LOCATION)"
 near silent; judge silent-coarse "$([ "$SAME" = yes ] && [ -n "$NEAR" ] && [ "$NEAR" != none ] && echo 1)" "no provider answers: «$NEAR»; the same process: $SAME; crashes: $(crashes)"
 adb shell am broadcast -f 32 -n info.inok.helper/.ActReceiver --es act place --ei ms 50000 > /dev/null 2>&1; sleep 2
-near answered; judge place-coarse "$([ "$SAME" = yes ] && echo "$NEAR" | grep -qE '[0-9] (км|km)' && echo 1)" "the network provider answers: «$NEAR»; the same process: $SAME; crashes: $(crashes)"
+near answered; judge place-coarse "$([ "$SAME" = yes ] && echo "$NEAR" | grep -qE '[0-9] (км|km)' && ! echo "$NEAR" | grep -qE '[0-9][.,][0-9]' && echo 1)" "the network provider answers: «$NEAR»; the same process: $SAME; crashes: $(crashes)"
 storm storm-coarse
 if [ -f "$B/androidTest/debug/app-debug-androidTest.apk" ]; then bash "$ROOT/scripts/emu_old_android.sh" "$OUT" || RED="$RED instrumented"; fi
 adb logcat -d 2>/dev/null | grep -aE 'InokHelper|InokPlace|Location|FATAL|AndroidRuntime' | tail -300 > "$OUT/logcat_filtered.txt"

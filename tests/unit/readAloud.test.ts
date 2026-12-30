@@ -55,7 +55,7 @@ describe('T16 test recordings (A-231 (1)) - inputs and the monotonic rule', () =
     const sw = readFileSync('ios/App/App/InokSpeechPlugin.swift', 'utf8');
     expect(sw).not.toMatch(/try\? (self\.)?engine\.start\(\)/);
     expect(sw.match(/engine\.start\(\)/g)).toHaveLength(1); // only inside startIfLinked, after `guard linked != nil`
-    expect(sw).toMatch(/guard linked != nil else \{ return \}\n\s+if !engine\.isRunning \{ do \{ try engine\.start\(\) \}/);
+    expect(sw).toMatch(/guard linked != nil else \{ return \}\n\s+if !engine\.isRunning \{\n\s+do \{ try engine\.start\(\) \}/);
   });
   it('Android: the media keys are handled by the session itself (RUN CARD 5: routed to us, not acted on)', () => {
     const j = readFileSync('android/app/src/main/java/info/inok/app/ReadAloudService.java', 'utf8');
@@ -72,5 +72,27 @@ describe('CD S406 (2): a failed step\'s one retry is per step, not per number', 
     expect(j).toMatch(/private void to\(int i\) \{ index = [^}]*retried = -1; \}/);
     const rest = j.replace(/private void to\(int i\) \{[^}]*\}/, '');
     expect(rest).not.toMatch(/\bindex\s*(=|\+\+|\+=)(?!=)/);
+  });
+  // cloud_54 (A-308 I1 - I4, A-309 S7): the iPhone's buffers go on from the very place after a pause (nothing said anew); the audio service's own
+  // events never leave «playing» in silence, and the person's pause during a call is final. The Android half of «goes on» = SpeechCutTest (JUnit).
+  it('iPhone: a pause keeps the buffers, a changed output / a reset service / a dead engine never play in silence', () => {
+    const sw = readFileSync('ios/App/App/InokSpeechPlugin.swift', 'utf8');
+    const f = (name: string) => sw.slice(sw.indexOf(`func ${name}(`), sw.indexOf('func ', sw.indexOf(`func ${name}(`) + 5));
+    expect(f('doPause')).toContain('player.pause()');
+    expect(f('doPause')).not.toMatch(/stop\(|gen \+= 1/);
+    expect(f('doPause')).toMatch(/pausedByInterruption = false; guard/);
+    expect(f('doResume')).toMatch(/if !again && \(scheduled > played \|\| !written\) \{ startIfLinked\(\)/);
+    expect(f('interrupted')).toMatch(/self\.doPause\(\); self\.pausedByInterruption = true/);
+    expect(f('interrupted')).toContain('.shouldResume');
+    expect(sw).toContain('.AVAudioEngineConfigurationChange');
+    expect(sw).toContain('mediaServicesWereResetNotification');
+    expect(f('startIfLinked')).toMatch(/catch \{[^]*tell\("paused"\)/);
+  });
+  it('Android: a resume goes on from the sentence of the word said last, a new step forgets it', () => {
+    const j = readFileSync('android/app/src/main/java/info/inok/app/Speech.java', 'utf8');
+    expect(j).toMatch(/onRangeStart\(String id, int start, int end, int frame\)/);
+    expect(j).toMatch(/SpeechCut\.sentenceStart\(p, spot\)/);
+    expect(j).toMatch(/private void to\(int i\) \{[^}]*spot = -1/);
+    expect(j).toContain('goes on from'); // the device check S7 reads it
   });
 });

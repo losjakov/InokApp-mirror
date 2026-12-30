@@ -1,7 +1,8 @@
 import type { Lang } from '@/i18n';
+import type { Distance } from '@/data/search/geo';
 
-/** One row of `monastery` as the screens use it (fields in all three languages; pick with `field()`). */
-export interface MonasteryRow {
+/** One row of `monastery` as the screens use it (fields in all three languages; pick with `field()`); `Distance` is filled by the repo when the user's position is known. */
+export interface MonasteryRow extends Distance {
   code: number;
   site_url: string;
   name_uk: string; name_ru: string | null; name_en: string | null;
@@ -40,8 +41,6 @@ export interface MonasteryRow {
   oblast_uk?: string | null; oblast_ru?: string | null; oblast_en?: string | null;
   /** A-140: the parent house's own name (LEFT JOIN on parent_code) — «↳ <parent>» */
   parent_uk?: string | null; parent_ru?: string | null; parent_en?: string | null;
-  /** filled by the repo when the user's position is known */
-  distance_km?: number;
 }
 
 type L3<K extends string> = `${K}_uk` | `${K}_ru` | `${K}_en`;
@@ -52,7 +51,7 @@ export type MonasteryListRow = Omit<MonasteryRow, L3<'head_document' | 'founded'
 /** PLAN item 6 (cloud_10): what a MAP needs of a house — the marker (place, icon), its label and the lavra split; nothing of the list's texts.
  *  316 houses: 1 082 173 b as list rows → the map points (measured on the live export, tests/unit/mapPoints.test.ts). */
 export type MapPoint = Pick<MonasteryListRow, 'code' | 'lat' | 'lon' | 'object_type' | 'subordination' | 'type' | 'has_stream'
-  | 'name_uk' | 'name_ru' | 'name_en' | 'town_uk' | 'town_ru' | 'town_en'> & { distance_km?: number };
+  | 'name_uk' | 'name_ru' | 'name_en' | 'town_uk' | 'town_ru' | 'town_en'> & Distance;
 export const MAP_POINT_COLS = ['code', 'lat', 'lon', 'object_type', 'subordination', 'type', 'has_stream', 'name_uk', 'name_ru', 'name_en', 'town_uk', 'town_ru', 'town_en'] as const;
 
 /** «Київська» + the dictionary's «Єпархія» → «Київська єпархія» (ONE rule for the list row, the streams and the eparchy screens). */

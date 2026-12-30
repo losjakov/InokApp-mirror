@@ -59,11 +59,11 @@ jobs:
       # this tree's scripts/emu_writes.sh; APP_ROOT = the tree the steps below build (empty = this one); a tag `kept...` = the same script on THIS build
       # `n26...` = scripts/emu_1026.sh (the device checks of 1.0.26), `place...` = scripts/emu_place.sh (the place without Play services; with `eng` in the tag
       # the emulator offers OpenGL ES 3 and gets a newer engine) - cloud_54
-      # `over21` / `over24` = scripts/emu_over.sh: that old version's build with the person's data, THIS build installed over it (SPEC §5)
-      - name: The old version's tree beside this one (t0 / over24 = v1.0.24, over21 = v1.0.21)
+      # `over21` / `over24` / `over25` = scripts/emu_over.sh: that old version's build with the person's data, THIS build installed over it (SPEC §5)
+      - name: The old version's tree beside this one (t0 = v1.0.24; overNN = v1.0.NN, the tag's own digits)
         if: startsWith(matrix.tag, 't0') || startsWith(matrix.tag, 'over')
         run: |
-          V=v1.0.${{ startsWith(matrix.tag, 'over21') && '21' || '24' }}
+          T='${{ matrix.tag }}'; case "$T" in t0*) V=v1.0.24;; over21*|over24*|over25*) V="v1.0.${T:4:2}";; *) echo "::error::unknown tag $T: which old version?"; exit 1;; esac
           git fetch -q --depth=300 origin main
           SHA=$(git log --format='%H %s' FETCH_HEAD | grep -m1 ": release: $V\$" | cut -d' ' -f1)
           [ -n "$SHA" ] || { echo "::error::no snapshot «release: $V» in the last 300 commits"; exit 1; }
@@ -110,6 +110,11 @@ jobs:
             echo "- place-$w.apk: $("$ANDROID_HOME/build-tools/36.0.0/aapt2" dump permissions "$B/place-$w.apk" | grep -c ACCESS_FINE_LOCATION) line(s) with the fine permission" | tee -a "$INOK_SUMMARY"
           done
           git checkout -- "$M"
+          (cd android && bash ../scripts/ci_step.sh "gradle: the instrumented test" net -- ./gradlew --no-daemon --stacktrace :app:assembleDebugAndroidTest)
+      - name: The instrumented test of PlaceTwice on the new Android too (the job n26 of API 34)
+        if: startsWith(matrix.tag, 'n26') && matrix.api-level == 34
+        run: |
+          cd android && bash ../scripts/ci_step.sh "gradle: the instrumented test" net -- ./gradlew --no-daemon --stacktrace :app:assembleDebugAndroidTest
       - name: Over - THIS build too, in the same job (the same debug key, else Android refuses to install it over the old one)
         if: startsWith(matrix.tag, 'over')
         run: |

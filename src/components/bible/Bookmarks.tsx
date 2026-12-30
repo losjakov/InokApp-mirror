@@ -88,7 +88,7 @@ export function BookmarkSheet({ open, onClose, place, verse, book }: { open: boo
     };
     return (
       <FormSheet open={open} onClose={close} onDone={save} onBack={d.was ? list : undefined} back={t('bookmarks.back_a11y')} title={d.was ? t('bookmarks.edit') : t('bookmarks.new_at', { place: P.at(place) })}
-        testId={d.was ? 'bm-edit' : 'bm-new'} done={t('chron.done')}>
+        testId={d.was ? 'bm-edit' : 'bm-new'} done={t('chron.done')} cancel={t('common.cancel')} onCancel={all.length ? list : close}>
         <BookmarkForm d={d} set={setDraft} scopes={scopes} all={all} onDelete={(b) => void remove(b, close)} />
       </FormSheet>
     );
