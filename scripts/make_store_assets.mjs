@@ -1,21 +1,17 @@
 // make_store_assets.mjs - Google Play's hi-res icon (512x512, 32-bit PNG, full square: Play applies its own mask and shadow) and the
-// feature graphic (1024x500, per listing language: the app's name from src/i18n/<lang>.json) from the ONE brand source (brand.mjs).
-// The icon = the launcher's adaptive icon (the disc colour + the domes at 54/108 of the side), written as a 32-bit PNG WITH alpha, fully
-// opaque (Google asks 32-bit; CD S282 measured the old one 24-bit). The feature graphic (A-68): a WHITE ring concentric with the logo's
-// green disc, radius = the disc's + 6 px, BEHIND the logo (the domes lie over it); «inok.info» in the domes' gold #ffd340, opaque;
-// 24-bit PNG without alpha (Play refuses alpha there). Output: store/graphics/.
+// feature graphic (1024x500, one per listing language) from its page store/graphics/feature-<lang>.html (A-302; the pictures of A-68 / A-139 stay in git, 4ed34cc9).
+// The icon = the launcher's adaptive icon (the disc colour + the domes at 54/108 of the side) from the ONE brand source (brand.mjs), written as a 32-bit PNG WITH
+// alpha, fully opaque (Google asks 32-bit; CD S282 measured the old one 24-bit). The feature graphic: 24-bit PNG without alpha (Play refuses alpha there).
+// Output: store/graphics/.
 //   node scripts/make_store_assets.mjs
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import path from 'node:path';
-import { ROOT, bgHex, disc, domes, svg, uri } from './brand.mjs';
+import { ROOT, bgHex, domes, uri } from './brand.mjs';
 
 const OUT = path.join(ROOT, 'store/graphics');
 fs.mkdirSync(OUT, { recursive: true });
-const TOOLBAR = '#0c6486'; // the app's toolbar (src/theme/variables.css --inok-toolbar-bg)
-const GOLD = '#ffd340'; // A-68 b3: the domes' gold (contrast on the toolbar blue ~4.6:1)
-const LOGO = 220, RING = 6; // the logo's side and the white ring beyond the disc, px at 1024 x 500
 const b = await chromium.launch();
 const p = await b.newPage();
 /** A PNG of colour type 6 (8-bit RGBA = «32-bit»), filter 0 on every row. */
@@ -47,14 +43,13 @@ const rgba = await p.evaluate(async (src) => {
   return Array.from(g.getImageData(0, 0, c.width, c.height).data);
 }, rgb);
 fs.writeFileSync(path.join(OUT, 'icon-512.png'), pngRGBA(512, 512, Buffer.from(rgba)));
-const k = LOGO / disc.side, ringR = disc.r * k + RING; // the disc's radius in px at this size + 6 px
+// the feature graphic (A-302): the owner's variant, one self-contained page per language; what must be read stays >= 100 px from the left and right edges
+// (Google Play's search shows only the middle 888 of 1024 px)
+await p.setViewportSize({ width: 1024, height: 500 });
 for (const lang of ['uk', 'ru', 'en']) {
-  const name = JSON.parse(fs.readFileSync(path.join(ROOT, `src/i18n/${lang}.json`), 'utf8'))['app.name'];
-  await shot(`feature-${lang}.png`, 1024, 500, `<div style="width:1024px;height:500px;background:${TOOLBAR};display:flex;align-items:center;gap:48px;padding:0 72px;box-sizing:border-box">
-    <div style="position:relative;width:${LOGO}px;height:${LOGO}px;flex:none">
-      <div style="position:absolute;left:${disc.cx * k - ringR}px;top:${disc.cy * k - ringR}px;width:${2 * ringR}px;height:${2 * ringR}px;border-radius:50%;background:#fff"></div>
-      <img src="${uri(svg)}" style="position:absolute;left:0;top:0;width:${LOGO}px;height:${LOGO}px"></div>
-    <div style="color:#fff;font-size:60px;font-weight:600;line-height:1.15">${name}<div style="font-size:30px;font-weight:400;color:${GOLD};margin-top:18px">inok.info</div></div></div>`);
+  await p.setContent(fs.readFileSync(path.join(OUT, `feature-${lang}.html`), 'utf8'));
+  await p.waitForTimeout(80);
+  await p.screenshot({ path: path.join(OUT, `feature-${lang}.png`) });
 }
 await b.close();
 console.log('store graphics:', fs.readdirSync(OUT).join(' '));

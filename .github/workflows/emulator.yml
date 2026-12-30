@@ -57,6 +57,8 @@ jobs:
       - uses: actions/checkout@v7
       # cloud_52 T0 (A-270): a tag `t0...` = the v1.0.24 BUILD (the mirror's own snapshot «release: v1.0.24», as ios.yml's `t7` takes v1.0.21) under
       # this tree's scripts/emu_writes.sh; APP_ROOT = the tree the steps below build (empty = this one); a tag `kept...` = the same script on THIS build
+      # `n26...` = scripts/emu_1026.sh (the device checks of 1.0.26), `place...` = scripts/emu_place.sh (the place without Play services; with `eng` in the tag
+      # the emulator offers OpenGL ES 3 and gets a newer engine) - cloud_54
       # `over21` / `over24` = scripts/emu_over.sh: that old version's build with the person's data, THIS build installed over it (SPEC §5)
       - name: The old version's tree beside this one (t0 / over24 = v1.0.24, over21 = v1.0.21)
         if: startsWith(matrix.tag, 't0') || startsWith(matrix.tag, 'over')
@@ -93,6 +95,21 @@ jobs:
         working-directory: ${{ env.APP_ROOT || '.' }}
         run: |
           cd android && bash ../scripts/ci_step.sh "gradle: qa + debug APKs" net -- ./gradlew --no-daemon --stacktrace assembleQa assembleDebug
+      # cloud_54 (A-316 (2)): a tag `place...` = the same tree twice, its manifest with and without the fine permission (the test stand only)
+      - name: Place - two builds of this tree, the fine permission declared / the coarse one alone
+        if: startsWith(matrix.tag, 'place')
+        run: |
+          M=android/app/src/main/AndroidManifest.xml; B=android/app/build/outputs/apk; cp "$M" /tmp/manifest.xml
+          sed -i '/ACCESS_FINE_LOCATION/d' /tmp/manifest.xml
+          for w in fine coarse; do
+            cp /tmp/manifest.xml "$M"
+            if [ "$w" = fine ]; then X='<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />'; else X='<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />'; fi
+            sed -i "0,/<uses-permission/s|<uses-permission|$X\n    <uses-permission|" "$M"
+            (cd android && bash ../scripts/ci_step.sh "gradle: the $w build" net -- ./gradlew --no-daemon --stacktrace assembleQa)
+            cp "$B/qa/app-qa.apk" "$B/place-$w.apk"
+            echo "- place-$w.apk: $("$ANDROID_HOME/build-tools/36.0.0/aapt2" dump permissions "$B/place-$w.apk" | grep -c ACCESS_FINE_LOCATION) line(s) with the fine permission" | tee -a "$INOK_SUMMARY"
+          done
+          git checkout -- "$M"
       - name: Over - THIS build too, in the same job (the same debug key, else Android refuses to install it over the old one)
         if: startsWith(matrix.tag, 'over')
         run: |
@@ -125,10 +142,10 @@ jobs:
           # size to 2560MB», heap 576m, 2 cores) and lost adb («device offline») twice; 4096 MB for 35+ (the runner has 16 GB), the rest unchanged
           ram-size: ${{ matrix.api-level >= 35 && '4096M' || '' }}
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics ${{ contains(matrix.tag, 'eng') && '-feature GLESDynamicVersion' || '' }}
           # cloud_29 (A-66): a Play Store image (no root) = the Play Integrity token through our plugin on the qa build (scripts/emu_integrity.sh)
           # cloud_39 (B2): a smoke that lost the DEVICE runs once more after an adb restart (scripts/emu_once_more.sh); a CODE failure never
-          script: bash scripts/emu_once_more.sh screens/emu-${{ matrix.api-level }}-${{ matrix.target }}${{ matrix.tag }} bash scripts/${{ (startsWith(matrix.tag, 't0') || startsWith(matrix.tag, 'kept')) && 'emu_writes.sh' || startsWith(matrix.tag, 'over') && 'emu_over.sh' || (matrix.tag == 'store' || matrix.tag == 'extra') && 'emu_frames.sh' || matrix.target == 'google_apis_playstore' && 'emu_integrity.sh' || 'emulator_smoke.sh' }} ${{ matrix.api-level }}-${{ matrix.target }}${{ matrix.tag }} ${{ startsWith(matrix.tag, 't0') && 'lost' || startsWith(matrix.tag, 'kept') && 'kept' || (matrix.tag == 'store' || matrix.tag == 'extra' || startsWith(matrix.tag, 'over')) && matrix.tag || '' }}
+          script: bash scripts/emu_once_more.sh screens/emu-${{ matrix.api-level }}-${{ matrix.target }}${{ matrix.tag }} bash scripts/${{ (startsWith(matrix.tag, 't0') || startsWith(matrix.tag, 'kept')) && 'emu_writes.sh' || startsWith(matrix.tag, 'over') && 'emu_over.sh' || startsWith(matrix.tag, 'n26') && 'emu_1026.sh' || startsWith(matrix.tag, 'place') && 'emu_place.sh' || (matrix.tag == 'store' || matrix.tag == 'extra') && 'emu_frames.sh' || matrix.target == 'google_apis_playstore' && 'emu_integrity.sh' || 'emulator_smoke.sh' }} ${{ matrix.api-level }}-${{ matrix.target }}${{ matrix.tag }} ${{ startsWith(matrix.tag, 't0') && 'lost' || startsWith(matrix.tag, 'kept') && 'kept' || (matrix.tag == 'store' || matrix.tag == 'extra' || startsWith(matrix.tag, 'over')) && matrix.tag || '' }}
       - name: Verdict (job summary; its FIRST line = OK / INFRA re-run / CODE fix / UNCLASSIFIED, A-87)
         if: always()
         run: |

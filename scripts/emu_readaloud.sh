@@ -7,9 +7,11 @@
 # (4) T16: the TEST recordings of scripts/tts_1022_inputs.json through the app's own engine (InokSpeech.record) -> readaloud/*.wav +
 #     the engine / voice line of each (CD gives them to the owner; nothing is published, nothing enters the app).
 # Output: $OUT/readaloud.txt; its last line = «readaloud ok ...» | «readaloud FAIL:<what> ...».   bash scripts/emu_readaloud.sh <out-dir>
+# cloud_54 (A-308, reports/next_version/READ_ALOUD_BACKGROUND.md §6): `... <out-dir> bg` = the SAME opening, then P1 - P5, P7 with the screen off
+# (about 11 minutes, scripts/emu_1026.sh calls it; the stand's helper app gives the foreign sound) -> $OUT/readaloud_bg.txt, «P<n> ok|RED [facts]»
 set -u
-OUT="${1:?out dir}"; ROOT="$(cd "$(dirname "$0")/.." && pwd)"; PKG=info.inok.app; NAV="$ROOT/scripts/emu_nav.mjs"
-L="$OUT/readaloud.txt"; : > "$L"; D="$OUT/readaloud"; mkdir -p "$D"; RES=ok
+OUT="${1:?out dir}"; MODE="${2:-}"; ROOT="$(cd "$(dirname "$0")/.." && pwd)"; PKG=info.inok.app; NAV="$ROOT/scripts/emu_nav.mjs"
+L="$OUT/readaloud${MODE:+_$MODE}.txt"; : > "$L"; D="$OUT/readaloud"; mkdir -p "$D"; RES=ok
 ev() { local o; o=$(node "$NAV" eval "$1" 2>>"$L") || true; o="${o%%$'\n'*}"; printf '%s\n' "${o#eval: }"; }
 centre() { ev "(() => { const e = Array.from(document.querySelectorAll('$1')).find((x) => !x.closest('.ion-page-hidden') && x.getClientRects().length > 0); if (!e) return 'none';
   e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); const d = devicePixelRatio; return Math.round((r.left + r.width / 2) * d) + ' ' + Math.round((r.top + r.height / 2) * d); })()"; }
@@ -25,9 +27,12 @@ adb shell am start -n "$PKG/.MainActivity" > /dev/null; sleep 6
 V_UK=$(ev "Capacitor.Plugins.InokSpeech.hasVoice({ lang: 'uk' }).then((r) => String(r.ok))"); V_EN=$(ev "Capacitor.Plugins.InokSpeech.hasVoice({ lang: 'en' }).then((r) => String(r.ok))")
 echo "voices: uk=$V_UK en=$V_EN" >> "$L"
 
-adb shell rm -f /sdcard/t17.mp4 > /dev/null 2>&1
-adb shell screenrecord --time-limit 55 /sdcard/t17.mp4 > /dev/null 2>&1 & REC=$!
-sleep 1
+REC=
+if [ "$MODE" != bg ]; then
+  adb shell rm -f /sdcard/t17.mp4 > /dev/null 2>&1
+  adb shell screenrecord --time-limit 55 /sdcard/t17.mp4 > /dev/null 2>&1 & REC=$!
+  sleep 1
+fi
 if [ "$V_UK" = true ]; then
   # the publication opened as a person does (E5 / E7 in emu_select.sh): «Публікації» -> its first row
   node "$NAV" go /articles >> "$L" 2>&1; sleep 4
@@ -38,6 +43,62 @@ else
 fi
 xy=none; for _ in 1 2 3 4 5 6 7 8 9 10; do sleep 2; xy=$(centre '[data-testid=ra-listen]'); [ "$xy" != none ] && [ -n "$xy" ] && break; done
 echo "opened: $WHAT; «Слухати» at: $xy" >> "$L"
+
+if [ "$MODE" = bg ]; then
+  N=0; RED=""
+  judge() { N=$((N + 1)); if [ "$2" = 1 ]; then echo "$1 ok [$3]"; else echo "$1 RED [$3]"; fi | tee -a "$L"; [ "$2" = 1 ] || RED="$RED $1"; }
+  idx() { local b; b=$(bar); case "$b" in *'#'*) echo "${b##*#}";; *) echo -1;; esac; }
+  screen() { adb shell dumpsys power 2>/dev/null | tr -d '\r' | grep -m1 -oE 'mWakefulness=[A-Za-z]+' | cut -d= -f2; }
+  # the locks that keep the phone awake now: «<ours>/<the audio system's>» (P7)
+  locks() { adb shell dumpsys power 2>/dev/null | tr -d '\r' | awk '/^Wake Locks:/{f=1;next} f&&/^$/{exit} f' | grep PARTIAL_WAKE_LOCK > "$D/locks.now"; echo "$(grep -c "$PKG" "$D/locks.now")/$(grep -ciE 'audio' "$D/locks.now")"; }
+  dark() { [ "$(screen)" = Awake ] && { adb shell input keyevent 26; sleep 3; }; }
+  pid() { adb shell pidof "$PKG" | tr -d '\r'; }
+  focused() { adb shell dumpsys audio 2>/dev/null | tr -d '\r' | awk '/Audio Focus stack entries/{f=1;next} f&&/^ *$/{exit} f' | tail -1 | grep -oE 'pack: [^ ]+|gain: [A-Z_]+' | tr '\n' ' '; }
+  sound() { adb shell am broadcast -f 32 -n info.inok.helper/.ActReceiver --es act focus --ei ms "$1" > /dev/null 2>&1; }
+  key() { adb shell cmd media_session dispatch "$1" > /dev/null 2>&1 || adb shell media dispatch "$1" > /dev/null 2>&1; }
+  # playing again and going on: up to 90 s for the next step from index $1 (a paragraph may be long) -> «<session> <index>»
+  going() { local i=-1 _; for _ in $(seq 1 18); do sleep 5; i=$(idx); [ "$i" -gt "$1" ] && break; done; echo "$(session) $i"; }
+  playing_now() { [ "$(session)" = 3 ] || { key play; sleep 4; }; }
+  if [ "$xy" = none ] || [ -z "$xy" ]; then echo "readaloud bg FAIL:no «Слухати» ($WHAT)" | tee -a "$L"; exit 1; fi
+  adb shell svc power stayon false; adb logcat -c 2>/dev/null
+  # shellcheck disable=SC2086
+  adb shell input tap $xy; sleep 8; state "playing"; [ "$(session)" = 3 ] || { echo "readaloud bg FAIL:not playing" | tee -a "$L"; exit 1; }
+  A=$(pid)
+  # P1 + P7: the screen off by the button, 3 minutes
+  adb shell input keyevent 26; sleep 4; I0=$(idx); LK=""; HELD=1; echo "P1 begins: screen=$(screen) index=$I0" >> "$L"
+  for _ in $(seq 1 22); do sleep 8; k=$(locks); LK="$LK $k"; [ "$k" = 0/0 ] && HELD=0; done
+  I1=$(idx); S=$(session); F=$(fgs); judge P1 "$([ "$I1" -gt "$I0" ] && [ "$S" = 3 ] && [ "$F" = isForeground=true ] && [ "$(pid)" = "$A" ] && echo 1)" "screen=$(screen) index $I0 -> $I1 in 3 min, session=$S $F"
+  judge P7-while-playing "$HELD" "locks ours/audio every 8 s:$LK"
+  # P2 (a): a real notification with a sound, by the shell
+  dark; I0=$(idx); adb shell "cmd notification post -S bigtext -t Test inok54 'a message with a sound'" > /dev/null 2>&1
+  W=""; for _ in 1 2 3 4 5 6; do W="$W|$(focused)"; sleep 0.4; done; sleep 9; R=$(going "$I0")
+  judge P2-message "$(set -- $R; [ "$1" = 3 ] && [ "$2" -gt "$I0" ] && [ "$(pid)" = "$A" ] && echo 1)" "focus seen:$W; after: session, index = $R from $I0"
+  # P2 (b): the focus itself, 3 s, by the stand's helper
+  dark; I0=$(idx); sound 3000; sleep 1.5; W="$(focused) session=$(session)"; sleep 8; R=$(going "$I0")
+  judge P2-focus "$(set -- $R; [ "$1" = 3 ] && [ "$2" -gt "$I0" ] && [ "$(pid)" = "$A" ] && echo 1)" "while it sounded: $W; after: session, index = $R from $I0; the app's process $([ "$(pid)" = "$A" ] && echo same || echo ANOTHER)"
+  adb logcat -d 2>/dev/null | grep -aE 'InokSpeech|InokHelper|InokReadAloud|ForegroundServiceStart|FATAL|AndroidRuntime' | tail -40 >> "$L"
+  # P5: the person pauses while the foreign sound lasts - the end of the sound must not start the voice
+  playing_now; dark; sound 8000; sleep 2.5; key pause; sleep 1; W=$(session); sleep 10; S=$(session)
+  judge P5 "$([ "$S" = 2 ] && echo 1)" "paused by the person during the sound: session=$W; 5 s after the sound: session=$S (2 = paused)"
+  # P7: nothing of ours holds the phone 5 s after a pause
+  [ "$S" = 2 ] || { key pause; sleep 6; }
+  k=$(locks); judge P7-after-pause "$([ "${k%%/*}" = 0 ] && echo 1)" "locks ours/audio $k"
+  # P3: Doze, 2 minutes
+  playing_now; dark; I0=$(idx); adb shell "dumpsys battery unplug; dumpsys deviceidle force-idle" 2>&1 | tr -d '\r' | tail -1 >> "$L"
+  sleep 120; I1=$(idx); S=$(session); adb shell "dumpsys deviceidle unforce; dumpsys battery reset" > /dev/null 2>&1
+  judge P3 "$([ "$I1" -gt "$I0" ] && [ "$S" = 3 ] && echo 1)" "Doze 2 min: index $I0 -> $I1, session=$S"
+  # P4: the engine killed in mid-paragraph: either it reads on from there, or it says «paused» - never a run through the text
+  playing_now; dark; E=$(adb shell settings get secure tts_default_synth | tr -d '\r'); [ "$E" = null ] && E=com.google.android.tts
+  I0=$(idx); adb shell am force-stop "$E"; W=""; for _ in 1 2 3 4 5 6; do sleep 4; W="$W $(session)#$(idx)"; done; I1=$(idx); S=$(session)
+  judge P4 "$({ [ "$S" = 2 ] || { [ "$S" = 3 ] && [ $((I1 - I0)) -le 4 ]; }; } && [ "$I1" -ge "$I0" ] && [ "$(pid)" = "$A" ] && echo 1)" "$E stopped at $I0: session#index every 4 s:$W"
+  # S7 (A-309): paused in the middle of a paragraph and resumed - the app's own line says from which character it went on
+  adb shell input keyevent 224; adb shell wm dismiss-keyguard > /dev/null 2>&1; playing_now; sleep 6; key pause; sleep 2; adb logcat -c 2>/dev/null; key play; sleep 4
+  W=$(adb logcat -d -s InokSpeech:I 2>/dev/null | grep -a 'goes on from' | tail -1 | sed 's/.*InokSpeech *: //' | tr -d '\r'); judge S7 "$([ -n "$W" ] && echo 1)" "${W:-no word of the place it went on from}"
+  ev "(document.querySelector('[data-testid=ra-stop]') || { click() {} }).click(), 'stop tapped'" >> "$L"; sleep 6
+  k=$(locks); judge P7-after-stop "$([ "${k%%/*}" = 0 ] && echo 1)" "locks ours/audio $k, session=$(session)"
+  adb logcat -d 2>/dev/null | grep -aE 'InokSpeech|FATAL|AndroidRuntime' | tail -40 >> "$L"
+  echo "readaloud bg: $N checks, red:${RED:- none}" | tee -a "$L"; [ -z "$RED" ]; exit
+fi
 if [ "$xy" != none ] && [ -n "$xy" ]; then
   # shellcheck disable=SC2086
   adb shell input tap $xy; sleep 8; state "playing"

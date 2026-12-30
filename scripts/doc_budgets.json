@@ -70,6 +70,10 @@
     "max_bytes": 16000,
     "note": "cloud_46 24.11.2026: a CLOSED part (CD S335 opened DECISIONS_29 because _28 stood at 15494 b); rulings are never split mid-entry"
   },
+  "ref/DECISIONS_51.md": {
+    "max_bytes": 14500,
+    "note": "CD S533 29.12.2026: a CLOSED part (A-299 ended it at 14351 b; CD S527 opened DECISIONS_52 for A-300)"
+  },
   "ref/DECISIONS_30.md": {
     "max_bytes": 15000,
     "note": "cloud_46 24.11.2026: a CLOSED part (A-182 written at 14462 b; CD S336 opened DECISIONS_31 for A-183)"

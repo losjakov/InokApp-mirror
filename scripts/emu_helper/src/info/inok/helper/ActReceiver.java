@@ -1,0 +1,56 @@
+package info.inok.helper;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.location.Criteria;
+import android.location.Location;
+import android.location.LocationManager;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.os.SystemClock;
+import android.util.Log;
+
+/**
+ * `am broadcast -f 32 -n info.inok.helper/.ActReceiver --es act focus --ei ms 3000`: the focus a message's sound takes (NotificationPlayer:
+ * GAIN_TRANSIENT_MAY_DUCK), held for `ms`, given back. `--es act place --ei ms 40000`: the network provider answers with a place in Kyiv once a
+ * second (the shell first allows it: `appops set info.inok.helper android:mock_location allow`).
+ */
+public class ActReceiver extends BroadcastReceiver {
+    @Override public void onReceive(final Context c, final Intent i) {
+        final PendingResult end = goAsync();
+        new Thread(() -> {
+            try {
+                long ms = Math.min(50_000, i.getIntExtra("ms", 3000));
+                if ("place".equals(i.getStringExtra("act"))) place(c, ms); else focus(c, ms);
+            } catch (Exception e) { Log.w("InokHelper", String.valueOf(e)); } finally { end.finish(); }
+        }).start();
+    }
+
+    private static void focus(Context c, long ms) throws InterruptedException {
+        AudioManager a = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+        AudioFocusRequest r = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+            .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build())
+            .setOnAudioFocusChangeListener(x -> { }).build();
+        Log.i("InokHelper", "focus asked: " + a.requestAudioFocus(r) + " (1 = granted) for " + ms + " ms");
+        Thread.sleep(ms);
+        Log.i("InokHelper", "focus given back: " + a.abandonAudioFocusRequest(r));
+    }
+
+    private static void place(Context c, long ms) throws InterruptedException {
+        LocationManager m = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
+        String n = LocationManager.NETWORK_PROVIDER;
+        try { m.removeTestProvider(n); } catch (Exception ignored) { }
+        m.addTestProvider(n, false, false, false, false, true, true, true, Criteria.POWER_LOW, Criteria.ACCURACY_COARSE);
+        m.setTestProviderEnabled(n, true);
+        Log.i("InokHelper", "place: the network provider stands");
+        for (long end = SystemClock.elapsedRealtime() + ms; SystemClock.elapsedRealtime() < end; Thread.sleep(1000)) {
+            Location l = new Location(n);
+            l.setLatitude(50.4501); l.setLongitude(30.5234); l.setAccuracy(1500);
+            l.setTime(System.currentTimeMillis()); l.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+            m.setTestProviderLocation(n, l);
+        }
+        Log.i("InokHelper", "place: over");
+    }
+}

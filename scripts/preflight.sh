@@ -3,7 +3,7 @@
 # that starts build / screens and before any manual or emulator run. No PASS line = no push, no run.
 #   bash scripts/preflight.sh                      -> budgets, lint, typecheck, unit tests, actionlint, bash -n + shellcheck, bash 3.2 (macOS), the mirror snapshot
 #   bash scripts/preflight.sh '<playwright grep>'  -> + the screens the change touches (Playwright --grep), with THROTTLE=4 (a slow runner)
-# Tools: actionlint + shellcheck from PyPI (`pip install actionlint-py shellcheck-py`) - never a runner's first try.
+# Tools: actionlint + shellcheck from PyPI (`pip install actionlint-py==1.7.12.25 shellcheck-py==0.11.0.1`: 0.12 adds SC2337, 17 old lines red by it alone).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 step() { printf '\n== %s\n' "$1"; }

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- cloud_54 T0: the TEST STAND's own small app (never shipped, never in the bundle): built and installed by scripts/emu_helper.sh on an emulator only -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="info.inok.helper" android:versionCode="1" android:versionName="1">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
+    <uses-permission android:name="android.permission.ACCESS_MOCK_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <application android:label="Inok test helper" android:debuggable="true">
+        <!-- the maps app of the stand: takes https://waze.com/ul as Waze does -->
+        <activity android:name=".LinkActivity" android:exported="true" android:launchMode="singleTask">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="waze.com" android:pathPrefix="/ul" />
+            </intent-filter>
+        </activity>
+        <!-- a foreign sound (the audio focus of a message) and a place of the network provider, by `am broadcast` -->
+        <receiver android:name=".ActReceiver" android:exported="true" />
+    </application>
+</manifest>
