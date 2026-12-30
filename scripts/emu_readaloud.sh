@@ -68,12 +68,13 @@ if [ "$MODE" = bg ]; then
   keys() { adb logcat -d -s InokSpeech:I 2>/dev/null | grep -ac 'media key'; }
   key() { local n o; n=$(keys)
     o=$(adb shell cmd media_session dispatch "$1" 2>&1 | tr -d '\r' | head -1); sleep 1.5; [ "$(keys)" -gt "$n" ] && return
-    adb shell input keyevent "$([ "$1" = play ] && echo 126 || echo 127)"; sleep 1.5; [ "$(keys)" -gt "$n" ] && { echo "   $1: by the key; the command said «$o»" >> "$L"; return; }
+    # RUN 4, API 31: an injected key with the screen off goes to the window that has no focus = «ANR», the system killed the app (a real headset's key does not)
+    [ "$(screen)" = Awake ] && adb shell input keyevent "$([ "$1" = play ] && echo 126 || echo 127)"; sleep 1.5; [ "$(keys)" -gt "$n" ] && { echo "   $1: by the key; the command said «$o»" >> "$L"; return; }
     o="$o; $(ev "Capacitor.Plugins.InokSpeech.$([ "$1" = play ] && echo resume || echo pause)().then(() => 'called')")"; sleep 1.5
     echo "   $1: neither command nor key reached the app; «$o» -> session=$(session); $(adb shell dumpsys media_session 2>/dev/null | tr -d '\r' | grep -iE 'media button session|global priority' | head -2 | tr '\n' ' ')" >> "$L"; }
   # the app gone (RUN 3: closed at P2 on 34, died 15 s after P5 on 31): the system's word on it, then opened anew - the later steps are measured all the same
   alive() { [ "$(pid)" = "$A" ] && [ "$(session)" != none ] && return
-    { echo "   the app's process: was $A, now «$(pid)», session=$(session); the system's word:"; adb shell dumpsys activity exit-info "$PKG" 2>/dev/null | tr -d '\r' | grep -E 'timestamp|reason=|description|importance' | head -4; } >> "$L"
+    { echo "   the app's process: was $A, now «$(pid)», session=$(session); the system's word:"; adb shell dumpsys activity exit-info "$PKG" 2>/dev/null | tr -d '\r' | grep -E 'timestamp|process=|reason=|description|importance' | head -12; adb logcat -d -b events 2>/dev/null | grep -aE 'am_anr|am_kill|am_crash' | grep -a "$PKG" | tail -3; } >> "$L"
     RED="$RED app-gone"
     adb logcat -d -b all 2>/dev/null | tail -4000 > "$D/bg_gone_$N.txt"
     adb shell input keyevent 224; adb shell wm dismiss-keyguard > /dev/null 2>&1; adb shell am force-stop "$PKG"; sleep 2; adb shell am start -n "$PKG/.MainActivity" > /dev/null; node "$NAV" wait '[data-testid=tiles]' 90 >> "$L" 2>&1; sleep 4
@@ -111,7 +112,8 @@ if [ "$MODE" = bg ]; then
   k=$(locks); judge P7-after-pause "$([ "${k%%/*}" = 0 ] && echo 1)" "locks ours/audio $k"
   # P3: Doze, 2 minutes
   alive; playing_now; dark; I0=$(idx); adb shell "dumpsys battery unplug; dumpsys deviceidle force-idle" 2>&1 | tr -d '\r' | tail -1 >> "$L"
-  sleep 120; I1=$(idx); S=$(session); adb shell "dumpsys deviceidle unforce; dumpsys battery reset" > /dev/null 2>&1
+  sleep 120; I1=$(idx); [ "$I1" -gt "$I0" ] || { R=$(going "$I0"); I1="${R##* }"; } # a paragraph of 1222 letters lasts longer than the 2 minutes (RUN 4, 34)
+  S=$(session); adb shell "dumpsys deviceidle unforce; dumpsys battery reset" > /dev/null 2>&1
   judge P3 "$([ "$I1" -gt "$I0" ] && [ "$S" = 3 ] && echo 1)" "Doze 2 min: index $I0 -> $I1, session=$S"
   # P4: the engine killed in mid-paragraph: either it reads on from there, or it says «paused» - never a run through the text
   alive; playing_now; dark; E=$(adb shell settings get secure tts_default_synth | tr -d '\r'); [ "$E" = null ] && E=com.google.android.tts

@@ -78,8 +78,10 @@ if adb shell pm path com.google.android.youtube > /dev/null 2>&1; then
   # RUN 3: the browser on top on both images, the reason unknown: the system's own answer for an address of YouTube, then the app's own line
   say "the system gives a video to: $(adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'https://www.youtube.com/watch?v=jNQXAC9IVRw' 2>&1 | tr -d '\r' | tail -1)"
   start; nav go /streams; nav wait '[data-testid^=srow-]' 60; sleep 6; adb logcat -c 2>/dev/null; B=$(adb shell dumpsys activity services 2>/dev/null | grep -ciE 'CustomTabs'); tap '[data-testid^=srow-]' >> "$OUT/nav.txt"; sleep 8; F=$(top); shot video
-  adb logcat -d 2>/dev/null | grep -aE 'InokOpen|ActivityTaskManager: START' | tail -8 | cut -c1-300 >> "$L"
-  judge app-video "$(echo "$F" | grep -qE '^com.google.android.youtube/' && echo 1)" "the browser's service bound: $B; on top: $F"
+  # RUN 4: the address does reach YouTube (`cmp=com.google.android.youtube/.UrlActivity`), and the image's old YouTube hands it to Chrome itself: the
+  # first activity that takes the address decides, not the last one on the screen
+  V=$(adb logcat -d 2>/dev/null | grep -aE 'ActivityTaskManager: START' | grep -a -m1 'dat=https://www.youtube.com' | grep -aoE 'cmp=[^ }]+'); adb logcat -d 2>/dev/null | grep -aE 'InokOpen' | tail -2 | cut -c1-200 >> "$L"
+  judge app-video "$(echo "$V" | grep -q '^cmp=com.google.android.youtube/' && echo 1)" "the browser's service bound: $B; the address was given to: $V; on top 8 s later: $F"
   for _ in 1 2 3; do case "$(top)" in "$PKG"/*) break;; esac; adb shell input keyevent 4; sleep 2; done
 else say "app-video NOT PROVEN: no YouTube on this image"; fi
 

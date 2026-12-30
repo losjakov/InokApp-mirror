@@ -23,7 +23,7 @@ on:
         default: false
 concurrency:
   group: ios-${{ github.ref }}
-  cancel-in-progress: "${{ !contains(github.event.head_commit.message, ': release: v') }}" # a release snapshot's upload is never cancelled
+  cancel-in-progress: "${{ !contains(github.event.head_commit.message, ': release: v') && !contains(github.event.head_commit.message, '[android-only]') }}" # a release's upload is never cancelled; an [android-only] snapshot cancels nobody (cloud_54 E-12: two iPads lost)
 permissions:
   contents: read
 env:

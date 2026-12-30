@@ -785,7 +785,9 @@ test.describe('T10 the choice of the text and the place; the parallel places', (
       await page.goto('/bible');
       const f = shown(page, '[data-testid=bs-field] input'); await f.waitFor({ timeout: 30_000 });
       await f.fill('вера'); await expect.poll(() => n(page, 'all'), { timeout: 15_000 }).toBeGreaterThan(0);
-      await f.fill('верблюд'); expect(await n(page, 'all')).toBe(-1);
+      await f.fill('верблюд');
+      // cloud_54 RUN 4: read in the very task of the typing, before the page drew at all; the number must be gone within a few frames, long before the answer
+      await expect.poll(() => n(page, 'all'), { intervals: [16], timeout: 1000 }).toBe(-1);
       await expect.poll(() => n(page, 'all'), { timeout: 15_000 }).toBeGreaterThan(0); expect(await n(page, 'all')).toBeLessThan(20);
     });
     test('John 11:44-45 picked together: each place once, one group = no headings, no way down; a place in the same chapter and Back; no network', async ({ page, context }) => {

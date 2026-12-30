@@ -3,6 +3,8 @@ package info.inok.app;
 import android.content.Context;
 import android.media.AudioAttributes;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
@@ -176,6 +178,7 @@ final class Speech implements TextToSpeech.OnInitListener {
     /** the current step, from the character `from` of its text */
     private void say(int from) {
         final int my = ++gen;
+        still = 0; clock.removeCallbacks(watch); clock.postDelayed(watch, LOOK_MS);
         whenReady(() -> {
             synchronized (Speech.this) {
                 if (my != gen || !playing || paras.length == 0) return;
@@ -189,7 +192,7 @@ final class Speech implements TextToSpeech.OnInitListener {
                 said = from; places = SpeechCut.places(text, parts); spot = from > 0 ? from : -1;
                 for (int i = 0; i < parts.size(); i++) {
                     int r = tts.speak(parts.get(i), i == 0 ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, my + ":" + index + ":" + i + "/" + parts.size());
-                    if (r != TextToSpeech.SUCCESS) { Log.w("InokSpeech", "speak() returned " + r + " for piece " + i + "/" + parts.size() + " (" + parts.get(i).length() + " chars, max " + maxInput() + ")"); failed(my + ":" + index + ":" + i + "/" + parts.size()); return; }
+                    if (r != TextToSpeech.SUCCESS) { gone = true; Log.w("InokSpeech", "speak() returned " + r + " for piece " + i + "/" + parts.size() + " (" + parts.get(i).length() + " chars, max " + maxInput() + ")"); failed(my + ":" + index + ":" + i + "/" + parts.size()); return; }
                 }
             }
             tell("playing");
@@ -227,6 +230,32 @@ final class Speech implements TextToSpeech.OnInitListener {
         return eng + " " + ver + " | available(" + tag + ")=" + tts.isLanguageAvailable(loc) + " | voice " + voice;
     }
 
+    /**
+     * A-308 (A4; cloud_54 RUN 4, P4 on 31 and 34): an engine that died says nothing: no «done», no «error» - the player stood on «playing» in silence, and the
+     * next ▶ ran through the whole text in a millisecond. While a step is said the engine is
+     * asked whether it speaks: silent and without a new word for three looks = the step failed, the engine is opened again and says the SAME step on.
+     */
+    private static final int LOOK_MS = 3000;
+    private final Handler clock = new Handler(Looper.getMainLooper());
+    private final Runnable watch = this::look;
+    private int still;
+    private int seen;
+    private boolean gone;
+    /** steps running that failed twice each since the last one said to its end: the second = paused, never a run through the text */
+    private int lost;
+    private void look() {
+        String id;
+        synchronized (this) {
+            if (!playing) return;
+            boolean wait = !ready && !failed, busy; try { busy = ready && tts.isSpeaking() || spot != seen; } catch (RuntimeException e) { busy = false; }
+            seen = spot; still = busy ? 0 : still + 1;
+            clock.postDelayed(watch, LOOK_MS);
+            if (still < (wait ? 10 : 3)) return; // an engine that is still starting has 30 s
+            still = 0; gone = true; id = gen + ":" + index + ":silent";
+        }
+        failed(id);
+    }
+
     private int maxInput() { try { return TextToSpeech.getMaxSpeechInputLength(); } catch (RuntimeException e) { return 4000; } }
     /** the step a failed id belongs to was tried once more already */
     private int retried = -1;
@@ -241,7 +270,12 @@ final class Speech implements TextToSpeech.OnInitListener {
             int step = Integer.parseInt(f[1]);
             again = retried != step;
             Log.w("InokSpeech", "step " + step + " of " + paras.length + " failed (" + (f.length > 2 ? "piece " + f[2] : "whole") + ", " + paras[step].length() + " chars)" + (again ? ": said once more" : ": skipped after a second failure"));
-            if (again) { retried = step; say(said); return; }
+            if (again) {
+                retried = step;
+                if (gone) { gone = false; Log.w("InokSpeech", "the engine does not answer: opened again"); try { tts.shutdown(); } catch (Exception ignored) { } ready = false; failed = false; open(engine); }
+                say(spot < 0 ? said : SpeechCut.sentenceStart(paras[step], spot)); return;
+            }
+            if (++lost > 1) { lost = 0; Log.w("InokSpeech", "two steps running failed: paused"); halt(false); return; }
         }
         advance(id, true);
     }
@@ -254,6 +288,7 @@ final class Speech implements TextToSpeech.OnInitListener {
                 String[] k = f[2].split("/");
                 if (k.length == 2 && Integer.parseInt(k[0]) + 1 < Integer.parseInt(k[1])) { Log.i("InokSpeech", "step " + f[1] + " piece " + (Integer.parseInt(k[0]) + 1) + "/" + k[1] + " done"); return; }
             }
+            if (!force) lost = 0;
             if (index + 1 < paras.length) { to(index + 1); say(); return; }
             playing = false; gen++;
         }

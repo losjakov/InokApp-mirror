@@ -679,7 +679,8 @@ const toastShown = async (p: Page, id: string) => {
 const toastContrast = async (p: Page, id: string) => {
   const t = await toastShown(p, id);
   // RUN 3 (phone-light net-refresh-offline): most likely axe read the toast half faded, its 5 s over on a slow machine: the shot and axe get it whole, its own clock is held
-  expect(await t.evaluate((e) => { const c = e as unknown as { durationTimeout?: number }; clearTimeout(c.durationTimeout); return typeof c.durationTimeout; }), 'the toast\'s own clock').toBe('number');
+  // cloud_54 RUN 4 (phone-dark, twice): Ionic starts that clock only when `present()` is through, a moment after the opacity is 1 -> waited for
+  await expect.poll(() => t.evaluate((e) => { const c = e as unknown as { durationTimeout?: number }; clearTimeout(c.durationTimeout); return typeof c.durationTimeout; }), 'the toast\'s own clock').toBe('number');
   for (const [what, sel] of [['action', `[data-testid="${id}-retry"]`], ['label', '.toast-message']] as const) {
     const c = await drawnContrast(p, (await t.locator(sel).boundingBox())!);
     expect(c.ratio, `${id} ${what}: ${c.ink} on ${c.bg}`).toBeGreaterThanOrEqual(4.5);

@@ -67,6 +67,15 @@ describe('T16 test recordings (A-231 (1)) - inputs and the monotonic rule', () =
     expect(e).toContain('void pause() { if (playing || byLoss) halt(false); }');
     expect(e).toContain('void gained() { if (byLoss) resume(); }');
   });
+  // cloud_54 RUN 4, API 31 and 34 (P4): the engine stopped = «playing» in silence for 3 minutes, then eleven steps skipped in 1 ms
+  it('Android: an engine that died is noticed, opened again and says the same step; two steps running that fail = paused', () => {
+    const e = readFileSync('android/app/src/main/java/info/inok/app/Speech.java', 'utf8');
+    expect(e).toMatch(/tts\.isSpeaking\(\) \|\| spot != seen/);
+    expect(e).toMatch(/if \(gone\) \{.*open\(engine\); \}/);
+    expect(e).toMatch(/if \(\+\+lost > 1\) \{ lost = 0;[^}]*halt\(false\); return; \}/);
+    expect(e).toContain('if (!force) lost = 0;');
+    expect(e).toContain('clock.removeCallbacks(watch)');
+  });
   it('Android: the media keys are handled by the session itself (RUN CARD 5: routed to us, not acted on)', () => {
     const j = readFileSync('android/app/src/main/java/info/inok/app/ReadAloudService.java', 'utf8');
     expect(j).toContain('public boolean onMediaButtonEvent(Intent i)');
