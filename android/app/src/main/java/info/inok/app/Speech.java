@@ -43,6 +43,8 @@ final class Speech implements TextToSpeech.OnInitListener {
     float rate = 1f;
     String title = "";
     boolean playing;
+    /** A-308 (A1, A3): paused by the SYSTEM for a moment (a message's sound): only this pause ends by itself, and the person's own word takes it away */
+    boolean byLoss;
     /** A-309: the place in the step's text - `said` = where this saying of it began, `spot` = the word said last (-1 = the engine gave none) */
     private int said;
     private int spot = -1;
@@ -142,14 +144,18 @@ final class Speech implements TextToSpeech.OnInitListener {
     synchronized void start(String[] ps, int at, String lg, float r, String t) {
         paras = ps; lang = lg; rate = r; title = t;
         to(at);
-        playing = true;
+        playing = true; byLoss = false;
         say();
     }
-    synchronized void pause() { if (!playing) return; playing = false; gen++; if (ready) tts.stop(); tell("paused"); }
+    /** the person's pause (a key, the notification, the page, headphones out) and a permanent loss: nothing starts by itself after it */
+    synchronized void pause() { if (playing || byLoss) halt(false); }
+    synchronized void pauseForLoss() { if (playing) halt(true); }
+    synchronized void gained() { if (byLoss) resume(); } // the system says: resume
+    private void halt(boolean loss) { byLoss = loss; if (playing) { playing = false; gen++; if (ready) tts.stop(); } tell("paused"); }
     /** A-309: from the start of the sentence that was interrupted; an engine that never told a place = the whole step, as before */
     synchronized void resume() {
         if (playing || paras.length == 0) return;
-        playing = true;
+        playing = true; byLoss = false;
         String p = paras[index];
         int from = spot < 0 ? 0 : SpeechCut.sentenceStart(p, spot);
         if (spot < 0) Log.i("InokSpeech", "step " + index + " said whole again: the engine gave no place");
@@ -163,8 +169,8 @@ final class Speech implements TextToSpeech.OnInitListener {
         int piece = Integer.parseInt(f[2].substring(0, f[2].indexOf('/')));
         if (piece < places.length) spot = said + places[piece] + start;
     }
-    synchronized void seek(int i) { to(i); playing = true; say(); }
-    synchronized void stop() { playing = false; gen++; if (ready) tts.stop(); paras = new String[0]; to(0); tell("stopped"); }
+    synchronized void seek(int i) { to(i); playing = true; byLoss = false; say(); }
+    synchronized void stop() { playing = false; byLoss = false; gen++; if (ready) tts.stop(); paras = new String[0]; to(0); tell("stopped"); }
 
     private void say() { say(0); }
     /** the current step, from the character `from` of its text */

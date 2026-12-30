@@ -35,18 +35,21 @@ if [ "$MODE" != bg ]; then
   adb shell screenrecord --time-limit 55 /sdcard/t17.mp4 > /dev/null 2>&1 & REC=$!
   sleep 1
 fi
-if [ "$V_UK" = true ]; then
-  # the publication opened as a person does (E5 / E7 in emu_select.sh): «Публікації» -> its first row
-  node "$NAV" go /articles >> "$L" 2>&1; sleep 4
-  ev "(() => { const r = Array.from(document.querySelectorAll('[data-testid^=arow-]')).find((x) => !x.closest('.ion-page-hidden') && x.getClientRects().length > 0); if (!r) return 'no row'; r.click(); return 'tapped ' + r.dataset.testid; })()" >> "$L"
-  WHAT=publication
-else
-  node "$NAV" go '/bible/mt/5?lang=en' >> "$L" 2>&1; WHAT="chapter en (no uk voice on this image)"
-fi
-# a question over the page (the soft one, once per install) takes the tap: answered with its last button, «Ні, дякую»
-sleep 4; ev "(() => { const b = Array.from(document.querySelectorAll('ion-alert button.alert-button')).pop(); if (!b) return 'no question over the page'; b.click(); return 'answered: ' + b.textContent.trim(); })()" >> "$L"; sleep 1
-xy=none; for _ in 1 2 3 4 5 6 7 8 9 10; do sleep 2; xy=$(centre '[data-testid=ra-listen]'); [ "$xy" != none ] && [ -n "$xy" ] && break; done
-echo "opened: $WHAT; «Слухати» at: $xy" >> "$L"
+open_text() {
+  if [ "$V_UK" = true ]; then
+    # the publication opened as a person does (E5 / E7 in emu_select.sh): «Публікації» -> its first row
+    node "$NAV" go /articles >> "$L" 2>&1; sleep 4
+    ev "(() => { const r = Array.from(document.querySelectorAll('[data-testid^=arow-]')).find((x) => !x.closest('.ion-page-hidden') && x.getClientRects().length > 0); if (!r) return 'no row'; r.click(); return 'tapped ' + r.dataset.testid; })()" >> "$L"
+    WHAT=publication
+  else
+    node "$NAV" go '/bible/mt/5?lang=en' >> "$L" 2>&1; WHAT="chapter en (no uk voice on this image)"
+  fi
+  # a question over the page (the soft one, once per install) takes the tap: answered with its last button, «Ні, дякую»
+  sleep 4; ev "(() => { const b = Array.from(document.querySelectorAll('ion-alert button.alert-button')).pop(); if (!b) return 'no question over the page'; b.click(); return 'answered: ' + b.textContent.trim(); })()" >> "$L"; sleep 1
+  xy=none; for _ in 1 2 3 4 5 6 7 8 9 10; do sleep 2; xy=$(centre '[data-testid=ra-listen]'); [ "$xy" != none ] && [ -n "$xy" ] && break; done
+  echo "opened: $WHAT; «Слухати» at: $xy" >> "$L"
+}
+open_text
 
 if [ "$MODE" = bg ]; then
   N=0; RED=""
@@ -60,13 +63,21 @@ if [ "$MODE" = bg ]; then
   focused() { adb shell dumpsys audio 2>/dev/null | tr -d '\r' | awk '/Audio Focus stack entries/{f=1;next} f&&/^ *$/{exit} f' | tail -1 | grep -oE 'pack: [^ ]+|gain: [A-Z_]+' | tr '\n' ' '; }
   # `am broadcast` answers only when the receiver is done, i.e. AFTER the sound (RUN 2): in the background, or nothing is ever «during» it
   sound() { adb shell am broadcast -f 32 -n info.inok.helper/.ActReceiver --es act focus --ei ms "$1" > /dev/null 2>&1 & }
-  # the person's button. RUN 2 (and the ring of v1.0.25) on API 31: the command changed nothing. Three ways in turn, each written: the shell's
-  # command, the key itself, the button of the player; «want» = the state it must reach (2 paused, 3 playing)
-  key() { local want=2 o; [ "$1" = play ] && want=3
-    o=$(adb shell cmd media_session dispatch "$1" 2>&1 | tr -d '\r' | head -2); sleep 1.5; [ "$(session)" = "$want" ] && return
-    adb shell input keyevent "$([ "$1" = play ] && echo 126 || echo 127)"; sleep 1.5; [ "$(session)" = "$want" ] && { echo "   $1: by the key, not by the command «$o»" >> "$L"; return; }
-    o="$o; player: $(ev "(() => { const b = document.querySelector('[data-testid=ra-toggle]'); if (!b) return 'no button'; b.click(); return 'tapped'; })()")"; sleep 1.5
-    echo "   $1: neither command nor key; «$o» -> session=$(session); $(adb shell dumpsys media_session 2>/dev/null | tr -d '\r' | grep -iE 'media button session|global priority' | head -2 | tr '\n' ' ')" >> "$L"; }
+  # the person's button. RUN 2, RUN 3 (and the ring of v1.0.25) on API 31: the shell's command answers with its usage. Three ways in turn, the app's
+  # own line «media key N» tells whether one came (the state cannot: in P5 the voice is paused already): the command, the key, the plugin's own call
+  keys() { adb logcat -d -s InokSpeech:I 2>/dev/null | grep -ac 'media key'; }
+  key() { local n o; n=$(keys)
+    o=$(adb shell cmd media_session dispatch "$1" 2>&1 | tr -d '\r' | head -1); sleep 1.5; [ "$(keys)" -gt "$n" ] && return
+    adb shell input keyevent "$([ "$1" = play ] && echo 126 || echo 127)"; sleep 1.5; [ "$(keys)" -gt "$n" ] && { echo "   $1: by the key; the command said «$o»" >> "$L"; return; }
+    o="$o; $(ev "Capacitor.Plugins.InokSpeech.$([ "$1" = play ] && echo resume || echo pause)().then(() => 'called')")"; sleep 1.5
+    echo "   $1: neither command nor key reached the app; «$o» -> session=$(session); $(adb shell dumpsys media_session 2>/dev/null | tr -d '\r' | grep -iE 'media button session|global priority' | head -2 | tr '\n' ' ')" >> "$L"; }
+  # the app gone (RUN 3: closed at P2 on 34, died 15 s after P5 on 31): the system's word on it, then opened anew - the later steps are measured all the same
+  alive() { [ "$(pid)" = "$A" ] && [ "$(session)" != none ] && return
+    { echo "   the app's process: was $A, now «$(pid)», session=$(session); the system's word:"; adb shell dumpsys activity exit-info "$PKG" 2>/dev/null | tr -d '\r' | grep -E 'timestamp|reason=|description|importance' | head -4; } >> "$L"
+    RED="$RED app-gone"
+    adb logcat -d -b all 2>/dev/null | tail -4000 > "$D/bg_gone_$N.txt"
+    adb shell input keyevent 224; adb shell wm dismiss-keyguard > /dev/null 2>&1; adb shell am force-stop "$PKG"; sleep 2; adb shell am start -n "$PKG/.MainActivity" > /dev/null; node "$NAV" wait '[data-testid=tiles]' 90 >> "$L" 2>&1; sleep 4
+    open_text; ev "(() => { const b = Array.from(document.querySelectorAll('[data-testid=ra-listen]')).find((e) => e.getClientRects().length > 0); if (!b) return 'no «Слухати»'; b.click(); return 'read anew'; })()" >> "$L"; sleep 8; A=$(pid); }
   # playing again and going on: up to 90 s for the next step from index $1 (a paragraph may be long) -> «<session> <index>»
   going() { local i=-1 _; for _ in $(seq 1 18); do sleep 5; i=$(idx); [ "$i" -gt "$1" ] && break; done; echo "$(session) $i"; }
   playing_now() { [ "$(session)" = 3 ] || { key play; sleep 4; }; }
@@ -92,25 +103,25 @@ if [ "$MODE" = bg ]; then
   judge P2-focus "$(set -- $R; [ "$1" = 3 ] && [ "$2" -gt "$I0" ] && [ "$(pid)" = "$A" ] && echo 1)" "while it sounded: $W; after: session, index = $R from $I0; the app's process $([ "$(pid)" = "$A" ] && echo same || echo ANOTHER)"
   adb logcat -d 2>/dev/null | grep -aE 'InokSpeech|InokHelper|InokReadAloud|ForegroundServiceStart|FATAL|AndroidRuntime' | tail -40 >> "$L"
   # P5: the person pauses while the foreign sound lasts - the end of the sound must not start the voice
-  playing_now; dark; sound 8000; sleep 2.5; key pause; sleep 1; W=$(session); sleep 10; S=$(session)
+  alive; playing_now; dark; sound 8000; sleep 2.5; key pause; sleep 1; W=$(session); sleep 10; S=$(session)
   adb logcat -d 2>/dev/null | grep -aE 'InokSpeech|InokHelper' | tail -12 >> "$L"
   judge P5 "$([ "$S" = 2 ] && echo 1)" "paused by the person during the sound: session=$W; 5 s after the sound: session=$S (2 = paused)"
   # P7: nothing of ours holds the phone 5 s after a pause
   [ "$S" = 2 ] || { key pause; sleep 6; }
   k=$(locks); judge P7-after-pause "$([ "${k%%/*}" = 0 ] && echo 1)" "locks ours/audio $k"
   # P3: Doze, 2 minutes
-  playing_now; dark; I0=$(idx); adb shell "dumpsys battery unplug; dumpsys deviceidle force-idle" 2>&1 | tr -d '\r' | tail -1 >> "$L"
+  alive; playing_now; dark; I0=$(idx); adb shell "dumpsys battery unplug; dumpsys deviceidle force-idle" 2>&1 | tr -d '\r' | tail -1 >> "$L"
   sleep 120; I1=$(idx); S=$(session); adb shell "dumpsys deviceidle unforce; dumpsys battery reset" > /dev/null 2>&1
   judge P3 "$([ "$I1" -gt "$I0" ] && [ "$S" = 3 ] && echo 1)" "Doze 2 min: index $I0 -> $I1, session=$S"
   # P4: the engine killed in mid-paragraph: either it reads on from there, or it says «paused» - never a run through the text
-  playing_now; dark; E=$(adb shell settings get secure tts_default_synth | tr -d '\r'); [ "$E" = null ] && E=com.google.android.tts
+  alive; playing_now; dark; E=$(adb shell settings get secure tts_default_synth | tr -d '\r'); [ "$E" = null ] && E=com.google.android.tts
   I0=$(idx); adb shell am force-stop "$E"; W=""; for _ in 1 2 3 4 5 6; do sleep 4; W="$W $(session)#$(idx)"; done
   # RUN 2: «3#11» six times = the player says «playing», nobody speaks: green only when it says «paused» or the next steps come (the longest paragraph = 2 min)
   R=""; [ "$(session)" = 2 ] || R=$(going "$I0") ; [ "$(session)" = 2 ] || [ "${R##* }" -gt "$I0" ] || R=$(going "$I0"); I1=$(idx); S=$(session)
   judge P4 "$({ [ "$S" = 2 ] || { [ "$S" = 3 ] && [ "$I1" -gt "$I0" ] && [ $((I1 - I0)) -le 4 ]; }; } && [ "$(pid)" = "$A" ] && echo 1)" "$E stopped at $I0: session#index every 4 s:$W; up to 3 min later: $S#$I1"
   adb logcat -d 2>/dev/null | grep -aE 'InokSpeech|TextToSpeech|InokHelper|FATAL' | tail -40 >> "$L"
   # S7 (A-309): paused in the middle of a paragraph and resumed - the app's own line says from which character it went on
-  adb shell input keyevent 224; adb shell wm dismiss-keyguard > /dev/null 2>&1; playing_now; sleep 6; key pause; sleep 2; adb logcat -c 2>/dev/null; key play; sleep 4
+  alive; adb shell input keyevent 224; adb shell wm dismiss-keyguard > /dev/null 2>&1; playing_now; sleep 6; key pause; sleep 2; adb logcat -c 2>/dev/null; key play; sleep 4
   W=$(adb logcat -d -s InokSpeech:I 2>/dev/null | grep -a 'goes on from' | tail -1 | sed 's/.*InokSpeech *: //' | tr -d '\r'); judge S7 "$([ -n "$W" ] && echo 1)" "${W:-no word of the place it went on from}"
   ev "(document.querySelector('[data-testid=ra-stop]') || { click() {} }).click(), 'stop tapped'" >> "$L"; sleep 6
   k=$(locks); judge P7-after-stop "$([ "${k%%/*}" = 0 ] && echo 1)" "locks ours/audio $k, session=$(session)"

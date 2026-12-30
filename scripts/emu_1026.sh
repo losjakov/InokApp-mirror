@@ -33,7 +33,7 @@ for p in POST_NOTIFICATIONS ACCESS_COARSE_LOCATION; do adb shell pm grant "$PKG"
 adb shell svc power stayon false; adb emu geo fix 30.5234 50.4501 > /dev/null 2>&1
 say "device: API $(adb shell getprop ro.build.version.sdk | tr -d '\r'); $(adb shell dumpsys package "$PKG" | grep -m1 versionName | tr -d '\r '); maps/video on the image: $(adb shell pm list packages 2>/dev/null | tr -d '\r' | grep -iE 'maps|youtube|waze|android.chrome' | sed 's/package://' | tr '\n' ' ')"
 start
-nav go /more/language; sleep 2; tap '[data-testid=lang-uk]' >> "$OUT/nav.txt"; sleep 3; start
+nav go /more/language; nav wait '[data-testid=lang-uk]' 60; sleep 1; tap '[data-testid=lang-uk]' >> "$OUT/nav.txt"; sleep 3; start
 
 # --- awake (A-309)
 nav go /articles; nav wait '[data-testid^=arow-]' 60; H1=$(held)
@@ -45,7 +45,7 @@ judge awake-list "$([ "$H1" = false ] && echo 1)" "kept=$H1 on the list"
 wake; adb shell settings put system screen_off_timeout 15000; sleep 60; S=$(screen)
 judge awake-60s "$([ "$S" = Awake ] && echo 1)" "the timeout 15 s, a publication open 60 s: $S"
 wake; start; nav go /more; sleep 3; H3=$(held); judge awake-more "$([ "$H3" = false ] && echo 1)" "kept=$H3 on «Ще»"
-nav go /articles; adb shell input keyevent 224; sleep 45; S=$(screen); [ "$S" != Awake ] || { echo "kept now=$(held)"; adb shell dumpsys power | tr -d '\r' | grep -E "mStayOn|mScreenOffTimeoutSetting|mLastUserActivityTime|mUserActivitySummary|mWakeLockSummary|WAKE_LOCK|mHoldingDisplay" | head -30; adb shell dumpsys window | tr -d '\r' | grep -iE "keep.?screen.?on|mHoldScreen|mCurrentFocus" | head; } > "$OUT/list_off_facts.txt" 2>&1; judge awake-list-off "$([ "$S" != Awake ] && echo 1)" "the timeout 15 s, the list open 45 s: $S"
+adb shell settings put system screen_off_timeout 600000; wake; start; nav go /articles; sleep 4; adb shell settings put system screen_off_timeout 15000; sleep 60; S=$(screen); [ "$S" != Awake ] || { echo "kept now=$(held)"; adb shell dumpsys power | tr -d '\r' | grep -E "mStayOn|mScreenOffTimeoutSetting|mLastUserActivityTime|mUserActivitySummary|mWakeLockSummary|WAKE_LOCK|mHoldingDisplay" | head -30; adb shell dumpsys window | tr -d '\r' | grep -iE "keep.?screen.?on|mHoldScreen|mCurrentFocus" | head; } > "$OUT/list_off_facts.txt" 2>&1; judge awake-list-off "$([ "$S" != Awake ] && echo 1)" "the timeout 15 s, the list open 60 s: $S"
 adb shell settings put system screen_off_timeout 600000; wake; start
 nav go /bible/mt/5; nav wait '[data-testid^=rv-]' 40; sleep 3; H4=$(held)
 nav go /articles; nav wait '[data-testid^=arow-]' 40; tap '[data-testid^=arow-]' >> "$OUT/nav.txt"; sleep 5; H5=$(held); adb shell input keyevent 4; sleep 3; H6=$(held)
@@ -75,7 +75,10 @@ if adb shell pm path com.google.android.youtube > /dev/null 2>&1; then
     say "YouTube's links on this image: $(adb shell pm get-app-links com.google.android.youtube 2>/dev/null | tr -d '\r' | grep -E 'youtube.com' | tr -s ' ' | head -4 | tr '\n' ';')"
     adb shell pm set-app-links --package com.google.android.youtube 2 www.youtube.com youtube.com m.youtube.com youtu.be 2>&1 | tr -d '\r' >> "$L"
   fi
-  start; nav go /streams; nav wait '[data-testid^=srow-]' 60; sleep 6; B=$(adb shell dumpsys activity services 2>/dev/null | grep -ciE 'CustomTabs'); tap '[data-testid^=srow-]' >> "$OUT/nav.txt"; sleep 8; F=$(top); shot video
+  # RUN 3: the browser on top on both images, the reason unknown: the system's own answer for an address of YouTube, then the app's own line
+  say "the system gives a video to: $(adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'https://www.youtube.com/watch?v=jNQXAC9IVRw' 2>&1 | tr -d '\r' | tail -1)"
+  start; nav go /streams; nav wait '[data-testid^=srow-]' 60; sleep 6; adb logcat -c 2>/dev/null; B=$(adb shell dumpsys activity services 2>/dev/null | grep -ciE 'CustomTabs'); tap '[data-testid^=srow-]' >> "$OUT/nav.txt"; sleep 8; F=$(top); shot video
+  adb logcat -d 2>/dev/null | grep -aE 'InokOpen|ActivityTaskManager: START' | tail -8 | cut -c1-300 >> "$L"
   judge app-video "$(echo "$F" | grep -qE '^com.google.android.youtube/' && echo 1)" "the browser's service bound: $B; on top: $F"
   for _ in 1 2 3; do case "$(top)" in "$PKG"/*) break;; esac; adb shell input keyevent 4; sleep 2; done
 else say "app-video NOT PROVEN: no YouTube on this image"; fi

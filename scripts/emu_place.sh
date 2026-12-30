@@ -44,7 +44,8 @@ fresh "$B/place-fine.apk" ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; say "plac
 storm storm-fine
 fresh "$B/place-coarse.apk" ACCESS_COARSE_LOCATION; say "place-coarse: fine declared: $(adb shell dumpsys package "$PKG" | grep -c ACCESS_FINE_LOCATION)"
 near silent; judge silent-coarse "$([ "$SAME" = yes ] && [ -n "$NEAR" ] && [ "$NEAR" != none ] && echo 1)" "no provider answers: «$NEAR»; the same process: $SAME; crashes: $(crashes)"
-adb shell am broadcast -f 32 -n info.inok.helper/.ActReceiver --es act place --ei ms 50000 > /dev/null 2>&1; sleep 2
+# in the background: `am broadcast` answers when the receiver is done, i.e. when the place is gone again (RUN 3: over at 09:06:04, asked at 09:06:11)
+adb shell am broadcast -f 32 -n info.inok.helper/.ActReceiver --es act place --ei ms 90000 > /dev/null 2>&1 < /dev/null & sleep 4
 near answered; { adb shell settings get secure location_providers_allowed; adb logcat -d -s InokPlace:V InokHelper:V; adb shell dumpsys location | tr -d '\r' | head -60; } > "$OUT/answered_facts.txt" 2>&1
 say "   the app's own word: $(grep -a 'InokPlace' "$OUT/answered_facts.txt" | tail -1 | sed 's/.*InokPlace *: //' | tr -d '\r')"; judge place-coarse "$([ "$SAME" = yes ] && echo "$NEAR" | grep -qE '[0-9] (км|km)' && ! echo "$NEAR" | grep -qE '[0-9][.,][0-9]' && echo 1)" "the network provider answers: «$NEAR»; the same process: $SAME; crashes: $(crashes)"
 storm storm-coarse

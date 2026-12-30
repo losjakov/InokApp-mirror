@@ -57,6 +57,16 @@ describe('T16 test recordings (A-231 (1)) - inputs and the monotonic rule', () =
     expect(sw.match(/engine\.start\(\)/g)).toHaveLength(1); // only inside startIfLinked, after `guard linked != nil`
     expect(sw).toMatch(/guard linked != nil else \{ return \}\n\s+if !engine\.isRunning \{\n\s+do \{ try engine\.start\(\) \}/);
   });
+  // cloud_54 RUN 3, API 34: after a message's sound the app closed (ForegroundServiceStartNotAllowedException). The device check: emu_readaloud.sh bg, P2 and P5
+  it('Android: the system\'s own pause stays in the foreground, a refused foreground = paused, the person\'s pause is final', () => {
+    const s = readFileSync('android/app/src/main/java/info/inok/app/ReadAloudService.java', 'utf8'), e = readFileSync('android/app/src/main/java/info/inok/app/Speech.java', 'utf8');
+    expect(s).toContain('if (playing || speech.byLoss) {');
+    expect(s.match(/\bstartForeground\(NID/g)).toHaveLength(2); // both in `front`, inside its try
+    expect(s).toMatch(/private boolean front\(Notification n\) \{\n\s+try \{[^}]*startForeground[^}]*\} catch \(IllegalStateException e\)/);
+    expect(s).toMatch(/LOSS_TRANSIENT_CAN_DUCK\) speech\.pauseForLoss\(\);/);
+    expect(e).toContain('void pause() { if (playing || byLoss) halt(false); }');
+    expect(e).toContain('void gained() { if (byLoss) resume(); }');
+  });
   it('Android: the media keys are handled by the session itself (RUN CARD 5: routed to us, not acted on)', () => {
     const j = readFileSync('android/app/src/main/java/info/inok/app/ReadAloudService.java', 'utf8');
     expect(j).toContain('public boolean onMediaButtonEvent(Intent i)');

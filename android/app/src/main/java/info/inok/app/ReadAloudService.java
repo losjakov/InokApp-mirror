@@ -21,7 +21,9 @@ import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.view.KeyEvent;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.util.Log;
 
 /**
@@ -47,7 +49,6 @@ public class ReadAloudService extends Service implements Speech.Listener {
     private AudioTrack silence;
     private AudioManager audio;
     private AudioFocusRequest focus;
-    private boolean pausedByLoss;
     private boolean noisyOn;
     private final BroadcastReceiver noisy = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { if (AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(i.getAction())) speech.pause(); }
@@ -90,10 +91,9 @@ public class ReadAloudService extends Service implements Speech.Listener {
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
             .setOnAudioFocusChangeListener(change -> {
-                if (change == AudioManager.AUDIOFOCUS_LOSS) { pausedByLoss = false; speech.pause(); }
-                else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
-                    if (speech.playing) { pausedByLoss = true; speech.pause(); } }
-                else if (change == AudioManager.AUDIOFOCUS_GAIN && pausedByLoss) { pausedByLoss = false; speech.resume(); } // the system says: resume
+                if (change == AudioManager.AUDIOFOCUS_LOSS) speech.pause();
+                else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) speech.pauseForLoss();
+                else if (change == AudioManager.AUDIOFOCUS_GAIN) speech.gained();
             })
             .build();
     }
@@ -150,13 +150,27 @@ public class ReadAloudService extends Service implements Speech.Listener {
             .addAction(new Notification.Action.Builder(Icon.createWithResource(this, android.R.drawable.ic_menu_close_clear_cancel), w("stop", "Stop"), act(ACTION_STOP, 5)).build())
             .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1, 2));
         Notification n = b.build();
-        if (playing) {
-            if (Build.VERSION.SDK_INT >= 29) startForeground(NID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-            else startForeground(NID, n);
+        // A-308 (A1): the system's own pause keeps the service in the foreground: Android 14 did not let it back from the background after a message's
+        // sound, and the app closed (cloud_54 RUN 3: ForegroundServiceStartNotAllowedException)
+        if (playing || speech.byLoss) {
+            if (!front(n)) return;
             if (!noisyOn) { registerReceiver(noisy, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)); noisyOn = true; }
         } else {
             stopForeground(Service.STOP_FOREGROUND_DETACH); // paused: the notification stays, a swipe may remove it (= stop)
             if (nm != null) nm.notify(NID, n);
+        }
+    }
+
+    /** A-308 (A2): THE one way into the foreground; refused = paused, the notification with its ▶ stays (a tap on it may start the service), a line in the log */
+    private boolean front(Notification n) {
+        try {
+            if (Build.VERSION.SDK_INT >= 29) startForeground(NID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            else startForeground(NID, n);
+            return true;
+        } catch (IllegalStateException e) { // ForegroundServiceStartNotAllowedException (Android 12+) is one
+            Log.w("InokSpeech", "no foreground: " + e);
+            new Handler(Looper.getMainLooper()).post(speech::pause); // after every listener has got this state
+            return false;
         }
     }
 
