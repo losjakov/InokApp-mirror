@@ -34,6 +34,7 @@ export function useReadable(doc: ReadDoc | null, root: RefObject<HTMLElement | n
   const page = useRef({});
   const arrived = useRef('');
   const jump = useRef(false);
+  const seen = useRef(drawn);
   useLayoutEffect(() => { // every drawing, before the paint: the way back does not flash over the text it leads to; a redrawn verse keeps its light
     const el = front && css ? root.current?.querySelector(css) : null;
     el?.classList.add('ra-hl');
@@ -50,6 +51,9 @@ export function useReadable(doc: ReadDoc | null, root: RefObject<HTMLElement | n
       jump.current = !own();
       if (!jump.current && css && follow) { setFollow(false); follow = false; }
     }
+    // cloud_54: another text drawn on the same page (Slavonic, Greek: their letters come after the words, and since 1.0.26 taller ones) = the verse
+    // held in its place while the page grows, as at an arrival; one smooth scroll left it at the foot of the screen
+    if (seen.current !== drawn) { seen.current = drawn; jump.current = true; }
     const el = css ? box.querySelector<HTMLElement>(css) : null;
     if (!el) return;
     el.classList.add('ra-hl');

@@ -2305,7 +2305,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       // (dropped by the style swap) are not back yet when «near me» answers
       await p.evaluate(() => { const w = window as any; const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!; w.__held = []; w.__src = d;
         Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, get() { return d.get!.call(this); }, set(v) { w.__held.push(() => d.set!.call(this, v)); } }); });
-      await p.evaluate(() => { const m = (window as any).__inokMap; const st = m.getStyle(); const ours = new Set(['monasteries', 'lavras', 'place', 'me', 'radius']);
+      await p.evaluate(() => { const m = (window as any).__inokMap; const st = m.getStyle(); const ours = new Set(['monasteries', 'lavras', 'place', 'me', 'about', 'radius']);
         // the next style as the network sends it: the base map only - none of our sources / layers (getStyle() would carry them over)
         m.setStyle({ ...st, sources: Object.fromEntries(Object.entries(st.sources).filter(([k]) => !ours.has(k))), layers: st.layers.filter((l: any) => !ours.has(l.source)) }, { diff: false }); });
       await p.waitForTimeout(400);
@@ -2323,7 +2323,7 @@ const screens: { name: string; path: string; tall?: number; width?: number; font
       await mapReady(p);
       let answer: (() => void) | null = null;
       await p.route('**/held-style.json', async (r) => { await new Promise<void>((ok) => { answer = ok; }); await r.fulfill({ json: (globalThis as any).__d15style }); });
-      const base = await p.evaluate(() => { const m = (window as any).__inokMap; const st = m.getStyle(); const ours = new Set(['monasteries', 'lavras', 'place', 'me', 'radius']);
+      const base = await p.evaluate(() => { const m = (window as any).__inokMap; const st = m.getStyle(); const ours = new Set(['monasteries', 'lavras', 'place', 'me', 'about', 'radius']);
         return { ...st, sources: Object.fromEntries(Object.entries(st.sources).filter(([k]) => !ours.has(k))), layers: st.layers.filter((l: any) => !ours.has(l.source)) }; });
       (globalThis as any).__d15style = base;
       await p.evaluate(() => { const w = window as any; const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!; w.__held = []; w.__src = d;

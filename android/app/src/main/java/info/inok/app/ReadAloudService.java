@@ -22,6 +22,7 @@ import android.media.session.PlaybackState;
 import android.view.KeyEvent;
 import android.os.Build;
 import android.os.IBinder;
+import android.util.Log;
 
 /**
  * cloud_49 T14 (A-222, A-225 (2) / (4)): «Слухати» outside the app - a FOREGROUND SERVICE of type mediaPlayback while the text is read: the
@@ -71,6 +72,7 @@ public class ReadAloudService extends Service implements Speech.Listener {
             @Override public boolean onMediaButtonEvent(Intent i) {
                 KeyEvent k = i == null ? null : i.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
                 if (k == null || k.getAction() != KeyEvent.ACTION_DOWN || k.getRepeatCount() > 0) return super.onMediaButtonEvent(i);
+                Log.i("InokSpeech", "media key " + k.getKeyCode() + ", playing=" + speech.playing); // the device check tells «no key came» from «the key did nothing»
                 switch (k.getKeyCode()) {
                     case KeyEvent.KEYCODE_MEDIA_PAUSE: speech.pause(); return true;
                     case KeyEvent.KEYCODE_MEDIA_PLAY: if (gainFocus()) speech.resume(); return true;

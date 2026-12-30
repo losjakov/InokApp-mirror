@@ -9,6 +9,7 @@ import android.location.LocationManager;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
+import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.Log;
 
@@ -58,6 +59,9 @@ public class ActReceiver extends BroadcastReceiver {
             Location l = new Location(n);
             l.setLatitude(50.4501); l.setLongitude(30.5234); l.setAccuracy(1500);
             l.setTime(System.currentTimeMillis()); l.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+            // Android 8 - 11 give an app with the coarse permission alone only a place that carries this word (LocationManagerService: noGPSLocation);
+            // a real network provider writes it, a test one must too - without it RUN 2 said «no place» on API 28
+            Bundle x = new Bundle(); x.putParcelable("noGPSLocation", new Location(l)); l.setExtras(x);
             m.setTestProviderLocation(n, l);
         }
         Log.i("InokHelper", "place: over");

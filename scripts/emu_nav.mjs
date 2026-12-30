@@ -85,7 +85,11 @@ else if (cmd === 'scroll') {
 }
 else if (cmd === 'wait') {
   const tries = Math.max(30, Math.round(Number(process.argv[4] ?? 15) * 2)); // [s]: cloud_50 R3 (Q16) - a frame waits for the app's own flag
-  for (let i = 0; i < tries; i++) { if (await evaluate(ON_TOP_JS(arg, '')) === 'ok') { console.log(`wait ${arg}: ok`); process.exit(0); } await new Promise((r) => setTimeout(r, 500)); }
+  // cloud_54 RUN 2: a cold start of 12 s ended a wait of 180 s at once («no debuggable WebView page» after 10 s): no page yet = not there yet, up to
+  // the caller's OWN limit; without a limit named, as before
+  const end = Date.now() + Number(process.argv[4] ?? 0) * 1000;
+  const there = async () => { for (;;) { try { return await evaluate(ON_TOP_JS(arg, '')); } catch (e) { if (Date.now() >= end) throw e; await new Promise((r) => setTimeout(r, 1000)); } } };
+  for (let i = 0; i < tries; i++) { if (await there() === 'ok') { console.log(`wait ${arg}: ok`); process.exit(0); } await new Promise((r) => setTimeout(r, 500)); }
   console.log(`wait ${arg}: none`); process.exit(1);
 }
 else if (cmd === 'drawn') {

@@ -45,7 +45,7 @@ judge awake-list "$([ "$H1" = false ] && echo 1)" "kept=$H1 on the list"
 wake; adb shell settings put system screen_off_timeout 15000; sleep 60; S=$(screen)
 judge awake-60s "$([ "$S" = Awake ] && echo 1)" "the timeout 15 s, a publication open 60 s: $S"
 wake; start; nav go /more; sleep 3; H3=$(held); judge awake-more "$([ "$H3" = false ] && echo 1)" "kept=$H3 on «Ще»"
-nav go /articles; adb shell input keyevent 224; sleep 45; S=$(screen); judge awake-list-off "$([ "$S" != Awake ] && echo 1)" "the timeout 15 s, the list open 45 s: $S"
+nav go /articles; adb shell input keyevent 224; sleep 45; S=$(screen); [ "$S" != Awake ] || { echo "kept now=$(held)"; adb shell dumpsys power | tr -d '\r' | grep -E "mStayOn|mScreenOffTimeoutSetting|mLastUserActivityTime|mUserActivitySummary|mWakeLockSummary|WAKE_LOCK|mHoldingDisplay" | head -30; adb shell dumpsys window | tr -d '\r' | grep -iE "keep.?screen.?on|mHoldScreen|mCurrentFocus" | head; } > "$OUT/list_off_facts.txt" 2>&1; judge awake-list-off "$([ "$S" != Awake ] && echo 1)" "the timeout 15 s, the list open 45 s: $S"
 adb shell settings put system screen_off_timeout 600000; wake; start
 nav go /bible/mt/5; nav wait '[data-testid^=rv-]' 40; sleep 3; H4=$(held)
 nav go /articles; nav wait '[data-testid^=arow-]' 40; tap '[data-testid^=arow-]' >> "$OUT/nav.txt"; sleep 5; H5=$(held); adb shell input keyevent 4; sleep 3; H6=$(held)
@@ -70,6 +70,11 @@ if adb shell pm path com.google.android.apps.maps > /dev/null 2>&1; then route g
 
 # A-307: a channel of «Трансляції» in the YouTube app of the image, the browser's service bound (its first start may show its own welcome: the package decides)
 if adb shell pm path com.google.android.youtube > /dev/null 2>&1; then
+  # which addresses the image gives to its YouTube: an image without a Play account may not have checked them (a phone of a person has)
+  if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 31 ]; then
+    say "YouTube's links on this image: $(adb shell pm get-app-links com.google.android.youtube 2>/dev/null | tr -d '\r' | grep -E 'youtube.com' | tr -s ' ' | head -4 | tr '\n' ';')"
+    adb shell pm set-app-links --package com.google.android.youtube 2 www.youtube.com youtube.com m.youtube.com youtu.be 2>&1 | tr -d '\r' >> "$L"
+  fi
   start; nav go /streams; nav wait '[data-testid^=srow-]' 60; sleep 6; B=$(adb shell dumpsys activity services 2>/dev/null | grep -ciE 'CustomTabs'); tap '[data-testid^=srow-]' >> "$OUT/nav.txt"; sleep 8; F=$(top); shot video
   judge app-video "$(echo "$F" | grep -qE '^com.google.android.youtube/' && echo 1)" "the browser's service bound: $B; on top: $F"
   for _ in 1 2 3; do case "$(top)" in "$PKG"/*) break;; esac; adb shell input keyevent 4; sleep 2; done

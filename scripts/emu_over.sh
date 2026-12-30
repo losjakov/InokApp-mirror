@@ -10,11 +10,13 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"; OUT="$ROOT/screens/emu-$LABEL"; mkdir 
 PKG=info.inok.app; NAV="$ROOT/scripts/emu_nav.mjs"; L="$OUT/over.txt"; : > "$L"; D=/data/data/$PKG/databases; A=android/app/build/outputs/apk/qa/app-qa.apk
 T=$(mktemp -d); USERDB="$T/inok_userSQLite.db"; [ "$OLD" = over21 ] && USERDB=- # 1.0.21 kept the person's tables in the one file
 say() { echo "$*" | tee -a "$L"; }
-fail() { say "FAIL: $1"; echo "FAIL: $1" > "$OUT/result.txt"; adb logcat -d 2>/dev/null | grep -iE "InokBoot|AndroidRuntime|FATAL" | tail -n 200 > "$OUT/logcat_filtered.txt" || true; exit 1; }
+fail() { say "FAIL: $1"; echo "FAIL: $1" > "$OUT/result.txt"; adb logcat -d 2>/dev/null | grep -iE "InokBoot|AndroidRuntime|FATAL|F DEBUG|libc +:|SQLite|am_|Activity(Task)?Manager.*info\.inok" | tail -n 300 > "$OUT/logcat_filtered.txt" || true; exit 1; }
 nav() { node "$NAV" "$@" >> "$OUT/nav.txt" 2>&1; }
 ev() { local o; o=$(node "$NAV" eval "$1" 2>>"$OUT/nav.txt") || true; o="${o%%$'\n'*}"; o="${o#eval: }"; printf '%s\n' "${o:-none}"; }
 version() { adb shell dumpsys package "$PKG" | grep -m1 versionName | tr -d '\r '; }
-start() { adb shell am force-stop "$PKG"; sleep 2; adb shell am start -n "$PKG/.MainActivity" > /dev/null; nav wait '[data-testid=tiles]' 180 || { adb exec-out screencap -p > "$OUT/no_home.png"; fail "no home ($1)"; }; sleep "${2:-8}"; }
+start() { adb shell am force-stop "$PKG"; sleep 2; adb shell am start -W -n "$PKG/.MainActivity" 2>&1 | tr -d '\r' >> "$OUT/starts.txt"; nav wait '[data-testid=tiles]' 180 || { adb exec-out screencap -p > "$OUT/no_home.png"; gone; fail "no home ($1)"; }; sleep "${2:-8}"; }
+# cloud_54 RUN 2: «no home» with the phone's own desktop on the screen and nothing written down - now the system's own word on the process
+gone() { { echo "pid now: $(adb shell pidof "$PKG" | tr -d '\r')"; adb shell dumpsys activity exit-info "$PKG" | tr -d '\r' | head -40; adb logcat -b events -d 2>/dev/null | grep -a "$PKG" | tail -40; adb shell ls -lZ "$D"; } > "$OUT/gone.txt" 2>&1; say "   the process: $(grep -m1 -oE 'reason=[^)]*\)' "$OUT/gone.txt" || echo 'no exit written')"; }
 stopped() { adb shell am force-stop "$PKG"; sleep 2; }
 pull() { local f; rm -f "$T"/*; for f in inokSQLite.db inok_userSQLite.db; do adb shell ls "$D/$f" > /dev/null 2>&1 || continue
   adb exec-out cat "$D/$f" > "$T/$f"; if adb shell ls "$D/$f-wal" > /dev/null 2>&1; then adb exec-out cat "$D/$f-wal" > "$T/$f-wal"; fi; done; [ -s "$T/inokSQLite.db" ]; }

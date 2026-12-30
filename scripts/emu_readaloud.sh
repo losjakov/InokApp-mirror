@@ -16,7 +16,9 @@ ev() { local o; o=$(node "$NAV" eval "$1" 2>>"$L") || true; o="${o%%$'\n'*}"; pr
 centre() { ev "(() => { const e = Array.from(document.querySelectorAll('$1')).find((x) => !x.closest('.ion-page-hidden') && x.getClientRects().length > 0); if (!e) return 'none';
   e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); const d = devicePixelRatio; return Math.round((r.left + r.width / 2) * d) + ' ' + Math.round((r.top + r.height / 2) * d); })()"; }
 # the session's PlaybackState (3 = playing, 2 = paused, 1 = stopped), the service in the foreground, the notification's channel
-session() { adb shell dumpsys media_session 2>/dev/null | grep -A25 "package=$PKG" | grep -m1 -oE 'state=PlaybackState \{state=[0-9]+' | grep -oE '[0-9]+$' || echo none; }
+# (Android 13+ writes the word too: «state=PLAYING(3)» - the rings of 34 and 36 read «none» since cloud_49, RUN 2 of cloud_54 found it)
+session() { local r s; r=$(adb shell dumpsys media_session 2>/dev/null | tr -d '\r' | grep -A40 "package=$PKG")
+  s=$(echo "$r" | grep -m1 -oE 'state=PlaybackState \{state=([A-Z_]+\()?[0-9]+' | grep -oE '[0-9]+$'); [ -n "$s" ] || echo "$r" > "$D/session_unread.txt"; echo "${s:-none}"; }
 fgs() { adb shell dumpsys activity services "$PKG/.ReadAloudService" 2>/dev/null | grep -m1 -oE 'isForeground=[a-z]+' || echo 'isForeground=none'; }
 chan() { adb shell dumpsys notification --noredact 2>/dev/null | grep -c "mId='read_aloud'" || true; }
 bar() { ev "(() => { const b = document.querySelector('[data-testid=ra-bar]'); return b ? b.dataset.state + '#' + b.dataset.index : 'no bar'; })()"; }
@@ -56,8 +58,15 @@ if [ "$MODE" = bg ]; then
   dark() { [ "$(screen)" = Awake ] && { adb shell input keyevent 26; sleep 3; }; }
   pid() { adb shell pidof "$PKG" | tr -d '\r'; }
   focused() { adb shell dumpsys audio 2>/dev/null | tr -d '\r' | awk '/Audio Focus stack entries/{f=1;next} f&&/^ *$/{exit} f' | tail -1 | grep -oE 'pack: [^ ]+|gain: [A-Z_]+' | tr '\n' ' '; }
-  sound() { adb shell am broadcast -f 32 -n info.inok.helper/.ActReceiver --es act focus --ei ms "$1" > /dev/null 2>&1; }
-  key() { adb shell cmd media_session dispatch "$1" > /dev/null 2>&1 || adb shell media dispatch "$1" > /dev/null 2>&1; }
+  # `am broadcast` answers only when the receiver is done, i.e. AFTER the sound (RUN 2): in the background, or nothing is ever «during» it
+  sound() { adb shell am broadcast -f 32 -n info.inok.helper/.ActReceiver --es act focus --ei ms "$1" > /dev/null 2>&1 & }
+  # the person's button. RUN 2 (and the ring of v1.0.25) on API 31: the command changed nothing. Three ways in turn, each written: the shell's
+  # command, the key itself, the button of the player; «want» = the state it must reach (2 paused, 3 playing)
+  key() { local want=2 o; [ "$1" = play ] && want=3
+    o=$(adb shell cmd media_session dispatch "$1" 2>&1 | tr -d '\r' | head -2); sleep 1.5; [ "$(session)" = "$want" ] && return
+    adb shell input keyevent "$([ "$1" = play ] && echo 126 || echo 127)"; sleep 1.5; [ "$(session)" = "$want" ] && { echo "   $1: by the key, not by the command «$o»" >> "$L"; return; }
+    o="$o; player: $(ev "(() => { const b = document.querySelector('[data-testid=ra-toggle]'); if (!b) return 'no button'; b.click(); return 'tapped'; })()")"; sleep 1.5
+    echo "   $1: neither command nor key; «$o» -> session=$(session); $(adb shell dumpsys media_session 2>/dev/null | tr -d '\r' | grep -iE 'media button session|global priority' | head -2 | tr '\n' ' ')" >> "$L"; }
   # playing again and going on: up to 90 s for the next step from index $1 (a paragraph may be long) -> «<session> <index>»
   going() { local i=-1 _; for _ in $(seq 1 18); do sleep 5; i=$(idx); [ "$i" -gt "$1" ] && break; done; echo "$(session) $i"; }
   playing_now() { [ "$(session)" = 3 ] || { key play; sleep 4; }; }
@@ -84,6 +93,7 @@ if [ "$MODE" = bg ]; then
   adb logcat -d 2>/dev/null | grep -aE 'InokSpeech|InokHelper|InokReadAloud|ForegroundServiceStart|FATAL|AndroidRuntime' | tail -40 >> "$L"
   # P5: the person pauses while the foreign sound lasts - the end of the sound must not start the voice
   playing_now; dark; sound 8000; sleep 2.5; key pause; sleep 1; W=$(session); sleep 10; S=$(session)
+  adb logcat -d 2>/dev/null | grep -aE 'InokSpeech|InokHelper' | tail -12 >> "$L"
   judge P5 "$([ "$S" = 2 ] && echo 1)" "paused by the person during the sound: session=$W; 5 s after the sound: session=$S (2 = paused)"
   # P7: nothing of ours holds the phone 5 s after a pause
   [ "$S" = 2 ] || { key pause; sleep 6; }
@@ -94,8 +104,11 @@ if [ "$MODE" = bg ]; then
   judge P3 "$([ "$I1" -gt "$I0" ] && [ "$S" = 3 ] && echo 1)" "Doze 2 min: index $I0 -> $I1, session=$S"
   # P4: the engine killed in mid-paragraph: either it reads on from there, or it says «paused» - never a run through the text
   playing_now; dark; E=$(adb shell settings get secure tts_default_synth | tr -d '\r'); [ "$E" = null ] && E=com.google.android.tts
-  I0=$(idx); adb shell am force-stop "$E"; W=""; for _ in 1 2 3 4 5 6; do sleep 4; W="$W $(session)#$(idx)"; done; I1=$(idx); S=$(session)
-  judge P4 "$({ [ "$S" = 2 ] || { [ "$S" = 3 ] && [ $((I1 - I0)) -le 4 ]; }; } && [ "$I1" -ge "$I0" ] && [ "$(pid)" = "$A" ] && echo 1)" "$E stopped at $I0: session#index every 4 s:$W"
+  I0=$(idx); adb shell am force-stop "$E"; W=""; for _ in 1 2 3 4 5 6; do sleep 4; W="$W $(session)#$(idx)"; done
+  # RUN 2: «3#11» six times = the player says «playing», nobody speaks: green only when it says «paused» or the next steps come (the longest paragraph = 2 min)
+  R=""; [ "$(session)" = 2 ] || R=$(going "$I0") ; [ "$(session)" = 2 ] || [ "${R##* }" -gt "$I0" ] || R=$(going "$I0"); I1=$(idx); S=$(session)
+  judge P4 "$({ [ "$S" = 2 ] || { [ "$S" = 3 ] && [ "$I1" -gt "$I0" ] && [ $((I1 - I0)) -le 4 ]; }; } && [ "$(pid)" = "$A" ] && echo 1)" "$E stopped at $I0: session#index every 4 s:$W; up to 3 min later: $S#$I1"
+  adb logcat -d 2>/dev/null | grep -aE 'InokSpeech|TextToSpeech|InokHelper|FATAL' | tail -40 >> "$L"
   # S7 (A-309): paused in the middle of a paragraph and resumed - the app's own line says from which character it went on
   adb shell input keyevent 224; adb shell wm dismiss-keyguard > /dev/null 2>&1; playing_now; sleep 6; key pause; sleep 2; adb logcat -c 2>/dev/null; key play; sleep 4
   W=$(adb logcat -d -s InokSpeech:I 2>/dev/null | grep -a 'goes on from' | tail -1 | sed 's/.*InokSpeech *: //' | tr -d '\r'); judge S7 "$([ -n "$W" ] && echo 1)" "${W:-no word of the place it went on from}"

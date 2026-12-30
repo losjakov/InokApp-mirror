@@ -45,8 +45,9 @@ storm storm-fine
 fresh "$B/place-coarse.apk" ACCESS_COARSE_LOCATION; say "place-coarse: fine declared: $(adb shell dumpsys package "$PKG" | grep -c ACCESS_FINE_LOCATION)"
 near silent; judge silent-coarse "$([ "$SAME" = yes ] && [ -n "$NEAR" ] && [ "$NEAR" != none ] && echo 1)" "no provider answers: «$NEAR»; the same process: $SAME; crashes: $(crashes)"
 adb shell am broadcast -f 32 -n info.inok.helper/.ActReceiver --es act place --ei ms 50000 > /dev/null 2>&1; sleep 2
-near answered; judge place-coarse "$([ "$SAME" = yes ] && echo "$NEAR" | grep -qE '[0-9] (км|km)' && ! echo "$NEAR" | grep -qE '[0-9][.,][0-9]' && echo 1)" "the network provider answers: «$NEAR»; the same process: $SAME; crashes: $(crashes)"
+near answered; { adb shell settings get secure location_providers_allowed; adb logcat -d -s InokPlace:V InokHelper:V; adb shell dumpsys location | tr -d '\r' | head -60; } > "$OUT/answered_facts.txt" 2>&1
+say "   the app's own word: $(grep -a 'InokPlace' "$OUT/answered_facts.txt" | tail -1 | sed 's/.*InokPlace *: //' | tr -d '\r')"; judge place-coarse "$([ "$SAME" = yes ] && echo "$NEAR" | grep -qE '[0-9] (км|km)' && ! echo "$NEAR" | grep -qE '[0-9][.,][0-9]' && echo 1)" "the network provider answers: «$NEAR»; the same process: $SAME; crashes: $(crashes)"
 storm storm-coarse
 if [ -f "$B/androidTest/debug/app-debug-androidTest.apk" ]; then bash "$ROOT/scripts/emu_old_android.sh" "$OUT" || RED="$RED instrumented"; fi
-adb logcat -d 2>/dev/null | grep -aE 'InokHelper|InokPlace|Location|FATAL|AndroidRuntime' | tail -300 > "$OUT/logcat_filtered.txt"
+adb logcat -d 2>/dev/null | grep -aE 'InokHelper|InokPlace|FATAL|AndroidRuntime|LocationManagerService' | tail -300 > "$OUT/logcat_filtered.txt"
 if [ -z "$RED" ]; then echo "ok: the place on an Android without Play services" | tee "$OUT/result.txt"; else echo "RED:$RED" | tee "$OUT/result.txt"; exit 1; fi
