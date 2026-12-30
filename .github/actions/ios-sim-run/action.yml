@@ -4,6 +4,7 @@ inputs:
   runtime: { description: 'oldest | newest', required: true }
   device: { description: 'iphone | iphone63 | ipad', required: true }
   task: { description: 'walk | appstore', required: true }
+  tag: { description: 'a tail for the artifact name, when two jobs of one run walk the same device (cloud_54: -x26, -x27)', required: false, default: '' }
 runs:
   using: composite
   steps:
@@ -48,6 +49,21 @@ runs:
         { echo "### iOS ${{ inputs.task }} ${{ inputs.runtime }} ${{ inputs.device }} (exit $rc)"; grep '^== ' "$O/runtimes.txt"; echo '```'; cat "$O/a3.txt" 2>/dev/null; cat "$O/blank.txt" 2>/dev/null; echo '```';
           cat "$O/sizes.txt" 2>/dev/null; } >> "$GITHUB_STEP_SUMMARY"
         exit $rc
+    - name: How many bridges a start makes (A-317 X2) - the fact of this Xcode, read beside its pair
+      if: always() && inputs.tag != ''
+      shell: bash
+      run: "{ xcodebuild -version | tr '\\n' ' '; echo; grep -rhaE 'one bridge' ios-out --include='*.txt' --include='*.log' | sort -u | head -5 || true; } | tee -a \"$GITHUB_STEP_SUMMARY\""
+    - name: The foldable iPhone (A-317 X4) - one look, a report only, when this Xcode has its simulator
+      if: always() && inputs.tag == '-x27' && inputs.device == 'iphone'
+      shell: bash
+      run: |
+        set +e
+        O=ios-out/xcode27; mkdir -p "$O"; xcrun simctl list devicetypes > "$O/devicetypes.txt" 2>&1; xcrun simctl list runtimes > "$O/runtimes.txt" 2>&1
+        T=$(grep -iE 'duo|fold|ultra' "$O/devicetypes.txt" | grep -i iphone | head -1 | sed 's/.*(\(com\.apple[^)]*\)).*/\1/'); R=$(xcrun simctl list runtimes | grep -E '^iOS' | tail -1 | grep -oE 'com\.apple[^ ]*')
+        echo "foldable: ${T:-none in this Xcode}; $R" | tee -a "$O/xcode.txt" "$GITHUB_STEP_SUMMARY"; [ -n "$T" ] || exit 0
+        U=$(xcrun simctl create fold "$T" "$R") && xcrun simctl boot "$U" && xcrun simctl bootstatus "$U" -b > /dev/null
+        xcrun simctl install "$U" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"; xcrun simctl launch "$U" info.inok.app -AppleLanguages '(uk)'; sleep 45
+        xcrun simctl io "$U" screenshot "$O/fold-home.png"; exit 0
     - name: iPhone Duo? (T14, the owner 20.11) - the runner's simulator device types, written for the REPORT (no frames from another size, ever)
       if: inputs.task == 'appstore'
       shell: bash
@@ -87,4 +103,4 @@ runs:
         exit 0
     - uses: actions/upload-artifact@v7
       if: always()
-      with: { name: 'ios-${{ inputs.task }}-${{ inputs.runtime }}-${{ inputs.device }}', path: ios-out/, retention-days: 30, if-no-files-found: ignore }
+      with: { name: 'ios-${{ inputs.task }}-${{ inputs.runtime }}-${{ inputs.device }}${{ inputs.tag }}', path: ios-out/, retention-days: 30, if-no-files-found: ignore }

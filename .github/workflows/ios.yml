@@ -156,26 +156,48 @@ jobs:
   # the SIGNED archive by the App Store Connect API key (cloud-managed signing), exported as a signed IPA (proof), or UPLOADED to
   # TestFlight on the release snapshot / a manual run with `upload`. A refusal by Apple is written as it comes (REPORT / QUESTIONS),
   # never worked around - and it never turns the unsigned archive red (its own job).
-  # cloud_54 T9 (SPEC §9) - PROOF ONLY: does the app build with Xcode 27 (Apple takes only its SDK from April 2027) and walk on its newest iPhone?
-  # Runs on a snapshot whose subject carries «[xcode27]»; that run skips the ring, the archive and the signed job, so it can upload nothing.
+  # cloud_54 (A-317 (2)): Xcode 27 (Apple takes only its SDK from April 2027) beside Xcode 26 on ONE code: the archive without signing, the same walk
+  # on the newest iPhone and iPad of each. Only on a snapshot whose subject carries «[xcode27]»; that run skips the ring, the archive and the signed
+  # job, so it can upload nothing. The pairs are made here in the cloud from the two artifacts (`-x27`, `-x26`).
   xcode27:
     if: ${{ !github.event.repository.private && contains(github.event.head_commit.message, '[xcode27]') }}
     runs-on: xcode-27
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix: { device: [iphone, ipad] }
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/ios-setup
         with: { google_plist_b64: '${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}' }
       - name: Release archive, NOT signed + every warning of the new compiler
+        if: matrix.device == 'iphone'
         run: |
           set -o pipefail; O=ios-out/xcode27; mkdir -p "$O"; xcodebuild -version | tee "$O/xcode.txt"
           rc=0; xcodebuild -project "$PROJECT" -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/unsigned.xcarchive" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO MARKETING_VERSION="$V" CURRENT_PROJECT_VERSION="$C" archive > "$RUNNER_TEMP/unsigned.log" 2>&1 || rc=$?
           grep -E '(warning|error): ' "$RUNNER_TEMP/unsigned.log" | sed "s|$PWD/||" | sort | uniq -c | sort -rn > "$O/warnings.txt" || true
-          echo "Xcode 27 archive: exit $rc, $(wc -l < "$O/warnings.txt" | tr -d ' ') different warnings / errors" | tee -a "$O/xcode.txt" "$GITHUB_STEP_SUMMARY"; head -40 "$O/warnings.txt"; exit $rc
+          echo "Xcode 27 archive: exit $rc, $(wc -l < "$O/warnings.txt" | tr -d ' ') different warnings / errors" | tee -a "$O/xcode.txt" "$GITHUB_STEP_SUMMARY"; head -40 "$O/warnings.txt"; [ "$rc" = 0 ] || exit "$rc"
+          A="$RUNNER_TEMP/unsigned.xcarchive/Products/Applications/App.app"; W="$A/PlugIns/InokWidgets.appex"
+          { for p in "$A" "$W"; do echo "$(basename "$p"): MinimumOSVersion $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$p/Info.plist"), SDK $(/usr/libexec/PlistBuddy -c 'Print :DTSDKName' "$p/Info.plist")"; done
+            echo "size: $(du -sk "$A" | cut -f1) KB; SwiftUICore: $(otool -L "$A/App" "$W/InokWidgets" | grep -i SwiftUICore || echo none); Translation: $(otool -L "$A/App" | grep -i /Translation.framework || echo none)"; } | tee -a "$O/xcode.txt" "$GITHUB_STEP_SUMMARY"
       - uses: ./.github/actions/ios-sim-run
         if: always()
-        with: { runtime: newest, device: iphone, task: walk }
+        with: { runtime: newest, device: '${{ matrix.device }}', task: walk, tag: '-x27' }
+  # the same walk of the same code by today's Xcode
+  xcode26pair:
+    if: ${{ !github.event.repository.private && contains(github.event.head_commit.message, '[xcode27]') }}
+    runs-on: macos-26
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix: { device: [iphone, ipad] }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/ios-setup
+        with: { google_plist_b64: '${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}' }
+      - uses: ./.github/actions/ios-sim-run
+        with: { runtime: newest, device: '${{ matrix.device }}', task: walk, tag: '-x26' }
 
   # A-124 (standing): it RUNS after the whole simulator ring (`needs`) and always signs (the proof), but it UPLOADS only when every
   # simulator job of THIS run is green (needs.simulator.result == 'success') AND the run is a release snapshot (or a manual `upload`).

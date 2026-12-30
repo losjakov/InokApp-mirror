@@ -90,14 +90,14 @@ describe('ios.yml (A-118): the mirror only, never a pull request, no secret prin
     // cloud_54: the App Store sets only on «[frames]» / the input `frames`; the Xcode 27 probe only on «[xcode27]», where the ring, the archive and the signed job stand still
     const MSG = String.raw`contains\(github\.event\.head_commit\.message, '\[%\]'\)`; const has = (w: string) => MSG.replace('%', w);
     for (const n of names) expect(jobs.slice(jobs.indexOf(`  ${n}:\n`)).split('\n')[1], n).toMatch(new RegExp(String.raw`^ {4}if: \$\{\{ (always\(\) && )?!github\.event\.repository\.private( && ${has('t7')}| && ${has('xcode27')}| && \(${has('frames')} \|\| inputs\.frames\)| && !${has('android-only')} && !${has('xcode27')}) \}\}$`));
-    expect([...jobs.matchAll(/^ {2}([a-z0-9-]+):\n(?: {4}(?!runs-on).*\n)* {4}runs-on: (\S+)/gm)].map((m) => `${m[1]} ${m[2]}`)).toEqual(['simulator macos-26', 'appstore macos-26', 't7 macos-26', 'archive macos-26', 'xcode27 xcode-27', 'testflight macos-26']);
+    expect([...jobs.matchAll(/^ {2}([a-z0-9-]+):\n(?: {4}(?!runs-on).*\n)* {4}runs-on: (\S+)/gm)].map((m) => `${m[1]} ${m[2]}`)).toEqual(['simulator macos-26', 'appstore macos-26', 't7 macos-26', 'archive macos-26', 'xcode27 xcode-27', 'xcode26pair macos-26', 'testflight macos-26']);
   });
   it('no secret is echoed; the key file is removed; the build number is THE rule', () => {
     expect(wf).not.toMatch(/echo[^\n]*\$\{?(ASC_API_KEY_P8|ASC_KEY_ID|ASC_ISSUER_ID|APPLE_TEAM_ID)/);
     expect(wf).toMatch(/rm -f "\$K"/);
     const setup = read('.github/actions/ios-setup/action.yml'); // THE preparation of every iOS job
     expect(setup).toMatch(/scripts\/app_version\.py package\.json/);
-    expect(wf.match(/uses: \.\/\.github\/actions\/ios-setup/g)).toHaveLength(5); // simulator ring, App Store set, archive, the Xcode 27 probe, testflight
+    expect(wf.match(/uses: \.\/\.github\/actions\/ios-setup/g)).toHaveLength(6); // simulator ring, App Store set, archive, Xcode 27 and its pair, testflight
     expect(wf).toMatch(/MARKETING_VERSION="\$V" CURRENT_PROJECT_VERSION="\$C"/);
   });
   it('cloud_37: the remote hand (VITE_SIM_DRIVER) and localhost networking live in the simulator job ONLY - never in the archive / TestFlight', () => {

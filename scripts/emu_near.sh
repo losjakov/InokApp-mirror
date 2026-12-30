@@ -52,8 +52,13 @@ round() { # v25|v26
   if [ "$MODE" = on ]; then t=$(now); ( for _ in 1 2 3 4 5; do act steady 40000; done ) & local g=$!; sleep 50; cell "$1-steady-1" "$t"; sleep 30; cell "$1-steady-2" "$t"; sleep 30; cell "$1-steady-3" "$t"; wait "$g"; act clear; fi; }
 
 RED=""
+# the verdict on the words of «Головна», in the languages an emulator speaks (E-21: it speaks English, my first verdict knew Ukrainian alone;
+# tests/unit/emuNear.test.ts runs this function on the lines of RUN 8 and on the app's own strings)
+near_ok() { # want(km|invite) words
+  case "$1" in km) echo "$2" | grep -qE '[0-9] (км від вас|km (from|of) you)' && ! echo "$2" | grep -qE 'Не вдалося|недоступн|Could not|unavailable|потрібен доступ|needs location access';; *) echo "$2" | grep -qE 'потрібен доступ|needs location access' && ! echo "$2" | grep -qE '[0-9] (км|km)';; esac; }
 sees() { # name  want(km|invite)
-  local b ok=0; b=$(screen); [ "$2" = km ] && echo "$b" | grep -qE '[0-9] км від вас' && ! echo "$b" | grep -qE 'Не вдалося|недоступне' && ok=1; [ "$2" = invite ] && echo "$b" | grep -q 'потрібен доступ' && ok=1
+  local b ok=0; b=$(screen); near_ok "$2" "$b" && ok=1
+  ev "(() => { const e = Array.from(document.querySelectorAll('.mrow__dist, [data-testid=home-locate]')).find((x) => x.getClientRects().length > 0); if (!e) return 'no row'; e.scrollIntoView({ block: 'center' }); return 'shown'; })()" > /dev/null; sleep 1
   adb exec-out screencap -p > "$OUT/near_$1.png" 2>/dev/null; say "| $1 | $(($(now) - T0)) s | $([ "$ok" = 1 ] && echo ok || echo RED) | $b | $(adb logcat -d -s InokPlace:I 2>/dev/null | grep -a 'InokPlace' | tail -2 | sed 's/.*InokPlace *: //' | tr -d '\r' | tr '\n' ';') |"; [ "$ok" = 1 ] || RED="$RED $1"; }
 away() { adb shell input keyevent KEYCODE_HOME; sleep 3; adb logcat -c 2>/dev/null; adb shell am start -n "$PKG/.MainActivity" > /dev/null; sleep "${1:-25}"; } # longer than the 20 s after which the words come
 again() { adb logcat -c 2>/dev/null; start; sleep "${1:-25}"; }

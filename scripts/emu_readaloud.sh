@@ -56,7 +56,8 @@ if [ "$MODE" = bg ]; then
   judge() { N=$((N + 1)); if [ "$2" = 1 ]; then echo "$1 ok [$3]"; else echo "$1 RED [$3]"; fi | tee -a "$L"; [ "$2" = 1 ] || RED="$RED $1"; }
   # the step = the session's own `position` (ReadAloudService writes the index there). The release run: with the screen off the PAGE is not drawn after some
   # minutes, its «3#11» stood still while the voice read steps 11 - 17 (`tts_speak_success` of each) - P3 and P4 were red on the page's number
-  idx() { local i; i=$(adb shell dumpsys media_session 2>/dev/null | tr -d '\r' | grep -A40 "package=$PKG" | grep -m1 'state=PlaybackState' | grep -oE 'position=[0-9]+' | cut -d= -f2); echo "${i:--1}"; }
+  # E-20: the same line goes on with «buffered position=0» - the FIRST number only (tests/unit/emuReadaloud.test.ts runs this function on the system's own lines)
+  idx() { local i; i=$(adb shell dumpsys media_session 2>/dev/null | tr -d '\r' | grep -A40 "package=$PKG" | grep -m1 'state=PlaybackState' | grep -oE 'position=[0-9]+' | head -1 | cut -d= -f2); echo "${i:--1}"; }
   page() { local b; b=$(bar); case "$b" in *'#'*) echo "${b##*#}";; *) echo -1;; esac; }
   screen() { adb shell dumpsys power 2>/dev/null | tr -d '\r' | grep -m1 -oE 'mWakefulness=[A-Za-z]+' | cut -d= -f2; }
   # the locks that keep the phone awake now: «<ours>/<the audio system's>» (P7)
@@ -117,6 +118,7 @@ if [ "$MODE" = bg ]; then
   [ "$S" = 2 ] || { key pause; sleep 6; }
   k=$(locks); judge P7-after-pause "$([ "${k%%/*}" = 0 ] && echo 1)" "locks ours/audio $k"
   # P3: Doze, 2 minutes
+  alive; [ "$(idx)" -lt 10 ] || { echo "   step $(idx): too near the end for 2 minutes of Doze, the text opened anew" >> "$L"; again; }
   alive; playing_now; dark; I0=$(idx); adb shell "dumpsys battery unplug; dumpsys deviceidle force-idle" 2>&1 | tr -d '\r' | tail -1 >> "$L"
   sleep 120; I1=$(idx); [ "$I1" -gt "$I0" ] || { R=$(going "$I0"); I1="${R##* }"; } # a paragraph of 1222 letters lasts longer than the 2 minutes (RUN 4, 34)
   S=$(session); adb shell "dumpsys deviceidle unforce; dumpsys battery reset" > /dev/null 2>&1
