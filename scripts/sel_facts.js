@@ -7,8 +7,10 @@
 // Facts: bar=<buttons of OUR bar> coll=<isCollapsed> len=<selected chars> in=<the selection is inside verse 5> chg=<selectionchange events
 // since armed> app=<changes the app handled / its owner()> tnode=<the planted text node still in the page> us=<-webkit-user-select of the
 // verse and every ancestor whose value is not auto/inherit, «tag.class:value» joined by >> > menu=<the verse bar / a toast in view>
+// fr=<frames drawn in the 1200 ms after a plant: 0 = the machine drew nothing, the app's handler waits for a frame (cloud_54)>
 (async () => {
   const MODE = '__MODE__';
+  let frames = '-';
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   // the verse ON SCREEN: `.ion-page:not(.ion-page-hidden) X` also matches X inside a HIDDEN inner page (the tabs' own page is not hidden) -
   // ios run 8 (oldest iPad, after the T7 chapter walk): the hidden mt/6 page's verse was taken -> len=0, the press at its empty rect
@@ -33,7 +35,7 @@
   if (MODE === 'plant') {
     const r = document.createRange();
     if (t.textContent.length >= 28) { r.setStart(t, 2); r.setEnd(t, 28); } else { r.setStart(all[0], 0); r.setEnd(all[all.length - 1], all[all.length - 1].textContent.length); }
-    getSelection().addRange(r); await wait(1200);
+    getSelection().addRange(r); let on = true; frames = 0; const tick = () => { frames += 1; if (on) requestAnimationFrame(tick); }; requestAnimationFrame(tick); await wait(1200); on = false;
   }
   const sel = getSelection(); const bar = document.querySelector('[data-testid=selbar]');
   const us = [];
@@ -47,6 +49,7 @@
     in: sel.rangeCount > 0 && e.contains(sel.getRangeAt(0).commonAncestorContainer), chg: window.__selChg || 0, app: app.n + '/' + app.owner,
     tnode: window.__selT ? window.__selT.isConnected : '-', us: us.join('>>') || 'none',
     menu: (document.querySelector('[data-testid=qpick-add]') ? 'versebar' : '') + (document.querySelector('ion-toast:not(.overlay-hidden)') ? '+toast' : '') || 'none',
+    fr: frames,
   };
   return Object.entries(out).map(([k, x]) => k + '=' + x).join(' ');
 })()
