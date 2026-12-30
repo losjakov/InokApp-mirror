@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <application android:label="Inok test helper" android:debuggable="true">
         <!-- the maps app of the stand: takes https://waze.com/ul as Waze does -->
         <activity android:name=".LinkActivity" android:exported="true" android:launchMode="singleTask">
@@ -17,6 +19,8 @@
             </intent-filter>
         </activity>
         <!-- a foreign sound (the audio focus of a message) and a place of the network provider, by `am broadcast` -->
+        <!-- a phone that lives: a place every 5 s from the GPS and the network, somebody (a map) listening -->
+        <service android:name=".LiveService" android:exported="true" android:foregroundServiceType="location" />
         <receiver android:name=".ActReceiver" android:exported="true" />
     </application>
 </manifest>

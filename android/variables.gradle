@@ -15,6 +15,7 @@ ext {
     cordovaAndroidVersion = '14.0.1'
     firebaseAnalyticsVersion = '23.2.0' // A-36; the ad id stays out (manifest + build.yml R-9)
     firebaseMessagingVersion = '25.0.1' // shared by @capacitor/push-notifications and FcmTopicsPlugin
+    playServicesLocationVersion = '21.3.0' // cloud_54: shared by @capacitor/geolocation and PlacePlugin
     playReviewVersion = '2.0.2' // cloud_41 (A-133 C2): InAppReviewPlugin - Google Play In-App Review
     workVersion = '2.10.5' // cloud_43: WorkManager (the widgets' 30-min refresh, A-153 (2))
     playIntegrityVersion = '1.6.0' // A-66: IntegrityPlugin (standard requests); release_check.py names it in the AAB

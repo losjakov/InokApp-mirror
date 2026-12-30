@@ -14,7 +14,11 @@ fail() { say "FAIL: $1"; echo "FAIL: $1" > "$OUT/result.txt"; adb logcat -d 2>/d
 nav() { node "$NAV" "$@" >> "$OUT/nav.txt" 2>&1; }
 ev() { local o; o=$(node "$NAV" eval "$1" 2>>"$OUT/nav.txt") || true; o="${o%%$'\n'*}"; o="${o#eval: }"; printf '%s\n' "${o:-none}"; }
 version() { adb shell dumpsys package "$PKG" | grep -m1 versionName | tr -d '\r '; }
-start() { adb shell am force-stop "$PKG"; sleep 2; adb shell am start -W -n "$PKG/.MainActivity" 2>&1 | tr -d '\r' >> "$OUT/starts.txt"; nav wait '[data-testid=tiles]' 180 || { adb exec-out screencap -p > "$OUT/no_home.png"; gone; fail "no home ($1)"; }; sleep "${2:-8}"; }
+start() { adb shell am force-stop "$PKG"; sleep 2; adb shell am start -W -n "$PKG/.MainActivity" 2>&1 | tr -d '\r' >> "$OUT/starts.txt"
+  if ! nav wait '[data-testid=tiles]' 180; then gone
+    # the release run of cloud_54: Google's services of the image renewed themselves and the system closed the app with them («DEPENDENCY DIED»): once more, only then
+    if [ -z "${AGAIN:-}" ] && grep -a -A3 'ApplicationExitInfo #[01]:' "$OUT/gone.txt" | grep -q 'DEPENDENCY DIED'; then AGAIN=1; say "   closed together with Google's services, not by us: started once more ($1)"; start "$@"; return; fi
+    adb exec-out screencap -p > "$OUT/no_home.png"; fail "no home ($1)"; fi; sleep "${2:-8}"; }
 # cloud_54 RUN 2: «no home» with the phone's own desktop on the screen and nothing written down - now the system's own word on the process
 gone() { { echo "pid now: $(adb shell pidof "$PKG" | tr -d '\r')"; adb shell dumpsys activity exit-info "$PKG" | tr -d '\r' | head -40; adb logcat -b events -d 2>/dev/null | grep -a "$PKG" | tail -40; adb shell ls -lZ "$D"; } > "$OUT/gone.txt" 2>&1; say "   the process: $(grep -m1 -oE 'reason=[^)]*\)' "$OUT/gone.txt" || echo 'no exit written')"; }
 stopped() { adb shell am force-stop "$PKG"; sleep 2; }

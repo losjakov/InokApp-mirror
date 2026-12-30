@@ -65,6 +65,7 @@ dependencies {
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')
+    implementation "com.google.android.gms:play-services-location:$playServicesLocationVersion" // PlacePlugin (the same one @capacitor/geolocation brings): Google's own last place
     implementation "com.google.firebase:firebase-messaging:$firebaseMessagingVersion" // FcmTopicsPlugin, InokMessagingService
     implementation "com.google.firebase:firebase-analytics:$firebaseAnalyticsVersion" // AnalyticsPlugin (A-36: screens only, no ad id)
     implementation "com.google.android.play:review:$playReviewVersion" // InAppReviewPlugin (A-133 C2: the store's own rating window)

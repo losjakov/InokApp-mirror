@@ -55,6 +55,21 @@ public class PlacePlugin extends Plugin {
         });
     }
 
+    /** cloud_54, CD_ORDER_PLACE - the device scripts only (no screen asks it): what the system would give THIS app now, each last place with its age */
+    @PluginMethod
+    public void facts(PluginCall call) {
+        LocationManager m = (LocationManager) getContext().getSystemService(Context.LOCATION_SERVICE);
+        StringBuilder b = new StringBuilder();
+        try { for (String p : m.getProviders(false)) b.append(p).append(m.isProviderEnabled(p) ? "" : " (off)").append(": ").append(aged(m, p)).append("; "); } catch (RuntimeException e) { b.append(e); }
+        try {
+            com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(getContext()).getLastLocation()
+                .addOnCompleteListener(t -> { b.append("Google: ").append(t.isSuccessful() ? age(t.getResult()) : String.valueOf(t.getException())); tellFacts(call, b); });
+        } catch (RuntimeException e) { b.append("Google: ").append(e); tellFacts(call, b); }
+    }
+    private static String aged(LocationManager m, String p) { try { return age(m.getLastKnownLocation(p)); } catch (RuntimeException e) { return e.getClass().getSimpleName(); } }
+    private static String age(Location l) { return l == null ? "none" : (android.os.SystemClock.elapsedRealtimeNanos() - l.getElapsedRealtimeNanos()) / 1000000000L + " s old, " + Math.round(l.getAccuracy()) + " m"; }
+    private static void tellFacts(PluginCall call, StringBuilder b) { JSObject o = new JSObject(); o.put("text", b.toString()); call.resolve(o); }
+
     private static void no(PluginCall call, String why) { Log.i("InokPlace", "no place: " + why); call.reject("no place"); }
 
     /** one ask: the first answer or the end of the wait closes it, everything after is nothing. Every method of the listener: Android 8 - 10 call the old ones */

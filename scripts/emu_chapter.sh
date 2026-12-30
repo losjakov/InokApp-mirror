@@ -237,12 +237,13 @@ LONG=$(python3 -c "print(' '.join(['Речення номер %d має кіль
 ev "Capacitor.Plugins.InokSpeech.start({ paras: ['$LONG', 'Кінець.'], index: 0, lang: 'uk', rate: 3, title: 'T4' }).then(() => 'started ' + '$LONG'.length)" >> "$L"
 P1=""; for _ in $(seq 1 90); do P1=$(adb logcat -d 2>/dev/null | grep -a "InokSpeech: step 0 piece 1/" | head -1); [ -n "$P1" ] && break; sleep 2; done
 ev "Capacitor.Plugins.InokSpeech.pause().then(() => 'paused')" >> "$L"; sleep 2; ev "Capacitor.Plugins.InokSpeech.resume().then(() => 'resumed')" >> "$L"
-P2=""; for _ in $(seq 1 150); do P2=$(adb logcat -d 2>/dev/null | grep -a "InokSpeech: step 0 piece 2/" | tail -1); [ -n "$P2" ] && break; sleep 2; done
+P2=""; for _ in $(seq 1 150); do P2=$(adb logcat -d 2>/dev/null | sed -n '/InokSpeech: step 0 goes on from [1-9]/,$p' | grep -a "InokSpeech: step 0 piece [0-9]*/[0-9]* done" | head -1); [ -n "$P2" ] && break; sleep 2; done
 FAILED=$(adb logcat -d 2>/dev/null | grep -a -c "InokSpeech: step .* failed" || true)
 adb logcat -d 2>/dev/null | grep -a "InokSpeech: \(step\|engine error\|speak()\)" | tail -8 >> "$L"
 ev "Capacitor.Plugins.InokSpeech.stop().then(() => 'stopped')" >> "$L"
 echo "long step: first piece [$P1] second piece [$P2] failed lines=$FAILED" >> "$L"
-case "$P1|$P2|$FAILED" in *'piece 1/'*'|'*'piece 2/'*'|0') step t4-long ok;; *) step t4-long "FAIL:pieces [$P1] [$P2] failed=$FAILED";; esac
+# A-309 (cloud_54): the resume goes on from the SENTENCE, so what is left has its own count: «1/3 done», «goes on from 3990 of 9579», «1/2 done» (the release run: right, and red here)
+case "$P1|$P2|$FAILED" in *'piece 1/3'*'|'*'piece 1/2'*'|0') step t4-long ok;; *) step t4-long "FAIL:pieces [$P1] [$P2] failed=$FAILED";; esac
 # ---- T6 (A-249): voices + the chosen voice used
 fresh 12; adb logcat -c 2>/dev/null || true
 VC=$(ev "$(cat "$ROOT/scripts/voice_check.js")")

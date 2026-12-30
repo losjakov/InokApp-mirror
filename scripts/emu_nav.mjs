@@ -26,7 +26,10 @@ async function target() {
     const pid = sh("adb shell pidof info.inok.app || true").split(/\s+/)[0];
     const all = sh("adb shell cat /proc/net/unix | grep -o 'webview_devtools_remote_[0-9]*' | sort -u || true").split(/\s+/).filter(Boolean);
     // cloud_29: a Play Store image has no root; if /proc/net/unix lists nothing, the app's socket is still named by its pid
-    const sock = (pid && all.find((x) => x === `webview_devtools_remote_${pid}`)) || all[0] || (pid ? `webview_devtools_remote_${pid}` : '');
+    // cloud_54 (the release run, API 31): never another app's socket while ours is not up yet - Maps / YouTube answered «no page of ours», Node kept that
+    // connection for every later ask of the same process, and a wait of 180 s ended with nothing though the app stood there («no home after a start»)
+    const mine = pid ? `webview_devtools_remote_${pid}` : '';
+    const sock = mine && (all.length === 0 || all.includes(mine)) ? mine : '';
     if (sock) {
       sh(`adb forward tcp:9222 localabstract:${sock}`);
       // a socket that never answers must not hang the smoke (cloud_27: undici's 300 s headers timeout x every nav = the 80 min job limit)

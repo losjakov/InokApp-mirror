@@ -54,7 +54,10 @@ open_text
 if [ "$MODE" = bg ]; then
   N=0; RED=""
   judge() { N=$((N + 1)); if [ "$2" = 1 ]; then echo "$1 ok [$3]"; else echo "$1 RED [$3]"; fi | tee -a "$L"; [ "$2" = 1 ] || RED="$RED $1"; }
-  idx() { local b; b=$(bar); case "$b" in *'#'*) echo "${b##*#}";; *) echo -1;; esac; }
+  # the step = the session's own `position` (ReadAloudService writes the index there). The release run: with the screen off the PAGE is not drawn after some
+  # minutes, its «3#11» stood still while the voice read steps 11 - 17 (`tts_speak_success` of each) - P3 and P4 were red on the page's number
+  idx() { local i; i=$(adb shell dumpsys media_session 2>/dev/null | tr -d '\r' | grep -A40 "package=$PKG" | grep -m1 'state=PlaybackState' | grep -oE 'position=[0-9]+' | cut -d= -f2); echo "${i:--1}"; }
+  page() { local b; b=$(bar); case "$b" in *'#'*) echo "${b##*#}";; *) echo -1;; esac; }
   screen() { adb shell dumpsys power 2>/dev/null | tr -d '\r' | grep -m1 -oE 'mWakefulness=[A-Za-z]+' | cut -d= -f2; }
   # the locks that keep the phone awake now: «<ours>/<the audio system's>» (P7)
   locks() { adb shell dumpsys power 2>/dev/null | tr -d '\r' | awk '/^Wake Locks:/{f=1;next} f&&/^$/{exit} f' | grep PARTIAL_WAKE_LOCK > "$D/locks.now"; echo "$(grep -c "$PKG" "$D/locks.now")/$(grep -ciE 'audio' "$D/locks.now")"; }
@@ -73,12 +76,15 @@ if [ "$MODE" = bg ]; then
     o="$o; $(ev "Capacitor.Plugins.InokSpeech.$([ "$1" = play ] && echo resume || echo pause)().then(() => 'called')")"; sleep 1.5
     echo "   $1: neither command nor key reached the app; «$o» -> session=$(session); $(adb shell dumpsys media_session 2>/dev/null | tr -d '\r' | grep -iE 'media button session|global priority' | head -2 | tr '\n' ' ')" >> "$L"; }
   # the app gone (RUN 3: closed at P2 on 34, died 15 s after P5 on 31): the system's word on it, then opened anew - the later steps are measured all the same
+  again() {
+    adb shell input keyevent 224; adb shell wm dismiss-keyguard > /dev/null 2>&1; adb shell am force-stop "$PKG"; sleep 2; adb shell am start -n "$PKG/.MainActivity" > /dev/null; node "$NAV" wait '[data-testid=tiles]' 90 >> "$L" 2>&1; sleep 4
+    open_text; ev "(() => { const b = Array.from(document.querySelectorAll('[data-testid=ra-listen]')).find((e) => e.getClientRects().length > 0); if (!b) return 'no «Слухати»'; b.click(); return 'read anew'; })()" >> "$L"; sleep 8; A=$(pid); }
   alive() { [ "$(pid)" = "$A" ] && [ "$(session)" != none ] && return
+    [ "$(pid)" != "$A" ] || { echo "   the text is read to its end (session none, the same process): opened anew" >> "$L"; again; return; }
     { echo "   the app's process: was $A, now «$(pid)», session=$(session); the system's word:"; adb shell dumpsys activity exit-info "$PKG" 2>/dev/null | tr -d '\r' | grep -E 'timestamp|process=|reason=|description|importance' | head -12; adb logcat -d -b events 2>/dev/null | grep -aE 'am_anr|am_kill|am_crash' | grep -a "$PKG" | tail -3; } >> "$L"
     RED="$RED app-gone"
     adb logcat -d -b all 2>/dev/null | tail -4000 > "$D/bg_gone_$N.txt"
-    adb shell input keyevent 224; adb shell wm dismiss-keyguard > /dev/null 2>&1; adb shell am force-stop "$PKG"; sleep 2; adb shell am start -n "$PKG/.MainActivity" > /dev/null; node "$NAV" wait '[data-testid=tiles]' 90 >> "$L" 2>&1; sleep 4
-    open_text; ev "(() => { const b = Array.from(document.querySelectorAll('[data-testid=ra-listen]')).find((e) => e.getClientRects().length > 0); if (!b) return 'no «Слухати»'; b.click(); return 'read anew'; })()" >> "$L"; sleep 8; A=$(pid); }
+    again; }
   # playing again and going on: up to 90 s for the next step from index $1 (a paragraph may be long) -> «<session> <index>»
   going() { local i=-1 _; for _ in $(seq 1 18); do sleep 5; i=$(idx); [ "$i" -gt "$1" ] && break; done; echo "$(session) $i"; }
   playing_now() { [ "$(session)" = 3 ] || { key play; sleep 4; }; }
@@ -115,15 +121,19 @@ if [ "$MODE" = bg ]; then
   sleep 120; I1=$(idx); [ "$I1" -gt "$I0" ] || { R=$(going "$I0"); I1="${R##* }"; } # a paragraph of 1222 letters lasts longer than the 2 minutes (RUN 4, 34)
   S=$(session); adb shell "dumpsys deviceidle unforce; dumpsys battery reset" > /dev/null 2>&1
   judge P3 "$([ "$I1" -gt "$I0" ] && [ "$S" = 3 ] && echo 1)" "Doze 2 min: index $I0 -> $I1, session=$S"
+  # P8: the page is not drawn in the dark; the screen on again = it stands where the voice is (the lit paragraph, «До місця читання»)
+  adb shell input keyevent 224; adb shell wm dismiss-keyguard > /dev/null 2>&1; sleep 4
+  I0=$(idx); I1=$(page); judge P8-page "$([ "$I0" = "$I1" ] || { sleep 3; [ "$(idx)" = "$(page)" ]; } && echo 1)" "the screen on again: the voice at step $I0, the page at $I1"
   # P4: the engine killed in mid-paragraph: either it reads on from there, or it says «paused» - never a run through the text
   alive; playing_now; dark; E=$(adb shell settings get secure tts_default_synth | tr -d '\r'); [ "$E" = null ] && E=com.google.android.tts
   I0=$(idx); adb shell am force-stop "$E"; W=""; for _ in 1 2 3 4 5 6; do sleep 4; W="$W $(session)#$(idx)"; done
   # RUN 2: «3#11» six times = the player says «playing», nobody speaks: green only when it says «paused» or the next steps come (the longest paragraph = 2 min)
   R=""; [ "$(session)" = 2 ] || R=$(going "$I0") ; [ "$(session)" = 2 ] || [ "${R##* }" -gt "$I0" ] || R=$(going "$I0"); I1=$(idx); S=$(session)
-  judge P4 "$({ [ "$S" = 2 ] || { [ "$S" = 3 ] && [ "$I1" -gt "$I0" ] && [ $((I1 - I0)) -le 4 ]; }; } && [ "$(pid)" = "$A" ] && echo 1)" "$E stopped at $I0: session#index every 4 s:$W; up to 3 min later: $S#$I1"
+  judge P4 "$({ [ "$S" = 2 ] || { [ "$S" = 3 ] && [ "$I1" -gt "$I0" ] && [ $((I1 - I0)) -le 4 ]; } || { [ "$S" = none ] && adb logcat -d 2>/dev/null | grep -aq 'InokSpeech.*opened again'; }; } && [ "$(pid)" = "$A" ] && echo 1)" "$E stopped at $I0: session#index every 4 s:$W; up to 3 min later: $S#$I1"
   adb logcat -d 2>/dev/null | grep -aE 'InokSpeech|TextToSpeech|InokHelper|FATAL' | tail -40 >> "$L"
   # S7 (A-309): paused in the middle of a paragraph and resumed - the app's own line says from which character it went on
-  alive; adb shell input keyevent 224; adb shell wm dismiss-keyguard > /dev/null 2>&1; playing_now; sleep 6; key pause; sleep 2; adb logcat -c 2>/dev/null; key play; sleep 4
+  alive; adb shell input keyevent 224; adb shell wm dismiss-keyguard > /dev/null 2>&1; playing_now; sleep 6
+  key pause; sleep 2; adb logcat -c 2>/dev/null; key play; sleep 4
   W=$(adb logcat -d -s InokSpeech:I 2>/dev/null | grep -a 'goes on from' | tail -1 | sed 's/.*InokSpeech *: //' | tr -d '\r'); judge S7 "$([ -n "$W" ] && echo 1)" "${W:-no word of the place it went on from}"
   ev "(document.querySelector('[data-testid=ra-stop]') || { click() {} }).click(), 'stop tapped'" >> "$L"; sleep 6
   k=$(locks); judge P7-after-stop "$([ "${k%%/*}" = 0 ] && echo 1)" "locks ours/audio $k, session=$(session)"
